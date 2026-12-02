@@ -26,7 +26,7 @@ Por gravedad: **alta** cuando dificulta el uso principal, **media** cuando moles
 | U7 | «Meses cargados» usa lenguaje técnico («avisos», «Revisado: completo») y está al final de la página. | Media | Pasarlo a «Más → Lecturas del mes», con un lenguaje como «Diciembre listo ✓» o «Faltan 2 días, avisa a jTrifón». |
 | U8 | Cargar el PDF obliga a salir a archimadrid, descargarlo y encontrarlo en «Archivos». Es el punto de abandono más probable, sobre todo en iPhone. | Alta | Guía paso a paso con capturas de iPhone y Android dentro de la app. La solución de fondo está en las medidas F1 y F2. |
 | U9 | El carrusel de tarjetas deja mucho hueco en blanco bajo las imágenes, y los puntos indicadores son diminutos. | Media | Tarjetas a altura fija con vista previa uniforme, o una cuadrícula de miniaturas que se amplían al tocarlas. |
-| U10 | La imagen para Estados deja medio lienzo vacío, y el pie de firma se superpone a la ilustración. | Media | Reequilibrar: la frase del Evangelio centrada, la ilustración contenida y el pie sobre una franja propia. |
+| U10 | ~~La imagen para Estados deja medio lienzo vacío.~~ | — | **Descartado**: se elimina la imagen para Estados (decisión del 2 dic 2026). |
 | U11 | La portada deja un hueco grande entre la cita y la lista de lecturas. | Baja | Ajustar el espaciado. |
 | U12 | La cabecera repite información: «Buenas noches · hoy», el día de la semana en el título y la celebración. | Baja | Un saludo, la fecha y la celebración. El color litúrgico se queda en la insignia. |
 | U13 | En las escenas de fondo claro (Pascua, solemnidades de blanco), el texto blanco puede quedar con poco contraste. | Media | Velo oscuro mínimo garantizado bajo el texto y comprobación de contraste en cada escena. |
@@ -57,7 +57,7 @@ Las estimaciones son en **sesiones de trabajo conmigo** (unas 1–2 horas cada u
 **Fase 1 — Lectura cómoda y compartir claro (2–3 sesiones).**
 U1, U2, U5, U4, U6, U10, U11, U13 y U14.
 
-*Estado (2 dic 2026): prototipo publicado con U1, U2, U4 (incluido el botón de WhatsApp), U5, U6 y U14, y contraste en modo oscuro. Pendientes: U10, U11 y U13, y la prueba en el iPhone.* Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
+*Estado (2 dic 2026): prototipo publicado con U1, U2, U4 (incluido el botón de WhatsApp), U5, U6 y U14, y contraste en modo oscuro. Eliminada la imagen para Estados. Pendientes: U11 y U13, y la prueba en el iPhone.* Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
 
 **Fase 2 — Navegación y orden (2–3 sesiones).**
 U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F7, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
