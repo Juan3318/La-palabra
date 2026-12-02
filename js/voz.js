@@ -3,7 +3,7 @@
 'use strict';
 
 /* ---------- escuchar las lecturas ---------- */
-const audio = { tts: null, engine: null, state: 'idle', rate: 1, ids: [], gen: 0 };
+const audio = { state: 'idle', rate: 1, ids: [], gen: 0 };
 const RATES = [1, 1.15, 0.9];
 function readingLines(only) {
   const day = allDays().find(d => d.date === state.date); if (!day) return [];
@@ -70,22 +70,6 @@ async function startReading(only = null) {
   const lines = readingLines(only); if (!lines.length) return;
   audio.day = state.date + state.mass + state.alt; audio.only = only;
   const gen = ++audio.gen;
-  if (audio.tts) {
-    audio.engine = 'claude';
-    try {
-      setPlayUI('starting');
-      const ls = lines.slice(0, 100).map(l => ({ text: l.text, id: l.id, language: 'es-ES' }));
-      await audio.tts.speak(ls, { rate: audio.rate, language: 'es-ES' });
-      if (lines.length > 100) await audio.tts.add(lines.slice(100).map(l => ({ text: l.text, id: l.id, language: 'es-ES' })));
-    } catch (e) {
-      if (e && e.code === 'not_granted') { audio.tts = null; $('#navListen').disabled = true; msg('La lectura en voz alta está desactivada para esta app.', true); }
-      else if (e && e.code === 'rate_limited') msg('Demasiada lectura en voz alta por ahora; inténtalo más tarde.', true);
-      else if (e && e.code !== 'stopped') msg('No se pudo leer en voz alta.', true);
-      if (gen === audio.gen) setPlayUI('idle');
-    }
-    return;
-  }
-  audio.engine = 'web';
   /* Voz del propio móvil. Tres precauciones por el Safari del iPhone:
      - Los párrafos se leen de uno en uno (al acabar uno, se manda el siguiente), en vez de
        mandarlos todos a la cola a la vez, que en el iPhone falla a veces.
@@ -128,14 +112,12 @@ async function startReading(only = null) {
 }
 async function stopReading() {
   audio.gen++;
-  if (audio.engine === 'claude' && audio.tts) { try { await audio.tts.stop(); } catch {} }
-  else if ('speechSynthesis' in window) hush();
+  if ('speechSynthesis' in window) hush();
   setPlayUI('idle');
 }
 $('#pPlay').addEventListener('click', async () => {
   if (audio.state !== 'idle' && audio.only != null) { await stopReading(); return startReading(); }
   if (audio.state === 'idle') return startReading();
-  if (audio.engine === 'claude') { try { audio.state === 'paused' ? await audio.tts.resume() : await audio.tts.pause(); } catch {} return; }
   if (audio.state === 'paused') { speechSynthesis.resume(); setPlayUI('speaking'); } else { speechSynthesis.pause(); setPlayUI('paused'); }
 });
 $('#pStop').addEventListener('click', stopReading);
@@ -143,18 +125,8 @@ $('#pRate').addEventListener('click', () => {
   audio.rate = RATES[(RATES.indexOf(audio.rate) + 1) % RATES.length];
   $('#pRate').textContent = String(audio.rate).replace('.', ',') + '×';
   try { localStorage.setItem('pl-rate', audio.rate); } catch {}
-  if (audio.engine === 'claude' && audio.tts && audio.state !== 'idle') audio.tts.setRate?.(audio.rate);
-  else if (audio.engine === 'web' && audio.state !== 'idle') { stopReading().then(startReading); }
+  if (audio.state !== 'idle') stopReading().then(() => startReading());
 });
 try { const r = Number(localStorage.getItem('pl-rate')); if (RATES.includes(r)) { audio.rate = r; $('#pRate').textContent = String(r).replace('.', ',') + '×'; } } catch {}
-async function initAudio(t) {
-  audio.tts = t || null;
-  if (audio.tts) {
-    audio.tts.onState(({ state: st }) => setPlayUI(st === 'starting' ? 'starting' : st));
-    audio.tts.onLine(({ id }) => markNow(id));
-    audio.tts.setRate?.(audio.rate);
-  }
-  $('#navListen').disabled = !(audio.tts || 'speechSynthesis' in window);
-}
 if ('speechSynthesis' in window) speechSynthesis.getVoices(); else $('#navListen').disabled = true;
 $('#navListen').addEventListener('click', () => $('#pPlay').click());

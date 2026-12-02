@@ -3,31 +3,24 @@
 'use strict';
 
 /* ---------- guardar y compartir ---------- */
-/* Fuera de Claude: abre el menú de compartir del móvil (WhatsApp, Fotos, Archivos…).
-   Si el navegador no lo permite (p. ej. un ordenador), descarga el archivo. */
-const localDownloads = {
-  async save({ filename, data }) {
-    const file = new File([data], filename, { type: data.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: 'La Palabra de hoy' }); return; }
-      catch (e) { if (e && e.name === 'AbortError') throw { code: 'declined' }; console.warn('share', e); }
-    }
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: filename });
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+/* Abre el menú de compartir del móvil (WhatsApp, Fotos, Archivos…).
+   Si el navegador no lo permite (por ejemplo, en un ordenador), descarga el archivo. */
+async function shareFile(filename, data) {
+  const file = new File([data], filename, { type: data.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'La Palabra de hoy' }); return 'shared'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; console.warn('share', e); }
   }
-};
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: filename });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  return 'downloaded';
+}
 const fname = ext => `La Palabra de hoy ${state.date}${allDays().find(d => d.date === state.date).masses.length > 1 ? ' misa ' + (state.mass + 1) : ''}.${ext}`;
 const blobOf = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
 async function save(filename, data) {
-  try { await state.downloads.save({ filename, data }); msg('Listo. Si no se abrió el menú de compartir, está en tus descargas.'); }
-  catch (e) {
-    const c = e && e.code;
-    if (c === 'declined') msg('');
-    else if (c === 'host_unavailable') msg('Esta app no puede guardar archivos. Abre la página en el navegador.', true);
-    else if (c === 'rate_limited') msg('Espera un momento y vuelve a intentarlo.', true);
-    else msg('No se pudo guardar el archivo.', true);
-  }
+  try { if (await shareFile(filename, data) === 'downloaded') msg('Listo: está en tus descargas.'); }
+  catch (e) { console.warn(e); msg('No se pudo compartir el archivo.', true); }
 }
 async function saveImage(k) {
   const b = await blobOf(state.cards[k].c, 'image/png');

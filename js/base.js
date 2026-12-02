@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 const COLORS = { verde:['#2e6a45','Verde'], morado:['#5a2d6e','Morado'], rojo:['#a42a2e','Rojo'], rosa:['#c06386','Rosa'], blanco:['#b58b2e','Blanco'], azul:['#3a6ea5','Azul'] };
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-const state = { alt: false, months: {}, date: null, mass: 0, cards: [], assets: null, downloads: null, booting: true, view: 'cards' };
+const state = { alt: false, months: {}, date: null, mass: 0, cards: [], booting: true, view: 'cards' };
 let pdfjsLib = null;
 
 let toastT = null;
@@ -42,6 +42,6 @@ async function parseBuffer(buf) {
   const lib = await loadPdfjs();
   const doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
   const days = LM.parse(await LM.extract(doc));
-  if (!days.length) throw new Error('No reconozco el formato de este PDF. Si archimadrid ha cambiado la maquetación, pásaselo a Claude para adaptar el lector.');
+  if (!days.length) throw new Error('No reconozco el formato de este PDF. Puede que archimadrid haya cambiado la maquetación y haya que adaptar el lector.');
   return days;
 }

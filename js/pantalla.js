@@ -17,7 +17,7 @@ function render() {
   const missing = has && !state.booting && !state.months[tKey] && t > days[days.length - 1].date;
   $('#banner').classList.toggle('hidden', !missing);
   if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Aún no han llegado las lecturas de ${MESES[d.getMonth()]}`; }
-  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); return; }
+  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
   if (!state.date || !days.find(d => d.date === state.date)) {
     state.date = (days.find(d => d.date === t) || [...days].reverse().find(d => d.date <= t) || days[0]).date; state.mass = 0;
   }
@@ -26,11 +26,11 @@ function render() {
   const col = COLORS[mass.color] || COLORS.verde;
   document.documentElement.style.setProperty('--lit', col[0]);
   const dd0 = parseISO(day.date);
-  const hr = Number(new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
-  const saludo = hr < 6 ? 'Buenas noches' : hr < 13 ? 'Buenos días' : hr < 21 ? 'Buenas tardes' : 'Buenas noches';
-  $('#eyebrow').textContent = day.date === t ? saludo + ' · hoy' : (DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1));
-  $('#title').textContent = `${day.date === t ? DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1) + ', ' : ''}${dd0.getDate()} de ${MESES[dd0.getMonth()]}`;
-  $('#cele').textContent = mass.celebration;
+  // Cabecera: «Hoy» (solo si es hoy), fecha completa, celebración y, discreto, color y tiempo litúrgico
+  const wd = DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1);
+  $('#eyebrow').textContent = day.date === t ? 'Hoy' : '';
+  $('#title').textContent = `${wd}, ${dd0.getDate()} de ${MESES[dd0.getMonth()]}`;
+  $('#cele').textContent = mass.celebration.replace(/,\s*feria$/i, '');
   $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${col[1]} · ${mass.season.replace(/\s*·\s*(Semana|Ciclo).*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`;
   paintHero(day, mass);
   $('#navToday').classList.toggle('on', state.date === t); $('#navToday').setAttribute('aria-current', state.date === t ? 'date' : 'false');
