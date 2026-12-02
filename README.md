@@ -69,7 +69,7 @@ Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (p
 2. En el repositorio: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, rama `main`, carpeta `/ (root)`.
 3. En uno o dos minutos estará en `https://<tu-usuario>.github.io/la-palabra/`.
 
-La dirección es pública: quien la conozca puede abrir la app. No contiene lecturas ni datos personales, porque los PDF y las reflexiones se quedan en cada móvil.
+La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
 
 ## Instalarla en el móvil
 
