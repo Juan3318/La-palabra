@@ -27,11 +27,11 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px) calc(120px + env(safe-area-inset-bottom))}
-.hero{position:relative;overflow:hidden;min-height:400px;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.35);background-color:var(--lit);background-size:cover;background-position:center;transition:background-color .4s}
+.hero{position:relative;overflow:hidden;min-height:0;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.35);background-color:var(--lit);background-size:cover;background-position:center;transition:background-color .4s}
 .hero .heroart{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(14,10,8,.6),rgba(14,10,8,.22) 65%,rgba(14,10,8,.05)),linear-gradient(180deg,rgba(14,10,8,0) 55%,rgba(14,10,8,.35))}
-.hero .in{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:18px max(4vw,16px) 118px}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:26px}
+.hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(14,10,8,.66),rgba(14,10,8,.34) 65%,rgba(14,10,8,.1)),linear-gradient(180deg,rgba(14,10,8,0) 55%,rgba(14,10,8,.35))}
+.hero .in{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:14px max(4vw,16px) 24px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:16px}
 .bn{font:600 22px/1 "EB Garamond",Georgia,serif;letter-spacing:.01em}
 .by{font:500 13px Inter,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .by .para{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);text-shadow:none}
@@ -39,7 +39,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .eyebrow{font:500 14px Inter,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap;opacity:.95}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:500 13px Inter,sans-serif;backdrop-filter:blur(4px)}
 .pill i{width:12px;height:12px;border-radius:50%;background:#fff}
-h1{font:600 clamp(34px,9vw,50px)/1.02 "EB Garamond",Georgia,serif;margin:8px 0 6px;text-wrap:balance}
+h1{font:600 clamp(30px,8vw,44px)/1.04 "EB Garamond",Georgia,serif;margin:8px 0 6px;text-wrap:balance}
 .cele{font:italic 400 18px/1.35 "Source Serif 4",Georgia,serif;margin:0;opacity:.95;text-wrap:pretty}
 .hrefl{margin-top:18px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.22)}
 .hrefl small{font:600 11px Inter,sans-serif;letter-spacing:.06em;opacity:.9}
@@ -47,19 +47,19 @@ h1{font:600 clamp(34px,9vw,50px)/1.02 "EB Garamond",Georgia,serif;margin:8px 0 6
 .refl{margin-top:26px;background:var(--card);border-radius:14px;padding:18px clamp(16px,4vw,26px) 20px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .refl h2{font:600 24px/1.1 "EB Garamond",serif;margin:0 0 4px}
 .rstat{font-size:14px;color:var(--mute);margin:0 0 12px}
-.rstat.warn{color:#9a5b00}.rstat.ok{color:var(--lit)}
+.rstat.warn{color:#9a5b00}.rstat.ok{color:var(--lit-t)}
 .rstat.busy::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid var(--lit);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .rf{display:block;margin-bottom:12px}
-.rf span{display:block;font:600 13px Inter,sans-serif;color:var(--lit);margin-bottom:4px}
+.rf span{display:block;font:600 13px Inter,sans-serif;color:var(--lit-t);margin-bottom:4px}
 .rf textarea{width:100%;font:italic 400 17px/1.4 "Source Serif 4",Georgia,serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
 .rbtns{display:flex;gap:8px;flex-wrap:wrap}
 .rbtns .btn{flex:1 1 140px;min-height:46px;font-size:15px}
 .credit{text-align:center;font-size:13px;color:var(--mute);margin-top:30px}
 .credit b{font:600 16px "EB Garamond",serif;color:var(--ink)}
-.credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit)}
+.credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit-t)}
 .read .rv{border-left:4px solid var(--lit);background:var(--soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:6px 0 4px}
-.read .rv small{font:600 11px Inter,sans-serif;letter-spacing:.06em;color:var(--lit)}
+.read .rv small{font:600 11px Inter,sans-serif;letter-spacing:.06em;color:var(--lit-t)}
 .read .rv p{font:italic 500 20px/1.4 "EB Garamond",Georgia,serif;margin:2px 0 0}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--lit);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .banner b{display:block}
@@ -70,7 +70,7 @@ h1{font:600 clamp(34px,9vw,50px)/1.02 "EB Garamond",Georgia,serif;margin:8px 0 6
 .day{flex:none;scroll-snap-align:center;width:54px;min-height:66px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:500 12px/1.2 Inter,sans-serif;display:grid;place-items:center;padding:6px 0;cursor:pointer;position:relative}
 .day b{font:600 22px/1 "EB Garamond",serif;display:block}
 .day i{display:block;width:8px;height:8px;border-radius:50%;margin:4px auto 0}
-.day.sun b{color:var(--lit)}
+.day.sun b{color:var(--lit-t)}
 .day.today{border-color:var(--ink)}
 .day[aria-current=true]{background:var(--lit);color:#fff;border-color:transparent}
 .day[aria-current=true] b{color:#fff}
@@ -83,13 +83,13 @@ h1{font:600 clamp(34px,9vw,50px)/1.02 "EB Garamond",Georgia,serif;margin:8px 0 6
 .player{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 14px}
 .pbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;justify-content:center;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;padding:0 14px;cursor:pointer}
 .pbtn svg{width:18px;height:18px}
-.pbtn.main{border-color:var(--lit);color:var(--lit)}
+.pbtn.main{border-color:var(--lit);color:var(--lit-t)}
 .pbtn.main.on{background:var(--lit);color:#fff}
 .pbtn.rate{font-size:14px;padding:0 12px}
-.splay{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--lit);color:var(--lit);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;font:600 13px Inter,sans-serif;cursor:pointer}
+.splay{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--lit);color:var(--lit-t);background:var(--card);border-radius:999px;min-height:36px;padding:0 12px;font:600 13px Inter,sans-serif;cursor:pointer}
 .splay svg{width:14px;height:14px}
 .splay.on{background:var(--lit);color:#fff}
-.cards figcaption .splay{border-color:var(--lit);color:var(--lit)}
+.cards figcaption .splay{border-color:var(--lit);color:var(--lit-t)}
 .cards figcaption .splay.on{background:var(--lit);color:#fff}
 .acts{display:flex;gap:6px;align-items:center}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
@@ -129,8 +129,9 @@ h1{font:600 clamp(34px,9vw,50px)/1.02 "EB Garamond",Georgia,serif;margin:8px 0 6
 .read .st em{font-style:normal;font-weight:600;color:var(--rub)}
 .read .src{font-size:13px;color:var(--mute);margin-top:22px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
-.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr auto auto;gap:8px}
-@media(max-width:400px){.bar .btn{padding:0 12px;font-size:15px}.bar .btn svg{display:none}}
+.bar .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar a.btn{text-decoration:none}
+.btn .wag{color:#25D366}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer;padding:0 16px;text-align:center}
 .btn svg{width:20px;height:20px;flex:none}
 .btn.primary{background:var(--lit);border-color:transparent;color:#fff}
@@ -148,12 +149,73 @@ details.months summary{cursor:pointer;font:600 15px Inter,sans-serif;padding:12p
 .months ul{list-style:none;padding:0;margin:0 0 14px}
 .months li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .months li button{border:1px solid var(--line);background:none;color:var(--mute);border-radius:8px;padding:6px 12px;min-height:40px;font:500 13px Inter,sans-serif;cursor:pointer}
-.mw{font-size:12px}.mw.ok{color:var(--lit)}.mw.bad{color:#9a5b00;font-weight:600}
+.mw{font-size:12px}.mw.ok{color:var(--lit-t)}.mw.bad{color:#9a5b00;font-weight:600}
 .mwl{padding:4px 0 10px;font-size:14px}.mwl summary{cursor:pointer;color:var(--mute);min-height:32px}.mwl ul li{display:list-item;border:0;padding:2px 0;list-style:disc;margin-left:1.2em}
 .months li button.sure{color:#fff;background:#b3261e;border-color:#b3261e}
-a{color:var(--lit)}
+a{color:var(--lit-t)}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .hidden{display:none!important}
+/* La reflexión del día ya va en la portada de las tarjetas: la cabecera queda compacta */
+.hero .hrefl{display:none!important}
+/* Tamaño de letra de lectura, ajustable con A− / A+ */
+:root{--fs:19px;--lit-t:light-dark(var(--lit),color-mix(in srgb,var(--lit) 45%,#fff))}
+.read p,.read .st{font-size:var(--fs)}
+.read h3{font-size:calc(var(--fs) * 1.3)}
+.toolrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 6px}
+.toolrow .player{margin:0}
+.fsz{display:flex;gap:6px;margin-left:auto}
+.fsz button{min-width:44px;height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:600 16px "Source Serif 4",Georgia,serif;cursor:pointer}
+.fsz button:first-child{font-size:14px}
+.fsz button:disabled{opacity:.4;cursor:default}
+/* Tarjetas de lectura: texto real que se pasa deslizando */
+.rtool{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0 6px}
+.rprog{display:flex;gap:4px}
+.rprog button{flex:1;border:0;background:none;padding:10px 0;cursor:pointer}
+.rprog button::after{content:"";display:block;height:4px;border-radius:2px;background:var(--line);transition:background .2s}
+.rprog button.done::after{background:color-mix(in srgb,var(--lit) 40%,var(--line))}
+.rprog button.on::after{background:var(--lit)}
+.rtrack{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;transition:height .25s}
+.rtrack::-webkit-scrollbar{display:none}
+.rcard{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06),0 12px 30px -20px rgba(0,0,0,.35)}
+.rband{position:relative;min-height:84px;background-color:var(--lit);background-size:cover;background-position:right center;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:12px clamp(18px,4vw,30px);color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.rband::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,8,.62),rgba(14,10,8,.12))}
+.rband>*{position:relative}
+.rband b{display:block;font:600 24px/1.05 "EB Garamond",Georgia,serif;font-variant:small-caps;letter-spacing:.03em}
+.rband small{font:500 13px Inter,sans-serif;opacity:.9}
+.rband .splay{text-shadow:none;border-color:#fff;color:#fff;background:rgba(255,255,255,.14)}
+.rband .splay.on{background:#fff;color:var(--lit-t)}
+.rcard .read{box-shadow:none;border-radius:0;padding:2px clamp(18px,4vw,30px) 18px}
+.rcard .read section{padding-top:16px}
+.rcele{font:italic 400 18px/1.4 "Source Serif 4",Georgia,serif!important;color:var(--mute);margin:16px 0 10px!important}
+.rquote{position:relative;font:italic 500 calc(var(--fs) * 1.45)/1.22 "EB Garamond",Georgia,serif!important;padding-left:30px;margin:8px 0 4px!important;text-wrap:balance}
+.rquote::before{content:"“";position:absolute;left:-2px;top:-.12em;font:500 2.4em/1 "EB Garamond",Georgia,serif;color:var(--lit-t)}
+.rqref{display:block;padding-left:30px;color:var(--mute);font-size:14px;margin-bottom:12px}
+.rindex{list-style:none;padding:0;margin:14px 0 0}
+.rindex button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-align:left;padding:8px 2px;cursor:pointer}
+.rindex button b{color:var(--lit-t);font-weight:600}
+.rindex button span{font:400 15px "Source Serif 4",Georgia,serif;color:var(--mute);text-align:right}
+.rnav{display:flex;gap:8px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.rnav button{min-height:48px;min-width:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
+.rnav .go{flex:1;background:var(--lit);border-color:transparent;color:#fff}
+/* Hoja de compartir */
+dialog.sheet{margin:auto auto 0;width:100%;max-width:640px;max-height:90dvh;border:0;padding:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
+.sh-in{padding:6px 16px calc(18px + env(safe-area-inset-bottom))}
+.sh-grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
+.sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sh-head h2{font:600 25px/1.1 "EB Garamond",Georgia,serif;margin:0}
+.sh-head .x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:28px;cursor:pointer}
+.sh-sub{margin:0 0 14px;color:var(--mute);font-size:14px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
+.opt .ico{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--ink)}
+.opt .ico svg{width:24px;height:24px}
+.opt.wa .ico{background:#25D366;color:#fff}
+.opt.wa .ico svg{width:28px;height:28px}
+.opt b{display:block;font:600 16px Inter,sans-serif}
+.opt small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.opt[disabled]{opacity:.55;cursor:wait}
+.sh-more{margin-top:6px;border-top:1px solid var(--line)}
+.sh-more summary{cursor:pointer;min-height:48px;padding:12px 0;font:600 15px Inter,sans-serif;list-style-position:inside}
 details.refl summary{cursor:pointer;list-style-position:inside;min-height:44px}
 details.refl summary h2{display:inline}
 .install{position:relative;padding-right:44px}
@@ -200,22 +262,24 @@ details.refl summary h2{display:inline}
     <div class="masses" id="masses" role="group" aria-label="Misa"></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tabCards" aria-selected="true">Tarjetas</button>
-      <button role="tab" id="tabRead" aria-selected="false">Leer y escuchar</button>
+      <button role="tab" id="tabRead" aria-selected="false">Texto seguido</button>
     </div>
-    <div class="player hidden" id="player">
+    <div class="toolrow">
+      <div class="player hidden" id="player">
       <button class="pbtn main" id="pPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Escuchar todo</span></button>
       <button class="pbtn hidden" id="pStop" aria-label="Parar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
       <button class="pbtn rate" id="pRate" aria-label="Velocidad">1×</button>
       <span class="pnow" id="pNow"></span>
     </div>
-    <div id="viewCards">
-      <div class="cards" id="cards"></div>
-      <div class="pager"><div class="dots" id="dots"></div><div class="nav"><button id="prev" aria-label="Tarjeta anterior">‹</button><button id="next" aria-label="Tarjeta siguiente">›</button></div></div>
-      <p class="note" id="saveNote">«Compartir PDF» junta todas las tarjetas; «Estado» guarda la imagen vertical para tus Estados de WhatsApp. Al pulsarlos se abre el menú de compartir del móvil.</p>
+      <div class="fsz" role="group" aria-label="Tamaño de letra"><button id="fsDown" aria-label="Letra más pequeña">A−</button><button id="fsUp" aria-label="Letra más grande">A+</button></div>
+    </div>
+    <div id="viewReader">
+      <div class="rtool"><div class="rprog" id="rprog" aria-label="Tarjetas"></div></div>
+      <div class="rtrack" id="rtrack" aria-live="polite"></div>
     </div>
     <div id="viewRead" class="read hidden"></div>
-    <details class="refl" id="refl">
-      <summary><h2>Para vivir hoy</h2></summary>
+    <details class="months" id="refl">
+      <summary>Escribir las reflexiones del día</summary>
       <p class="rstat" id="reflStatus"></p>
       <div id="reflList"></div>
       <div class="rbtns">
@@ -236,10 +300,25 @@ details.refl summary h2{display:inline}
 </div>
 
 <div class="bar hidden" id="bar"><div class="in">
-  <button class="btn primary" id="savePdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir PDF</button>
-  <button class="btn" id="copyTxt" aria-label="Copiar texto para WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Texto</button>
-  <button class="btn" id="saveStory" aria-label="Imagen para Estados de WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="10" r="3"/></svg>Estado</button>
+  <button class="btn primary" id="shareBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Compartir</button>
+  <a class="btn" id="barWa" target="_blank" rel="noopener"><span class="wag"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span>WhatsApp</a>
 </div></div>
+<dialog class="sheet" id="share" aria-labelledby="shareT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="shareT">Compartir las lecturas</h2><button class="x" id="shareX" aria-label="Cerrar">×</button></div>
+  <p class="sh-sub" id="shareSub"></p>
+  <a class="opt wa" id="optWa" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span><b>Enviar el texto por WhatsApp</b><small>Abre WhatsApp con las lecturas ya escritas</small></span></a>
+  <button class="opt" id="saveStory"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span><span><b>Imagen para Estado</b><small>Imagen vertical. En el menú, elige WhatsApp</small></span></button>
+  <button class="opt" id="savePdf"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span><span><b>Tarjetas en PDF</b><small>Todas las tarjetas en un solo archivo</small></span></button>
+  <button class="opt" id="copyTxt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span><span><b>Copiar el texto</b><small>Para pegarlo donde quieras</small></span></button>
+  <details class="sh-more"><summary>Ver las tarjetas una a una</summary>
+    <div id="viewCards">
+      <div class="cards" id="cards"></div>
+      <div class="pager"><div class="dots" id="dots"></div><div class="nav"><button id="prev" aria-label="Tarjeta anterior">‹</button><button id="next" aria-label="Tarjeta siguiente">›</button></div></div>
+      <p class="note" id="saveNote">Toca «Guardar» bajo una tarjeta para compartir solo esa imagen.</p>
+    </div>
+  </details>
+</div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -478,7 +557,7 @@ const state = { alt: false, months: {}, date: null, mass: 0, cards: [], assets: 
 let pdfjsLib = null;
 
 let toastT = null;
-const msg = (t, err) => { const m = $('#toast'); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, err ? 6000 : 3500); };
+const msg = (t, err) => { const m = $('#toast'); const host = $('#share').open ? $('#share') : document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, err ? 6000 : 3500); };
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
 const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
@@ -682,8 +761,7 @@ function render() {
       ms.append(b);
     });
   }
-  renderRead(day, mass);
-  drawCards(day, mass);
+  renderRead(day, mass); renderReader(day, mass); invalidateCards(); updateWa();
   renderHeroRefl(); renderReflPanel(); loadRefl(reflKey());
 }
 
@@ -697,15 +775,7 @@ function renderRead(day, mass) {
   visSecs(mass).forEach((s, k) => {
     const id = 'sec' + k;
     const a = el('a', null, short[s.name] || s.name); a.href = '#'; a.addEventListener('click', e => { e.preventDefault(); document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }); jump.append(a);
-    const sec = el('section'); sec.id = id;
-    const hd = el('div', 'shead'); hd.append(el('h2', null, s.name), secPlayBtn(k, s.name)); sec.append(hd);
-    if (s.title) sec.append(el('h3', null, s.title));
-    if (s.ref) sec.append(el('p', 'ref', s.ref));
-    if (s.antiphon) sec.append(el('p', 'ant', 'R. ' + s.antiphon));
-    const di = s.kind === 'prose' ? s.body.findIndex((p, i) => i < 2 && p.length > 50 && /^[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p)) : -1;
-    if (s.kind === 'prose') s.body.forEach((p, j) => sec.append(el('p', j === di ? 'first' : null, p)));
-    else s.body.forEach(st => { const d = el('div', 'st'); st.forEach((ln, j) => { const sp = el('span', null, ln); if (s.antiphon && j === st.length - 1) { sp.append(' '); sp.append(el('em', null, 'R.')); } d.append(sp); }); sec.append(d); });
-    if (rv && rv.items[k] && rv.items[k].frase) sec.append(reflBox(rv.items[k].frase));
+    const sec = buildSection(s, k, rv, { id, head: true });
     v.append(sec);
   });
   v.append(el('p', 'src', 'Fuente: Archidiócesis de Madrid · archimadrid.org'));
@@ -714,7 +784,9 @@ function renderRead(day, mass) {
 function setView(vw) {
   state.view = vw;
   $('#tabCards').setAttribute('aria-selected', vw === 'cards'); $('#tabRead').setAttribute('aria-selected', vw === 'read');
-  $('#viewCards').classList.toggle('hidden', vw !== 'cards'); $('#viewRead').classList.toggle('hidden', vw !== 'read');
+  $('#viewReader').classList.toggle('hidden', vw !== 'cards'); $('#viewRead').classList.toggle('hidden', vw !== 'read');
+  try { localStorage.setItem('pl-view', vw); } catch {}
+  if (vw === 'cards') requestAnimationFrame(() => { goCard(reader.idx, false); fitTrack(); });
 }
 $('#tabCards').addEventListener('click', () => setView('cards'));
 $('#tabRead').addEventListener('click', () => setView('read'));
@@ -743,6 +815,7 @@ function readingLines(only) {
 function markNow(id) {
   document.querySelectorAll('#viewRead section.now').forEach(e => e.classList.remove('now'));
   const sec = id && document.getElementById(id);
+  if (id && state.view === 'cards' && audio.only == null) goCard(Number(id.slice(3)) + 1);
   if (sec) { sec.classList.add('now'); const h = sec.querySelector('h2'); $('#pNow').textContent = h ? 'Leyendo: ' + h.textContent : ''; if (state.view === 'read' && audio.only == null) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function setPlayUI(st) {
@@ -780,7 +853,6 @@ function webVoice() { const vs = speechSynthesis.getVoices(); return vs.find(v =
 async function startReading(only = null) {
   const lines = readingLines(only); if (!lines.length) return;
   audio.day = state.date + state.mass + state.alt; audio.only = only;
-  if (only == null && state.view !== 'read') setView('read');
   const gen = ++audio.gen;
   if (audio.tts) {
     audio.engine = 'claude';
@@ -1083,8 +1155,8 @@ function paintHero(day, mass) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const W2 = Math.round((hero.clientWidth || 390) * dpr), H2 = Math.round((hero.clientHeight || 420) * dpr);
   cv.width = W2; cv.height = H2;
-  const k = Math.min(W2 * .3 / 250, 1.4 * dpr);
-  const sc = scene(sceneKind(mass), W2, H2, { week: adventWeek(mass), k, ax: W2 * .66, ay: H2 - 24 * dpr, seed: 'hero' });
+  const k = Math.min(W2 * .19 / 250, 1.05 * dpr);
+  const sc = scene(sceneKind(mass), W2, H2, { week: adventWeek(mass), k, ax: W2 * .82, ay: H2 - 14 * dpr, seed: 'hero' });
   const x = cv.getContext('2d');
   const frame = t => { x.drawImage(sc.base, 0, 0); drawFlames(x, sc.flames, t); };
   if (heroAnim) cancelAnimationFrame(heroAnim.id);
@@ -1498,7 +1570,7 @@ async function saveEdits() {
 function drawCurrent() {
   const day = allDays().find(d => d.date === state.date); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
-  drawCards(day, mass); renderRead(day, mass); renderHeroRefl();
+  invalidateCards(); renderRead(day, mass); renderReader(day, mass); renderHeroRefl(); updateWa();
 }
 function renderHeroRefl() { const v = getRefl(); const el = $('#heroRefl'); el.classList.toggle('hidden', !(v && v.dia)); if (v && v.dia) $('#heroReflT').textContent = v.dia; }
 
@@ -1559,13 +1631,10 @@ async function buildPdf() {
   return new Blob(parts, { type: 'application/pdf' });
 }
 $('#saveStory').addEventListener('click', async () => {
-  const k = state.cards.findIndex(c => c.story); if (k < 0) return;
-  const b = await blobOf(state.cards[k].c, 'image/jpeg', .92);
-  save(fname('jpg').replace('.jpg', ' (estado).jpg'), b);
+  await ensureCards(); if (state.blobs && state.blobs.story) save(fname('jpg').replace('.jpg', ' (estado).jpg'), state.blobs.story);
 });
 $('#savePdf').addEventListener('click', async () => {
-  const b = $('#savePdf'); b.disabled = true;
-  try { await save(fname('pdf'), await buildPdf()); } finally { b.disabled = false; }
+  await ensureCards(); if (state.blobs && state.blobs.pdf) save(fname('pdf'), state.blobs.pdf);
 });
 function whatsappText() {
   const day = allDays().find(d => d.date === state.date); const m = day.masses[state.mass] || day.masses[0];
@@ -1599,7 +1668,141 @@ cardsBox.addEventListener('scroll', () => {
 }, { passive: true });
 const step = dir => { const f = cardsBox.querySelector('figure'); if (f) cardsBox.scrollBy({ left: dir * (f.offsetWidth + 12), behavior: 'smooth' }); };
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
-document.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+document.addEventListener('keydown', e => {
+  const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if ($('#share').open) step(d); else if (state.view === 'cards') goCard(Math.max(0, Math.min(reader.n - 1, reader.idx + d)));
+});
+
+
+/* ---------- secciones de lectura (compartido por «Tarjetas» y «Texto seguido») ---------- */
+function elx(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function buildSection(s, k, rv, o = {}) {
+  const sec = elx('section'); if (o.id) sec.id = o.id;
+  if (o.head) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, s.name), secPlayBtn(k, s.name)); sec.append(hd); }
+  if (s.title) sec.append(elx('h3', null, s.title));
+  if (s.ref) sec.append(elx('p', 'ref', s.ref));
+  if (s.antiphon) sec.append(elx('p', 'ant', 'R. ' + s.antiphon));
+  const di = s.kind === 'prose' ? s.body.findIndex((p, i) => i < 2 && p.length > 50 && /^[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p)) : -1;
+  if (s.kind === 'prose') s.body.forEach((p, j) => sec.append(elx('p', j === di ? 'first' : null, p)));
+  else s.body.forEach(st => { const d = elx('div', 'st'); st.forEach((ln, j) => { const sp = elx('span', null, ln); if (s.antiphon && j === st.length - 1) { sp.append(' '); sp.append(elx('em', null, 'R.')); } d.append(sp); }); sec.append(d); });
+  if (rv && rv.items[k] && rv.items[k].frase) { const b = elx('div', 'rv'); b.append(elx('small', null, 'PARA VIVIR HOY'), elx('p', null, rv.items[k].frase)); sec.append(b); }
+  return sec;
+}
+
+/* ---------- tarjetas de lectura: una por lectura, se pasan deslizando ---------- */
+const reader = { idx: 0, key: '', n: 0, scene: {} };
+const SHORT = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectura', 'Salmo responsorial': 'Salmo' };
+function sceneURL(mass) {
+  const k = sceneKind(mass) + adventWeek(mass) + mass.color;
+  return reader.scene[k] || (reader.scene[k] = sceneImage(mass, 900, 200).toDataURL('image/jpeg', .82));
+}
+const cardStep = () => $('#rtrack').clientWidth + 12;
+function goCard(i, smooth = true) { $('#rtrack').scrollTo({ left: i * cardStep(), behavior: smooth ? 'smooth' : 'auto' }); }
+function fitTrack() { const t = $('#rtrack'), c = t.children[reader.idx]; if (c && c.offsetHeight) t.style.height = c.offsetHeight + 'px'; }
+function markCard() {
+  [...$('#rprog').children].forEach((b, i) => { b.classList.toggle('on', i === reader.idx); b.classList.toggle('done', i < reader.idx); b.setAttribute('aria-current', i === reader.idx ? 'step' : 'false'); });
+  fitTrack();
+}
+function renderReader(day, mass) {
+  const track = $('#rtrack'), prog = $('#rprog'); track.innerHTML = ''; prog.innerHTML = '';
+  const key = `${day.date}|${state.mass}|${state.alt}`;
+  if (key !== reader.key) { reader.key = key; reader.idx = 0; }
+  const secs = visSecs(mass), rv = getRefl(), bg = `url(${sceneURL(mass)})`, n = secs.length + 1;
+  const names = ['Inicio', ...secs.map(s => SHORT[s.name] || s.name)];
+  const card = (label, i, extra) => {
+    const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
+    const band = elx('div', 'rband'); band.style.backgroundImage = bg;
+    const t = elx('div'); t.append(elx('b', null, label), elx('small', null, `${i + 1} de ${n}`)); band.append(t);
+    if (extra) band.append(extra);
+    a.append(band); return a;
+  };
+  const nav = i => {
+    const box = elx('div', 'rnav');
+    if (i > 0) { const b = elx('button', null, '‹'); b.setAttribute('aria-label', 'Tarjeta anterior'); b.addEventListener('click', () => goCard(i - 1)); box.append(b); }
+    const last = i === n - 1;
+    const g = elx('button', 'go', i === 0 ? 'Empezar a leer ›' : last ? 'Volver al inicio' : `Siguiente: ${names[i + 1]} ›`);
+    g.addEventListener('click', () => goCard(last ? 0 : i + 1)); box.append(g);
+    return box;
+  };
+  // Portada: celebración, frase del Evangelio, reflexión del día e índice
+  const d0 = parseISO(day.date);
+  const c0 = card(`${DIAS[d0.getDay()][0].toUpperCase() + DIAS[d0.getDay()].slice(1)}, ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
+  const b0 = elx('div', 'read');
+  b0.append(elx('p', 'rcele', mass.celebration));
+  const ev = secs.find(s => s.name.startsWith('Evangelio'));
+  if (ev && ev.title) { b0.append(elx('p', 'rquote', ev.title)); if (ev.ref) b0.append(elx('small', 'rqref', shortRef(ev.ref))); }
+  if (rv && rv.dia) { const r = elx('div', 'rv'); r.append(elx('small', null, 'PARA VIVIR HOY'), elx('p', null, rv.dia)); b0.append(r); }
+  const ul = elx('ul', 'rindex');
+  secs.forEach((s, k) => { const li = elx('li'), b = elx('button'); b.append(elx('b', null, s.name), elx('span', null, s.ref ? shortRef(s.ref) : '')); b.addEventListener('click', () => goCard(k + 1)); li.append(b); ul.append(li); });
+  b0.append(ul, nav(0)); c0.append(b0); track.append(c0);
+  // Una tarjeta por lectura
+  secs.forEach((s, k) => {
+    const c = card(s.name, k + 1, ('speechSynthesis' in window || audio.tts) ? secPlayBtn(k, s.name) : null);
+    const b = elx('div', 'read'); b.append(buildSection(s, k, rv), nav(k + 1)); c.append(b); track.append(c);
+  });
+  names.forEach((nm, i) => { const b = elx('button'); b.setAttribute('aria-label', `Ir a ${nm}`); b.addEventListener('click', () => goCard(i)); prog.append(b); });
+  reader.n = n; if (reader.idx >= n) reader.idx = 0;
+  requestAnimationFrame(() => { goCard(reader.idx, false); markCard(); });
+  refreshSecButtons();
+}
+$('#rtrack').addEventListener('scroll', () => {
+  const i = Math.round($('#rtrack').scrollLeft / cardStep());
+  if (i === reader.idx || i < 0 || i >= reader.n) return;
+  reader.idx = i; markCard();
+  // Si estabas leyendo al final de la tarjeta anterior, sube al principio de la nueva
+  const box = $('#viewReader'); if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}, { passive: true });
+addEventListener('resize', () => { if (state.view === 'cards') { goCard(reader.idx, false); fitTrack(); } });
+document.fonts && document.fonts.ready.then(fitTrack);
+try { if (localStorage.getItem('pl-view') === 'read') setView('read'); } catch {}
+
+/* ---------- tamaño de letra ---------- */
+const FS = [16, 17, 19, 21, 23, 26];
+let fsI = 2; try { const v = Number(localStorage.getItem('pl-fs')); if (FS.includes(v)) fsI = FS.indexOf(v); } catch {}
+function applyFs() {
+  document.documentElement.style.setProperty('--fs', FS[fsI] + 'px');
+  $('#fsDown').disabled = fsI === 0; $('#fsUp').disabled = fsI === FS.length - 1;
+  try { localStorage.setItem('pl-fs', FS[fsI]); } catch {}
+  requestAnimationFrame(fitTrack);
+}
+$('#fsDown').addEventListener('click', () => { if (fsI > 0) { fsI--; applyFs(); } });
+$('#fsUp').addEventListener('click', () => { if (fsI < FS.length - 1) { fsI++; applyFs(); } });
+applyFs();
+
+/* ---------- hoja de compartir ---------- */
+const sheet = $('#share');
+function updateWa() {
+  let h = 'https://wa.me/'; try { h += '?text=' + encodeURIComponent(whatsappText()); } catch {}
+  $('#optWa').href = h; $('#barWa').href = h;
+}
+let cardsTok = null;
+function invalidateCards() { state.cardsReady = false; state.cards = []; state.blobs = null; cardsTok = null; if (sheet.open) ensureCards(); }
+function setShareBusy(b) {
+  ['#saveStory', '#savePdf'].forEach(q => { $(q).disabled = b; });
+  const day = allDays().find(d => d.date === state.date); const m = day && (day.masses[state.mass] || day.masses[0]);
+  $('#shareSub').textContent = b ? 'Preparando las imágenes…' : (m ? `${longDate(state.date)} · ${m.celebration}` : '');
+}
+/* Las imágenes y el PDF se preparan al abrir la hoja: así, al tocar, el menú de compartir se abre al instante
+   (el iPhone solo permite abrirlo justo después del toque). */
+function ensureCards() {
+  if (state.cardsReady) return Promise.resolve();
+  if (cardsTok) return cardsTok.p;
+  const tok = {}; cardsTok = tok;
+  const day = allDays().find(d => d.date === state.date); const mass = day.masses[state.mass] || day.masses[0];
+  setShareBusy(true);
+  tok.p = (async () => {
+    await drawCards(day, mass);
+    if (cardsTok !== tok || !state.cards.length) return;
+    const st = state.cards.find(c => c.story);
+    const blobs = { story: st ? await blobOf(st.c, 'image/jpeg', .92) : null, pdf: await buildPdf() };
+    if (cardsTok !== tok) return;
+    state.blobs = blobs; state.cardsReady = true;
+  })().catch(e => console.warn('tarjetas', e)).finally(() => { if (cardsTok === tok) { cardsTok = null; setShareBusy(false); } });
+  return tok.p;
+}
+$('#shareBtn').addEventListener('click', () => { updateWa(); sheet.showModal(); setShareBusy(!state.cardsReady); ensureCards(); });
+$('#shareX').addEventListener('click', () => sheet.close());
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });
 
 $('#reflSave').addEventListener('click', saveEdits);
 
