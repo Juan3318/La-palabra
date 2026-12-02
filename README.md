@@ -35,6 +35,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
+| `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y «Avisar a jTrifón». |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 
 *Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.

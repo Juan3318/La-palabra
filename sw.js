@@ -10,7 +10,7 @@
 
    Si cambias pdf.js, los iconos o este fichero, sube el número de VERSION
    para que los móviles descarguen la versión nueva. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `palabra-${VERSION}`;
 const FONTS = 'palabra-fuentes';
 
@@ -20,7 +20,7 @@ const PRECACHE = [
   'manifest.webmanifest',
   'css/app.css',
   ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
-      'reflexiones', 'compartir', 'tarjetas-lectura', 'hoja-compartir', 'app'].map(f => `js/${f}.js`),
+      'reflexiones', 'compartir', 'tarjetas-lectura', 'hoja-compartir', 'mas', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'icons/icon-192.png',

@@ -36,7 +36,11 @@ function setPlayUI(st) {
   $('#pPlay').classList.toggle('on', on);
   $('#pPlay span').textContent = !on ? 'Escuchar todo' : st === 'paused' ? 'Continuar' : 'Pausa';
   $('#pPlay svg').innerHTML = on && (st === 'speaking' || st === 'starting') ? '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>' : '<path d="M8 5v14l11-7z" fill="currentColor"/>';
-  $('#pStop').classList.toggle('hidden', !on);
+  $('#pStop').classList.toggle('hidden', st === 'idle');
+  $('#player').classList.toggle('hidden', st === 'idle');
+  $('#pPlay').classList.toggle('hidden', st === 'idle');
+  const nl = $('#navListen'); nl.classList.toggle('on', on); nl.setAttribute('aria-pressed', on);
+  nl.querySelector('span').textContent = !on ? 'Escuchar' : st === 'paused' ? 'Seguir' : 'Pausa';
   if (!on) $('#pNow').textContent = '';
   if (st === 'idle') markNow(null);
 }
@@ -72,7 +76,7 @@ async function startReading(only = null) {
       await audio.tts.speak(ls, { rate: audio.rate, language: 'es-ES' });
       if (lines.length > 100) await audio.tts.add(lines.slice(100).map(l => ({ text: l.text, id: l.id, language: 'es-ES' })));
     } catch (e) {
-      if (e && e.code === 'not_granted') { audio.tts = null; $('#player').classList.add('hidden'); msg('La lectura en voz alta está desactivada para esta app.', true); }
+      if (e && e.code === 'not_granted') { audio.tts = null; $('#navListen').disabled = true; msg('La lectura en voz alta está desactivada para esta app.', true); }
       else if (e && e.code === 'rate_limited') msg('Demasiada lectura en voz alta por ahora; inténtalo más tarde.', true);
       else if (e && e.code !== 'stopped') msg('No se pudo leer en voz alta.', true);
       if (gen === audio.gen) setPlayUI('idle');
@@ -119,6 +123,7 @@ async function initAudio(t) {
     audio.tts.onLine(({ id }) => markNow(id));
     audio.tts.setRate?.(audio.rate);
   }
-  $('#player').classList.toggle('hidden', !(audio.tts || 'speechSynthesis' in window));
+  $('#navListen').disabled = !(audio.tts || 'speechSynthesis' in window);
 }
-if ('speechSynthesis' in window) { $('#player').classList.remove('hidden'); speechSynthesis.getVoices(); }
+if ('speechSynthesis' in window) speechSynthesis.getVoices(); else $('#navListen').disabled = true;
+$('#navListen').addEventListener('click', () => $('#pPlay').click());
