@@ -33,7 +33,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .hero .in{position:relative;z-index:2;max-width:760px;margin:0 auto;padding:18px max(4vw,16px) 118px}
 .brand{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:26px}
 .bn{font:600 22px/1 "EB Garamond",Georgia,serif;letter-spacing:.01em}
-.by{font:500 13px Inter,sans-serif;opacity:.85}
+.by{font:500 13px Inter,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.by .para{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);text-shadow:none}
+.by .para b{font:600 15px/1 "EB Garamond",Georgia,serif;letter-spacing:.08em}
 .eyebrow{font:500 14px Inter,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap;opacity:.95}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font:500 13px Inter,sans-serif;backdrop-filter:blur(4px)}
 .pill i{width:12px;height:12px;border-radius:50%;background:#fff}
@@ -55,6 +57,7 @@ h1{font:600 clamp(34px,9vw,50px)/1.02 "EB Garamond",Georgia,serif;margin:8px 0 6
 .rbtns .btn{flex:1 1 140px;min-height:46px;font-size:15px}
 .credit{text-align:center;font-size:13px;color:var(--mute);margin-top:30px}
 .credit b{font:600 16px "EB Garamond",serif;color:var(--ink)}
+.credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit)}
 .read .rv{border-left:4px solid var(--lit);background:var(--soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:6px 0 4px}
 .read .rv small{font:600 11px Inter,sans-serif;letter-spacing:.06em;color:var(--lit)}
 .read .rv p{font:italic 500 20px/1.4 "EB Garamond",Georgia,serif;margin:2px 0 0}
@@ -160,7 +163,7 @@ details.refl summary h2{display:inline}
 </head>
 <body>
 <header class="hero" id="hero"><canvas id="heroArt" class="heroart" aria-hidden="true"></canvas><div class="in">
-  <div class="brand"><span class="bn">La Palabra de hoy</span><span class="by">por jtrifón</span></div>
+  <div class="brand"><span class="bn">La Palabra de hoy</span><span class="by">por jTrifón <span class="para">para <b>PSVP</b></span></span></div>
   <div class="eyebrow"><span id="eyebrow">Lecturas de la misa</span><span class="pill hidden" id="pill"><i></i><span></span></span></div>
   <h1 id="title">Cada día, la Palabra</h1>
   <p class="cele" id="cele">Las lecturas de la misa, listas para leer y compartir.</p>
@@ -229,7 +232,7 @@ details.refl summary h2{display:inline}
     <label class="btn">Cargar otro PDF mensual<input type="file" accept="application/pdf,.pdf" class="pick"></label>
     <p class="note" id="storeNote"></p>
   </details>
-  <p class="credit"><b>La Palabra de hoy</b><br>Hecha por jtrifón · Lecturas de la Archidiócesis de Madrid</p>
+  <p class="credit"><b>La Palabra de hoy</b><br>Hecha por jTrifón para <b class="psvp">PSVP</b><br>Lecturas de la Archidiócesis de Madrid</p>
 </div>
 
 <div class="bar hidden" id="bar"><div class="in">
@@ -1103,6 +1106,18 @@ const F = {
   drop: '600 120px "EB Garamond", Georgia, serif', reflL: '600 23px Inter, sans-serif', refl: 'italic 500 43px "EB Garamond", Georgia, serif'
 };
 const INK = '#1b1a17', MUTE = '#6b675e';
+const AUTOR = 'jTrifón', PARROQUIA = 'PSVP';
+/* Insignia «para PSVP» dibujada en las imágenes (borde y texto blancos, sobre fondo oscuro) */
+function badge(x, right, y, size) {
+  const t1 = 'para ', t2 = PARROQUIA;
+  const f1 = `500 ${size}px Inter, sans-serif`, f2 = `600 ${Math.round(size * 1.2)}px "EB Garamond", Georgia, serif`;
+  x.font = f1; const w1 = x.measureText(t1).width; x.font = f2; const w2 = x.measureText(t2).width + size * .3;
+  const padX = size * .8, h = size * 2, w = w1 + w2 + padX * 2, X = right - w, Y = y - h * .68;
+  x.save(); x.shadowColor = 'transparent';
+  rrect(x, X, Y, w, h, h / 2); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.stroke();
+  x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = f1; x.fillText(t1, X + padX, y);
+  x.font = f2; x.letterSpacing = '0.08em'; x.fillText(t2, X + padX + w1, y + size * .05); x.letterSpacing = '0px'; x.restore();
+}
 let fontsReady = null;
 const ensureFonts = () => fontsReady || (fontsReady = Promise.all(Object.values(F).map(f => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready));
 
@@ -1178,7 +1193,7 @@ function footer(ctx, h, i, n) {
   ctx.textAlign = 'left';
   ctx.font = F.footB; ctx.fillStyle = INK; const t1 = 'La Palabra de hoy';
   ctx.fillText(t1, PAD, h - 74); const w1 = ctx.measureText(t1 + ' ').width;
-  ctx.font = F.foot; ctx.fillStyle = MUTE; ctx.fillText('· preparado por jtrifón', PAD + w1, h - 74);
+  ctx.font = F.foot; ctx.fillStyle = MUTE; ctx.fillText(`· por ${AUTOR} para ${PARROQUIA}`, PAD + w1, h - 74);
   ctx.fillText('Lecturas: Archidiócesis de Madrid · archimadrid.org', PAD, h - 40);
   ctx.textAlign = 'right'; ctx.fillText(`${i} / ${n}`, W - PAD, h - 74); ctx.textAlign = 'left';
 }
@@ -1194,11 +1209,10 @@ function drawCover(day, mass, accent, colName, sections, refl, theme) {
   x.drawImage(sceneImage(mass, W, 460), 0, 0); shadeLeft(x, W, 460, .62);
   x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 14;
   x.fillStyle = '#fff'; x.font = F.brand; x.fillText('La Palabra de hoy', PAD, 112);
-  x.font = F.small; x.fillStyle = 'rgba(255,255,255,.85)'; x.textAlign = 'right';
-  x.fillText(DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1), W - PAD, 112); x.textAlign = 'left';
+  badge(x, W - PAD, 108, 26);
   x.fillStyle = '#fff'; x.font = F.big; x.fillText(`${d.getDate()} de ${MESES[d.getMonth()]}`, PAD, 262);
   x.font = F.small; x.fillStyle = 'rgba(255,255,255,.92)';
-  x.fillText(`${d.getFullYear()} · ${mass.season.replace(/\s*·\s*Ciclo.*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`, PAD, 338);
+  x.fillText(`${DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1)} · ${d.getFullYear()} · ${mass.season.replace(/\s*·\s*Ciclo.*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`, PAD, 338);
   x.beginPath(); x.arc(PAD + 12, 396, 12, 0, 7); x.fillStyle = '#fff'; x.fill();
   x.fillStyle = 'rgba(255,255,255,.92)'; x.fillText(`Color litúrgico: ${colName}`, PAD + 36, 406);
   x.shadowBlur = 0; x.shadowColor = 'transparent';
@@ -1239,7 +1253,7 @@ function drawStory(day, mass, accent, colName, sections, refl, theme) {
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   const d = parseISO(day.date);
   x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 18; x.fillStyle = '#fff';
-  x.font = '600 44px "EB Garamond", Georgia, serif'; x.fillText('La Palabra de hoy', PAD, 200);
+  x.font = '600 44px "EB Garamond", Georgia, serif'; x.fillText('La Palabra de hoy', PAD, 200); badge(x, W - PAD, 198, 28);
   x.font = '500 30px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.9)';
   x.fillText(`${DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1)}, ${d.getDate()} de ${MESES[d.getMonth()]} · ${colName}`, PAD, 256);
   let y = 420; x.fillStyle = '#fff'; x.font = 'italic 500 42px "EB Garamond", Georgia, serif';
@@ -1263,7 +1277,7 @@ function drawStory(day, mass, accent, colName, sections, refl, theme) {
   x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(PAD, H - 170, W - PAD * 2, 2);
   x.fillStyle = '#fff'; x.font = '600 26px Inter, sans-serif'; x.fillText('La Palabra de hoy', PAD, H - 118);
   const w1 = x.measureText('La Palabra de hoy ').width; x.font = '400 26px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
-  x.fillText('· preparado por jtrifón', PAD + w1, H - 118);
+  x.fillText(`· por ${AUTOR} para ${PARROQUIA}`, PAD + w1, H - 118);
   x.fillText('Lecturas: Archidiócesis de Madrid · archimadrid.org', PAD, H - 78);
   return c;
 }
@@ -1570,7 +1584,7 @@ function whatsappText() {
     const k = visSecs(m).indexOf(s);
     if (rv && rv.items[k] && rv.items[k].frase) out.push(`_Para vivir hoy:_ ${rv.items[k].frase}`, '');
   }
-  out.push('— Preparado por jtrifón · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
+  out.push(`— Preparado por ${AUTOR} para ${PARROQUIA}` + ' · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
   return out.join('\n');
 }
 $('#copyTxt').addEventListener('click', async () => {
