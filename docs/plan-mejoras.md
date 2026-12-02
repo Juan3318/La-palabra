@@ -18,7 +18,7 @@ Por gravedad: **alta** cuando dificulta el uso principal, **media** cuando moles
 | # | Hallazgo | Gravedad | Propuesta |
 |---|---|---|---|
 | U1 | La cabecera ocupa media pantalla (unos 400 px de 844). La primera lectura no se ve sin desplazar. | Alta | Cabecera compacta, de unos 200 px, que se reduce a una barra al desplazar. La ilustración se conserva como seña de identidad. |
-| U2 | La app se abre en «Tarjetas», cuando lo habitual será leer. | Alta | Abrir en «Leer». Las tarjetas pasan a una pantalla «Compartir». |
+| U2 | La app se abre en «Tarjetas», que son imágenes: letra de unos 11 pt en pantalla, sin poder ampliarla, sin modo oscuro ni lector de pantalla. | Alta | **Decidido**: tarjetas de lectura con texto real, una por lectura, que se pasan deslizando. Las imágenes se generan solo para compartir. |
 | U3 | La barra fija de compartir (PDF, Texto, Estado) está siempre visible, también mientras se lee. Quita espacio y compite con la lectura. | Alta | Sustituirla por una barra de navegación inferior: **Hoy · Escuchar · Compartir · Más**. |
 | U4 | Compartir está repartido en tres botones con lógicas distintas: «Texto» copia al portapapeles, mientras que «PDF» y «Estado» abren el menú de compartir. | Media | Un único «Compartir» que abra una hoja con vista previa y tres opciones claras: imagen para Estado, tarjetas en PDF y texto, este último también por el menú nativo y directo a WhatsApp. |
 | U5 | No se puede cambiar el tamaño de letra. Es clave para los mayores de la familia. | Alta | Control A− / A+ en la vista de lectura, que se recuerde en cada móvil. |
@@ -55,7 +55,9 @@ Por gravedad: **alta** cuando dificulta el uso principal, **media** cuando moles
 Las estimaciones son en **sesiones de trabajo conmigo** (unas 1–2 horas cada una, incluida tu prueba en el móvil).
 
 **Fase 1 — Lectura cómoda y compartir claro (2–3 sesiones).**
-U1, U2, U5, U4, U6, U10, U11, U13 y U14. Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
+U1, U2, U5, U4, U6, U10, U11, U13 y U14.
+
+*Estado (2 dic 2026): prototipo publicado con U1, U2, U4 (incluido el botón de WhatsApp), U5, U6 y U14, y contraste en modo oscuro. Pendientes: U10, U11 y U13, y la prueba en el iPhone.* Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
 
 **Fase 2 — Navegación y orden (2–3 sesiones).**
 U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F7, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
