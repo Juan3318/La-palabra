@@ -22,6 +22,8 @@ const idb = (() => {
 })();
 
 function addMonth(days, source) {
+  // Recalcula el color litúrgico (así los meses ya guardados recogen las mejoras del lector)
+  days.forEach(d => d.masses.forEach(ms => { ms.color = LM.colorFor(ms); }));
   const key = days[0].date.slice(0, 7);
   const prev = state.months[key];
   if (prev && prev.created > source.created) return key;
