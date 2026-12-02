@@ -13,13 +13,10 @@ const $ = s => document.querySelector(s);
 const COLORS = { verde:['#2e6a45','Verde'], morado:['#5a2d6e','Morado'], rojo:['#a42a2e','Rojo'], rosa:['#c06386','Rosa'], blanco:['#b58b2e','Blanco'], azul:['#3a6ea5','Azul'] };
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
-const state = { alt: false, months: {}, date: null, mass: 0, cards: [], assets: null, downloads: null, booting: true, view: 'cards', refl: {}, autoTried: {}, sample: null, db: null, generating: null };
+const state = { alt: false, months: {}, date: null, mass: 0, cards: [], assets: null, downloads: null, booting: true, view: 'cards' };
 let pdfjsLib = null;
 
 let toastT = null;
-/* Teléfono para «Avisar a jTrifón» (formato internacional sin +, p. ej. 34600111222).
-   Vacío: WhatsApp pide elegir el contacto. Ojo: lo que se ponga aquí queda público en la web. */
-const AVISO_TEL = '';
 const msg = (t, err) => { const m = $('#toast'); const host = $('#share').open ? $('#share') : $('#more').open ? $('#more') : document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, err ? 6000 : 3500); };
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };

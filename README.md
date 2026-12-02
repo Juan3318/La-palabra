@@ -33,11 +33,10 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `meses.js` | Lista de meses cargados y sus avisos. |
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
 | `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
-| `reflexiones.js` | Reflexiones «Para vivir hoy». |
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
-| `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y «Avisar a jTrifón». |
+| `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 
 *Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.
@@ -45,8 +44,8 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 ## Diferencias con el artefacto de Claude
 
 - **Compartir**: el botón de WhatsApp abre WhatsApp con las lecturas ya escritas. «Tarjetas en PDF» y «Guardar» abren el menú de compartir del móvil (WhatsApp, Fotos, Archivos…); en un ordenador, descargan el archivo.
-- **Reflexiones «Para vivir hoy»**: ya no las genera Claude. Hay un panel plegable para escribirlas a mano, y se guardan en el móvil.
-- **Almacenamiento**: las lecturas y las reflexiones se guardan en cada móvil. Las lecturas llegan solas cuando se sube el PDF del mes a `data/pdf/`.
+- **Reflexiones «Para vivir hoy»**: retiradas (decisión del 2 dic 2026).
+- **Almacenamiento**: las lecturas se guardan en cada móvil. Las lecturas llegan solas cuando se sube el PDF del mes a `data/pdf/`.
 - **Voz**: usa la voz en español del propio móvil.
 - **Datos**: los meses que tenías cargados en el artefacto no pasan a la app. Hay que volver a cargar el PDF.
 

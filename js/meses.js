@@ -25,7 +25,6 @@ function renderMonths() {
       const d = document.createElement('details'); d.className = 'mwl';
       const sm = document.createElement('summary'); sm.textContent = 'Ver avisos'; d.append(sm);
       const ol = document.createElement('ul'); w.slice(0, 40).forEach(t => { const it = document.createElement('li'); it.textContent = t; ol.append(it); }); d.append(ol);
-      d.append(Object.assign(document.createElement('a'), { className: 'btn', href: avisoHref(), target: '_blank', rel: 'noopener', textContent: 'Avisar a jTrifón por WhatsApp', style: 'text-decoration:none;margin:6px 0 4px' }));
       ul.append(d);
     }
   }

@@ -9,7 +9,7 @@ const F = {
   title: 'italic 500 50px "EB Garamond", Georgia, serif', body: '400 35px "Source Serif 4", Georgia, serif',
   bodyB: '600 35px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
   cele: '600 50px "EB Garamond", Georgia, serif', quote: 'italic 500 58px "EB Garamond", Georgia, serif', ref: '400 31px "Source Serif 4", Georgia, serif',
-  drop: '600 120px "EB Garamond", Georgia, serif', reflL: '600 23px Inter, sans-serif', refl: 'italic 500 43px "EB Garamond", Georgia, serif'
+  drop: '600 120px "EB Garamond", Georgia, serif'
 };
 const INK = '#1b1a17', MUTE = '#6b675e';
 const AUTOR = 'jTrifón', PARROQUIA = 'PSVP';
@@ -47,7 +47,7 @@ function shortRef(ref) {
   return (book.length ? n + book.join(' ') : head) + ' ' + m[2];
 }
 
-function sectionLines(ctx, s, reflText) {
+function sectionLines(ctx, s) {
   const L = []; const width = W - PAD * 2;
   const push = (font, color, text, lh, opts = {}) => { ctx.font = font; wrap(ctx, text, width - (opts.indent || 0) - (opts.box ? 72 : 0)).forEach((t, k) => L.push({ font, color, text: t, lh, x: PAD + (k ? (opts.hang || 0) : 0) + (opts.indent || 0) + (opts.box ? 36 : 0), gap: k ? 0 : (opts.gap || 0), keep: opts.keep, box: opts.box, suffix: null })); };
   if (s.title) push(F.title, INK, s.title, 62, { keep: true });
@@ -68,10 +68,6 @@ function sectionLines(ctx, s, reflText) {
     if (s.antiphon) L[L.length - 1].suffix = 'R.';
   });
   L.push({ cross: true, lh: 46, gap: 18, text: '', x: PAD });
-  if (reflText) {
-    push(F.reflL, 'ACCENT', 'PARA VIVIR HOY', 34, { gap: 64, keep: true, box: true });
-    push(F.refl, INK, reflText, 56, { gap: 12, keep: true, box: true });
-  }
   return L;
 }
 function paginate(L) {
@@ -109,7 +105,7 @@ function bandOverlay(x, h, accent) {
   x.globalAlpha = .12; x.fillStyle = accent; x.fillRect(0, 0, W, h); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(0, 0, W, h);
 }
 
-function drawCover(day, mass, accent, colName, sections, refl, theme) {
+function drawCover(day, mass, accent, colName, sections) {
   const [c, x] = canvasFor(MINH + 500);
   const d = parseISO(day.date);
   const sc0 = sceneImage(mass, W, 460); const v0 = veilFor(sc0, .05);
@@ -132,15 +128,6 @@ function drawCover(day, mass, accent, colName, sections, refl, theme) {
     wrap(x, ev.title, W - PAD * 2 - 70).slice(0, 4).forEach(t => { x.fillText(t, PAD + 70, y + 40); y += 68; });
     y += 20;
   }
-  if (refl && refl.dia) {
-    x.font = F.refl; const lines = wrap(x, refl.dia, W - PAD * 2 - 72);
-    const bh = 34 + 40 + lines.length * 56 + 34;
-    y += 24; rrect(x, PAD, y, W - PAD * 2, bh, 22); x.globalAlpha = .09; x.fillStyle = accent; x.fill(); x.globalAlpha = 1;
-    x.fillStyle = accent; x.fillRect(PAD, y + 22, 5, bh - 44);
-    x.font = F.reflL; x.fillText('PARA VIVIR HOY', PAD + 36, y + 58);
-    x.font = F.refl; x.fillStyle = INK; lines.forEach((t, k) => x.fillText(t, PAD + 36, y + 58 + 52 + k * 56));
-    y += bh + 20;
-  }
   y += 40;
   sections.filter(s => s.ref).forEach(s => {
     x.font = '600 25px Inter, sans-serif'; x.fillStyle = accent; x.fillText(s.name, PAD, y);
@@ -160,17 +147,14 @@ async function drawCards(day, mass) {
   await ensureFonts();
   if (seq !== drawSeq) return;
   const col = COLORS[mass.color] || COLORS.verde, accent = col[0];
-  const refl = getRefl();
-  const themes = visSecs(mass).map((s, k) => (refl && refl.items[k] && TEMAS.includes(refl.items[k].tema)) ? refl.items[k].tema : guessTheme(s));
   const scratch = canvasFor(10)[1];
   const pages = [];
   visSecs(mass).forEach((s, k) => {
-    const pg = paginate(sectionLines(scratch, s, refl && refl.items[k] ? refl.items[k].frase : ''));
+    const pg = paginate(sectionLines(scratch, s));
     pg.forEach((p, j) => pages.push({ s, k, lines: p, cont: j > 0, more: j < pg.length - 1 }));
   });
   const total = pages.length + 1;
-  const evIdx = visSecs(mass).findIndex(s => s.name.startsWith('Evangelio'));
-  const canvases = [{ c: drawCover(day, mass, accent, col[1], visSecs(mass), refl, themes[evIdx] || 'luz'), name: 'Portada' }];
+  const canvases = [{ c: drawCover(day, mass, accent, col[1], visSecs(mass)), name: 'Portada' }];
   const bands = {};
   pages.forEach((p, k) => {
     const used = p.lines.reduce((a, l) => a + l.gap + l.lh, 0);

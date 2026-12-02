@@ -7,14 +7,13 @@ const idb = (() => {
   let dbp = null;
   const open = () => dbp || (dbp = new Promise((res, rej) => {
     const r = indexedDB.open('lecturas', 2);
+    // El almacén 'refl' guardaba las reflexiones (ya retiradas); se mantiene para no alterar las bases de datos existentes.
     r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('months')) d.createObjectStore('months'); if (!d.objectStoreNames.contains('refl')) d.createObjectStore('refl'); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   }));
   const tx = async (mode, fn, store = 'months') => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction(store, mode); const st = t.objectStore(store); const r = fn(st); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
   const allOf = async store => { try { const db = await open(); return await new Promise(res => { const out = {}; const c = db.transaction(store).objectStore(store).openCursor(); c.onsuccess = () => { const k = c.result; if (k) { out[k.key] = k.value; k.continue(); } else res(out); }; c.onerror = () => res({}); }); } catch { return {}; } };
   return {
-    allRefl: () => allOf('refl'),
-    putRefl: (k, v) => tx('readwrite', s => s.put(v, k), 'refl').catch(() => {}),
     all: async () => { try { const db = await open(); return await new Promise(res => { const out = {}; const c = db.transaction('months').objectStore('months').openCursor(); c.onsuccess = () => { const k = c.result; if (k) { out[k.key] = k.value; k.continue(); } else res(out); }; c.onerror = () => res({}); }); } catch { return {}; } },
     put: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => {}),
     del: k => tx('readwrite', s => s.delete(k)).catch(() => {})
@@ -37,10 +36,10 @@ async function boot() {
   if (Object.keys(state.months).length) state.booting = false;
   render();
   const use = n => (window.claude ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
-  const [assets, downloads, sample, db, tts] = await Promise.all([use('assets'), use('downloads'), use('sample'), use('db'), use('tts')]);
+  const [assets, downloads, tts] = await Promise.all([use('assets'), use('downloads'), use('tts')]);
   initAudio(tts);
-  state.assets = assets || null; state.downloads = downloads || localDownloads; state.sample = sample || null; state.db = db || null;
-  state.refl = {}; if (allDays().length) render();
+  state.assets = assets || null; state.downloads = downloads || localDownloads;
+  if (allDays().length) render();
   $('#savePdf').classList.toggle('hidden', !state.downloads);
   if (!state.downloads) $('#saveNote').textContent = 'Para guardar el PDF o las imágenes, abre esta página en la app de Claude o en el navegador.';
   $('#storeNote').textContent = state.assets ? 'Los PDF quedan guardados en esta página y los ves desde cualquier dispositivo.' : 'Los PDF se guardan solo en este dispositivo.';
@@ -83,7 +82,6 @@ async function onPick(ev) {
     if (replacing) {
       if (state.assets && prevM.id && !String(prevM.id).startsWith('local-')) { try { await state.assets.delete(prevM.id); } catch (e) { console.warn(e); } }
       delete state.months[mk];
-      for (const k of Object.keys(state.refl)) if (k.startsWith(mk)) delete state.refl[k];
     }
     const key = addMonth(days, { id, created });
     const warns = LM.check(days); state.months[key].warns = warns;
