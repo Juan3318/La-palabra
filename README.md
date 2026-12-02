@@ -17,7 +17,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 
 ## Diferencias con el artefacto de Claude
 
-- **Compartir**: «Compartir PDF», «Estado» y «Guardar» abren el menú de compartir del móvil (WhatsApp, Fotos, Archivos…). En un ordenador, descargan el archivo.
+- **Compartir**: el botón de WhatsApp abre WhatsApp con las lecturas ya escritas. «Tarjetas en PDF» y «Guardar» abren el menú de compartir del móvil (WhatsApp, Fotos, Archivos…); en un ordenador, descargan el archivo.
 - **Reflexiones «Para vivir hoy»**: ya no las genera Claude. Hay un panel plegable para escribirlas a mano, y se guardan en el móvil.
 - **Almacenamiento**: los PDF y las reflexiones se guardan solo en el móvil donde se cargan. Cada persona carga el PDF del mes en su teléfono, una vez al mes.
 - **Voz**: usa la voz en español del propio móvil.

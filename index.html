@@ -308,7 +308,6 @@ details.refl summary h2{display:inline}
   <div class="sh-head"><h2 id="shareT">Compartir las lecturas</h2><button class="x" id="shareX" aria-label="Cerrar">×</button></div>
   <p class="sh-sub" id="shareSub"></p>
   <a class="opt wa" id="optWa" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span><b>Enviar el texto por WhatsApp</b><small>Abre WhatsApp con las lecturas ya escritas</small></span></a>
-  <button class="opt" id="saveStory"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span><span><b>Imagen para Estado</b><small>Imagen vertical. En el menú, elige WhatsApp</small></span></button>
   <button class="opt" id="savePdf"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span><span><b>Tarjetas en PDF</b><small>Todas las tarjetas en un solo archivo</small></span></button>
   <button class="opt" id="copyTxt"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span><span><b>Copiar el texto</b><small>Para pegarlo donde quieras</small></span></button>
   <details class="sh-more"><summary>Ver las tarjetas una a una</summary>
@@ -625,7 +624,6 @@ async function boot() {
   state.refl = {}; if (allDays().length) render();
   $('#savePdf').classList.toggle('hidden', !state.downloads);
   $('#bar .in').style.gridTemplateColumns = state.downloads ? '' : '1fr';
-  $('#saveStory').classList.toggle('hidden', !state.downloads);
   if (!state.downloads) $('#saveNote').textContent = 'Para guardar el PDF o las imágenes, abre esta página en la app de Claude o en el navegador.';
   $('#storeNote').textContent = state.assets ? 'Los PDF quedan guardados en esta página y los ves desde cualquier dispositivo.' : 'Los PDF se guardan solo en este dispositivo.';
   if (!state.assets) { state.booting = false; render(); return; }
@@ -1318,42 +1316,6 @@ function drawCover(day, mass, accent, colName, sections, refl, theme) {
 }
 
 
-function drawStory(day, mass, accent, colName, sections, refl, theme) {
-  const H = 1920, [c, x] = canvasFor(H);
-  x.drawImage(sceneImage(mass, W, H, { k: 1.45, ax: W * .62, ay: H * .985 }), 0, 0);
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(20,14,10,.35)'); g.addColorStop(.45, 'rgba(20,14,10,.48)'); g.addColorStop(1, 'rgba(20,14,10,.72)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const d = parseISO(day.date);
-  x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 18; x.fillStyle = '#fff';
-  x.font = '600 44px "EB Garamond", Georgia, serif'; x.fillText('La Palabra de hoy', PAD, 200); badge(x, W - PAD, 198, 28);
-  x.font = '500 30px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.9)';
-  x.fillText(`${DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1)}, ${d.getDate()} de ${MESES[d.getMonth()]} · ${colName}`, PAD, 256);
-  let y = 420; x.fillStyle = '#fff'; x.font = 'italic 500 42px "EB Garamond", Georgia, serif';
-  wrap(x, mass.celebration, W - PAD * 2).slice(0, 2).forEach(t => { x.fillText(t, PAD, y); y += 52; });
-  const ev = sections.find(s => s.name.startsWith('Evangelio'));
-  y += 70;
-  if (ev && ev.title) {
-    x.font = '500 200px "EB Garamond", Georgia, serif'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('“', PAD - 14, y + 90);
-    x.fillStyle = '#fff'; x.font = 'italic 500 78px "EB Garamond", Georgia, serif'; y += 70;
-    wrap(x, ev.title, W - PAD * 2).slice(0, 6).forEach(t => { x.fillText(t, PAD, y + 50); y += 92; });
-    x.font = '500 30px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)'; x.fillText(shortRef(ev.ref || ''), PAD, y + 50); y += 120;
-  }
-  x.shadowBlur = 0; x.shadowColor = 'transparent';
-  if (refl && refl.dia) {
-    x.font = 'italic 500 48px "EB Garamond", Georgia, serif'; const lines = wrap(x, refl.dia, W - PAD * 2 - 80).slice(0, 5);
-    const bh = 70 + lines.length * 62 + 40; y = Math.max(y, H - 260 - bh);
-    rrect(x, PAD, y, W - PAD * 2, bh, 28); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.stroke();
-    x.fillStyle = '#fff'; x.font = '600 24px Inter, sans-serif'; x.fillText('PARA VIVIR HOY', PAD + 40, y + 62);
-    x.font = 'italic 500 48px "EB Garamond", Georgia, serif'; lines.forEach((t, k) => x.fillText(t, PAD + 40, y + 62 + 64 + k * 62));
-  }
-  x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(PAD, H - 170, W - PAD * 2, 2);
-  x.fillStyle = '#fff'; x.font = '600 26px Inter, sans-serif'; x.fillText('La Palabra de hoy', PAD, H - 118);
-  const w1 = x.measureText('La Palabra de hoy ').width; x.font = '400 26px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.85)';
-  x.fillText(`· por ${AUTOR} para ${PARROQUIA}`, PAD + w1, H - 118);
-  x.fillText('Lecturas: Archidiócesis de Madrid · archimadrid.org', PAD, H - 78);
-  return c;
-}
-
 let drawSeq = 0;
 async function drawCards(day, mass) {
   const seq = ++drawSeq;
@@ -1404,7 +1366,6 @@ async function drawCards(day, mass) {
     canvases.push({ c, k: p.k, name: p.s.name + (p.cont ? ' (cont.)' : '') });
   });
   footer(canvases[0].c.getContext('2d'), canvases[0].c.height, 1, total);
-  canvases.push({ c: drawStory(day, mass, accent, col[1], visSecs(mass), refl, themes[evIdx] || 'luz'), name: 'Estado de WhatsApp (9:16)', story: true });
   if (seq !== drawSeq) return;
   state.cards = canvases;
   const box = $('#cards'); const keepLeft = box.dataset.key === day.date + state.mass ? box.scrollLeft : 0; box.dataset.key = day.date + state.mass; box.innerHTML = '';
@@ -1610,7 +1571,7 @@ async function buildPdf() {
   const add = p => { const b = typeof p === 'string' ? enc.encode(p) : p; parts.push(b); len += b.length; };
   const obj = (n, body, stream) => { offs[n] = len; add(`${n} 0 obj\n${body}\n`); if (stream) { add('stream\n'); add(stream); add('\nendstream\n'); } add('endobj\n'); };
   add('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-  const cards = state.cards.filter(c => !c.story);
+  const cards = state.cards;
   const n = cards.length; const kids = [];
   const imgs = [];
   for (const cv of cards) imgs.push(new Uint8Array(await (await blobOf(cv.c, 'image/jpeg', .88)).arrayBuffer()));
@@ -1630,9 +1591,6 @@ async function buildPdf() {
   add(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parts, { type: 'application/pdf' });
 }
-$('#saveStory').addEventListener('click', async () => {
-  await ensureCards(); if (state.blobs && state.blobs.story) save(fname('jpg').replace('.jpg', ' (estado).jpg'), state.blobs.story);
-});
 $('#savePdf').addEventListener('click', async () => {
   await ensureCards(); if (state.blobs && state.blobs.pdf) save(fname('pdf'), state.blobs.pdf);
 });
@@ -1778,7 +1736,7 @@ function updateWa() {
 let cardsTok = null;
 function invalidateCards() { state.cardsReady = false; state.cards = []; state.blobs = null; cardsTok = null; if (sheet.open) ensureCards(); }
 function setShareBusy(b) {
-  ['#saveStory', '#savePdf'].forEach(q => { $(q).disabled = b; });
+  ['#savePdf'].forEach(q => { $(q).disabled = b; });
   const day = allDays().find(d => d.date === state.date); const m = day && (day.masses[state.mass] || day.masses[0]);
   $('#shareSub').textContent = b ? 'Preparando las imágenes…' : (m ? `${longDate(state.date)} · ${m.celebration}` : '');
 }
@@ -1793,8 +1751,7 @@ function ensureCards() {
   tok.p = (async () => {
     await drawCards(day, mass);
     if (cardsTok !== tok || !state.cards.length) return;
-    const st = state.cards.find(c => c.story);
-    const blobs = { story: st ? await blobOf(st.c, 'image/jpeg', .92) : null, pdf: await buildPdf() };
+    const blobs = { pdf: await buildPdf() };
     if (cardsTok !== tok) return;
     state.blobs = blobs; state.cardsReady = true;
   })().catch(e => console.warn('tarjetas', e)).finally(() => { if (cardsTok === tok) { cardsTok = null; setShareBusy(false); } });
