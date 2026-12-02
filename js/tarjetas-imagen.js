@@ -197,13 +197,11 @@ async function drawCards(day, mass) {
     const t = document.createElement('span'); t.textContent = `${k + 1}. ${cv.name}`;
     cap.append(t);
     const acts = document.createElement('div'); acts.className = 'acts';
-    if (cv.k != null && (audio.tts || 'speechSynthesis' in window)) acts.append(secPlayBtn(cv.k, cv.name));
+    if (cv.k != null && 'speechSynthesis' in window) acts.append(secPlayBtn(cv.k, cv.name));
     cap.append(acts);
-    if (state.downloads) {
-      const b = document.createElement('button'); b.textContent = 'Guardar imagen'; b.setAttribute('aria-label', 'Guardar imagen ' + (k + 1));
-      b.addEventListener('click', () => saveImage(k));
-      b.innerHTML = '<span>Guardar</span>'; acts.append(b);
-    }
+    const b = document.createElement('button'); b.setAttribute('aria-label', 'Guardar imagen ' + (k + 1));
+    b.addEventListener('click', () => saveImage(k));
+    b.innerHTML = '<span>Guardar</span>'; acts.append(b);
     fig.append(img, cap); box.append(fig);
   });
   box.scrollTo({ left: keepLeft });

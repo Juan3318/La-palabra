@@ -13,7 +13,6 @@ function renderMonths() {
     const b = document.createElement('button'); b.textContent = 'Quitar';
     b.addEventListener('click', async () => {
       if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro? Quitar'; return; }
-      if (state.assets && !String(m.id).startsWith('local-')) { try { await state.assets.delete(m.id); } catch (e) { console.warn(e); } }
       await idb.del(m.key); delete state.months[m.key]; state.date = null; render();
     });
     const w = m.warns || [];

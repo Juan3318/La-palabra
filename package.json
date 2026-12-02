@@ -1,0 +1,11 @@
+{
+  "name": "la-palabra-de-hoy",
+  "private": true,
+  "description": "Pruebas automáticas de La Palabra de hoy. La app no necesita instalar nada: esto solo sirve para probarla.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

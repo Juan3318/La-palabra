@@ -16,6 +16,9 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
+| `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
+| `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
+| `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
 | `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
 
@@ -66,7 +69,7 @@ Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (p
 ## Publicarla (GitHub Pages, gratis)
 
 1. Crea un repositorio en GitHub (por ejemplo `la-palabra`) y sube estos ficheros a la rama `main`.
-2. En el repositorio: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, rama `main`, carpeta `/ (root)`.
+2. En el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Así se publica a través de las pruebas automáticas.
 3. En uno o dos minutos estará en `https://<tu-usuario>.github.io/la-palabra/`.
 
 La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
@@ -77,6 +80,21 @@ La dirección es pública: quien la conozca puede abrir la app y descargar los P
 - **Android**: abre la dirección en **Chrome** → aparece el aviso «Instalar» (o menú ⋮ → **Instalar aplicación**).
 
 Instalada, el sistema no borra los datos guardados. En Safari, si se usa como web sin instalar, iOS puede borrarlos tras unas semanas sin abrirla.
+
+## Pruebas automáticas
+
+Cada vez que se sube un cambio, GitHub ejecuta las pruebas de `tests/app.spec.js` en un móvil simulado y **solo publica si todas pasan**. Si alguna falla, la app sigue con la versión anterior y GitHub avisa por correo. El detalle está en la pestaña **Actions** del repositorio.
+
+Qué se comprueba:
+
+- **Cada PDF de `data/pdf/`** se lee completo y sin avisos. Si archimadrid cambia el formato, salta aquí antes de que la familia vea lecturas rotas.
+- Que las lecturas llegan solas, la carga manual, las tarjetas, el tamaño de letra, la barra y el calendario.
+- La voz, con los fallos del iPhone simulados.
+- Compartir (WhatsApp y PDF), las nueve ilustraciones, el funcionamiento sin conexión y que los números de versión coinciden.
+
+Las pruebas viven siempre el 2 de diciembre de 2026, para que el resultado no dependa del día en que se ejecutan.
+
+Para ejecutarlas en un ordenador (hace falta Node.js): `npm install`, `npx playwright install chromium` y `npm test`.
 
 ## Probarla en tu ordenador
 

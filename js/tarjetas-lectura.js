@@ -64,7 +64,7 @@ function renderReader(day, mass) {
   b0.append(ul, nav(0)); c0.append(b0); track.append(c0);
   // Una tarjeta por lectura
   secs.forEach((s, k) => {
-    const c = card(s.name, k + 1, ('speechSynthesis' in window || audio.tts) ? secPlayBtn(k, s.name) : null);
+    const c = card(s.name, k + 1, ('speechSynthesis' in window) ? secPlayBtn(k, s.name) : null);
     const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k + 1)); c.append(b); track.append(c);
   });
   names.forEach((nm, i) => { const b = elx('button'); b.setAttribute('aria-label', `Ir a ${nm}`); b.addEventListener('click', () => goCard(i)); prog.append(b); });

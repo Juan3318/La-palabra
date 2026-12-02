@@ -35,32 +35,9 @@ async function boot() {
   for (const v of Object.values(cached)) addMonth(v.days, { id: v.id, created: v.created, warns: v.warns || LM.check(v.days) });
   if (Object.keys(state.months).length) state.booting = false;
   render();
-  const use = n => (window.claude ? window.claude.use(n).catch(() => null) : Promise.resolve(null));
-  const [assets, downloads, tts] = await Promise.all([use('assets'), use('downloads'), use('tts')]);
-  initAudio(tts);
-  state.assets = assets || null; state.downloads = downloads || localDownloads;
-  if (allDays().length) render();
-  $('#savePdf').classList.toggle('hidden', !state.downloads);
-  if (!state.downloads) $('#saveNote').textContent = 'Para guardar el PDF o las imágenes, abre esta página en la app de Claude o en el navegador.';
-  $('#storeNote').textContent = state.assets ? 'Los PDF quedan guardados en esta página y los ves desde cualquier dispositivo.' : 'Los PDF se guardan solo en este dispositivo.';
   await autoMonths();
-  if (!state.assets) { state.booting = false; render(); return; }
-  try {
-    const { assets: list } = await state.assets.list();
-    const known = new Set(Object.values(cached).map(v => v.id));
-    for (const a of list.filter(a => a.contentType === 'application/pdf')) {
-      if (known.has(a.id)) continue;
-      try {
-        const buf = await (await fetch(a.url)).arrayBuffer();
-        const days = await parseBuffer(buf);
-        const key = addMonth(days, { id: a.id, created: a.createdAt });
-        if (state.months[key].id === a.id) { const warns = LM.check(days); state.months[key].warns = warns; idb.put(key, { id: a.id, created: a.createdAt, days, warns }); }
-      } catch (e) { console.warn(e); }
-    }
-  } catch (e) { console.warn(e); }
   state.booting = false; render();
 }
-
 async function onPick(ev) {
   const f = ev.target.files[0]; ev.target.value = '';
   if (!f) return;
@@ -70,25 +47,18 @@ async function onPick(ev) {
     const mk = days[0].date.slice(0, 7), prevM = state.months[mk];
     const [py, pm] = mk.split('-').map(Number), mName = `${MESES[pm - 1]} de ${py}`;
     if (prevM && JSON.stringify(prevM.days) === JSON.stringify(days)) {
-      msg(`Este PDF ya estaba cargado (${mName}). No lo he vuelto a subir.`, true);
+      msg(`Este PDF ya estaba cargado (${mName}).`, true);
       state.date = days.find(d => d.date === todayISO()) ? todayISO() : state.date; render(); return;
     }
     const replacing = !!prevM;
-    let id = 'local-' + Date.now(), created = new Date().toISOString(), warned = false;
-    if (state.assets) {
-      try { const r = await state.assets.upload(f, { type: 'application/pdf' }); id = r.id; }
-      catch (e) { console.warn(e); warned = true; msg('No se pudo guardar el PDF en la página; queda solo en este dispositivo.', true); }
-    }
-    if (replacing) {
-      if (state.assets && prevM.id && !String(prevM.id).startsWith('local-')) { try { await state.assets.delete(prevM.id); } catch (e) { console.warn(e); } }
-      delete state.months[mk];
-    }
+    const id = 'local-' + Date.now(), created = new Date().toISOString();
+    if (replacing) delete state.months[mk];
     const key = addMonth(days, { id, created });
     const warns = LM.check(days); state.months[key].warns = warns;
     idb.put(key, { id, created, days, warns });
     const [y, m] = key.split('-').map(Number);
-    if (!warned && replacing && !warns.length) msg(`Ya tenías ${mName}, pero este PDF es distinto: lo he sustituido por el nuevo.`);
-    else if (!warned) msg(warns.length ? `Cargado ${MESES[m - 1]}, con ${warns.length} aviso${warns.length > 1 ? 's' : ''}: míralos en «Más → Lecturas cargadas».` : `Cargado: ${MESES[m - 1]} de ${y}. Revisado: los ${days.length} días están completos.`, warns.length > 0);
+    if (replacing && !warns.length) msg(`Ya tenías ${mName}, pero este PDF es distinto: lo he sustituido por el nuevo.`);
+    else msg(warns.length ? `Cargado ${MESES[m - 1]}, con ${warns.length} aviso${warns.length > 1 ? 's' : ''}: míralos en «Más → Lecturas cargadas».` : `Cargado: ${MESES[m - 1]} de ${y}. Revisado: los ${days.length} días están completos.`, warns.length > 0);
     if (warns.length) $('#months').open = true;
     state.booting = false;
     const t0 = todayISO();
