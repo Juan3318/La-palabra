@@ -67,6 +67,8 @@ U1, U2, U5, U4, U6, U10, U11, U13 y U14.
 U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. *(Hecho el 2 dic 2026: `css/app.css` y 13 ficheros en `js/`.)* Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
 
 **Fase 3 — Contenido compartido (según las decisiones del apartado 5).**
+
+*Estado (2 dic 2026): F1 hecho con la opción B (enlace al PDF oficial a través de un intermediario en Cloudflare; no se copia ningún texto). Pendiente: poner en marcha el intermediario.*
 F3, después F4, F8 y, si se resuelve lo legal, F1. F10 y F11 cuando haya demanda.
 
 Después de cada fase: prueba en un iPhone y un Android reales con el PDF del mes en curso, antes de dar la fase por cerrada.

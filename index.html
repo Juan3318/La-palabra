@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body>
 <header class="hero" id="hero"><canvas id="heroArt" class="heroart" aria-hidden="true"></canvas><div class="in">
@@ -33,18 +33,19 @@
     <button class="x" id="installX" aria-label="Cerrar aviso">×</button>
   </div>
   <div id="banner" class="banner hidden">
-    <div><b id="bannerT"></b><span id="bannerS">Descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">archimadrid</a> y cárgalo aquí.</span></div>
+    <div><b id="bannerT"></b><span id="bannerS">Llegarán solas cuando jTrifón las publique. Si tienes el PDF, descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">archimadrid</a> y cárgalo aquí.</span></div>
     <label class="btn primary">Cargar PDF<input type="file" accept="application/pdf,.pdf" class="pick"></label>
   </div>
 
   <div id="loading" class="hidden" style="margin-top:22px"><div class="skel"></div><p class="note">Cargando tus lecturas…</p></div>
 
   <section id="empty" class="empty hidden">
-    <h2>Empieza cargando el PDF del mes</h2>
-    <p>La app lee las lecturas del PDF mensual de la Archidiócesis de Madrid y te prepara cada día las tarjetas para compartir.</p>
+    <h2>Las lecturas aún no han llegado</h2>
+    <p>Las lecturas de cada mes llegan solas en cuanto jTrifón las publica: basta con abrir la app con conexión.</p>
+    <p>Si tienes prisa, puedes cargar tú el PDF del mes:</p>
     <ol>
-      <li>Descarga el PDF del mes en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">oracionyliturgia.archimadrid.org</a>.</li>
-      <li>Pulsa el botón y elígelo. Se queda guardado: no te lo volverá a pedir ese mes.</li>
+      <li>Descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">oracionyliturgia.archimadrid.org</a>.</li>
+      <li>Pulsa el botón y elígelo. Se queda guardado en este móvil.</li>
     </ol>
     <label class="btn primary">Cargar PDF del mes<input type="file" accept="application/pdf,.pdf" class="pick"></label>
   </section>
@@ -132,19 +133,19 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=5"></script>
-<script defer src="js/base.js?v=5"></script>
-<script defer src="js/datos.js?v=5"></script>
-<script defer src="js/pantalla.js?v=5"></script>
-<script defer src="js/voz.js?v=5"></script>
-<script defer src="js/meses.js?v=5"></script>
-<script defer src="js/ilustraciones.js?v=5"></script>
-<script defer src="js/tarjetas-imagen.js?v=5"></script>
-<script defer src="js/reflexiones.js?v=5"></script>
-<script defer src="js/compartir.js?v=5"></script>
-<script defer src="js/tarjetas-lectura.js?v=5"></script>
-<script defer src="js/hoja-compartir.js?v=5"></script>
-<script defer src="js/mas.js?v=5"></script>
-<script defer src="js/app.js?v=5"></script>
+<script defer src="js/lector-pdf.js?v=6"></script>
+<script defer src="js/base.js?v=6"></script>
+<script defer src="js/datos.js?v=6"></script>
+<script defer src="js/pantalla.js?v=6"></script>
+<script defer src="js/voz.js?v=6"></script>
+<script defer src="js/meses.js?v=6"></script>
+<script defer src="js/ilustraciones.js?v=6"></script>
+<script defer src="js/tarjetas-imagen.js?v=6"></script>
+<script defer src="js/reflexiones.js?v=6"></script>
+<script defer src="js/compartir.js?v=6"></script>
+<script defer src="js/tarjetas-lectura.js?v=6"></script>
+<script defer src="js/hoja-compartir.js?v=6"></script>
+<script defer src="js/mas.js?v=6"></script>
+<script defer src="js/app.js?v=6"></script>
 </body>
 </html>
