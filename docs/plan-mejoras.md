@@ -43,7 +43,7 @@ Por gravedad: **alta** cuando dificulta el uso principal, **media** cuando moles
 | F4 | **Reflexiones generadas automáticamente cada mes** mediante una tarea programada en GitHub (*GitHub Action*) que llama a la API de Claude. | Medio | Medio | Sin servidor propio. La clave de la API se guarda como secreto de GitHub y no viaja en la app. Coste de céntimos al mes. Siempre con tu revisión antes de publicar. |
 | F5 | **Tamaño de letra y modo noche o sepia.** | Alto | Bajo | Ver U5. |
 | F6 | **Calendario mensual y acceso a «Próximo domingo»**, para preparar la misa dominical. | Medio | Bajo | |
-| F7 | **Notas personales por día** («Mi oración»), guardadas en el móvil y exportables. | Medio | Bajo | Solo en el dispositivo. Sin datos personales en ningún servidor. |
+| F7 | ~~Notas personales por día~~ | — | — | **Descartado** (decisión del 2 dic 2026): poco valor para el uso real de la app. |
 | F8 | **Información de la parroquia PSVP**: horarios de misa y avisos. | Medio | Bajo | Un fichero que mantienes tú en el repositorio. Convierte la app en una herramienta parroquial (ver la decisión del apartado 5). |
 | F9 | **«Avisar a jTrifón»**: botón que prepara un WhatsApp con el mes y los avisos cuando un PDF no se lee bien. | Medio | Bajo | Mejora el mantenimiento: te enteras del fallo y del mes exacto. |
 | F10 | **Copia de seguridad**: exportar e importar notas y reflexiones (cambio de móvil). | Bajo | Bajo | |
@@ -61,8 +61,10 @@ U1, U2, U5, U4, U6, U10, U11, U13 y U14.
 
 **Fase 2 — Navegación y orden (2–3 sesiones).**
 
-*Estado (2 dic 2026): hechos U3 (barra inferior Hoy · Escuchar · WhatsApp · Compartir · Más, con mini reproductor), U7 (lecturas cargadas en «Más»), F6 (calendario y próximo domingo) y F9 (avisar a jTrifón). U15 deja de ser necesario: el código se pide primero a la red. Pendientes: U8, U9, U12, F7 y F2.*
-U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F7, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. *(Hecho el 2 dic 2026: `css/app.css` y 13 ficheros en `js/`.)* Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
+*Estado (2 dic 2026): hechos U3 (barra inferior Hoy · Escuchar · WhatsApp · Compartir · Más, con mini reproductor), U7 (lecturas cargadas en «Más»), F6 (calendario y próximo domingo) y F9 (avisar a jTrifón). U15 deja de ser necesario: el código se pide primero a la red. Pendientes: U8, U9, U12 y F2. F7 descartado.*
+
+*Incidencia (2 dic 2026): al publicar la Fase 2, un iPhone mezcló la página nueva con estilos y código antiguos guardados por el navegador. Corregido con `?v=N` en los ficheros y `scripts/nueva-version.py`.*
+U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. *(Hecho el 2 dic 2026: `css/app.css` y 13 ficheros en `js/`.)* Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
 
 **Fase 3 — Contenido compartido (según las decisiones del apartado 5).**
 F3, después F4, F8 y, si se resuelve lo legal, F1. F10 y F11 cuando haya demanda.

@@ -15,6 +15,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `sw.js` | El *service worker*: un pequeño programa que el navegador ejecuta aparte y que guarda la app en el móvil para que abra sin conexión. |
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
+| `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
 | `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
 
 ## El código, por temas (`js/`)
@@ -74,8 +75,10 @@ El *service worker* solo funciona en `https://` o en `localhost`, no abriendo el
 
 ## Publicar cambios
 
-- Si cambias `index.html`, `css/` o `js/`, basta con subirlo: la app coge la versión nueva la próxima vez que se abra con conexión.
-- Si cambias pdf.js, los iconos o `sw.js`, sube también el número de `VERSION` en `sw.js`.
+1. Antes de cada subida, ejecuta `python3 scripts/nueva-version.py`. Sube el número de versión y marca los ficheros de estilos y código con `?v=N`.
+2. Sube los cambios. La app coge la versión nueva la próxima vez que se abra con conexión.
+
+*Por qué el paso 1:* GitHub Pages deja que el navegador guarde cada fichero hasta 10 minutos. Sin el `?v=N`, el móvil puede mezclar la página nueva con estilos o código antiguos y la pantalla se descoloca (pasó el 2 de diciembre de 2026).
 
 ## Si el PDF de un mes no se lee bien
 
