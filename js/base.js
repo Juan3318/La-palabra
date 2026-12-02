@@ -10,7 +10,7 @@ const PDFJS_SOURCES = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs'
 ];
 const $ = s => document.querySelector(s);
-const COLORS = { verde:['#2e6a45','Verde'], morado:['#5a2d6e','Morado'], rojo:['#a42a2e','Rojo'], rosa:['#c06386','Rosa'], blanco:['#b58b2e','Blanco'] };
+const COLORS = { verde:['#2e6a45','Verde'], morado:['#5a2d6e','Morado'], rojo:['#a42a2e','Rojo'], rosa:['#c06386','Rosa'], blanco:['#b58b2e','Blanco'], azul:['#3a6ea5','Azul'] };
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const state = { alt: false, months: {}, date: null, mass: 0, cards: [], assets: null, downloads: null, booting: true, view: 'cards', refl: {}, autoTried: {}, sample: null, db: null, generating: null };

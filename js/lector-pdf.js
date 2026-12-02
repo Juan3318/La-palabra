@@ -174,6 +174,8 @@ const LM = (() => {
 
   function colorFor(ms) {
     const c = ms.celebration, low = c.toLowerCase(), season = ms.season.toLowerCase();
+    // En España, la Inmaculada tiene el privilegio de usar el azul celeste
+    if (/inmaculada/.test(low)) return 'azul';
     const parts = c.split(/\.\s+/);
     const saint = parts.length > 1 ? parts.slice(1).join('. ') : (/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo) de la/i.test(c) ? '' : c);
     const sl = saint.toLowerCase();
@@ -217,5 +219,5 @@ const LM = (() => {
     return warn;
   }
 
-  return { extract, parse, toLines, check };
+  return { extract, parse, toLines, check, colorFor };
 })();
