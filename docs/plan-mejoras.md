@@ -61,7 +61,7 @@ U1, U2, U5, U4, U6, U10, U11, U13 y U14.
 
 **Fase 2 — Navegación y orden (2–3 sesiones).**
 
-*Estado (2 dic 2026): hechos U3 (barra inferior Hoy · Escuchar · WhatsApp · Compartir · Más, con mini reproductor), U7 (lecturas cargadas en «Más»), F6 (calendario y próximo domingo) y F9 (avisar a jTrifón). U15 deja de ser necesario: el código se pide primero a la red. Pendientes: U8, U9, U12 y F2. F7 descartado.*
+*Estado (2 dic 2026): hechos U3 (barra inferior Hoy · Escuchar · WhatsApp · Compartir · Más, con mini reproductor), U7 (lecturas cargadas en «Más»), F6 (calendario y próximo domingo) y F9 (avisar a jTrifón, retirado después). U15 deja de ser necesario: el código se pide primero a la red. Pendientes: U8, U9, U12 y F2. F7 descartado.*
 
 *Incidencia (2 dic 2026): al publicar la Fase 2, un iPhone mezcló la página nueva con estilos y código antiguos guardados por el navegador. Corregido con `?v=N` en los ficheros y `scripts/nueva-version.py`.*
 U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. *(Hecho el 2 dic 2026: `css/app.css` y 13 ficheros en `js/`.)* Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
@@ -84,3 +84,7 @@ Después de cada fase: prueba en un iPhone y un Android reales con el PDF del me
 - **Crecer sin orden**: añadir funciones sin la división en ficheros de la Fase 2 hará cada cambio más lento y frágil.
 - **Dependencia del formato del PDF**: si archimadrid cambia la maquetación, el lector falla. Ya hay avisos; F9 acorta el tiempo de reacción.
 - **iPhone**: Apple limita las PWA (notificaciones, abrir archivos desde otras apps). Hay que probar ahí cada fase.
+
+## 7. Cambios de alcance
+
+- **2 dic 2026**: se retiran las reflexiones «Para vivir hoy» (U6, F3, F4) y «Avisar a jTrifón» (F9), por no aportar utilidad en el uso real.

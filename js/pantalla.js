@@ -17,7 +17,7 @@ function render() {
   const missing = has && !state.booting && !state.months[tKey] && t > days[days.length - 1].date;
   $('#banner').classList.toggle('hidden', !missing);
   if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Aún no han llegado las lecturas de ${MESES[d.getMonth()]}`; }
-  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#heroRefl').classList.add('hidden'); return; }
+  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); return; }
   if (!state.date || !days.find(d => d.date === state.date)) {
     state.date = (days.find(d => d.date === t) || [...days].reverse().find(d => d.date <= t) || days[0]).date; state.mass = 0;
   }
@@ -70,20 +70,17 @@ function render() {
     });
   }
   renderRead(day, mass); renderReader(day, mass); invalidateCards(); updateWa();
-  renderHeroRefl(); renderReflPanel(); loadRefl(reflKey());
 }
 
 function renderRead(day, mass) {
   const v = $('#viewRead'); v.innerHTML = '';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const jump = el('nav', 'jump'); v.append(jump);
-  const rv = getRefl();
-  const reflBox = t => { const b = el('div', 'rv'); b.append(el('small', null, 'PARA VIVIR HOY'), el('p', null, t)); return b; };
   const short = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectura', 'Salmo responsorial': 'Salmo' };
   visSecs(mass).forEach((s, k) => {
     const id = 'sec' + k;
     const a = el('a', null, short[s.name] || s.name); a.href = '#'; a.addEventListener('click', e => { e.preventDefault(); document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }); jump.append(a);
-    const sec = buildSection(s, k, rv, { id, head: true });
+    const sec = buildSection(s, k, { id, head: true });
     v.append(sec);
   });
   v.append(el('p', 'src', 'Fuente: Archidiócesis de Madrid · archimadrid.org'));

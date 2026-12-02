@@ -1,5 +1,4 @@
-/* mas.js — Hoja «Calendario y más»: calendario del mes, próximo domingo, lecturas cargadas,
-   reflexiones y «Avisar a jTrifón».
+/* mas.js — Hoja «Calendario y más»: calendario del mes, próximo domingo, y lecturas cargadas.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
@@ -62,25 +61,9 @@ $('#calNext').addEventListener('click', () => { const k = Object.keys(state.mont
 $('#goToday').addEventListener('click', () => goDay(todayISO()));
 $('#goSunday').addEventListener('click', () => goDay(nextSunday()));
 
-/* «Avisar a jTrifón»: WhatsApp con lo necesario para entender el fallo */
-function avisoText() {
-  const ua = navigator.userAgent;
-  const dev = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : 'ordenador';
-  const inst = navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'app instalada' : 'en el navegador';
-  const meses = Object.values(state.months).sort((a, b) => a.key < b.key ? -1 : 1).map(m => {
-    const [y, mo] = m.key.split('-').map(Number), w = m.warns || [];
-    return `• ${MESES[mo - 1]} ${y}: ${w.length ? `${w.length} aviso${w.length > 1 ? 's' : ''}. ${w.slice(0, 5).join(' ')}` : 'sin avisos'}`;
-  });
-  return ['Hola, te aviso de un problema con La Palabra de hoy.', '',
-    `Estaba viendo: ${state.date ? longDate(state.date) : '—'}`,
-    'Lecturas cargadas:', ...(meses.length ? meses : ['• ninguna']),
-    `Móvil: ${dev}, ${inst}`, '', 'Qué ha pasado: '].join('\n');
-}
-const avisoHref = () => `https://wa.me/${AVISO_TEL}?text=${encodeURIComponent(avisoText())}`;
-
 $('#moreBtn').addEventListener('click', () => {
   cal.key = (state.date || todayISO()).slice(0, 7);
-  renderCal(); $('#optAviso').href = avisoHref();
+  renderCal();
   more.showModal();
 });
 $('#moreX').addEventListener('click', () => more.close());

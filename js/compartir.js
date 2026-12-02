@@ -64,9 +64,7 @@ $('#savePdf').addEventListener('click', async () => {
 function whatsappText() {
   const day = allDays().find(d => d.date === state.date); const m = day.masses[state.mass] || day.masses[0];
   const d = parseISO(day.date);
-  const rv = state.refl[`${day.date}_${state.mass}`];
   const out = [`*La Palabra de hoy* · ${DIAS[d.getDay()]}, ${longDate(day.date)}`, `_${m.celebration}_`, m.season, ''];
-  if (rv && rv.dia) out.push(`_Para vivir hoy:_ ${rv.dia}`, '');
   for (const s of visSecs(m)) {
     out.push(`*${s.name.toUpperCase()}*`);
     if (s.title) out.push(`_${s.title}_`);
@@ -75,8 +73,6 @@ function whatsappText() {
     out.push('');
     if (s.kind === 'prose') s.body.forEach(p => out.push(p, ''));
     else s.body.forEach(st => out.push(st.join('\n') + (s.antiphon ? ' *R.*' : ''), ''));
-    const k = visSecs(m).indexOf(s);
-    if (rv && rv.items[k] && rv.items[k].frase) out.push(`_Para vivir hoy:_ ${rv.items[k].frase}`, '');
   }
   out.push(`— Preparado por ${AUTOR} para ${PARROQUIA}` + ' · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
   return out.join('\n');

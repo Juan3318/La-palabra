@@ -4,7 +4,7 @@
 
 /* ---------- secciones de lectura (compartido por «Tarjetas» y «Texto seguido») ---------- */
 function elx(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-function buildSection(s, k, rv, o = {}) {
+function buildSection(s, k, o = {}) {
   const sec = elx('section'); if (o.id) sec.id = o.id;
   if (o.head) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, s.name), secPlayBtn(k, s.name)); sec.append(hd); }
   if (s.title) sec.append(elx('h3', null, s.title));
@@ -13,7 +13,6 @@ function buildSection(s, k, rv, o = {}) {
   const di = s.kind === 'prose' ? s.body.findIndex((p, i) => i < 2 && p.length > 50 && /^[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p)) : -1;
   if (s.kind === 'prose') s.body.forEach((p, j) => sec.append(elx('p', j === di ? 'first' : null, p)));
   else s.body.forEach(st => { const d = elx('div', 'st'); st.forEach((ln, j) => { const sp = elx('span', null, ln); if (s.antiphon && j === st.length - 1) { sp.append(' '); sp.append(elx('em', null, 'R.')); } d.append(sp); }); sec.append(d); });
-  if (rv && rv.items[k] && rv.items[k].frase) { const b = elx('div', 'rv'); b.append(elx('small', null, 'PARA VIVIR HOY'), elx('p', null, rv.items[k].frase)); sec.append(b); }
   return sec;
 }
 
@@ -36,7 +35,7 @@ function renderReader(day, mass) {
   const track = $('#rtrack'), prog = $('#rprog'); track.innerHTML = ''; prog.innerHTML = '';
   const key = `${day.date}|${state.mass}|${state.alt}`;
   if (key !== reader.key) { reader.key = key; reader.idx = 0; }
-  const secs = visSecs(mass), rv = getRefl(), bg = `url(${sceneURL(mass)})`, n = secs.length + 1;
+  const secs = visSecs(mass), bg = `url(${sceneURL(mass)})`, n = secs.length + 1;
   const names = ['Inicio', ...secs.map(s => SHORT[s.name] || s.name)];
   const card = (label, i, extra) => {
     const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
@@ -53,21 +52,20 @@ function renderReader(day, mass) {
     g.addEventListener('click', () => goCard(last ? 0 : i + 1)); box.append(g);
     return box;
   };
-  // Portada: celebración, frase del Evangelio, reflexión del día e índice
+  // Portada: celebración, frase del Evangelio e índice
   const d0 = parseISO(day.date);
   const c0 = card(`${DIAS[d0.getDay()][0].toUpperCase() + DIAS[d0.getDay()].slice(1)}, ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
   const b0 = elx('div', 'read');
   b0.append(elx('p', 'rcele', mass.celebration));
   const ev = secs.find(s => s.name.startsWith('Evangelio'));
   if (ev && ev.title) { b0.append(elx('p', 'rquote', ev.title)); if (ev.ref) b0.append(elx('small', 'rqref', shortRef(ev.ref))); }
-  if (rv && rv.dia) { const r = elx('div', 'rv'); r.append(elx('small', null, 'PARA VIVIR HOY'), elx('p', null, rv.dia)); b0.append(r); }
   const ul = elx('ul', 'rindex');
   secs.forEach((s, k) => { const li = elx('li'), b = elx('button'); b.append(elx('b', null, s.name), elx('span', null, s.ref ? shortRef(s.ref) : '')); b.addEventListener('click', () => goCard(k + 1)); li.append(b); ul.append(li); });
   b0.append(ul, nav(0)); c0.append(b0); track.append(c0);
   // Una tarjeta por lectura
   secs.forEach((s, k) => {
     const c = card(s.name, k + 1, ('speechSynthesis' in window || audio.tts) ? secPlayBtn(k, s.name) : null);
-    const b = elx('div', 'read'); b.append(buildSection(s, k, rv), nav(k + 1)); c.append(b); track.append(c);
+    const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k + 1)); c.append(b); track.append(c);
   });
   names.forEach((nm, i) => { const b = elx('button'); b.setAttribute('aria-label', `Ir a ${nm}`); b.addEventListener('click', () => goCard(i)); prog.append(b); });
   reader.n = n; if (reader.idx >= n) reader.idx = 0;

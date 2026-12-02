@@ -23,11 +23,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .pill i{width:12px;height:12px;border-radius:50%;background:#fff}
 h1{font:600 clamp(30px,8vw,44px)/1.04 "EB Garamond",Georgia,serif;margin:8px 0 6px;text-wrap:balance}
 .cele{font:italic 400 18px/1.35 "Source Serif 4",Georgia,serif;margin:0;opacity:.95;text-wrap:pretty}
-.hrefl{margin-top:18px;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.22)}
-.hrefl small{font:600 11px Inter,sans-serif;letter-spacing:.06em;opacity:.9}
-.hrefl p{font:italic 500 21px/1.35 "EB Garamond",Georgia,serif;margin:4px 0 0}
-.refl{margin-top:26px;background:var(--card);border-radius:14px;padding:18px clamp(16px,4vw,26px) 20px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.refl h2{font:600 24px/1.1 "EB Garamond",serif;margin:0 0 4px}
 .rstat{font-size:14px;color:var(--mute);margin:0 0 12px}
 .rstat.warn{color:#9a5b00}.rstat.ok{color:var(--lit-t)}
 .rstat.busy::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid var(--lit);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
@@ -40,9 +35,6 @@ h1{font:600 clamp(30px,8vw,44px)/1.04 "EB Garamond",Georgia,serif;margin:8px 0 6
 .credit{text-align:center;font-size:13px;color:var(--mute);margin-top:30px}
 .credit b{font:600 16px "EB Garamond",serif;color:var(--ink)}
 .credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit-t)}
-.read .rv{border-left:4px solid var(--lit);background:var(--soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:6px 0 4px}
-.read .rv small{font:600 11px Inter,sans-serif;letter-spacing:.06em;color:var(--lit-t)}
-.read .rv p{font:italic 500 20px/1.4 "EB Garamond",Georgia,serif;margin:2px 0 0}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--lit);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .banner b{display:block}
 .banner .btn{min-height:44px;font-size:15px}
@@ -146,9 +138,7 @@ details.months summary{cursor:pointer;font:600 15px Inter,sans-serif;padding:12p
 a{color:var(--lit-t)}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .hidden{display:none!important}
-/* La reflexión del día ya va en la portada de las tarjetas: la cabecera queda compacta */
-.hero .hrefl{display:none!important}
-/* Tamaño de letra de lectura, ajustable con A− / A+ */
+.hero /* Tamaño de letra de lectura, ajustable con A− / A+ */
 :root{--fs:19px;--lit-t:light-dark(var(--lit),color-mix(in srgb,var(--lit) 45%,#fff))}
 .read p,.read .st{font-size:var(--fs)}
 .read h3{font-size:calc(var(--fs) * 1.3)}
@@ -226,11 +216,8 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-quick .btn{min-height:48px;font-size:15px}
 .cal-quick .btn:disabled{opacity:.5;cursor:default}
 #more details.months{margin-top:18px}
-#more .opt.wa{margin-top:18px}
 .sh-more{margin-top:6px;border-top:1px solid var(--line)}
 .sh-more summary{cursor:pointer;min-height:48px;padding:12px 0;font:600 15px Inter,sans-serif;list-style-position:inside}
-details.refl summary{cursor:pointer;list-style-position:inside;min-height:44px}
-details.refl summary h2{display:inline}
-.install{position:relative;padding-right:44px}
+detailsdetails.install{position:relative;padding-right:44px}
 .install .x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
