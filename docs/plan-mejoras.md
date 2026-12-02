@@ -88,3 +88,4 @@ Después de cada fase: prueba en un iPhone y un Android reales con el PDF del me
 ## 7. Cambios de alcance
 
 - **2 dic 2026**: se retiran las reflexiones «Para vivir hoy» (U6, F3, F4) y «Avisar a jTrifón» (F9), por no aportar utilidad en el uso real.
+- **2 dic 2026**: limpieza del código heredado del artefacto, cabecera simplificada (U12), tarjetas sueltas con marco de altura fija (U9) y **pruebas automáticas**: GitHub ejecuta 13 pruebas antes de cada publicación (incluida la lectura de cada PDF de `data/pdf/`) y solo publica si pasan.
