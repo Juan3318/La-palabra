@@ -1,6 +1,0 @@
-{
-  "_instrucciones": "Cada mes, añade una línea dentro de «meses» con el mes (AAAA-MM) y la dirección del PDF en archimadrid. Separa las líneas con comas. Ejemplo: \"2027-01\": \"https://.../enero-2027.pdf\". Los móviles de la familia lo descargarán solos al abrir la app.",
-  "meses": {
-    "2026-12": "https://oracionyliturgia.archimadrid.org/wp-content/uploads/2026/11/Diciembre_2026.pdf"
-  }
-}
