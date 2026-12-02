@@ -723,7 +723,7 @@ function render() {
   $('#eyebrow').textContent = day.date === t ? saludo + ' · hoy' : (DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1));
   $('#title').textContent = `${day.date === t ? DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1) + ', ' : ''}${dd0.getDate()} de ${MESES[dd0.getMonth()]}`;
   $('#cele').textContent = mass.celebration;
-  $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${col[1]} · ${mass.season.replace(/\s*·\s*Semana.*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`;
+  $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${col[1]} · ${mass.season.replace(/\s*·\s*(Semana|Ciclo).*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`;
   paintHero(day, mass);
   $('#todayBtn').classList.toggle('hidden', state.date === t || !days.find(d => d.date === t));
   const strip = $('#days'); strip.innerHTML = '';
@@ -1136,6 +1136,26 @@ function drawFlames(x, flames, t) {
     x.fillStyle = g; x.beginPath(); x.moveTo(f.x, f.y - h); x.quadraticCurveTo(f.x + w * 1.4, f.y - h * .3, f.x, f.y); x.quadraticCurveTo(f.x - w * 1.4, f.y - h * .3, f.x, f.y - h); x.fill();
   }
 }
+/* Velo adaptativo: mide lo clara que es la ilustración donde va el texto y la oscurece lo justo
+   para que el texto blanco tenga un contraste de al menos 4,5:1 (referencia de accesibilidad WCAG).
+   `base` es lo que ya oscurece el degradado fijo que hay encima. */
+function veilFor(cv, base = .5) {
+  const s = document.createElement('canvas'); s.width = 48; s.height = 24;
+  const x = s.getContext('2d'); x.drawImage(cv, 0, 0, cv.width * .8, cv.height, 0, 0, 48, 24);
+  const d = x.getImageData(0, 0, 48, 24).data, L = [];
+  const lin = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  for (let i = 0; i < d.length; i += 4) L.push(.2126 * lin(d[i]) + .7152 * lin(d[i + 1]) + .0722 * lin(d[i + 2]));
+  L.sort((a, b) => a - b); const p90 = L[Math.floor(L.length * .9)];
+  const target = 1.05 / 4.5 - .05;
+  if (p90 <= target) return 0;
+  return Math.max(0, Math.min(.6, 1 - Math.pow(target / p90, 1 / 2.2) / (1 - base)));
+}
+function drawVeil(x, W2, H2, a) {
+  if (!a) return;
+  const g = x.createLinearGradient(0, 0, W2, 0);
+  g.addColorStop(0, `rgba(14,10,8,${a})`); g.addColorStop(.8, `rgba(14,10,8,${a * .7})`); g.addColorStop(1, `rgba(14,10,8,${a * .3})`);
+  x.fillStyle = g; x.fillRect(0, 0, W2, H2);
+}
 function shadeLeft(x, W2, H2, strength = .55) {
   const g = x.createLinearGradient(0, 0, W2, 0); g.addColorStop(0, `rgba(14,10,8,${strength})`); g.addColorStop(.6, `rgba(14,10,8,${strength * .35})`); g.addColorStop(1, 'rgba(14,10,8,0)');
   x.fillStyle = g; x.fillRect(0, 0, W2, H2);
@@ -1156,7 +1176,8 @@ function paintHero(day, mass) {
   const k = Math.min(W2 * .19 / 250, 1.05 * dpr);
   const sc = scene(sceneKind(mass), W2, H2, { week: adventWeek(mass), k, ax: W2 * .82, ay: H2 - 14 * dpr, seed: 'hero' });
   const x = cv.getContext('2d');
-  const frame = t => { x.drawImage(sc.base, 0, 0); drawFlames(x, sc.flames, t); };
+  const veil = veilFor(sc.base, .05);
+  const frame = t => { x.drawImage(sc.base, 0, 0); drawFlames(x, sc.flames, t); drawVeil(x, W2, H2, veil); };
   if (heroAnim) cancelAnimationFrame(heroAnim.id);
   frame(0);
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1276,7 +1297,8 @@ function bandOverlay(x, h, accent) {
 function drawCover(day, mass, accent, colName, sections, refl, theme) {
   const [c, x] = canvasFor(MINH + 500);
   const d = parseISO(day.date);
-  x.drawImage(sceneImage(mass, W, 460), 0, 0); shadeLeft(x, W, 460, .62);
+  const sc0 = sceneImage(mass, W, 460); const v0 = veilFor(sc0, .05);
+  x.drawImage(sc0, 0, 0); shadeLeft(x, W, 460, .62); drawVeil(x, W, 460, v0);
   x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 14;
   x.fillStyle = '#fff'; x.font = F.brand; x.fillText('La Palabra de hoy', PAD, 112);
   badge(x, W - PAD, 108, 26);
@@ -1304,13 +1326,13 @@ function drawCover(day, mass, accent, colName, sections, refl, theme) {
     x.font = F.refl; x.fillStyle = INK; lines.forEach((t, k) => x.fillText(t, PAD + 36, y + 58 + 52 + k * 56));
     y += bh + 20;
   }
-  y = Math.max(y + 40, 1010);
+  y += 40;
   sections.filter(s => s.ref).forEach(s => {
     x.font = '600 25px Inter, sans-serif'; x.fillStyle = accent; x.fillText(s.name, PAD, y);
     x.font = F.ref; x.fillStyle = INK; x.textAlign = 'right'; x.fillText(shortRef(s.ref), W - PAD, y); x.textAlign = 'left';
     y += 56;
   });
-  const h = Math.max(MINH, y + BOT);
+  const h = Math.max(1080, y + BOT);
   const [out, o] = canvasFor(h); o.drawImage(c, 0, 0, W, h, 0, 0, W, h);
   return out;
 }
@@ -1652,7 +1674,8 @@ const reader = { idx: 0, key: '', n: 0, scene: {} };
 const SHORT = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectura', 'Salmo responsorial': 'Salmo' };
 function sceneURL(mass) {
   const k = sceneKind(mass) + adventWeek(mass) + mass.color;
-  return reader.scene[k] || (reader.scene[k] = sceneImage(mass, 900, 200).toDataURL('image/jpeg', .82));
+  if (!reader.scene[k]) { const c = sceneImage(mass, 900, 200); drawVeil(c.getContext('2d'), 900, 200, veilFor(c, .05)); reader.scene[k] = c.toDataURL('image/jpeg', .82); }
+  return reader.scene[k];
 }
 const cardStep = () => $('#rtrack').clientWidth + 12;
 function goCard(i, smooth = true) { $('#rtrack').scrollTo({ left: i * cardStep(), behavior: smooth ? 'smooth' : 'auto' }); }

@@ -57,7 +57,7 @@ Las estimaciones son en **sesiones de trabajo conmigo** (unas 1–2 horas cada u
 **Fase 1 — Lectura cómoda y compartir claro (2–3 sesiones).**
 U1, U2, U5, U4, U6, U10, U11, U13 y U14.
 
-*Estado (2 dic 2026): prototipo publicado con U1, U2, U4 (incluido el botón de WhatsApp), U5, U6 y U14, y contraste en modo oscuro. Eliminada la imagen para Estados. Pendientes: U11 y U13, y la prueba en el iPhone.* Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
+*Estado (3 dic 2026): **Fase 1 cerrada** y probada en iPhone. U13 resuelto con un velo adaptativo que garantiza contraste ≥ 4,5:1 en todas las escenas.* Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
 
 **Fase 2 — Navegación y orden (2–3 sesiones).**
 U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F7, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
