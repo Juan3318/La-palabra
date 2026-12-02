@@ -42,6 +42,7 @@ async function boot() {
   $('#savePdf').classList.toggle('hidden', !state.downloads);
   if (!state.downloads) $('#saveNote').textContent = 'Para guardar el PDF o las imágenes, abre esta página en la app de Claude o en el navegador.';
   $('#storeNote').textContent = state.assets ? 'Los PDF quedan guardados en esta página y los ves desde cualquier dispositivo.' : 'Los PDF se guardan solo en este dispositivo.';
+  await autoMonths();
   if (!state.assets) { state.booting = false; render(); return; }
   try {
     const { assets: list } = await state.assets.list();
@@ -108,4 +109,44 @@ function visSecs(mass) {
   return out;
 }
 const altKind = mass => { const a = mass.sections.filter(s => s.alt); return !a.length ? null : a.some(s => s.alt === 'breve') ? 'breve' : 'obien'; };
+/* ---------- lecturas publicadas por jTrifón: llegan solas ----------
+   jTrifón anota en data/meses.json la dirección del PDF oficial de cada mes. Al abrir la app con
+   conexión, cada móvil descarga de archimadrid los meses que le faltan y los lee, igual que si los
+   hubiera cargado a mano. Un mes cargado a mano no se toca. */
+let autoLast = 0;
+async function autoMonths() {
+  if (!navigator.onLine) return;
+  autoLast = Date.now();
+  let cfg;
+  try { const r = await fetch('data/meses.json', { cache: 'no-cache' }); if (!r.ok) return; cfg = await r.json(); } catch { return; }
+  const list = Object.entries((cfg && cfg.meses) || {}).filter(([k, u]) => /^\d{4}-\d{2}$/.test(k) && /^https:\/\//.test(String(u)));
+  const nuevos = [];
+  for (const [key, url] of list) {
+    const id = 'auto:' + url, have = state.months[key];
+    if (have && (have.id === id || !String(have.id).startsWith('auto:'))) continue;
+    try {
+      const res = await fetch(PROXY ? `${PROXY}/?url=${encodeURIComponent(url)}` : url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const days = await parseBuffer(await res.arrayBuffer());
+      const real = days[0].date.slice(0, 7);
+      if (real !== key) console.warn(`data/meses.json: «${key}» contiene en realidad ${real}`);
+      const prev = state.months[real];
+      if (prev && !String(prev.id).startsWith('auto:')) continue;
+      delete state.months[real];
+      const created = new Date().toISOString();
+      addMonth(days, { id, created });
+      const warns = LM.check(days); state.months[real].warns = warns;
+      idb.put(real, { id, created, days, warns });
+      nuevos.push(real);
+    } catch (e) { console.warn('Descarga automática de', key, e); }
+  }
+  if (nuevos.length) {
+    state.booting = false; render();
+    const [y, m] = nuevos.sort().pop().split('-').map(Number);
+    msg(`Ya están las lecturas de ${MESES[m - 1]} de ${y}.`);
+  }
+}
+// Si la app se queda abierta en segundo plano, vuelve a mirar al recuperarla (como mucho cada 6 horas)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - autoLast > 6 * 3600e3) autoMonths(); });
+
 function allDays() { return Object.values(state.months).sort((a, b) => a.key < b.key ? -1 : 1).flatMap(m => m.days); }

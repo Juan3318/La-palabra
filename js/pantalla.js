@@ -16,7 +16,7 @@ function render() {
   const tKey = t.slice(0, 7);
   const missing = has && !state.booting && !state.months[tKey] && t > days[days.length - 1].date;
   $('#banner').classList.toggle('hidden', !missing);
-  if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Falta el PDF de ${MESES[d.getMonth()]}`; }
+  if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Aún no han llegado las lecturas de ${MESES[d.getMonth()]}`; }
   if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#heroRefl').classList.add('hidden'); return; }
   if (!state.date || !days.find(d => d.date === state.date)) {
     state.date = (days.find(d => d.date === t) || [...days].reverse().find(d => d.date <= t) || days[0]).date; state.mass = 0;
