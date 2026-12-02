@@ -8,12 +8,36 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 
 | Fichero | Para qué sirve |
 |---|---|
-| `index.html` | Toda la app: aspecto (CSS), lector del PDF y lógica (JavaScript). Es el mismo código del artefacto de Claude con unas pocas adaptaciones (ver abajo). |
+| `index.html` | La estructura de la pantalla (HTML) y el orden en que se cargan los ficheros de código. |
+| `css/app.css` | El aspecto: colores, tipografías, tamaños, modo oscuro. |
+| `js/` | El código, repartido por temas (ver abajo). |
 | `manifest.webmanifest` | La ficha de la app para el móvil: nombre, icono, colores y que se abra sin barra del navegador. |
 | `sw.js` | El *service worker*: un pequeño programa que el navegador ejecuta aparte y que guarda la app en el móvil para que abra sin conexión. |
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
 | `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
+
+## El código, por temas (`js/`)
+
+Se cargan en este orden y **comparten las mismas variables**: cada fichero puede usar lo que definen los anteriores. Por eso el orden de `index.html` importa.
+
+| Fichero | Qué hace |
+|---|---|
+| `lector-pdf.js` | Lee el PDF de archimadrid y lo convierte en días, misas y lecturas. **Es el que hay que tocar si cambia el formato del PDF.** |
+| `base.js` | Utilidades comunes: estado de la app, avisos, fechas y carga de pdf.js. |
+| `datos.js` | Guarda los meses en el móvil, arranque y carga de un PDF nuevo. |
+| `pantalla.js` | Cabecera, días, pestañas y vista de texto seguido. |
+| `voz.js` | Lectura en voz alta. |
+| `meses.js` | Lista de meses cargados y sus avisos. |
+| `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
+| `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
+| `reflexiones.js` | Reflexiones «Para vivir hoy». |
+| `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
+| `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
+| `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
+| `app.js` | Service worker, aviso de instalación y puesta en marcha. |
+
+*Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.
 
 ## Diferencias con el artefacto de Claude
 
@@ -49,9 +73,9 @@ El *service worker* solo funciona en `https://` o en `localhost`, no abriendo el
 
 ## Publicar cambios
 
-- Si cambias `index.html`, basta con subirlo: la app coge la versión nueva la próxima vez que se abra con conexión.
+- Si cambias `index.html`, `css/` o `js/`, basta con subirlo: la app coge la versión nueva la próxima vez que se abra con conexión.
 - Si cambias pdf.js, los iconos o `sw.js`, sube también el número de `VERSION` en `sw.js`.
 
 ## Si el PDF de un mes no se lee bien
 
-Si archimadrid cambia la maquetación del PDF, la app avisa en «Meses cargados». El lector está en `index.html`, en el bloque `const LM = ...`. Pásale el PDF a Claude junto con ese fichero para ajustarlo.
+Si archimadrid cambia la maquetación del PDF, la app avisa en «Meses cargados». El lector está en `js/lector-pdf.js`. Pásale el PDF a Claude junto con ese fichero para ajustarlo.

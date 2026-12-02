@@ -3,14 +3,14 @@
    intercepta sus peticiones. Sirve para que la app abra sin conexión.
 
    Estrategias:
-   - La página (index.html): primero la red, para coger siempre la última versión;
-     si no hay conexión, la copia guardada.
-   - pdf.js e iconos: primero la copia guardada (no cambian).
+   - El código de la app (index.html, css/, js/, manifiesto): primero la red, para coger
+     siempre la última versión; si no hay conexión, la copia guardada.
+   - pdf.js e iconos (vendor/, icons/): primero la copia guardada (no cambian).
    - Tipografías de Google: la copia guardada al instante y se refresca por detrás.
 
    Si cambias pdf.js, los iconos o este fichero, sube el número de VERSION
    para que los móviles descarguen la versión nueva. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `palabra-${VERSION}`;
 const FONTS = 'palabra-fuentes';
 
@@ -18,6 +18,9 @@ const PRECACHE = [
   './',
   'index.html',
   'manifest.webmanifest',
+  'css/app.css',
+  ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
+      'reflexiones', 'compartir', 'tarjetas-lectura', 'hoja-compartir', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'icons/icon-192.png',
@@ -41,24 +44,28 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
+  const scope = new URL(self.registration.scope);
+  const path = url.pathname.slice(scope.pathname.length);
   if (req.mode === 'navigate') {
-    event.respondWith(networkFirst(req));
-  } else if (url.origin === location.origin) {
+    event.respondWith(networkFirst(req, 'index.html'));
+  } else if (url.origin === location.origin && /^(vendor|icons)\//.test(path)) {
     event.respondWith(cacheFirst(req));
+  } else if (url.origin === location.origin) {
+    event.respondWith(networkFirst(req));
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(staleWhileRevalidate(req));
   }
   // El resto (enlaces a archimadrid, CDN de reserva) va directo a la red.
 });
 
-async function networkFirst(req) {
+async function networkFirst(req, key = req) {
   const cache = await caches.open(CACHE);
   try {
     const res = await fetch(req);
-    if (res.ok) cache.put('index.html', res.clone());
+    if (res.ok) cache.put(key, res.clone());
     return res;
   } catch {
-    return (await cache.match('index.html')) || Response.error();
+    return (await cache.match(key, { ignoreSearch: true })) || Response.error();
   }
 }
 
