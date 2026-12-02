@@ -110,35 +110,40 @@ function visSecs(mass) {
 }
 const altKind = mass => { const a = mass.sections.filter(s => s.alt); return !a.length ? null : a.some(s => s.alt === 'breve') ? 'breve' : 'obien'; };
 /* ---------- lecturas publicadas por jTrifón: llegan solas ----------
-   jTrifón anota en data/meses.json la dirección del PDF oficial de cada mes. Al abrir la app con
-   conexión, cada móvil descarga de archimadrid los meses que le faltan y los lee, igual que si los
-   hubiera cargado a mano. Un mes cargado a mano no se toca. */
+   jTrifón sube a GitHub, a la carpeta data/pdf/, el PDF de cada mes tal como lo descarga de
+   archimadrid (por ejemplo «Enero_2027.pdf»). Al abrir la app con conexión, cada móvil busca el PDF
+   del mes en curso y el del siguiente; si existe y aún no lo tiene, lo descarga y lo lee, igual que si
+   lo hubiera cargado a mano. Un mes cargado a mano no se toca. */
 let autoLast = 0;
+function pdfNames(y, m) {
+  const mes = MESES[m - 1];
+  return [`${mes[0].toUpperCase() + mes.slice(1)}_${y}.pdf`, `${mes}_${y}.pdf`, `${y}-${String(m).padStart(2, '0')}.pdf`];
+}
 async function autoMonths() {
   if (!navigator.onLine) return;
   autoLast = Date.now();
-  let cfg;
-  try { const r = await fetch('data/meses.json', { cache: 'no-cache' }); if (!r.ok) return; cfg = await r.json(); } catch { return; }
-  const list = Object.entries((cfg && cfg.meses) || {}).filter(([k, u]) => /^\d{4}-\d{2}$/.test(k) && /^https:\/\//.test(String(u)));
+  const t = parseISO(todayISO());
+  const wanted = [0, 1].map(k => new Date(t.getFullYear(), t.getMonth() + k, 1));
   const nuevos = [];
-  for (const [key, url] of list) {
-    const id = 'auto:' + url, have = state.months[key];
-    if (have && (have.id === id || !String(have.id).startsWith('auto:'))) continue;
-    try {
-      const res = await fetch(PROXY ? `${PROXY}/?url=${encodeURIComponent(url)}` : url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const days = await parseBuffer(await res.arrayBuffer());
-      const real = days[0].date.slice(0, 7);
-      if (real !== key) console.warn(`data/meses.json: «${key}» contiene en realidad ${real}`);
-      const prev = state.months[real];
-      if (prev && !String(prev.id).startsWith('auto:')) continue;
-      delete state.months[real];
-      const created = new Date().toISOString();
-      addMonth(days, { id, created });
-      const warns = LM.check(days); state.months[real].warns = warns;
-      idb.put(real, { id, created, days, warns });
-      nuevos.push(real);
-    } catch (e) { console.warn('Descarga automática de', key, e); }
+  for (const d of wanted) {
+    const y = d.getFullYear(), m = d.getMonth() + 1, key = `${y}-${String(m).padStart(2, '0')}`;
+    if (state.months[key]) continue;   // ya lo tiene (descargado o cargado a mano)
+    for (const name of pdfNames(y, m)) {
+      try {
+        const res = await fetch('data/pdf/' + encodeURIComponent(name), { cache: 'no-cache' });
+        if (!res.ok) continue;         // aún no publicado con este nombre
+        const days = await parseBuffer(await res.arrayBuffer());
+        const real = days[0].date.slice(0, 7);
+        if (real !== key) console.warn(`data/pdf/${name} contiene en realidad ${real}`);
+        if (state.months[real]) break;
+        const id = 'repo:' + name, created = new Date().toISOString();
+        addMonth(days, { id, created });
+        const warns = LM.check(days); state.months[real].warns = warns;
+        idb.put(real, { id, created, days, warns });
+        nuevos.push(real);
+        break;
+      } catch (e) { console.warn('Descarga automática de', name, e); }
+    }
   }
   if (nuevos.length) {
     state.booting = false; render();

@@ -68,7 +68,7 @@ U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F9 y F2. Antes de empezarla
 
 **Fase 3 — Contenido compartido (según las decisiones del apartado 5).**
 
-*Estado (2 dic 2026): F1 hecho con la opción B (enlace al PDF oficial a través de un intermediario en Cloudflare; no se copia ningún texto). Pendiente: poner en marcha el intermediario.*
+*Estado (2 dic 2026): F1 hecho con la **opción A sencilla**, por decisión de jTrifón: los PDF se suben a `data/pdf/` y cada móvil los descarga solo. Riesgo aceptado: los textos quedan en una web pública. La opción B (intermediario en Cloudflare) se descartó por depender de más piezas.*
 F3, después F4, F8 y, si se resuelve lo legal, F1. F10 y F11 cuando haya demanda.
 
 Después de cada fase: prueba en un iPhone y un Android reales con el PDF del mes en curso, antes de dar la fase por cerrada.

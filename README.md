@@ -15,8 +15,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `sw.js` | El *service worker*: un pequeño programa que el navegador ejecuta aparte y que guarda la app en el móvil para que abra sin conexión. |
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
-| `data/meses.json` | La dirección del PDF oficial de cada mes. **Es lo único que hay que tocar cada mes** (ver «Publicar el mes»). |
-| `proxy/` | El intermediario de Cloudflare que descarga el PDF de archimadrid para la app. |
+| `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
 | `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
 
@@ -47,7 +46,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 
 - **Compartir**: el botón de WhatsApp abre WhatsApp con las lecturas ya escritas. «Tarjetas en PDF» y «Guardar» abren el menú de compartir del móvil (WhatsApp, Fotos, Archivos…); en un ordenador, descargan el archivo.
 - **Reflexiones «Para vivir hoy»**: ya no las genera Claude. Hay un panel plegable para escribirlas a mano, y se guardan en el móvil.
-- **Almacenamiento**: las lecturas y las reflexiones se guardan en cada móvil. Las lecturas llegan solas cuando se publica el mes en `data/meses.json`.
+- **Almacenamiento**: las lecturas y las reflexiones se guardan en cada móvil. Las lecturas llegan solas cuando se sube el PDF del mes a `data/pdf/`.
 - **Voz**: usa la voz en español del propio móvil.
 - **Datos**: los meses que tenías cargados en el artefacto no pasan a la app. Hay que volver a cargar el PDF.
 
@@ -55,20 +54,15 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 
 Cuando archimadrid publique el PDF de un mes nuevo:
 
-1. En su web, mantén pulsado el enlace del PDF y elige **Copiar enlace**.
-2. En GitHub, abre `data/meses.json` y pulsa el lápiz (**Edit this file**).
-3. Dentro de `"meses"`, añade una línea con el mes y la dirección, poniendo una coma al final de la línea anterior:
-   ```json
-   "meses": {
-     "2026-12": "https://oracionyliturgia.archimadrid.org/wp-content/uploads/2026/11/Diciembre_2026.pdf",
-     "2027-01": "https://oracionyliturgia.archimadrid.org/wp-content/uploads/2026/12/Enero_2027.pdf"
-   }
-   ```
-4. Pulsa **Commit changes**. En uno o dos minutos está publicado.
+1. Descárgalo de https://oracionyliturgia.archimadrid.org/ **sin cambiarle el nombre** (por ejemplo `Enero_2027.pdf`).
+2. En GitHub, entra en la carpeta `data/pdf/` del repositorio.
+3. Pulsa **Add file → Upload files**, elige el PDF y pulsa **Commit changes**. En el iPhone, si no ves «Add file», usa el menú «aA» de Safari → **Solicitar sitio web de escritorio**.
 
-Cada móvil descarga el mes nuevo la próxima vez que se abra la app con conexión y avisa con «Ya están las lecturas de…». No hace falta `nueva-version.py` para esto, porque solo cambian datos.
+En uno o dos minutos está publicado. Cada móvil busca el PDF del mes en curso y el del siguiente cada vez que se abre con conexión, y avisa con «Ya están las lecturas de…». Puedes subir el del mes siguiente en cuanto salga, y llegará antes de que empiece. No hace falta `nueva-version.py` para esto.
 
-Los textos no se copian en ningún sitio: cada móvil descarga el PDF oficial de archimadrid, a través del intermediario de `proxy/`. La carga manual del PDF sigue disponible en «Más → Lecturas cargadas».
+Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (por ejemplo `Febrero_2027.pdf`) antes de subirlo.
+
+**A tener en cuenta:** el repositorio y la web son públicos, así que cualquiera que dé con la dirección puede descargar estos PDF. Los textos tienen derechos de la Conferencia Episcopal Española. Se aceptó este riesgo por ser una app de uso familiar (decisión del 2 dic 2026). Si la app se difunde más, conviene revisarlo.
 
 ## Publicarla (GitHub Pages, gratis)
 
