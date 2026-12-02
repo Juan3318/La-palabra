@@ -63,6 +63,8 @@ function secPlayBtn(k, label) {
   });
   return b;
 }
+/* «Parar» la voz del móvil apuntando cuándo: justo después, el iPhone descarta lo que se le pida leer */
+function hush() { audio.lastCancel = Date.now(); speechSynthesis.cancel(); }
 function webVoice() { const vs = speechSynthesis.getVoices(); return vs.find(v => /^es[-_]ES/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; }
 async function startReading(only = null) {
   const lines = readingLines(only); if (!lines.length) return;
@@ -84,21 +86,50 @@ async function startReading(only = null) {
     return;
   }
   audio.engine = 'web';
-  speechSynthesis.cancel();
-  const v = webVoice();
-  lines.forEach((l, i) => {
+  /* Voz del propio móvil. Tres precauciones por el Safari del iPhone:
+     - Los párrafos se leen de uno en uno (al acabar uno, se manda el siguiente), en vez de
+       mandarlos todos a la cola a la vez, que en el iPhone falla a veces.
+     - Solo se manda «parar» si de verdad está hablando, y entonces se espera un momento antes
+       de volver a hablar: «parar» seguido al instante de «hablar» hace que el iPhone descarte la lectura.
+     - Vigilante: si en 4 segundos no ha empezado, se avisa en vez de quedarse en silencio. */
+  const ss = speechSynthesis, v = webVoice();
+  audio.utts = []; audio.started = false; const retried = new Set();
+  const speakAt = i => {
+    if (gen !== audio.gen) return;
+    if (i >= lines.length) { setPlayUI('idle'); return; }
+    const l = lines[i];
     const u = new SpeechSynthesisUtterance(l.text); u.lang = 'es-ES'; if (v) u.voice = v; u.rate = audio.rate;
-    u.onstart = () => { if (gen === audio.gen) { setPlayUI('speaking'); markNow(l.id); } };
-    u.onend = () => { if (gen === audio.gen && i === lines.length - 1) setPlayUI('idle'); };
-    u.onerror = e => { if (gen === audio.gen && e.error !== 'interrupted' && e.error !== 'canceled') { audio.gen++; speechSynthesis.cancel(); setPlayUI('idle'); console.warn('voz', e.error); msg('Este dispositivo no ha podido leer en voz alta.', true); } };
-    speechSynthesis.speak(u);
-  });
+    u.onstart = () => { if (gen !== audio.gen) return; audio.started = true; if (audio.state !== 'paused') setPlayUI('speaking'); markNow(l.id); };
+    u.onend = () => speakAt(i + 1);
+    u.onerror = e => {
+      if (gen !== audio.gen) return;
+      // Descartado por el móvil sin que lo hayamos pedido: se reintenta una vez
+      if (e.error === 'interrupted' || e.error === 'canceled') { if (!retried.has(i)) { retried.add(i); setTimeout(() => speakAt(i), 200); } return; }
+      audio.gen++; hush(); setPlayUI('idle'); console.warn('voz', e.error);
+      msg('Este móvil no ha podido leer en voz alta.', true);
+    };
+    audio.utts[i] = u;   // se guarda para que el navegador no la descarte antes de leerla
+    ss.speak(u);
+  };
   setPlayUI('starting');
+  if (ss.speaking || ss.pending) hush();
+  const wait = 180 - (Date.now() - (audio.lastCancel || 0));
+  if (wait > 0) setTimeout(() => speakAt(0), wait); else speakAt(0);
+  // En el iPhone, la voz del navegador no suena con el interruptor de silencio activado
+  if (/iPhone|iPad/.test(navigator.userAgent)) {
+    let n = 0; try { n = Number(localStorage.getItem('pl-voz-aviso')) || 0; } catch {}
+    if (n < 2) { msg('Si no oyes nada, quita el modo silencio del iPhone (interruptor lateral) y sube el volumen.'); try { localStorage.setItem('pl-voz-aviso', n + 1); } catch {} }
+  }
+  setTimeout(() => {
+    if (gen !== audio.gen || audio.started) return;
+    audio.gen++; hush(); setPlayUI('idle');
+    msg('La voz no ha arrancado. Vuelve a tocar «Escuchar». Si sigue sin sonar, cierra la app y ábrela de nuevo.', true);
+  }, 4000);
 }
 async function stopReading() {
   audio.gen++;
   if (audio.engine === 'claude' && audio.tts) { try { await audio.tts.stop(); } catch {} }
-  else if ('speechSynthesis' in window) speechSynthesis.cancel();
+  else if ('speechSynthesis' in window) hush();
   setPlayUI('idle');
 }
 $('#pPlay').addEventListener('click', async () => {

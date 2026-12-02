@@ -11,7 +11,7 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `palabra-${VERSION}`;
 const FONTS = 'palabra-fuentes';
 
