@@ -8,9 +8,10 @@
    - pdf.js e iconos (vendor/, icons/): primero la copia guardada (no cambian).
    - Tipografías de Google: la copia guardada al instante y se refresca por detrás.
 
-   Si cambias pdf.js, los iconos o este fichero, sube el número de VERSION
-   para que los móviles descarguen la versión nueva. */
-const VERSION = 'v3';
+   Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
+   (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
+   nunca mezcle una versión nueva de la página con estilos o código antiguos). */
+const VERSION = 'v4';
 const CACHE = `palabra-${VERSION}`;
 const FONTS = 'palabra-fuentes';
 
@@ -29,7 +30,7 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -61,7 +62,9 @@ self.addEventListener('fetch', event => {
 async function networkFirst(req, key = req) {
   const cache = await caches.open(CACHE);
   try {
-    const res = await fetch(req);
+    // 'no-cache': pregunta siempre al servidor si hay versión nueva, sin fiarse de la copia
+    // que el navegador guarda unos minutos (si no ha cambiado, la respuesta es mínima).
+    const res = await fetch(req, { cache: 'no-cache' });
     if (res.ok) cache.put(key, res.clone());
     return res;
   } catch {
