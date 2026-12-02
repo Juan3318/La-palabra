@@ -60,6 +60,8 @@ U1, U2, U5, U4, U6, U10, U11, U13 y U14.
 *Estado (2 dic 2026): **Fase 1 cerrada** y probada en iPhone. U13 resuelto con un velo adaptativo que garantiza contraste ≥ 4,5:1 en todas las escenas.* Es el mayor salto de calidad con el menor riesgo: no cambia cómo se guardan los datos.
 
 **Fase 2 — Navegación y orden (2–3 sesiones).**
+
+*Estado (2 dic 2026): hechos U3 (barra inferior Hoy · Escuchar · WhatsApp · Compartir · Más, con mini reproductor), U7 (lecturas cargadas en «Más»), F6 (calendario y próximo domingo) y F9 (avisar a jTrifón). U15 deja de ser necesario: el código se pide primero a la red. Pendientes: U8, U9, U12, F7 y F2.*
 U3 (barra inferior), U7, U8, U9, U12 y U15, más F6, F7, F9 y F2. Antes de empezarla conviene **dividir `index.html` (1 600 líneas) en varios ficheros**: lector del PDF, dibujo de tarjetas, voz e interfaz. *(Hecho el 2 dic 2026: `css/app.css` y 13 ficheros en `js/`.)* Hoy cualquier cambio toca un fichero enorme, y esa es la principal deuda técnica (el coste futuro de haber ido rápido al principio).
 
 **Fase 3 — Contenido compartido (según las decisiones del apartado 5).**

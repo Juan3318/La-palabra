@@ -40,7 +40,6 @@ async function boot() {
   state.assets = assets || null; state.downloads = downloads || localDownloads; state.sample = sample || null; state.db = db || null;
   state.refl = {}; if (allDays().length) render();
   $('#savePdf').classList.toggle('hidden', !state.downloads);
-  $('#bar .in').style.gridTemplateColumns = state.downloads ? '' : '1fr';
   if (!state.downloads) $('#saveNote').textContent = 'Para guardar el PDF o las imágenes, abre esta página en la app de Claude o en el navegador.';
   $('#storeNote').textContent = state.assets ? 'Los PDF quedan guardados en esta página y los ves desde cualquier dispositivo.' : 'Los PDF se guardan solo en este dispositivo.';
   if (!state.assets) { state.booting = false; render(); return; }
@@ -88,7 +87,7 @@ async function onPick(ev) {
     idb.put(key, { id, created, days, warns });
     const [y, m] = key.split('-').map(Number);
     if (!warned && replacing && !warns.length) msg(`Ya tenías ${mName}, pero este PDF es distinto: lo he sustituido por el nuevo.`);
-    else if (!warned) msg(warns.length ? `Cargado ${MESES[m - 1]}, con ${warns.length} aviso${warns.length > 1 ? 's' : ''}: míralos en «Meses cargados».` : `Cargado: ${MESES[m - 1]} de ${y}. Revisado: los ${days.length} días están completos.`, warns.length > 0);
+    else if (!warned) msg(warns.length ? `Cargado ${MESES[m - 1]}, con ${warns.length} aviso${warns.length > 1 ? 's' : ''}: míralos en «Más → Lecturas cargadas».` : `Cargado: ${MESES[m - 1]} de ${y}. Revisado: los ${days.length} días están completos.`, warns.length > 0);
     if (warns.length) $('#months').open = true;
     state.booting = false;
     const t0 = todayISO();

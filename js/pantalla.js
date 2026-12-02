@@ -33,6 +33,8 @@ function render() {
   $('#cele').textContent = mass.celebration;
   $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${col[1]} · ${mass.season.replace(/\s*·\s*(Semana|Ciclo).*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`;
   paintHero(day, mass);
+  $('#navToday').classList.toggle('on', state.date === t); $('#navToday').setAttribute('aria-current', state.date === t ? 'date' : 'false');
+  if ($('#more').open) renderCal();
   $('#todayBtn').classList.toggle('hidden', state.date === t || !days.find(d => d.date === t));
   const strip = $('#days'); strip.innerHTML = '';
   for (const d of days) {
