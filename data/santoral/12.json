@@ -1,0 +1,221 @@
+{
+ "_nota": "Santoral de diciembre. Un santo por día: el que celebra la liturgia en España o, si no hay celebración, el más conocido de la fecha. Biografías originales; imágenes de Wikimedia Commons con su crédito.",
+ "mes": 12,
+ "santos": {
+  "01": {
+   "nombre": "San Carlos de Foucauld",
+   "subtitulo": "Presbítero y ermitaño (1858-1916)",
+   "bio": "Nació en Estrasburgo en 1858. Huérfano desde niño, fue oficial del ejército francés y vivió alejado de la fe hasta que, tras explorar Marruecos, se convirtió en París en 1886. Fue monje trapense y después vivió como ermitaño en Nazaret. Ordenado sacerdote, se instaló en el desierto del Sahara, entre los tuaregs, cuya lengua estudió con el deseo de ser un «hermano universal». Murió asesinado en Tamanrasset en 1916. Su vida inspiró numerosas fraternidades. Fue canonizado en 2022.",
+   "imagen": "12-01.webp",
+   "credito": "Fotografía de principios del siglo XX. Dominio público. Wikimedia Commons."
+  },
+  "02": {
+   "nombre": "Santa Bibiana",
+   "subtitulo": "Virgen y mártir (siglo IV)",
+   "bio": "Según la tradición, vivió en Roma en el siglo IV, en tiempos del emperador Juliano el Apóstata. Hija de una familia cristiana, perdió a sus padres por causa de la fe, y ella misma sufrió prisión y martirio por negarse a renunciar a Cristo. Sobre el lugar donde fue enterrada se levantó una iglesia en Roma, reconstruida por Bernini en el siglo XVII, que conserva una célebre estatua suya, obra del mismo escultor. Se la invoca tradicionalmente contra los dolores de cabeza."
+  },
+  "03": {
+   "nombre": "San Francisco Javier",
+   "subtitulo": "Presbítero, patrono de las misiones (1506-1552)",
+   "bio": "Nació en 1506 en el castillo de Javier, en Navarra. Estudiando en París conoció a san Ignacio de Loyola y fue uno de los primeros compañeros con los que fundó la Compañía de Jesús. En 1541 partió hacia Oriente como misionero: predicó en la India, en las islas Molucas y en Japón, y bautizó a miles de personas. Murió en 1552 en la isla de Sancián, a las puertas de China, adonde soñaba llegar. Es patrono de las misiones y de Navarra.",
+   "imagen": "12-03.webp",
+   "credito": "Retrato anónimo de san Francisco Javier. Dominio público. Wikimedia Commons."
+  },
+  "04": {
+   "nombre": "San Juan Damasceno",
+   "subtitulo": "Presbítero y doctor de la Iglesia (c. 675-749)",
+   "bio": "Nació en Damasco, en una familia cristiana que servía en la corte de los califas, y él mismo ocupó un alto cargo en la administración. Lo dejó todo para hacerse monje en el monasterio de San Sabas, cerca de Jerusalén, donde fue ordenado sacerdote. Defendió con firmeza la veneración de las imágenes sagradas frente a los iconoclastas y escribió «La fuente del conocimiento», una gran síntesis de la fe cristiana. También compuso himnos que aún se cantan en las iglesias de Oriente.",
+   "imagen": "12-04.webp",
+   "credito": "Icono al fresco del monte Athos, siglos XIV-XV. Dominio público. Wikimedia Commons."
+  },
+  "05": {
+   "nombre": "San Sabas",
+   "subtitulo": "Abad (439-532)",
+   "bio": "Nació en Capadocia, en la actual Turquía, en el año 439. Desde muy joven abrazó la vida monástica y se retiró al desierto de Judea, donde en el año 483 fundó la gran laura que lleva su nombre, Mar Saba, sobre el torrente Cedrón. Allí reunió a cientos de monjes que vivían en cuevas y se juntaban para la oración común. Defendió la fe proclamada en el Concilio de Calcedonia. Su monasterio, uno de los más antiguos del mundo, sigue habitado por monjes.",
+   "imagen": "12-05.webp",
+   "credito": "Icono de san Sabas. Dominio público. Wikimedia Commons."
+  },
+  "06": {
+   "nombre": "San Nicolás de Bari",
+   "subtitulo": "Obispo (siglo IV)",
+   "bio": "Fue obispo de Mira, en Licia, en la actual Turquía, en el siglo IV. La tradición lo recuerda por su caridad: se cuenta que dejó en secreto bolsas de oro en casa de un vecino arruinado para que sus tres hijas pudieran casarse. Por eso es protector de los niños y de los necesitados, y su figura dio origen a Santa Claus. En 1087 sus restos fueron trasladados a Bari, en Italia, de donde le viene el nombre. Es patrono de marineros, niños y comerciantes.",
+   "imagen": "12-06.webp",
+   "credito": "Icono del monasterio de Santa Catalina del Sinaí, siglo XIII. Dominio público. Wikimedia Commons."
+  },
+  "07": {
+   "nombre": "San Ambrosio",
+   "subtitulo": "Obispo y doctor de la Iglesia (c. 340-397)",
+   "bio": "Era gobernador romano en Milán cuando, en el año 374, acudió a calmar los ánimos en la elección del nuevo obispo, y el pueblo lo aclamó a él, aunque todavía no estaba bautizado. En pocos días recibió el bautismo y fue ordenado obispo. Gran predicador, defendió la libertad de la Iglesia ante los emperadores, compuso himnos que aún se cantan y fue decisivo en la conversión de san Agustín, a quien bautizó en 387. Es uno de los grandes padres de la Iglesia latina.",
+   "imagen": "12-07.webp",
+   "credito": "Representación antigua de san Ambrosio. Dominio público. Wikimedia Commons."
+  },
+  "08": {
+   "nombre": "La Inmaculada Concepción de la Virgen María",
+   "subtitulo": "Solemnidad · Patrona de España",
+   "bio": "La Iglesia celebra que la Virgen María fue preservada de toda mancha del pecado original desde el primer instante de su concepción, por los méritos de Jesucristo, su Hijo. Esta fe, muy arraigada en el pueblo cristiano, fue proclamada dogma por el papa Pío IX en 1854. España la defendió durante siglos con especial fervor, y la Inmaculada es su patrona. Por un privilegio concedido a España, en esta fiesta los sacerdotes pueden vestir ornamentos de color azul celeste.",
+   "imagen": "12-08.webp",
+   "credito": "Bartolomé Esteban Murillo, «La Inmaculada Concepción», hacia 1678. Dominio público. Wikimedia Commons."
+  },
+  "09": {
+   "nombre": "San Juan Diego",
+   "subtitulo": "Laico (c. 1474-1548)",
+   "bio": "Indígena nacido hacia 1474 en Cuautitlán, en México, fue bautizado por los primeros misioneros franciscanos. Según la tradición, en diciembre de 1531 la Virgen María se le apareció en el cerro del Tepeyac y le pidió que se construyera allí un templo. Como señal para el obispo, le hizo recoger unas rosas que llevó en su tilma, en la que quedó estampada la imagen de la Virgen de Guadalupe. Vivió después junto a la ermita, dedicado a la oración. Fue canonizado en 2002.",
+   "imagen": "12-09.webp",
+   "credito": "Miguel Cabrera, siglo XVIII. Dominio público. Wikimedia Commons."
+  },
+  "10": {
+   "nombre": "Santa Eulalia de Mérida",
+   "subtitulo": "Virgen y mártir (c. 292-304)",
+   "bio": "Joven cristiana de Augusta Emerita, la actual Mérida, que murió mártir con unos doce años durante la persecución del emperador Diocleciano. Según el relato del poeta hispano Prudencio, se presentó ante el magistrado romano para confesar su fe y fue torturada y quemada. La tradición cuenta que, al morir, salió de su boca una paloma y cayó una nevada que cubrió su cuerpo. Es patrona de Mérida y una de las mártires más veneradas de la antigua Hispania.",
+   "imagen": "12-10.webp",
+   "credito": "John William Waterhouse, «Santa Eulalia», 1885. Dominio público. Wikimedia Commons."
+  },
+  "11": {
+   "nombre": "San Dámaso I",
+   "subtitulo": "Papa (c. 305-384)",
+   "bio": "Considerado de origen hispano, fue papa entre los años 366 y 384. Encargó a san Jerónimo, su secretario, la revisión de la traducción latina de la Biblia, que dio origen a la Vulgata. Amante de la memoria de los mártires, restauró sus sepulcros en las catacumbas de Roma y les dedicó inscripciones en verso, grabadas con una bella letra que todavía se conserva. Defendió la fe del Concilio de Nicea en una época de grandes controversias sobre la divinidad de Cristo.",
+   "imagen": "12-11.webp",
+   "credito": "Representación de san Dámaso, hacia 1150. Dominio público. Wikimedia Commons."
+  },
+  "12": {
+   "nombre": "Nuestra Señora de Guadalupe",
+   "subtitulo": "Patrona de México y de América",
+   "bio": "Recuerda las apariciones de la Virgen María en diciembre de 1531 en el cerro del Tepeyac, cerca de la Ciudad de México, al indígena san Juan Diego. Su imagen, estampada en la tilma de Juan Diego, muestra a María con rasgos mestizos, rodeada de rayos de sol y cubierta con un manto de estrellas. Se venera en la basílica del Tepeyac, uno de los santuarios más visitados del mundo. Es patrona de México y de toda América. Su nombre recuerda al de la Virgen de Guadalupe de Extremadura.",
+   "imagen": "12-12.webp",
+   "credito": "Imagen de la Virgen de Guadalupe. Dominio público. Wikimedia Commons."
+  },
+  "13": {
+   "nombre": "Santa Lucía",
+   "subtitulo": "Virgen y mártir (c. 283-304)",
+   "bio": "Joven cristiana de Siracusa, en Sicilia, que murió mártir hacia el año 304 durante la persecución de Diocleciano. Según la tradición, se consagró a Dios y repartió sus bienes entre los pobres, por lo que fue denunciada por el joven con quien querían casarla. Su nombre está relacionado con la luz, y la devoción popular la invoca como protectora de la vista; por eso se la representa con dos ojos en un plato. Es patrona de los ciegos y de las personas con problemas de visión.",
+   "imagen": "12-13.webp",
+   "credito": "Francisco de Zurbarán, «Santa Lucía», hacia 1625-1630. National Gallery of Art, Washington (CC0). Wikimedia Commons."
+  },
+  "14": {
+   "nombre": "San Juan de la Cruz",
+   "subtitulo": "Presbítero y doctor de la Iglesia (1542-1591)",
+   "bio": "Nació en Fontiveros (Ávila) en 1542, en una familia muy pobre. Fraile carmelita, se unió a santa Teresa de Jesús en la reforma de la orden y fue uno de los primeros carmelitas descalzos. Sufrió incomprensiones y fue encarcelado en Toledo, donde compuso parte del «Cántico espiritual». Sus poemas, como «Noche oscura» o «Llama de amor viva», están entre las cumbres de la lengua española y de la mística. Murió en Úbeda en 1591. Es doctor de la Iglesia y patrono de los poetas en lengua española.",
+   "imagen": "12-14.webp",
+   "credito": "Retrato de san Juan de la Cruz, 1656, atribuido a Zurbarán. Dominio público. Wikimedia Commons."
+  },
+  "15": {
+   "nombre": "Santa Nino",
+   "subtitulo": "Apóstol de Georgia (siglo IV)",
+   "bio": "Según la tradición, fue una joven cristiana procedente de Capadocia que llegó a Georgia, en el Cáucaso, a comienzos del siglo IV. Allí se ganó el aprecio de la gente por su vida de oración y por la curación de un niño y de la reina Nana, lo que llevó a la conversión del rey Mirian III, que hizo del cristianismo la religión de su reino. Se la representa con una cruz hecha con sarmientos de vid. Es la santa más venerada de Georgia, y en Occidente se la conoce también como santa Cristiana.",
+   "imagen": "12-15.webp",
+   "credito": "Icono de santa Nino, hacia 1930. Dominio público. Wikimedia Commons."
+  },
+  "16": {
+   "nombre": "Santa Adelaida",
+   "subtitulo": "Emperatriz (c. 931-999)",
+   "bio": "Hija del rey Rodolfo II de Borgoña, enviudó muy joven del rey de Italia y fue encarcelada por un usurpador, de quien logró escapar. Se casó después con Otón I el Grande, con quien fue coronada emperatriz en Roma en el año 962. Ejerció la regencia del imperio durante la minoría de edad de su nieto Otón III. Destacó por su caridad con los pobres y su apoyo a los monasterios, y pasó sus últimos años retirada en el monasterio de Seltz, en Alsacia, donde murió en 999.",
+   "imagen": "12-16.webp",
+   "credito": "Estatua de santa Adelaida en la catedral de Meißen. Foto: Brück & Sohn Kunstverlag Meißen, CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "17": {
+   "nombre": "San Lázaro",
+   "subtitulo": "Amigo de Jesús (siglo I)",
+   "bio": "Vivía en Betania, cerca de Jerusalén, con sus hermanas Marta y María, y era muy amigo de Jesús, que se alojaba en su casa. El Evangelio de san Juan narra que, cuando Lázaro murió, Jesús lloró ante su sepulcro y lo resucitó después de cuatro días, tras decir: «Yo soy la resurrección y la vida». Antiguas tradiciones lo sitúan después como obispo en Chipre o en Marsella. Desde 2021 la Iglesia celebra juntos a los santos Marta, María y Lázaro el 29 de julio.",
+   "imagen": "12-17.webp",
+   "credito": "Giotto, «La resurrección de Lázaro», hacia 1305. Capilla de los Scrovegni, Padua. Dominio público. Wikimedia Commons."
+  },
+  "18": {
+   "nombre": "Nuestra Señora de la Esperanza",
+   "subtitulo": "Expectación del Parto de la Virgen",
+   "bio": "El 18 de diciembre se celebra en España la Expectación del Parto de la Virgen María, una fiesta que se remonta al X Concilio de Toledo, del año 656, y que honra a la Virgen que espera el nacimiento de su Hijo. Se la conoce también como Virgen de la O, por las antífonas de vísperas de estos días, que comienzan con esa exclamación. Muchas imágenes de la Esperanza, como la Macarena de Sevilla, celebran hoy su fiesta. Es una invitación a vivir la espera gozosa del Adviento.",
+   "imagen": "12-18.webp",
+   "credito": "Esperanza Macarena, Sevilla. Foto: CarlosVdeHabsburgo, CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "19": {
+   "nombre": "San Anastasio I",
+   "subtitulo": "Papa (†401)",
+   "bio": "Romano de nacimiento, fue papa entre los años 399 y 401. San Jerónimo, que lo trató, lo elogió por su santidad de vida, su pobreza y su celo apostólico. Durante su breve pontificado rechazó algunas ideas atribuidas a Orígenes que causaban división en la Iglesia y animó a los obispos del norte de África frente al cisma donatista. Se le atribuye la costumbre de escuchar el Evangelio de pie. Según san Jerónimo, fue padre de su sucesor, el papa Inocencio I.",
+   "imagen": "12-19.webp",
+   "credito": "Retrato de san Anastasio I, grabado del siglo XIX (Artaud de Montor). Dominio público. Wikimedia Commons."
+  },
+  "20": {
+   "nombre": "Santo Domingo de Silos",
+   "subtitulo": "Abad (c. 1000-1073)",
+   "bio": "Nació hacia el año 1000 en Cañas, en La Rioja, y fue pastor antes de hacerse monje en San Millán de la Cogolla, donde llegó a ser prior. Por defender los bienes del monasterio frente al rey de Navarra tuvo que marchar a Castilla, donde el rey Fernando I le encomendó el decaído monasterio de Silos, en Burgos. Lo convirtió en un gran centro de vida espiritual y de cultura. Fue famoso por rescatar cautivos cristianos. Es patrono de las mujeres embarazadas.",
+   "imagen": "12-20.webp",
+   "credito": "Bartolomé Bermejo, «Santo Domingo de Silos entronizado como obispo», hacia 1474-1477. Museo del Prado. Dominio público. Wikimedia Commons."
+  },
+  "21": {
+   "nombre": "San Pedro Canisio",
+   "subtitulo": "Presbítero y doctor de la Iglesia (1521-1597)",
+   "bio": "Nació en Nimega, en los Países Bajos, en 1521, y fue el primer holandés que entró en la Compañía de Jesús. Trabajó incansablemente en Alemania, Austria y Suiza en los difíciles años de la Reforma protestante: predicó, fundó colegios y aconsejó a obispos y emperadores. Escribió un catecismo que tuvo cientos de ediciones y enseñó la fe a generaciones de cristianos. Murió en Friburgo, en Suiza, en 1597. Se le considera el segundo apóstol de Alemania.",
+   "imagen": "12-21.webp",
+   "credito": "Dominicus Custos, grabado, hacia 1600. Dominio público. Wikimedia Commons."
+  },
+  "22": {
+   "nombre": "Santa Francisca Javier Cabrini",
+   "subtitulo": "Virgen y fundadora (1850-1917)",
+   "bio": "Nació en Lombardía, en Italia, en 1850, y fundó las Misioneras del Sagrado Corazón de Jesús. Soñaba con ir a China, pero el papa León XIII la animó a ir «no a Oriente, sino a Occidente», para atender a los emigrantes italianos en Estados Unidos. Desde 1889 fundó allí y en otros países de América escuelas, orfanatos y hospitales. Obtuvo la nacionalidad estadounidense y fue la primera ciudadana de ese país canonizada, en 1946. Es patrona de los emigrantes.",
+   "imagen": "12-22.webp",
+   "credito": "Fotografía de hacia 1900. Dominio público. Wikimedia Commons."
+  },
+  "23": {
+   "nombre": "San Juan Cancio",
+   "subtitulo": "Presbítero (1390-1473)",
+   "bio": "Nació en Kęty, cerca de Cracovia, en Polonia, en 1390. Sacerdote y profesor durante décadas en la Universidad de Cracovia, unió el estudio con una vida sencilla y austera. Copiaba manuscritos, peregrinó a pie a Roma y a Jerusalén, y era famoso por su generosidad: se cuenta que daba a los pobres hasta su ropa y su comida. Murió en Cracovia en 1473. Es uno de los patronos de Polonia y de los profesores y estudiantes universitarios.",
+   "imagen": "12-23.webp",
+   "credito": "Wikimedia Commons, «Jan Kanty.jpg», CC BY-SA 3.0."
+  },
+  "24": {
+   "nombre": "San Charbel Makhlouf",
+   "subtitulo": "Presbítero y ermitaño (1828-1898)",
+   "bio": "Nació en 1828 en Bekaa Kafra, en las montañas del Líbano. Monje de la Orden Libanesa Maronita, fue ordenado sacerdote y vivió los últimos veintitrés años de su vida como ermitaño, entregado a la oración, el trabajo y la penitencia. Murió la Nochebuena de 1898. Tras su muerte, su tumba se convirtió en lugar de peregrinación y se le atribuyen numerosas curaciones. El papa Pablo VI lo canonizó en 1977. Su devoción se ha extendido mucho por España y América.",
+   "imagen": "12-24.webp",
+   "credito": "Fotografía anterior a 1898. Dominio público. Wikimedia Commons."
+  },
+  "25": {
+   "nombre": "Santa Anastasia",
+   "subtitulo": "Mártir (†c. 304)",
+   "bio": "Mártir de Sirmio, en la actual Serbia, murió durante la persecución de Diocleciano hacia el año 304. La tradición la presenta como una noble romana que socorría a los cristianos encarcelados. Su culto llegó pronto a Roma, donde se le dedicó una antigua iglesia junto al Palatino. Por eso, desde muy antiguo, la liturgia romana la recuerda en la Misa de la aurora del día de Navidad, y su nombre figura en el Canon Romano, la primera plegaria eucarística.",
+   "imagen": "12-25.webp",
+   "credito": "Icono de santa Anastasia. Dominio público. Wikimedia Commons."
+  },
+  "26": {
+   "nombre": "San Esteban",
+   "subtitulo": "Diácono y protomártir (siglo I)",
+   "bio": "Fue uno de los siete diáconos elegidos por los apóstoles en Jerusalén para atender a los pobres, «lleno de gracia y de poder», según los Hechos de los Apóstoles. Acusado de blasfemia ante el Sanedrín, pronunció un gran discurso y fue apedreado a las afueras de la ciudad. Murió perdonando a quienes lo mataban, como Jesús. Entre los presentes estaba un joven llamado Saulo, el futuro san Pablo. Es el primer mártir cristiano, y por eso se le llama protomártir.",
+   "imagen": "12-26.webp",
+   "credito": "Carlo Crivelli, «San Esteban», 1476. Dominio público. Wikimedia Commons."
+  },
+  "27": {
+   "nombre": "San Juan, apóstol y evangelista",
+   "subtitulo": "Apóstol (siglo I)",
+   "bio": "Hermano de Santiago e hijo de Zebedeo, era pescador en el lago de Galilea cuando Jesús lo llamó. Fue uno de sus discípulos más cercanos y estuvo con Él en la Transfiguración y en Getsemaní. Es «el discípulo amado», que en la Última Cena reclinó la cabeza sobre su pecho y que, al pie de la cruz, recibió a María como madre. La tradición le atribuye el cuarto Evangelio, tres cartas y el Apocalipsis. Murió anciano en Éfeso. Su símbolo es el águila.",
+   "imagen": "12-27.webp",
+   "credito": "Pedro Pablo Rubens, «San Juan Evangelista», hacia 1610-1612. Dominio público. Wikimedia Commons."
+  },
+  "28": {
+   "nombre": "Los Santos Inocentes",
+   "subtitulo": "Mártires",
+   "bio": "Recuerda a los niños de Belén que el rey Herodes mandó matar, según el Evangelio de san Mateo, al enterarse por los Magos del nacimiento del Mesías, con la intención de acabar con el Niño Jesús. Avisado en sueños por un ángel, san José había huido a Egipto con María y el Niño. La Iglesia venera a estos niños como mártires, porque murieron en lugar de Cristo. En España, este día se mantiene la costumbre popular de gastar bromas, las «inocentadas».",
+   "imagen": "12-28.webp",
+   "credito": "Sebastiano Galvano, «Matanza de los Inocentes». Basílica de Santa Justina, Padua. Foto: Didier Descouens. Dominio público. Wikimedia Commons."
+  },
+  "29": {
+   "nombre": "Santo Tomás Becket",
+   "subtitulo": "Obispo y mártir (c. 1120-1170)",
+   "bio": "Nació en Londres hacia 1120. Canciller y amigo del rey Enrique II de Inglaterra, fue nombrado por él arzobispo de Canterbury en 1162. Desde entonces cambió de vida y defendió con firmeza la libertad de la Iglesia frente a las pretensiones del rey, lo que le costó seis años de destierro en Francia. A su regreso, cuatro caballeros del rey lo asesinaron en su propia catedral el 29 de diciembre de 1170. Fue canonizado muy pronto, en 1173.",
+   "imagen": "12-29.webp",
+   "credito": "Crónica ilustrada de Pedro de Langtoft, siglo XIV. Dominio público. Wikimedia Commons."
+  },
+  "30": {
+   "nombre": "Traslación del apóstol Santiago",
+   "subtitulo": "Patrono de España",
+   "bio": "El 30 de diciembre se celebra en Santiago de Compostela la Traslación de Santiago el Mayor, hijo de Zebedeo y hermano de san Juan, que fue el primero de los apóstoles en morir mártir, en Jerusalén, hacia el año 44. Según la tradición, sus discípulos trasladaron su cuerpo por mar hasta Galicia, donde fue sepultado. El descubrimiento de su sepulcro, en el siglo IX, dio origen a la ciudad de Santiago y al Camino de Santiago. Es patrono de España.",
+   "imagen": "12-30.webp",
+   "credito": "Santiago el Mayor, anónimo, hacia 1475. Museo de Bellas Artes de Dijon. Foto: CC BY-SA 2.0 FR. Wikimedia Commons."
+  },
+  "31": {
+   "nombre": "San Silvestre I",
+   "subtitulo": "Papa (†335)",
+   "bio": "Fue papa entre los años 314 y 335, poco después de que el emperador Constantino concediera la libertad a los cristianos con el Edicto de Milán, en 313. Durante su pontificado se construyeron en Roma grandes basílicas, como la de San Juan de Letrán y la primera de San Pedro, y se celebró el Concilio de Nicea (325), que proclamó la fe en la divinidad de Cristo. Fue uno de los primeros santos venerados sin haber muerto mártir. La última carrera del año lleva su nombre.",
+   "imagen": "12-31.webp",
+   "credito": "Detalle de un fresco medieval de Roma. Dominio público. Wikimedia Commons."
+  }
+ }
+}

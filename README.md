@@ -15,6 +15,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `sw.js` | El *service worker*: un pequeño programa que el navegador ejecuta aparte y que guarda la app en el móvil para que abra sin conexión. |
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
+| `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, y sus imágenes en `img/` (ver «Santoral»). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
@@ -37,6 +38,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
 | `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
+| `santoral.js` | Santo del día: fila en la portada, tarjeta propia y sección en «Texto seguido». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
 | `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
@@ -80,6 +82,18 @@ La dirección es pública: quien la conozca puede abrir la app y descargar los P
 - **Android**: abre la dirección en **Chrome** → aparece el aviso «Instalar» (o menú ⋮ → **Instalar aplicación**).
 
 Instalada, el sistema no borra los datos guardados. En Safari, si se usa como web sin instalar, iOS puede borrarlos tras unas semanas sin abrirla.
+
+## Santoral
+
+Cada día la app muestra un santo: en la portada (miniatura y nombre) y en una tarjeta propia al final, con imagen y biografía breve. También sale en «Texto seguido» y en el mensaje de WhatsApp.
+
+- **Datos:** `data/santoral/MM.json`, un fichero por mes, válido para todos los años. Cada día tiene `nombre`, `subtitulo`, `bio` (unas 60-110 palabras) y, si hay imagen, `imagen` y `credito`.
+- **Criterio:** el santo que celebra la liturgia en España ese día o, si no hay celebración, el más conocido de la fecha.
+- **Biografías:** redactadas para la app a partir de fuentes fiables y revisadas por jTrifón antes de publicarse.
+- **Imágenes:** obras de dominio público o con licencia libre de Wikimedia Commons, reducidas a formato WebP (menos de 160 KB). El crédito de cada una se muestra bajo la biografía.
+- **Corregir un santo:** edita su entrada en el JSON del mes desde GitHub. Las pruebas comprueban que el mes tiene todos los días y que cada imagen existe.
+
+Un mes sin fichero simplemente no muestra santo.
 
 ## Pruebas automáticas
 

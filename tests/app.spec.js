@@ -108,7 +108,8 @@ test.describe('Lectura', () => {
     const errores = await abrir(page);
     await expect(page.locator('#eyebrow')).toHaveText('Hoy');
     await expect(page.locator('#title')).toHaveText('Miércoles, 2 de diciembre');
-    await expect(page.locator('#rtrack .rcard')).toHaveCount(4);           // portada + 3 lecturas
+    const haySantoral = fs.existsSync(path.join(RAIZ, 'data', 'santoral', '12.json'));
+    await expect(page.locator('#rtrack .rcard')).toHaveCount(haySantoral ? 5 : 4);   // portada + 3 lecturas (+ santo)
     await page.locator('#rtrack .rcard').first().locator('.rnav .go').click();
     await expect(page.locator('#rprog button').nth(1)).toHaveClass(/on/);
     const tam = () => page.evaluate(() => getComputedStyle(document.querySelector('#rtrack .rcard:nth-child(2) section > p:not(.ref)')).fontSize);
@@ -116,7 +117,7 @@ test.describe('Lectura', () => {
     await page.click('#fsUp'); await page.click('#fsUp');
     expect(parseFloat(await tam())).toBeGreaterThan(parseFloat(antes));
     await page.click('#tabRead');
-    await expect(page.locator('#viewRead section')).toHaveCount(3);
+    await expect(page.locator('#viewRead section:not(.santo)')).toHaveCount(3);   // las tres lecturas
     expect(errores).toEqual([]);
   });
 
@@ -170,6 +171,47 @@ test.describe('Voz', () => {
     await page.click('#navListen');
     await expect(page.locator('#toast')).toContainText('La voz no ha arrancado', { timeout: 8_000 });
     await expect.poll(() => page.evaluate(() => audio.state)).toBe('idle');
+  });
+});
+
+test.describe('Santoral', () => {
+  const dir = path.join(RAIZ, 'data', 'santoral');
+  const meses = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^\d\d\.json$/.test(f)) : [];
+  for (const f of meses) {
+    test(`santoral de ${f}: un santo por día, con biografía e imagen`, () => {
+      const m = Number(f.slice(0, 2));
+      const datos = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      const dias = m === 2 ? 29 : new Date(2026, m, 0).getDate();
+      expect(Object.keys(datos.santos).sort()).toEqual(Array.from({ length: dias }, (_, i) => String(i + 1).padStart(2, '0')));
+      for (const [d, s] of Object.entries(datos.santos)) {
+        const donde = `${f} día ${d}`;
+        expect(s.nombre, donde).toBeTruthy();
+        const palabras = String(s.bio).split(/\s+/).length;
+        expect(palabras, `${donde}: biografía de ${palabras} palabras`).toBeGreaterThanOrEqual(40);
+        expect(palabras, `${donde}: biografía de ${palabras} palabras`).toBeLessThanOrEqual(140);
+        if (s.imagen) {
+          const img = path.join(dir, 'img', s.imagen);
+          expect(fs.existsSync(img), `${donde}: falta la imagen ${s.imagen}`).toBe(true);
+          expect(fs.statSync(img).size, `${donde}: imagen demasiado pesada`).toBeLessThan(160 * 1024);
+          expect(s.credito, `${donde}: falta el crédito de la imagen`).toBeTruthy();
+        }
+      }
+    });
+  }
+
+  test('el santo del día sale en la portada, tiene su tarjeta y va en el WhatsApp', async ({ page }) => {
+    test.skip(!fs.existsSync(path.join(dir, '12.json')), 'aún no hay santoral de diciembre');
+    const santo = JSON.parse(fs.readFileSync(path.join(dir, '12.json'), 'utf8')).santos['02'];
+    const errores = await abrir(page);
+    await expect(page.locator('#rtrack .rsanto b')).toHaveText(santo.nombre);
+    await expect(page.locator('#rtrack .rcard')).toHaveCount(5);              // portada + 3 lecturas + santo
+    await page.locator('#rtrack .rsanto').click();
+    await expect(page.locator('#rprog button').nth(4)).toHaveClass(/on/);
+    await expect(page.locator('#rtrack .rcard').nth(4).locator('h3')).toHaveText(santo.nombre);
+    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain(`Santo del día: ${santo.nombre}`);
+    await page.click('#tabRead');
+    await expect(page.locator('#viewRead section.santo h3')).toHaveText(santo.nombre);
+    expect(errores).toEqual([]);
   });
 });
 

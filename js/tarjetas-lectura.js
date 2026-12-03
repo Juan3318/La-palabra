@@ -35,8 +35,9 @@ function renderReader(day, mass) {
   const track = $('#rtrack'), prog = $('#rprog'); track.innerHTML = ''; prog.innerHTML = '';
   const key = `${day.date}|${state.mass}|${state.alt}`;
   if (key !== reader.key) { reader.key = key; reader.idx = 0; }
-  const secs = visSecs(mass), bg = `url(${sceneURL(mass)})`, n = secs.length + 1;
-  const names = ['Inicio', ...secs.map(s => SHORT[s.name] || s.name)];
+  const santo = getSanto(day.date);
+  const secs = visSecs(mass), bg = `url(${sceneURL(mass)})`, n = secs.length + 1 + (santo ? 1 : 0);
+  const names = ['Inicio', ...secs.map(s => SHORT[s.name] || s.name), ...(santo ? ['Santo del día'] : [])];
   const card = (label, i, extra) => {
     const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
     const band = elx('div', 'rband'); band.style.backgroundImage = bg;
@@ -52,13 +53,14 @@ function renderReader(day, mass) {
     g.addEventListener('click', () => goCard(last ? 0 : i + 1)); box.append(g);
     return box;
   };
-  // Portada: celebración, frase del Evangelio e índice
+  // Portada: celebración, frase del Evangelio, santo del día e índice
   const d0 = parseISO(day.date);
   const c0 = card(`${DIAS[d0.getDay()][0].toUpperCase() + DIAS[d0.getDay()].slice(1)}, ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
   const b0 = elx('div', 'read');
   b0.append(elx('p', 'rcele', mass.celebration));
   const ev = secs.find(s => s.name.startsWith('Evangelio'));
   if (ev && ev.title) { b0.append(elx('p', 'rquote', ev.title)); if (ev.ref) b0.append(elx('small', 'rqref', shortRef(ev.ref))); }
+  if (santo) b0.append(santoFila(santo, n - 1));
   const ul = elx('ul', 'rindex');
   secs.forEach((s, k) => { const li = elx('li'), b = elx('button'); b.append(elx('b', null, s.name), elx('span', null, s.ref ? shortRef(s.ref) : '')); b.addEventListener('click', () => goCard(k + 1)); li.append(b); ul.append(li); });
   b0.append(ul, nav(0)); c0.append(b0); track.append(c0);
@@ -67,6 +69,8 @@ function renderReader(day, mass) {
     const c = card(s.name, k + 1, ('speechSynthesis' in window) ? secPlayBtn(k, s.name) : null);
     const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k + 1)); c.append(b); track.append(c);
   });
+  // Tarjeta del santo del día, al final
+  if (santo) { const c = card('Santo del día', n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
   names.forEach((nm, i) => { const b = elx('button'); b.setAttribute('aria-label', `Ir a ${nm}`); b.addEventListener('click', () => goCard(i)); prog.append(b); });
   reader.n = n; if (reader.idx >= n) reader.idx = 0;
   requestAnimationFrame(() => { goCard(reader.idx, false); markCard(); });

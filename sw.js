@@ -11,7 +11,7 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `palabra-${VERSION}`;
 const FONTS = 'palabra-fuentes';
 
@@ -21,7 +21,7 @@ const PRECACHE = [
   'manifest.webmanifest',
   'css/app.css',
   ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
-      'compartir', 'tarjetas-lectura', 'hoja-compartir', 'mas', 'app'].map(f => `js/${f}.js`),
+      'compartir', 'santoral', 'tarjetas-lectura', 'hoja-compartir', 'mas', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'icons/icon-192.png',
