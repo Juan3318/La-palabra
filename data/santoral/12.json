@@ -7,12 +7,14 @@
    "subtitulo": "Presbítero y ermitaño (1858-1916)",
    "bio": "Nació en Estrasburgo en 1858. Huérfano desde niño, fue oficial del ejército francés y vivió alejado de la fe hasta que, tras explorar Marruecos, se convirtió en París en 1886. Fue monje trapense y después vivió como ermitaño en Nazaret. Ordenado sacerdote, se instaló en el desierto del Sahara, entre los tuaregs, cuya lengua estudió con el deseo de ser un «hermano universal». Murió asesinado en Tamanrasset en 1916. Su vida inspiró numerosas fraternidades. Fue canonizado en 2022.",
    "imagen": "12-01.webp",
-   "credito": "Fotografía de principios del siglo XX. Dominio público. Wikimedia Commons."
+   "credito": "Fotografía de hacia 1900. Dominio público. Wikimedia Commons."
   },
   "02": {
    "nombre": "Santa Bibiana",
    "subtitulo": "Virgen y mártir (siglo IV)",
-   "bio": "Según la tradición, vivió en Roma en el siglo IV, en tiempos del emperador Juliano el Apóstata. Hija de una familia cristiana, perdió a sus padres por causa de la fe, y ella misma sufrió prisión y martirio por negarse a renunciar a Cristo. Sobre el lugar donde fue enterrada se levantó una iglesia en Roma, reconstruida por Bernini en el siglo XVII, que conserva una célebre estatua suya, obra del mismo escultor. Se la invoca tradicionalmente contra los dolores de cabeza."
+   "bio": "Según la tradición, vivió en Roma en el siglo IV, en tiempos del emperador Juliano el Apóstata. Hija de una familia cristiana, perdió a sus padres por causa de la fe, y ella misma sufrió prisión y martirio por negarse a renunciar a Cristo. Sobre el lugar donde fue enterrada se levantó una iglesia en Roma, reconstruida por Bernini en el siglo XVII, que conserva una célebre estatua suya, obra del mismo escultor. Se la invoca tradicionalmente contra los dolores de cabeza.",
+   "imagen": "12-02.webp",
+   "credito": "Grabado según un fresco de la iglesia de Santa Bibiana de Roma. Rijksmuseum, Ámsterdam (CC0). Wikimedia Commons."
   },
   "03": {
    "nombre": "San Francisco Javier",
@@ -201,7 +203,7 @@
    "subtitulo": "Obispo y mártir (c. 1120-1170)",
    "bio": "Nació en Londres hacia 1120. Canciller y amigo del rey Enrique II de Inglaterra, fue nombrado por él arzobispo de Canterbury en 1162. Desde entonces cambió de vida y defendió con firmeza la libertad de la Iglesia frente a las pretensiones del rey, lo que le costó seis años de destierro en Francia. A su regreso, cuatro caballeros del rey lo asesinaron en su propia catedral el 29 de diciembre de 1170. Fue canonizado muy pronto, en 1173.",
    "imagen": "12-29.webp",
-   "credito": "Crónica ilustrada de Pedro de Langtoft, siglo XIV. Dominio público. Wikimedia Commons."
+   "credito": "Jean-Baptiste Marie Pierre, «El martirio de santo Tomás Becket», hacia 1748. Metropolitan Museum of Art, Nueva York (CC0). Wikimedia Commons."
   },
   "30": {
    "nombre": "Traslación del apóstol Santiago",
@@ -215,7 +217,7 @@
    "subtitulo": "Papa (†335)",
    "bio": "Fue papa entre los años 314 y 335, poco después de que el emperador Constantino concediera la libertad a los cristianos con el Edicto de Milán, en 313. Durante su pontificado se construyeron en Roma grandes basílicas, como la de San Juan de Letrán y la primera de San Pedro, y se celebró el Concilio de Nicea (325), que proclamó la fe en la divinidad de Cristo. Fue uno de los primeros santos venerados sin haber muerto mártir. La última carrera del año lleva su nombre.",
    "imagen": "12-31.webp",
-   "credito": "Detalle de un fresco medieval de Roma. Dominio público. Wikimedia Commons."
+   "credito": "San Silvestre y el emperador Constantino, fresco de 1247. Iglesia de los Santos Cuatro Coronados, Roma. Dominio público. Wikimedia Commons."
   }
  }
 }
