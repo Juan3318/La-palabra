@@ -179,6 +179,16 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .rindex button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-align:left;padding:8px 2px;cursor:pointer}
 .rindex button b{color:var(--lit-t);font-weight:600}
 .rindex button span{font:400 15px "Source Serif 4",Georgia,serif;color:var(--mute);text-align:right}
+/* Santo del día */
+.rsanto{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.rsanto img{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--line)}
+.rsanto span{flex:1}
+.rsanto small{display:block;font:600 12px Inter,sans-serif;color:var(--lit-t)}
+.rsanto b{display:block;font:600 19px/1.2 "EB Garamond",Georgia,serif}
+.rsanto::after{content:"›";font-size:24px;color:var(--mute)}
+.santo-fig{margin:16px 0 10px;display:flex;justify-content:center}
+.santo-fig img{display:block;max-width:100%;max-height:min(46vh,380px);border-radius:12px;box-shadow:0 10px 26px -14px rgba(0,0,0,.45)}
+.read .santo-cred{font-size:12.5px;line-height:1.4;color:var(--mute);margin-top:14px}
 .rnav{display:flex;gap:8px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .rnav button{min-height:48px;min-width:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
 .rnav .go{flex:1;background:var(--lit);border-color:transparent;color:#fff}

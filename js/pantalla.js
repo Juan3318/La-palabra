@@ -83,6 +83,7 @@ function renderRead(day, mass) {
     const sec = buildSection(s, k, { id, head: true });
     v.append(sec);
   });
+  const santo = getSanto(day.date); if (santo) v.append(santoContenido(santo, true));
   v.append(el('p', 'src', 'Fuente: Archidiócesis de Madrid · archimadrid.org'));
   refreshSecButtons();
 }
