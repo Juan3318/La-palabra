@@ -215,6 +215,17 @@ test.describe('Santoral', () => {
   });
 });
 
+test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un hueco', async ({ page }) => {
+  const dir = path.join(RAIZ, 'data', 'santoral');
+  test.skip(!fs.existsSync(path.join(dir, '12.json')), 'aún no hay santoral de diciembre');
+  const datos = JSON.parse(fs.readFileSync(path.join(dir, '12.json'), 'utf8'));
+  delete datos.santos['02'].imagen;
+  await page.route('**/data/santoral/12.json*', r => r.fulfill({ body: JSON.stringify(datos), contentType: 'application/json' }));
+  await abrir(page);
+  await expect(page.locator('#rtrack .rsanto .rsanto-ph')).toBeVisible();
+  await expect(page.locator('#rtrack .rsanto img')).toHaveCount(0);
+});
+
 test.describe('Compartir', () => {
   test('WhatsApp, PDF de tarjetas y tarjetas sueltas', async ({ page }) => {
     await page.addInitScript(() => {

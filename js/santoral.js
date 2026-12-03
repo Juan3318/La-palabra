@@ -40,6 +40,7 @@ const santoImg = s => `data/santoral/img/${s.imagen}`;
 function santoFila(s, irA) {
   const b = elx('button', 'rsanto');
   if (s.imagen) { const im = elx('img'); im.src = santoImg(s); im.alt = ''; im.loading = 'lazy'; b.append(im); }
+  else b.append(elx('span', 'rsanto-ph', '✠'));   // sin imagen: círculo con el color litúrgico, nunca un hueco
   const t = elx('span'); t.append(elx('small', null, 'Santo del día'), elx('b', null, s.nombre)); b.append(t);
   b.addEventListener('click', () => goCard(irA));
   return b;

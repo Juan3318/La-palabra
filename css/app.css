@@ -183,6 +183,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .rsanto{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rsanto img{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--line)}
 .rsanto span{flex:1}
+.rsanto .rsanto-ph{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--lit);color:#fff;font-size:26px;line-height:1}
 .rsanto small{display:block;font:600 12px Inter,sans-serif;color:var(--lit-t)}
 .rsanto b{display:block;font:600 19px/1.2 "EB Garamond",Georgia,serif}
 .rsanto::after{content:"›";font-size:24px;color:var(--mute)}
