@@ -1,5 +1,5 @@
 {
- "_nota": "Cumpleaños de la familia. fecha: MM-DD. Solo nombre de pila y sin año: esta web es pública.",
+ "_nota": "Cumpleaños de la familia. fecha: MM-DD. Solo nombre de pila y sin año: esta web es pública. mascota: true cambia la felicitación.",
  "cumpleanos": [
   {
    "fecha": "01-25",
@@ -8,7 +8,9 @@
   },
   {
    "fecha": "02-05",
-   "nombre": "Rocco"
+   "nombre": "Rocco",
+   "foto": "rocco.webp",
+   "mascota": true
   },
   {
    "fecha": "02-13",
