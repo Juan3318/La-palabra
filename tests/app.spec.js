@@ -278,6 +278,39 @@ test.describe('Recuerdos de la familia', () => {
   });
 });
 
+test.describe('Onomásticas de la familia', () => {
+  test('el santo de un vivo se felicita; el de un difunto se recuerda con vela y oración', async ({ page }) => {
+    const errores = await abrir(page);
+    await expect.poll(() => page.evaluate(() => (recuerdos.onom || []).length)).toBeGreaterThan(0);
+    const px = page.locator('#rtrack .proximos .on-aviso');                    // hoy es 2 dic: mañana, San Francisco Javier
+    await expect(px).toContainText('Mañana · Santo de Javi');
+    await page.evaluate(() => goDay('2026-12-03'));
+    const on = page.locator('#rtrack .onom');
+    await expect(on.locator('b')).toHaveText('Javi');
+    await expect(on.locator('.on-santo')).toHaveText('San Francisco Javier');
+    await expect(on.locator('.on-foto')).toHaveAttribute('src', /javi\.webp/);
+    expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
+    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el santo de Javi');
+    await page.evaluate(() => goDay('2026-12-06'));
+    const rc = page.locator('#rtrack .onom-rc');
+    await expect(rc.locator('b')).toHaveText('El abuelo Ramón');
+    await expect(rc.locator('.vela .llama')).toBeVisible();
+    await expect(rc.locator('.rc-oracion')).toContainText('San Ramón Nonato, ruega por él');
+    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el santo del abuelo Ramón');
+    await page.click('#moreBtn');
+    await expect(page.locator('.cal-day.on .cal-onom')).toHaveCount(1);        // 3 dic: aureola (Javi)
+    await expect(page.locator('.cal-day.rc .cal-vela')).toHaveCount(1);        // 6 dic: vela (abuelo Ramón)
+    await expect(page.locator('#calEventos')).toContainText('Santo del abuelo Ramón');
+    expect(errores).toEqual([]);
+  });
+
+  test('la Santísima Trinidad (abuela Rosa) cambia de fecha cada año', async ({ page }) => {
+    await abrir(page);
+    const f = await page.evaluate(() => [2026, 2027, 2028].map(y => fechaOnom({ movil: 'trinidad' }, y)));
+    expect(f).toEqual(['05-31', '05-23', '06-11']);
+  });
+});
+
 test.describe('Calendario completo y cumpleaños', () => {
   const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'lucia.webp' }, { fecha: '12-02', nombre: 'Toby', foto: 'toby.webp', dedicatoria: '¡Feliz día, campeón!' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
 
@@ -368,10 +401,11 @@ test.describe('App instalable', () => {
   test('cada foto citada en los datos de la familia existe', () => {
     const dir = path.join(RAIZ, 'data', 'familia');
     const datos = [...JSON.parse(fs.readFileSync(path.join(dir, 'aniversarios.json'), 'utf8')).aniversarios,
-                   ...JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos];
+                   ...JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos,
+                   ...JSON.parse(fs.readFileSync(path.join(dir, 'onomasticas.json'), 'utf8')).onomasticas];
     for (const p of datos) if (p.foto) expect(fs.existsSync(path.join(dir, p.foto)), `falta la foto ${p.foto} de ${p.nombre}`).toBe(true);
     for (const c of JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos) expect(String(c.dedicatoria || '').length, `dedicatoria de ${c.nombre}`).toBeLessThan(260);
-    for (const p of datos) expect(p.fecha, `fecha de ${p.nombre}`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+    for (const p of datos.filter(x => !x.movil)) expect(p.fecha, `fecha de ${p.nombre}`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
   });
 
   test('los números de versión coinciden y todo el código está en la lista del service worker', () => {

@@ -50,10 +50,13 @@ function renderCal() {
     const rec = recuerdoDe(iso), cus = cumplesDe(iso);
     if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
     if (cus.length) { b.classList.add('cu'); b.append(elx('span', 'cal-tarta')); }
-    // Miniatura de la persona (la vela y la tarta se mantienen)
-    const conFoto = (rec && rec.foto) ? rec : cus.find(c => c.foto);
-    if (conFoto) { const im = elx('img', 'cal-mini ' + (conFoto === rec ? 'av-aniv' : 'av-cumple')); im.src = `data/familia/${conFoto.foto}`; im.alt = ''; im.loading = 'lazy'; b.append(im); b.classList.add('con-mini'); }
-    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario ${deN(rec.nombre)}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + (day ? '' : ', sin lecturas todavía'));
+    const ons = onomasticasDe(iso);
+    if (ons.some(o => !o.difunto)) { b.classList.add('on'); b.append(elx('span', 'cal-onom')); }   // santo de un vivo: aureola
+    if (!rec && ons.some(o => o.difunto)) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }   // de un difunto: vela
+    // Miniatura de la persona (la vela, la tarta y la aureola se mantienen)
+    const conFoto = (rec && rec.foto) ? rec : cus.find(c => c.foto) || ons.find(o => o.foto);
+    if (conFoto) { const im = elx('img', 'cal-mini ' + (conFoto === rec ? 'av-aniv' : cus.includes(conFoto) ? 'av-cumple' : conFoto.difunto ? 'av-aniv' : 'av-onom')); im.src = `data/familia/${conFoto.foto}`; im.alt = ''; im.loading = 'lazy'; b.append(im); b.classList.add('con-mini'); }
+    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario ${deN(rec.nombre)}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + ons.map(o => `, santo ${deN(o.nombre)}`).join('') + (day ? '' : ', sin lecturas todavía'));
     b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
   }
@@ -74,7 +77,7 @@ function abrirDia(iso) {
   requestAnimationFrame(() => $('#calDia').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 }
 
-/* Ficha de un día sin lecturas: santo, aniversarios y cumpleaños */
+/* Ficha de un día sin lecturas: santo, aniversarios, cumpleaños y onomásticas */
 function renderDiaCal(iso) {
   const box = $('#calDia'); box.innerHTML = ''; box.classList.remove('hidden');
   const d = parseISO(iso);
@@ -82,15 +85,16 @@ function renderDiaCal(iso) {
   const rec = recuerdoDe(iso);
   if (rec) box.append(filaEvento('aniv', `Aniversario ${deN(rec.nombre)}`, `${haceAnios(Number(iso.slice(0, 4)) - rec.anio)} · que descanse en paz`, rec.foto));
   cumplesDe(iso).forEach(c => box.append(filaEvento('cumple', `Cumpleaños de ${c.nombre}`, '¡Que no se os pase felicitar!', c.foto)));
+  onomasticasDe(iso).forEach(o => box.append(filaEvento(o.difunto ? 'aniv' : 'onom', `Santo ${deN(o.nombre)}`, mayus(o.santo) + (o.difunto ? ' · que descanse en paz' : ''), o.foto)));
   const santo = getSanto(iso);
   if (santo) { const r = elx('div', 'read'); r.append(santoContenido(santo, true)); box.append(r); }
   box.append(elx('p', 'note', `Las lecturas de este día llegarán cuando archimadrid publique el PDF de ${MESES[d.getMonth()]}.`));
 }
 /* Foto en miniatura (o, si no hay, la vela o la tarta) */
 function avatarEvento(tipo, foto) {
-  const icono = elx('span', tipo === 'aniv' ? 'cal-vela' : 'cal-tarta');
+  const icono = elx('span', tipo === 'aniv' ? 'cal-vela' : tipo === 'onom' ? 'cal-onom' : 'cal-tarta');
   if (!foto) { const w = elx('span', 'cal-av sin-foto'); w.append(icono); return w; }   // sin foto: círculo con el icono
-  const w = elx('span', 'cal-av ' + (tipo === 'aniv' ? 'av-aniv' : 'av-cumple')); const im = elx('img'); im.src = `data/familia/${foto}`; im.alt = ''; im.loading = 'lazy';
+  const w = elx('span', 'cal-av ' + (tipo === 'aniv' ? 'av-aniv' : tipo === 'onom' ? 'av-onom' : 'av-cumple')); const im = elx('img'); im.src = `data/familia/${foto}`; im.alt = ''; im.loading = 'lazy';
   w.append(im, icono); return w;
 }
 function filaEvento(tipo, titulo, sub, foto) {
@@ -106,6 +110,7 @@ function renderEventosMes(y, m) {
   const mm = String(m).padStart(2, '0'), ev = [];
   (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', foto: a.foto, t: `Aniversario ${deN(a.nombre)}`, s: `${y - a.anio === 1 ? '1 año' : (y - a.anio) + ' años'}` }));
   (recuerdos.cumple || []).filter(c => c.fecha.startsWith(mm)).forEach(c => ev.push({ d: Number(c.fecha.slice(3)), tipo: 'cumple', foto: c.foto, t: `Cumpleaños de ${c.nombre}`, s: '' }));
+  (recuerdos.onom || []).forEach(o => { const f = fechaOnom(o, y); if (f.startsWith(mm)) ev.push({ d: Number(f.slice(3)), tipo: o.difunto ? 'aniv' : 'onom', foto: o.foto, t: `Santo ${deN(o.nombre)}`, s: santoCorto(o) }); });
   if (!ev.length) return;
   box.append(elx('h3', null, 'Este mes'));
   const ul = elx('ul');

@@ -6,14 +6,14 @@
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
-const recuerdos = { lista: null, cumple: [] };
+const recuerdos = { lista: null, cumple: [], onom: [] };
 const DIAS_AVISO = 7;          // días de antelación del aviso de un aniversario
 const DIAS_AVISO_CUMPLE = 2;   // y de un cumpleaños
 
 async function cargarRecuerdos() {
   const leer = async (f, campo) => { try { const r = await fetch(`data/familia/${f}`); return r.ok ? (await r.json())[campo] || [] : []; } catch { return null; } };
-  const [an, cu] = await Promise.all([leer('aniversarios.json', 'aniversarios'), leer('cumpleanos.json', 'cumpleanos')]);
-  recuerdos.lista = an || recuerdos.lista || []; recuerdos.cumple = cu || recuerdos.cumple || [];
+  const [an, cu, on] = await Promise.all([leer('aniversarios.json', 'aniversarios'), leer('cumpleanos.json', 'cumpleanos'), leer('onomasticas.json', 'onomasticas')]);
+  recuerdos.lista = an || recuerdos.lista || []; recuerdos.cumple = cu || recuerdos.cumple || []; recuerdos.onom = on || recuerdos.onom || [];
   repintarDia();
 }
 /* Vuelve a dibujar el día que se está viendo (tras llegar datos que antes no estaban) */
@@ -27,6 +27,20 @@ function repintarDia() {
 
 const recuerdoDe = iso => (recuerdos.lista || []).find(a => a.fecha === iso.slice(5)) || null;
 const cumplesDe = iso => (recuerdos.cumple || []).filter(c => c.fecha === iso.slice(5));
+/* Onomásticas: fecha fija (MM-DD) o fiesta móvil. La Santísima Trinidad es el domingo después
+   de Pentecostés: 56 días después del domingo de Pascua (cálculo gregoriano de Meeus). */
+function pascua(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+}
+function fechaOnom(o, y) {
+  if (o.movil !== 'trinidad') return o.fecha;
+  const p = pascua(y), t = new Date(p.getFullYear(), p.getMonth(), p.getDate() + 56);
+  return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+const onomasticasDe = iso => (recuerdos.onom || []).filter(o => fechaOnom(o, Number(iso.slice(0, 4))) === iso.slice(5));
 const mayus = t => t[0].toUpperCase() + t.slice(1);
 /* «de» y «a» delante del nombre: «del abuelo Ramón», «al abuelo Tomás», «de la abuela Carmen» */
 const deN = n => /^el /i.test(n) ? 'del ' + n.slice(3) : 'de ' + n;
@@ -77,6 +91,29 @@ function cumpleBloque(c) {
   return box;
 }
 
+/* Tarjeta del santo de alguien de la familia: de felicitación si vive, de recuerdo si ya nos dejó */
+const santoCorto = o => o.santo.replace(/,.*$/, '');
+function onomBloque(o) {
+  const vivo = !o.difunto, box = elx('div', vivo ? 'onom' : 'recuerdo onom-rc');
+  const top = elx('div', vivo ? 'cu-top' : 'rc-top');
+  if (o.foto) { const im = elx('img', vivo ? 'cu-foto on-foto' : 'rc-foto'); im.src = `data/familia/${o.foto}`; im.alt = mayus(o.nombre); top.append(im); }
+  const ic = elx('span', vivo ? 'on-aureola' : 'vela'); ic.setAttribute('aria-hidden', 'true'); if (!vivo) ic.append(elx('i', 'llama')); top.append(ic);
+  box.append(top, elx('small', null, 'Hoy es el santo de'), elx('b', null, mayus(o.nombre)));
+  box.append(elx('p', 'on-santo', mayus(o.santo) + (o.porque ? `, por ${o.porque}` : '')));
+  // Vivos: felicitación (o su dedicatoria propia). Difuntos: oración, como en el aniversario.
+  const ruego = `«${mayus(santoCorto(o))}, ruega por ${o.ella ? 'ella' : 'él'}. ${oracion(o)}»`;
+  const deseo = o.dedicatoria || `Que ${santoCorto(o)} interceda por ti y te acompañe siempre. ¡Felicidades!`;
+  box.append(elx('p', vivo ? 'cu-texto' : 'rc-oracion', vivo ? deseo : ruego));
+  const texto = vivo ? `¡Feliz santo, ${o.nombre}! Hoy es ${santoCorto(o)}. ${deseo}`
+    : `Hoy es ${santoCorto(o)}, el santo ${deN(o.nombre)}. Recordémosl${o.ella ? 'a' : 'o'} en nuestra oración:\n\n${ruego}`;
+  const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
+  wa.href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span></span>';
+  wa.querySelector('span').textContent = vivo ? 'Felicitar por WhatsApp' : 'Enviar a la familia';
+  box.append(wa);
+  return box;
+}
+
 /* Avisos de los próximos días (solo en la portada del día de hoy) */
 function diasHasta(fecha) {
   const t = parseISO(todayISO()), [m, d] = fecha.split('-').map(Number);
@@ -87,6 +124,11 @@ function proximosAvisos() {
   const out = [];
   for (const a of recuerdos.lista || []) { const p = diasHasta(a.fecha); if (p.dias >= 1 && p.dias <= DIAS_AVISO) out.push({ tipo: 'aniv', a, ...p }); }
   for (const c of recuerdos.cumple || []) { const p = diasHasta(c.fecha); if (p.dias >= 1 && p.dias <= DIAS_AVISO_CUMPLE) out.push({ tipo: 'cumple', c, ...p }); }
+  const y = Number(todayISO().slice(0, 4));
+  for (const o of recuerdos.onom || []) {   // el santo, con el mismo aviso que un cumpleaños (la fiesta móvil, la de este año o la del siguiente)
+    let p = diasHasta(fechaOnom(o, y)); if (o.movil && p.dias > 300) p = diasHasta(fechaOnom(o, y + 1));
+    if (p.dias >= 1 && p.dias <= DIAS_AVISO_CUMPLE) out.push({ tipo: 'onom', o, ...p });
+  }
   return out.sort((x, y) => x.dias - y.dias);
 }
 const cuando = n => n === 1 ? 'mañana' : n === 2 ? 'pasado mañana' : `dentro de ${n} días`;
@@ -97,12 +139,12 @@ function proximosBloque(lista) {
   const box = elx('div', 'proximos'); box.append(elx('h4', null, 'Próximos días'));
   const ul = elx('ul');
   for (const p of lista) {
-    const esCumple = p.tipo === 'cumple', per = esCumple ? p.c : p.a;
-    const li = elx('li', 'rc-aviso' + (esCumple ? ' cu-aviso' : '')), btn = elx('button');
-    btn.append(avatarEvento(esCumple ? 'cumple' : 'aniv', per.foto));
-    const t = elx('span', 'px-txt');
-    t.append(elx('b', null, `${mayus(cuando(p.dias))} · ${esCumple ? 'Cumpleaños' : 'Aniversario'} ${deN(per.nombre)}`));
-    t.append(elx('small', null, esCumple ? `${p.d} de ${MESES[p.m - 1]}. ¡Que no se os pase felicitar!` : `${p.d} de ${MESES[p.m - 1]}. Buen momento para encargar una misa por ${per.ella ? 'ella' : 'él'}.`));
+    const esCumple = p.tipo === 'cumple', esOnom = p.tipo === 'onom', per = esCumple ? p.c : esOnom ? p.o : p.a;
+    const li = elx('li', 'rc-aviso' + (esCumple ? ' cu-aviso' : esOnom ? ' on-aviso' : '')), btn = elx('button');
+    btn.append(avatarEvento(esOnom ? (per.difunto ? 'aniv' : 'onom') : esCumple ? 'cumple' : 'aniv', per.foto));
+    const t = elx('span', 'px-txt'), fe = `${p.d} de ${MESES[p.m - 1]}`;
+    t.append(elx('b', null, `${mayus(cuando(p.dias))} · ${esCumple ? 'Cumpleaños' : esOnom ? 'Santo' : 'Aniversario'} ${deN(per.nombre)}`));
+    t.append(elx('small', null, esCumple ? `${fe}. ¡Que no se os pase felicitar!` : esOnom ? `${fe}, ${santoCorto(per)}.${per.difunto ? '' : ' ¡Que no se os pase felicitar!'}` : `${fe}. Buen momento para encargar una misa por ${per.ella ? 'ella' : 'él'}.`));
     btn.append(t);
     const y = Number(todayISO().slice(0, 4)) + (p.m < Number(todayISO().slice(5, 7)) ? 1 : 0);
     const iso = `${y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;

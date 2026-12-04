@@ -257,7 +257,7 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-day.nolect{background:color-mix(in srgb,var(--card) 55%,transparent)}
 .cal-day.sel{outline:3px solid var(--lit);outline-offset:-3px}
 .cal-tarta{position:absolute;top:5px;left:6px;width:8px;height:7px;border-radius:2px 2px 1px 1px;background:#e5578a;box-shadow:0 -3px 0 -1.5px #ffcf4d}
-.cal-ev .cal-tarta,.cal-eventos .cal-tarta,.cal-ev .cal-vela,.cal-eventos .cal-vela{position:static;flex:none;display:inline-block}
+.cal-ev .cal-tarta,.cal-eventos .cal-tarta,.cal-ev .cal-vela,.cal-eventos .cal-vela,.cal-ev .cal-onom,.cal-eventos .cal-onom{position:static;flex:none;display:inline-block}
 .cal-day{min-height:56px}
 .cal-mini{display:block;width:22px;height:22px;border-radius:50%;object-fit:cover;border:1.5px solid var(--card)}
 .cal-day.con-mini i{display:none}
@@ -267,9 +267,9 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-av img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--card)}
 .cal-av.av-aniv img{box-shadow:0 0 0 2px #e8c27a}
 .cal-av.av-cumple img{box-shadow:0 0 0 2px #e5578a}
-.cal-av .cal-vela,.cal-av .cal-tarta{position:absolute!important;right:-2px;bottom:0}
+.cal-av .cal-vela,.cal-av .cal-tarta,.cal-av .cal-onom{position:absolute!important;right:-2px;bottom:0}
 .cal-av.sin-foto{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--soft)}
-.cal-av.sin-foto .cal-vela,.cal-av.sin-foto .cal-tarta{position:static!important;transform:scale(1.7)}
+.cal-av.sin-foto .cal-vela,.cal-av.sin-foto .cal-tarta,.cal-av.sin-foto .cal-onom{position:static!important;transform:scale(1.7)}
 .cal-dia .cal-av.sin-foto{width:52px;height:52px}
 .cal-dia .cal-av,.cal-dia .cal-av img{width:52px;height:52px}
 .cal-dia{margin:14px 0 4px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
@@ -307,3 +307,18 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 detailsdetails.install{position:relative;padding-right:44px}
 .install .x{position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* Onomásticas: aureola dorada (vivos) o la tarjeta de recuerdo con vela (difuntos) */
+.cal-onom{position:absolute;bottom:5px;left:6px;width:10px;height:10px;border-radius:50%;border:2px solid #d4a63c;box-shadow:0 0 5px rgba(212,166,60,.8)}
+.cal-av.av-onom img{box-shadow:0 0 0 2px #d4a63c}
+.cal-mini.av-onom{box-shadow:0 0 0 1.5px #d4a63c}
+.read .onom{position:relative;margin:16px 0 8px;padding:18px 16px 16px;border-radius:16px;background:linear-gradient(160deg,#fff8e1,#efe3f6);color:#2a2320;text-align:center}
+.on-aureola{display:block;width:34px;height:34px;margin:0 0 6px;border-radius:50%;border:4px solid #d4a63c;box-shadow:0 0 14px rgba(212,166,60,.75),inset 0 0 8px rgba(212,166,60,.5)}
+.on-foto{box-shadow:0 0 0 3px #d4a63c,0 0 22px rgba(212,166,60,.55)}
+.read .onom small{display:block;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7a5a1a}
+.read .onom b{display:block;font:600 28px/1.15 "EB Garamond",Georgia,serif;margin:2px 0 2px}
+.read .onom .on-santo,.read .onom-rc .on-santo{font:600 15px/1.4 Inter,sans-serif;margin:0 0 8px;color:#6a4a8a}
+.read .onom-rc .on-santo{color:#ffe3a8}
+.read .onom .cu-texto{font:italic 400 17px/1.5 "Source Serif 4",Georgia,serif;margin:0 auto 14px;max-width:32ch;color:#3a302c}
+.read .onom .rc-wa{background:#2a2320;color:#fff}
+.read .on-aviso{border-left-color:#d4a63c}

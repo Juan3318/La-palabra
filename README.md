@@ -40,7 +40,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
 | `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
-| `recuerdos.js` | Tarjeta de recuerdo en los aniversarios de la familia y aviso unos días antes. |
+| `recuerdos.js` | Tarjeta de recuerdo en los aniversarios de la familia, cumpleaños y onomásticas, y avisos unos días antes. |
 | `santoral.js` | Santo del día: fila en la portada, tarjeta propia y sección en «Texto seguido». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
@@ -120,6 +120,8 @@ Para añadir a alguien, se añade una entrada en `data/familia/aniversarios.json
 El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta dos después del actual, aunque todavía no tenga lecturas. Los días sin lecturas se ven en tono suave. Al tocarlos se abre una ficha con su santo (si ese mes tiene santoral), los aniversarios y los cumpleaños. Bajo el calendario, la lista «Este mes» recoge los aniversarios y cumpleaños del mes.
 
 Los cumpleaños están en `data/familia/cumpleanos.json` (`fecha` MM-DD y `nombre` de pila, **sin año**: la web es pública). El día del cumpleaños, la portada muestra una tarjeta para felicitar por WhatsApp, y dos días antes, un aviso.
+
+Las onomásticas (el día del santo) están en `data/familia/onomasticas.json`: `fecha` MM-DD, `nombre`, `santo`, `foto` y, opcionalmente, `porque` (p. ej. «su segundo nombre»), `dedicatoria`, y `difunto`/`ella` para los que ya nos dejaron. Para una fiesta que cambia cada año se pone `movil` en lugar de `fecha` (por ahora, `"trinidad"`: la Santísima Trinidad, 56 días después de Pascua). El santo de un vivo sale con una tarjeta para felicitar y aureola dorada en el calendario, con aviso dos días antes; el de un difunto, con tarjeta de recuerdo, vela y oración.
 
 ## Pruebas automáticas
 
