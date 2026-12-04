@@ -9,6 +9,13 @@
    "foto": "tere.webp"
   },
   {
+   "fecha": "01-14",
+   "nombre": "el abuelo Nicolás",
+   "anio": 2024,
+   "ella": false,
+   "foto": "nicolas.webp"
+  },
+  {
    "fecha": "04-17",
    "nombre": "la abuela Trini",
    "anio": 2019,
@@ -21,13 +28,6 @@
    "anio": 2025,
    "ella": false,
    "foto": "antonio.webp"
-  },
-  {
-   "fecha": "11-24",
-   "nombre": "el abuelo Nicolás",
-   "anio": 2024,
-   "ella": false,
-   "foto": "nicolas.webp"
   }
  ]
 }

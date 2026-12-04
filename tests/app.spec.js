@@ -267,8 +267,7 @@ test.describe('Recuerdos de la familia', () => {
     await page.click('#moreBtn');
     await page.click('#calNext');
     await expect(page.locator('#calTitle')).toHaveText('Enero 2027');
-    await expect(page.locator('.cal-day.rc')).toHaveCount(1);
-    await expect(page.locator('.cal-day.rc b')).toHaveText('5');
+    await expect(page.locator('.cal-day.rc b')).toHaveText(['5', '14']);   // la abuela Tere y el abuelo Nicolás
   });
 });
 
