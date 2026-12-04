@@ -276,7 +276,7 @@ test.describe('Recuerdos de la familia', () => {
 });
 
 test.describe('Calendario completo y cumpleaños', () => {
-  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'anajr.webp' }, { fecha: '12-02', nombre: 'Rocco', foto: 'rocco.webp', mascota: true }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
+  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'anajr.webp' }, { fecha: '12-02', nombre: 'Rocco', foto: 'rocco.webp', dedicatoria: '¡El mejor amigo de la casa!' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
 
   test('se puede ir a un mes sin lecturas y ver el santo y los aniversarios de un día', async ({ page }) => {
     const errores = await abrir(page);                        // solo hay lecturas de diciembre
@@ -304,7 +304,8 @@ test.describe('Calendario completo y cumpleaños', () => {
     await page.route('**/data/familia/cumpleanos.json*', r => r.fulfill({ body: JSON.stringify(CUMPLES), contentType: 'application/json' }));
     const errores = await abrir(page);                        // hoy: 2 de diciembre
     const cu = page.locator('#rtrack .cumple').first();
-    await expect(page.locator('#rtrack .cumple').nth(1)).toContainText('al mejor amigo de la casa');   // mascota
+    await expect(page.locator('#rtrack .cumple').nth(1).locator('.cu-texto')).toHaveText('¡El mejor amigo de la casa!');   // dedicatoria propia
+    expect(decodeURIComponent(await page.locator('#rtrack .cumple').nth(1).locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Rocco! ¡El mejor amigo de la casa!');
     await expect(cu.locator('b')).toHaveText('Lucía');
     await expect(cu.locator('.cu-foto')).toHaveAttribute('src', /anajr\.webp/);
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
@@ -362,6 +363,7 @@ test.describe('App instalable', () => {
     const datos = [...JSON.parse(fs.readFileSync(path.join(dir, 'aniversarios.json'), 'utf8')).aniversarios,
                    ...JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos];
     for (const p of datos) if (p.foto) expect(fs.existsSync(path.join(dir, p.foto)), `falta la foto ${p.foto} de ${p.nombre}`).toBe(true);
+    for (const c of JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos) expect(String(c.dedicatoria || '').length, `dedicatoria de ${c.nombre}`).toBeLessThan(260);
     for (const p of datos) expect(p.fecha, `fecha de ${p.nombre}`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
   });
 
