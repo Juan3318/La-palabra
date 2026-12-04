@@ -89,12 +89,25 @@ function proximosAvisos() {
   for (const c of recuerdos.cumple || []) { const p = diasHasta(c.fecha); if (p.dias >= 1 && p.dias <= DIAS_AVISO_CUMPLE) out.push({ tipo: 'cumple', c, ...p }); }
   return out.sort((x, y) => x.dias - y.dias);
 }
-const cuando = n => n === 1 ? 'mañana' : n === 2 ? 'pasado mañana' : `faltan ${n} días`;
-function avisoBloque(p) {
-  if (p.tipo === 'cumple') {
-    const t = `${mayus(cuando(p.dias))} es el cumpleaños de ${p.c.nombre} (${p.d} de ${MESES[p.m - 1]}). ¡Que no se os pase!`;
-    return elx('p', 'rc-aviso cu-aviso', t);
+const cuando = n => n === 1 ? 'mañana' : n === 2 ? 'pasado mañana' : `dentro de ${n} días`;
+/* Bloque compacto «Próximos días» al final de la portada: una línea por aviso, con miniatura.
+   Al tocarla se abre ese día (o su ficha en el calendario si aún no tiene lecturas). */
+function proximosBloque(lista) {
+  if (!lista.length) return null;
+  const box = elx('div', 'proximos'); box.append(elx('h4', null, 'Próximos días'));
+  const ul = elx('ul');
+  for (const p of lista) {
+    const esCumple = p.tipo === 'cumple', per = esCumple ? p.c : p.a;
+    const li = elx('li', 'rc-aviso' + (esCumple ? ' cu-aviso' : '')), btn = elx('button');
+    btn.append(avatarEvento(esCumple ? 'cumple' : 'aniv', per.foto));
+    const t = elx('span', 'px-txt');
+    t.append(elx('b', null, `${mayus(cuando(p.dias))} · ${esCumple ? 'Cumpleaños' : 'Aniversario'} ${deN(per.nombre)}`));
+    t.append(elx('small', null, esCumple ? `${p.d} de ${MESES[p.m - 1]}. ¡Que no se os pase felicitar!` : `${p.d} de ${MESES[p.m - 1]}. Buen momento para encargar una misa por ${per.ella ? 'ella' : 'él'}.`));
+    btn.append(t);
+    const y = Number(todayISO().slice(0, 4)) + (p.m < Number(todayISO().slice(5, 7)) ? 1 : 0);
+    const iso = `${y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+    btn.addEventListener('click', () => { if (hasDay(iso)) goDay(iso); else { cal.key = iso.slice(0, 7); cal.sel = iso; renderCal(); more.showModal(); } });
+    li.append(btn); ul.append(li);
   }
-  const t = `El ${p.d} de ${MESES[p.m - 1]} es el aniversario ${deN(p.a.nombre)} (${cuando(p.dias)}). Buen momento para encargar una misa por ${p.a.ella ? 'ella' : 'él'}.`;
-  return elx('p', 'rc-aviso', t);
+  box.append(ul); return box;
 }

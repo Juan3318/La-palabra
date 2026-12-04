@@ -53,20 +53,22 @@ function renderReader(day, mass) {
     g.addEventListener('click', () => goCard(last ? 0 : i + 1)); box.append(g);
     return box;
   };
-  // Portada: celebración, frase del Evangelio, santo del día e índice
+  // Portada, en este orden: lo personal de hoy (recuerdo, cumpleaños), las lecturas (celebración,
+  // frase del Evangelio, santo, índice y «Empezar a leer») y, al final, los próximos días en compacto.
   const d0 = parseISO(day.date);
   const c0 = card(`${DIAS[d0.getDay()][0].toUpperCase() + DIAS[d0.getDay()].slice(1)}, ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
   const b0 = elx('div', 'read');
-  cumplesDe(day.date).forEach(c => b0.append(cumpleBloque(c)));
   const rec = recuerdoDe(day.date); if (rec) b0.append(recuerdoBloque(rec, day.date));
-  if (day.date === todayISO()) proximosAvisos().forEach(p => b0.append(avisoBloque(p)));
+  cumplesDe(day.date).forEach(c => b0.append(cumpleBloque(c)));
   b0.append(elx('p', 'rcele', mass.celebration));
   const ev = secs.find(s => s.name.startsWith('Evangelio'));
   if (ev && ev.title) { b0.append(elx('p', 'rquote', ev.title)); if (ev.ref) b0.append(elx('small', 'rqref', shortRef(ev.ref))); }
   if (santo) b0.append(santoFila(santo, n - 1));
   const ul = elx('ul', 'rindex');
   secs.forEach((s, k) => { const li = elx('li'), b = elx('button'); b.append(elx('b', null, s.name), elx('span', null, s.ref ? shortRef(s.ref) : '')); b.addEventListener('click', () => goCard(k + 1)); li.append(b); ul.append(li); });
-  b0.append(ul, nav(0)); c0.append(b0); track.append(c0);
+  b0.append(ul, nav(0));
+  if (day.date === todayISO()) { const px = proximosBloque(proximosAvisos()); if (px) b0.append(px); }
+  c0.append(b0); track.append(c0);
   // Una tarjeta por lectura
   secs.forEach((s, k) => {
     const c = card(s.name, k + 1, ('speechSynthesis' in window) ? secPlayBtn(k, s.name) : null);

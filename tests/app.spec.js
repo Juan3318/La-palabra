@@ -249,7 +249,10 @@ test.describe('Recuerdos de la familia', () => {
 
   test('unos días antes, la portada avisa para encargar una misa', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-31T10:00:00+01:00') });
-    await expect(page.locator('#rtrack .rc-aviso')).toContainText('El 5 de enero es el aniversario de la abuela Tere (faltan 5 días)');
+    const av = page.locator('#rtrack .proximos .rc-aviso');
+    await expect(av).toContainText('Dentro de 5 días · Aniversario de la abuela Tere');
+    await expect(av).toContainText('Buen momento para encargar una misa por ella');
+    await expect(av.locator('.cal-av img')).toHaveAttribute('src', /tere\.webp/);
   });
 
   test('textos bien concordados: singular y masculino (el abuelo Antonio al año)', async ({ page }) => {
@@ -309,7 +312,11 @@ test.describe('Calendario completo y cumpleaños', () => {
     await expect(cu.locator('b')).toHaveText('Lucía');
     await expect(cu.locator('.cu-foto')).toHaveAttribute('src', /anajr\.webp/);
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
-    await expect(page.locator('#rtrack .cu-aviso')).toContainText('Pasado mañana es el cumpleaños de Pablo');
+    await expect(page.locator('#rtrack .proximos .cu-aviso')).toContainText('Pasado mañana · Cumpleaños de Pablo');
+    // Orden de la portada: lo personal arriba, las lecturas y, al final, los próximos días
+    const orden = await page.locator('#rtrack .rcard').first().evaluate(e => [...e.querySelectorAll('.read > *')].map(x => x.className.split(' ')[0]));
+    expect(orden.indexOf('cumple')).toBeLessThan(orden.indexOf('rcele'));
+    expect(orden.indexOf('rnav')).toBeLessThan(orden.indexOf('proximos'));
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
     await page.click('#moreBtn');
     await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Lucía');
