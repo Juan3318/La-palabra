@@ -259,6 +259,8 @@ test.describe('Recuerdos de la familia', () => {
     expect(r[0]).toBe('Hace 1 año');
     expect(r[1]).toContain('Hoy hace 1 año que nos dejó el abuelo Tomás. Recordémoslo en nuestra oración');
     expect(r[2]).toContain('brille para él la luz perpetua');
+    expect(await page.evaluate(() => [deN('el abuelo Ramón'), aN('el abuelo Tomás'), deN('la abuela Carmen'), aN('la abuela Rosa')]))
+      .toEqual(['del abuelo Ramón', 'al abuelo Tomás', 'de la abuela Carmen', 'a la abuela Rosa']);
   });
 
   test('el calendario marca el aniversario con una vela', async ({ page }) => {
@@ -288,6 +290,8 @@ test.describe('Calendario completo y cumpleaños', () => {
     const dia = page.locator('#calDia');
     await expect(dia.locator('h3').first()).toHaveText('Martes, 5 de enero');
     await expect(dia).toContainText('Aniversario de la abuela Carmen');
+    await expect(dia.locator('.cal-av img')).toHaveAttribute('src', /tere\.webp/);   // con su foto
+    await expect(page.locator('#calEventos .cal-av img').first()).toHaveAttribute('src', /tere\.webp/);
     const santoEnero = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'santoral', '01.json'), 'utf8')).santos['05'].nombre;
     await expect(dia.locator('.santo h3')).toHaveText(santoEnero);
     await expect(dia).toContainText('Las lecturas de este día llegarán');
