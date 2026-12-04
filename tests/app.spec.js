@@ -272,7 +272,7 @@ test.describe('Recuerdos de la familia', () => {
 });
 
 test.describe('Calendario completo y cumpleaños', () => {
-  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
+  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'lucia.webp' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
 
   test('se puede ir a un mes sin lecturas y ver el santo y los aniversarios de un día', async ({ page }) => {
     const errores = await abrir(page);                        // solo hay lecturas de diciembre
@@ -299,6 +299,7 @@ test.describe('Calendario completo y cumpleaños', () => {
     const errores = await abrir(page);                        // hoy: 2 de diciembre
     const cu = page.locator('#rtrack .cumple');
     await expect(cu.locator('b')).toHaveText('Lucía');
+    await expect(cu.locator('.cu-foto')).toHaveAttribute('src', /anajr\.webp/);
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
     await expect(page.locator('#rtrack .cu-aviso')).toContainText('Pasado mañana es el cumpleaños de Pablo');
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
@@ -347,6 +348,14 @@ test.describe('App instalable', () => {
     await page.locator('#months summary').click();
     await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-enero.pdf'));
     await expect(page.locator('#toast')).toContainText('enero');
+  });
+
+  test('cada foto citada en los datos de la familia existe', () => {
+    const dir = path.join(RAIZ, 'data', 'familia');
+    const datos = [...JSON.parse(fs.readFileSync(path.join(dir, 'aniversarios.json'), 'utf8')).aniversarios,
+                   ...JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos];
+    for (const p of datos) if (p.foto) expect(fs.existsSync(path.join(dir, p.foto)), `falta la foto ${p.foto} de ${p.nombre}`).toBe(true);
+    for (const p of datos) expect(p.fecha, `fecha de ${p.nombre}`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
   });
 
   test('los números de versión coinciden y todo el código está en la lista del service worker', () => {
