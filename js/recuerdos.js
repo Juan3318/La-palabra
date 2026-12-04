@@ -58,7 +58,11 @@ function recuerdoBloque(a, iso) {
 const bendicion = 'Que Dios te bendiga y te acompañe siempre.';
 function cumpleBloque(c) {
   const box = elx('div', 'cumple');
-  box.append(elx('span', 'cu-tarta'), elx('small', null, 'Hoy es el cumpleaños de'), elx('b', null, c.nombre));
+  if (c.foto) {   // con foto: su cara en un círculo y la tarta pequeña al lado
+    const top = elx('div', 'cu-top'); const im = elx('img', 'cu-foto'); im.src = `data/familia/${c.foto}`; im.alt = c.nombre;
+    top.append(im, elx('span', 'cu-tarta')); box.append(top);
+  } else box.append(elx('span', 'cu-tarta'));
+  box.append(elx('small', null, 'Hoy es el cumpleaños de'), elx('b', null, c.nombre));
   box.append(elx('p', 'cu-texto', `${bendicion} ¡Muchas felicidades!`));
   const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
   wa.href = 'https://wa.me/?text=' + encodeURIComponent(`¡Feliz cumpleaños, ${c.nombre}! ${bendicion}`);
