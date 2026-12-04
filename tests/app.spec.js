@@ -280,6 +280,10 @@ test.describe('Recuerdos de la familia', () => {
 
 test.describe('Onomásticas de la familia', () => {
   test('el santo de un vivo se felicita; el de un difunto se recuerda con vela y oración', async ({ page }) => {
+    // Datos de prueba: la familia no usa ahora el santo de los difuntos, pero la app lo admite
+    const ONOM = { onomasticas: [{ fecha: '12-03', nombre: 'Javi', santo: 'San Francisco Javier', foto: 'javi.webp' },
+      { fecha: '12-06', nombre: 'el abuelo Nicolás', santo: 'San Nicolás de Bari', difunto: true, foto: 'nicolas.webp' }] };
+    await page.route('**/data/familia/onomasticas.json*', r => r.fulfill({ body: JSON.stringify(ONOM), contentType: 'application/json' }));
     const errores = await abrir(page);
     await expect.poll(() => page.evaluate(() => (recuerdos.onom || []).length)).toBeGreaterThan(0);
     const px = page.locator('#rtrack .proximos .on-aviso');                    // hoy es 2 dic: mañana, San Francisco Javier

@@ -121,7 +121,7 @@ El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta 
 
 Los cumpleaños están en `data/familia/cumpleanos.json` (`fecha` MM-DD y `nombre` de pila, **sin año**: la web es pública). El día del cumpleaños, la portada muestra una tarjeta para felicitar por WhatsApp, y dos días antes, un aviso.
 
-Las onomásticas (el día del santo) están en `data/familia/onomasticas.json`: `fecha` MM-DD, `nombre`, `santo`, `foto` y, opcionalmente, `porque` (p. ej. «su segundo nombre»), `dedicatoria`, y `difunto`/`ella` para los que ya nos dejaron. Para una fiesta que cambia cada año se pone `movil` en lugar de `fecha` (por ahora, `"trinidad"`: la Santísima Trinidad, 56 días después de Pascua). El santo de un vivo sale con una tarjeta para felicitar y aureola dorada en el calendario, con aviso dos días antes; el de un difunto, con tarjeta de recuerdo, vela y oración.
+Las onomásticas (el día del santo) están en `data/familia/onomasticas.json`: `fecha` MM-DD, `nombre`, `santo`, `foto` y, opcionalmente, `porque` (p. ej. «su segundo nombre»), `dedicatoria`, y `difunto`/`ella` para los que ya nos dejaron. Para una fiesta que cambia cada año se pone `movil` en lugar de `fecha` (por ahora, `"trinidad"`: la Santísima Trinidad, 56 días después de Pascua). El santo de un vivo sale con una tarjeta para felicitar y aureola dorada en el calendario, con aviso dos días antes; el de un difunto, con tarjeta de recuerdo, vela y oración (la app lo admite, pero la familia decidió no poner el santo de los abuelos fallecidos).
 
 ## Pruebas automáticas
 
