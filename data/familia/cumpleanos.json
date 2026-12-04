@@ -1,31 +1,35 @@
 {
- "_nota": "Cumpleaños de la familia. fecha: MM-DD. Solo nombre de pila y sin año: esta web es pública. mascota: true cambia la felicitación.",
+ "_nota": "Cumpleaños de la familia. fecha: MM-DD. Solo nombre de pila y sin año: esta web es pública. dedicatoria: el texto de la tarjeta y del WhatsApp.",
  "cumpleanos": [
   {
    "fecha": "01-25",
    "nombre": "Ana",
-   "foto": "ana.webp"
+   "foto": "ana.webp",
+   "dedicatoria": "Gracias por ser el corazón de esta familia y llenar la casa de alegría. Que Dios te bendiga y te devuelva multiplicado todo el amor que das."
   },
   {
    "fecha": "02-05",
    "nombre": "Rocco",
    "foto": "rocco.webp",
-   "mascota": true
+   "dedicatoria": "Gracias por tanta compañía, tantos paseos y tanto cariño sin pedir nada a cambio. ¡El mejor amigo de la casa!"
   },
   {
    "fecha": "02-13",
    "nombre": "Javi",
-   "foto": "javi.webp"
+   "foto": "javi.webp",
+   "dedicatoria": "Estamos muy orgullosos de ti. Que este nuevo año te traiga muchos sueños cumplidos y que Dios te acompañe en cada paso."
   },
   {
    "fecha": "03-03",
    "nombre": "Ana Jr",
-   "foto": "anajr.webp"
+   "foto": "anajr.webp",
+   "dedicatoria": "Tu sonrisa ilumina nuestros días. Que Dios te bendiga y te ayude a seguir siendo tan buena y tan alegre como eres."
   },
   {
    "fecha": "04-01",
    "nombre": "Juan",
-   "foto": "juan.webp"
+   "foto": "juan.webp",
+   "dedicatoria": "Gracias por cuidar de todos con tanto cariño. Que Dios te dé salud y fuerzas para seguir siendo nuestro ejemplo."
   }
  ]
 }

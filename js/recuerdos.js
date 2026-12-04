@@ -56,6 +56,8 @@ function recuerdoBloque(a, iso) {
 
 /* Tarjeta de cumpleaños para la portada */
 const bendicion = 'Que Dios te bendiga y te acompañe siempre.';
+/* Cada persona tiene su propia dedicatoria; si falta, se usa una bendición general */
+const dedicatoriaDe = c => c.dedicatoria || `${bendicion} ¡Muchas felicidades!`;
 function cumpleBloque(c) {
   const box = elx('div', 'cumple');
   if (c.foto) {   // con foto: su cara en un círculo y la tarta pequeña al lado
@@ -63,9 +65,9 @@ function cumpleBloque(c) {
     top.append(im, elx('span', 'cu-tarta')); box.append(top);
   } else box.append(elx('span', 'cu-tarta'));
   box.append(elx('small', null, 'Hoy es el cumpleaños de'), elx('b', null, c.nombre));
-  box.append(elx('p', 'cu-texto', c.mascota ? '¡Muchas felicidades al mejor amigo de la casa!' : `${bendicion} ¡Muchas felicidades!`));
+  box.append(elx('p', 'cu-texto', dedicatoriaDe(c)));
   const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
-  wa.href = 'https://wa.me/?text=' + encodeURIComponent(c.mascota ? `¡Hoy es el cumpleaños de ${c.nombre}! Muchas felicidades al mejor amigo de la casa.` : `¡Feliz cumpleaños, ${c.nombre}! ${bendicion}`);
+  wa.href = 'https://wa.me/?text=' + encodeURIComponent(`¡Feliz cumpleaños, ${c.nombre}! ${dedicatoriaDe(c)}`);
   wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span></span>';
   wa.querySelector('span').textContent = 'Felicitar por WhatsApp';
   box.append(wa);
