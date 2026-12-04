@@ -1,0 +1,221 @@
+{
+ "_nota": "Santoral de enero. Un santo por día: el que celebra la liturgia en España o, si no hay celebración, el más conocido de la fecha. Biografías originales; imágenes de Wikimedia Commons con su crédito.",
+ "mes": 1,
+ "santos": {
+  "01": {
+   "nombre": "Santa María, Madre de Dios",
+   "subtitulo": "Solemnidad · Jornada Mundial de la Paz",
+   "bio": "El primer día del año, en la octava de Navidad, la Iglesia celebra a la Virgen María como Madre de Dios, el título más antiguo e importante que le da la fe cristiana. Fue proclamado solemnemente en el Concilio de Éfeso, en el año 431: María es madre de Jesús, que es verdadero Dios y verdadero hombre. Desde 1968, por iniciativa del papa Pablo VI, este día se celebra también la Jornada Mundial de la Paz. Comenzar el año bajo su protección es una antigua costumbre cristiana.",
+   "imagen": "01-01.webp",
+   "credito": "La Virgen con el Niño, mosaico del ábside de Santa Sofía, Estambul (siglo IX). Dominio público. Wikimedia Commons."
+  },
+  "02": {
+   "nombre": "Santos Basilio Magno y Gregorio Nacianceno",
+   "subtitulo": "Obispos y doctores de la Iglesia (siglo IV)",
+   "bio": "Fueron grandes amigos desde que estudiaron juntos en Atenas. Basilio, obispo de Cesarea de Capadocia, organizó la vida de los monjes con unas reglas que aún inspiran a los monasterios de Oriente, y fundó junto a su ciudad un gran complejo para atender a pobres y enfermos. Gregorio, obispo de Nacianzo y durante un tiempo de Constantinopla, fue un extraordinario predicador y poeta. Ambos defendieron la fe en la divinidad de Cristo y del Espíritu Santo frente al arrianismo. Son doctores de la Iglesia.",
+   "imagen": "01-02.webp",
+   "credito": "Icono de san Basilio Magno. Dominio público. Wikimedia Commons."
+  },
+  "03": {
+   "nombre": "El Santísimo Nombre de Jesús",
+   "subtitulo": "Memoria",
+   "bio": "La Iglesia honra el nombre que el ángel indicó a María y a José para el Niño: Jesús, que significa «Dios salva». Según el Evangelio de san Lucas, le fue impuesto al octavo día de su nacimiento. San Pablo escribió que, al nombre de Jesús, «toda rodilla se doble». En el siglo XV, san Bernardino de Siena difundió la devoción al monograma IHS, las primeras letras de su nombre en griego, que más tarde adoptó como emblema la Compañía de Jesús. Invocar su nombre es una de las formas más sencillas de oración.",
+   "imagen": "01-03.webp",
+   "credito": "Monograma JHS de la Sagrada Familia de Barcelona. Imagen: Yearofthedragon, CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "04": {
+   "nombre": "Santa Ángela de Foligno",
+   "subtitulo": "Mística y terciaria franciscana (1248-1309)",
+   "bio": "Nació en Foligno, en Umbría (Italia), en 1248. Casada y madre de familia, llevó durante años una vida acomodada y alejada de Dios. Hacia 1285 vivió una profunda conversión y, tras la muerte de su marido y de sus hijos, repartió sus bienes entre los pobres e ingresó en la Tercera Orden de San Francisco. Sus experiencias espirituales, dictadas a un fraile, forman el «Libro» de la beata Ángela, una de las grandes obras de la mística cristiana. El papa Francisco la canonizó en 2013.",
+   "imagen": "01-04.webp",
+   "credito": "Grabado del siglo XVII. Dominio público. Wikimedia Commons."
+  },
+  "05": {
+   "nombre": "Santa Genoveva Torres Morales",
+   "subtitulo": "Virgen y fundadora (1870-1956)",
+   "bio": "Nació en Almenara (Castellón) en 1870. Huérfana desde niña, a los trece años le amputaron una pierna y tuvo que andar con muletas el resto de su vida. Pasó nueve años en una casa de misericordia de Valencia, donde maduró su vocación. En 1911 fundó en Valencia la Congregación de las Hermanas del Sagrado Corazón de Jesús y de los Santos Ángeles, las «Angélicas», dedicada a acoger a mujeres solas y sin recursos. Murió en Zaragoza en 1956 y fue canonizada en Madrid en 2003.",
+   "imagen": "01-05.webp",
+   "credito": "Imagen de santa Genoveva Torres en su fiesta. Foto: Iglesia en Valladolid, CC BY-SA 2.0. Wikimedia Commons."
+  },
+  "06": {
+   "nombre": "La Epifanía del Señor",
+   "subtitulo": "Solemnidad · Los Reyes Magos",
+   "bio": "La Epifanía, palabra griega que significa «manifestación», celebra que Jesús se da a conocer a todos los pueblos. El Evangelio de san Mateo narra que unos magos venidos de Oriente siguieron una estrella hasta Belén, adoraron al Niño y le ofrecieron oro, incienso y mirra: oro como a rey, incienso como a Dios y mirra como a hombre que había de morir. La tradición los llamó Melchor, Gaspar y Baltasar. En España, en la noche anterior, los Reyes Magos traen los regalos a los niños.",
+   "imagen": "01-06.webp",
+   "credito": "Diego Velázquez, «La adoración de los Reyes Magos», 1619. Museo del Prado. Dominio público. Wikimedia Commons."
+  },
+  "07": {
+   "nombre": "San Raimundo de Peñafort",
+   "subtitulo": "Presbítero (c. 1175-1275)",
+   "bio": "Nació cerca de Villafranca del Penedés (Barcelona) hacia 1175 y fue profesor de Derecho en Bolonia. Entró en la Orden de Predicadores, y el papa Gregorio IX le encargó reunir las leyes de la Iglesia en una gran colección, las Decretales, que estuvo vigente durante siglos. Fue maestro general de los dominicos y ayudó a fundar la Orden de la Merced para redimir cautivos. Murió en Barcelona casi centenario, en 1275. Es patrono de los juristas.",
+   "imagen": "01-07.webp",
+   "credito": "Tommaso da Modena, fresco del siglo XIV. Dominio público. Wikimedia Commons."
+  },
+  "08": {
+   "nombre": "San Severino del Nórico",
+   "subtitulo": "Abad (c. 410-482)",
+   "bio": "Fue un monje que, a mediados del siglo V, se estableció en el Nórico, a orillas del Danubio, en la actual Austria, cuando el Imperio romano se derrumbaba ante las invasiones. Allí fundó monasterios, organizó la ayuda a los pobres, repartió alimentos en tiempos de hambre y negoció con los jefes germanos para proteger a la población. Su origen era un misterio incluso para sus discípulos. Murió en el año 482, y su vida la escribió su discípulo Eugipio. Es patrono de Austria.",
+   "imagen": "01-08.webp",
+   "credito": "Maestro de San Severino, retablo de San Severino, Nápoles. Foto: Sailko, CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "09": {
+   "nombre": "San Adrián de Canterbury",
+   "subtitulo": "Abad (†710)",
+   "bio": "Nació en el norte de África y fue abad de un monasterio cerca de Nápoles. El papa Vitaliano quiso hacerlo arzobispo de Canterbury, pero él rehusó y propuso a Teodoro de Tarso, al que acompañó a Inglaterra. Allí fue abad del monasterio de San Pedro y San Pablo de Canterbury, donde dirigió una famosa escuela en la que se enseñaban latín, griego, Sagrada Escritura, astronomía y música. Formó a muchos de los futuros obispos de Inglaterra. Murió en el año 710."
+  },
+  "10": {
+   "nombre": "San Guillermo de Bourges",
+   "subtitulo": "Obispo (†1209)",
+   "bio": "Nació en Francia en una familia noble y fue canónigo antes de hacerse monje en la abadía cisterciense de Pontigny. Fue abad de varios monasterios de su orden y, en 1199, fue elegido arzobispo de Bourges, cargo que aceptó solo por obediencia. Siguió viviendo con la austeridad de un monje, se volcó en la atención a los pobres y a los presos, y defendió con firmeza los derechos de la Iglesia. Murió en 1209 y fue canonizado en 1218.",
+   "imagen": "01-10.webp",
+   "credito": "Representación de san Guillermo de Bourges. Dominio público. Wikimedia Commons."
+  },
+  "11": {
+   "nombre": "San Teodosio el Cenobiarca",
+   "subtitulo": "Abad (c. 423-529)",
+   "bio": "Nació en Capadocia hacia el año 423 y, siendo joven, peregrinó a Tierra Santa, donde se hizo monje. Cerca de Belén fundó un gran monasterio que llegó a reunir a cientos de monjes, con hospederías y casas para atender a enfermos, ancianos y pobres. Por organizar la vida en común de tantos monjes se le llamó «el Cenobiarca», es decir, jefe de los cenobios. Fue amigo de san Sabas y, como él, defendió la fe del Concilio de Calcedonia. Murió muy anciano en el año 529.",
+   "imagen": "01-11.webp",
+   "credito": "Mosaico del monasterio de Nea Moni, Quíos (siglo XI). Dominio público. Wikimedia Commons."
+  },
+  "12": {
+   "nombre": "Santa Margarita Bourgeoys",
+   "subtitulo": "Virgen y fundadora (1620-1700)",
+   "bio": "Nació en Troyes (Francia) en 1620. En 1653 partió hacia el Nuevo Mundo para ayudar a levantar Ville-Marie, la actual Montreal, en Canadá. Allí abrió en un antiguo establo la primera escuela de la ciudad y fundó la Congregación de Notre-Dame, una de las primeras comunidades religiosas femeninas sin clausura, dedicada a la educación de niñas y jóvenes. Atendió también a las muchachas que llegaban de Francia para establecerse en la colonia. Murió en Montreal en 1700 y fue canonizada en 1982.",
+   "imagen": "01-12.webp",
+   "credito": "Retrato atribuido a Antoine Plamondon. Dominio público. Wikimedia Commons."
+  },
+  "13": {
+   "nombre": "San Hilario de Poitiers",
+   "subtitulo": "Obispo y doctor de la Iglesia (c. 315-367)",
+   "bio": "Nació en Poitiers, en la Galia, en una familia pagana, y llegó a la fe cristiana ya adulto, tras leer las Escrituras. Casado y padre de una hija, fue elegido obispo de su ciudad hacia el año 350. Defendió con tanta firmeza la divinidad de Cristo frente al arrianismo que el emperador lo desterró a Frigia, en Oriente. Allí escribió su gran obra «Sobre la Trinidad». Por su lucha se le llamó «el Atanasio de Occidente». Fue maestro de san Martín de Tours.",
+   "imagen": "01-13.webp",
+   "credito": "Miniatura de Richard de Montbaston y colaboradores, siglo XIV. Dominio público. Wikimedia Commons."
+  },
+  "14": {
+   "nombre": "San Félix de Nola",
+   "subtitulo": "Presbítero (siglo III)",
+   "bio": "Sacerdote de Nola, cerca de Nápoles, sufrió prisión y torturas durante la persecución del emperador Decio, a mediados del siglo III, aunque sobrevivió. Según la tradición, escapó y se escondió en un lugar donde una araña tejió su tela en la entrada y despistó a sus perseguidores. Pasada la persecución, rechazó ser obispo y vivió pobremente cultivando un pequeño huerto. Su tumba fue un gran centro de peregrinación, y san Paulino de Nola le dedicó numerosos poemas.",
+   "imagen": "01-14.webp",
+   "credito": "Representación de san Félix de Nola. Dominio público. Wikimedia Commons."
+  },
+  "15": {
+   "nombre": "San Pablo, primer ermitaño",
+   "subtitulo": "Ermitaño (c. 228-341)",
+   "bio": "Nació en Egipto hacia el año 228 y, para huir de la persecución del emperador Decio, se retiró de joven al desierto de la Tebaida, donde vivió casi noventa años en una cueva entregado a la oración. Según la vida que escribió san Jerónimo, un cuervo le traía cada día medio pan. Poco antes de morir lo visitó san Antonio Abad, y aquel día el cuervo trajo un pan entero. Es considerado el primer ermitaño cristiano. Murió hacia el año 341.",
+   "imagen": "01-15.webp",
+   "credito": "Carlo Dolci, «San Pablo ermitaño». Dominio público. Wikimedia Commons."
+  },
+  "16": {
+   "nombre": "San Fulgencio",
+   "subtitulo": "Obispo (siglos VI-VII)",
+   "bio": "Fue uno de los llamados «cuatro santos de Cartagena», hermanos de una familia hispanorromana: Leandro e Isidoro, obispos de Sevilla, Florentina, abadesa, y él mismo. Fulgencio fue obispo de Écija entre finales del siglo VI y comienzos del VII y colaboró con sus hermanos en la consolidación de la fe católica en la Hispania visigoda, tras la conversión del rey Recaredo. Destacó por su saber y por su caridad. Es patrono de la diócesis de Cartagena, que celebra hoy su fiesta.",
+   "imagen": "01-16.webp",
+   "credito": "Imagen de san Fulgencio. Foto: P4K1T0, CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "17": {
+   "nombre": "San Antonio Abad",
+   "subtitulo": "Abad (c. 251-356)",
+   "bio": "Nació en Egipto hacia el año 251, en una familia acomodada. Al quedar huérfano, escuchó en misa las palabras de Jesús: «Si quieres ser perfecto, vende lo que tienes y dalo a los pobres», y así lo hizo. Se retiró al desierto, donde vivió más de ochenta años de oración y penitencia, venciendo duras tentaciones. Muchos discípulos se reunieron a su alrededor, por lo que se le considera el padre de los monjes. Murió muy anciano en el año 356. Es patrono de los animales, que se bendicen en su fiesta.",
+   "imagen": "01-17.webp",
+   "credito": "Miguel Damaskinos, icono de san Antonio, siglo XVI. Dominio público. Wikimedia Commons."
+  },
+  "18": {
+   "nombre": "Santa Margarita de Hungría",
+   "subtitulo": "Virgen (1242-1270)",
+   "bio": "Hija del rey Bela IV de Hungría, nació en 1242, cuando el país sufría la invasión de los mongoles, y sus padres la consagraron a Dios en agradecimiento por la liberación. Educada por las dominicas, profesó como monja en el monasterio que su padre fundó en una isla del Danubio, en Budapest, que hoy lleva su nombre. Rechazó varias propuestas de matrimonio con reyes y príncipes y eligió una vida de oración, penitencia y servicio a las hermanas más humildes. Murió en 1270 y fue canonizada en 1943.",
+   "imagen": "01-18.webp",
+   "credito": "Representación de santa Margarita de Hungría. Dominio público. Wikimedia Commons."
+  },
+  "19": {
+   "nombre": "San Macario el Grande",
+   "subtitulo": "Abad (c. 300-391)",
+   "bio": "Nació en Egipto hacia el año 300 y fue arriero de camellos antes de retirarse al desierto. Hacia los treinta años se estableció en el desierto de Escete, donde reunió a numerosos discípulos y se convirtió en uno de los grandes padres del desierto. Ordenado sacerdote, celebraba la Eucaristía para los ermitaños de la zona. Era conocido por su humildad, su sabiduría y su dulzura, por lo que lo llamaban «el Grande». Todavía existe en la región un monasterio que lleva su nombre. Murió hacia el año 391.",
+   "imagen": "01-19.webp",
+   "credito": "Icono de san Macario el Grande. Dominio público. Wikimedia Commons."
+  },
+  "20": {
+   "nombre": "San Sebastián",
+   "subtitulo": "Mártir (siglo III)",
+   "bio": "Según la tradición, era un oficial de la guardia del emperador en Roma que animaba en secreto a los cristianos encarcelados. Al descubrirse que era cristiano, fue condenado a morir asaeteado: atado a un poste, lo dejaron por muerto. Recuperado gracias a los cuidados de una mujer piadosa, Irene, volvió a presentarse ante el emperador para reprocharle su crueldad, y fue azotado hasta la muerte hacia el año 288. Es patrono de los soldados y de los deportistas, y uno de los santos más representados en el arte.",
+   "imagen": "01-20.webp",
+   "credito": "Antonio y Piero del Pollaiuolo, «Martirio de san Sebastián», 1475. National Gallery, Londres. Dominio público. Wikimedia Commons."
+  },
+  "21": {
+   "nombre": "Santa Inés",
+   "subtitulo": "Virgen y mártir (c. 291-304)",
+   "bio": "Joven cristiana de Roma que murió mártir con unos doce o trece años, probablemente durante la persecución de Diocleciano, por negarse a renunciar a su fe y a su consagración a Cristo. San Ambrosio y el papa san Dámaso escribieron en su honor. Su nombre se asocia al cordero («agnus», en latín) y a la pureza: en su fiesta se bendicen en Roma dos corderos con cuya lana se tejen los palios que el papa entrega a los arzobispos. Su nombre figura en el Canon Romano.",
+   "imagen": "01-21.webp",
+   "credito": "Mosaico de santa Inés, basílica de Santa Inés Extramuros, Roma (siglo VII). Foto: Parrocchia di Santa Agnese fuori le Mura, CC BY-SA 2.0. Wikimedia Commons."
+  },
+  "22": {
+   "nombre": "San Vicente, diácono y mártir",
+   "subtitulo": "Mártir (†c. 304)",
+   "bio": "Según la tradición, nació en Huesca y fue diácono del obispo san Valero de Zaragoza. Durante la persecución de Diocleciano, ambos fueron llevados presos a Valencia. Como el obispo tenía dificultades para hablar, Vicente defendió la fe de los dos ante el gobernador Daciano. Valero fue desterrado, y Vicente sufrió terribles tormentos, entre ellos el de ser quemado en una parrilla, que soportó con gran fortaleza hasta morir, hacia el año 304. Es patrono de Valencia y de Huesca, y uno de los mártires más venerados de Hispania.",
+   "imagen": "01-22.webp",
+   "credito": "Tomás Giner, «San Vicente», 1462-1466. Dominio público. Wikimedia Commons."
+  },
+  "23": {
+   "nombre": "San Ildefonso de Toledo",
+   "subtitulo": "Obispo (c. 607-667)",
+   "bio": "Nació en Toledo hacia el año 607, en una familia noble visigoda. Fue monje y abad del monasterio de Agali y, en el año 657, arzobispo de su ciudad. Escribió un célebre tratado en defensa de la virginidad perpetua de María. Según la tradición, la Virgen se le apareció en la catedral de Toledo y le impuso una casulla como premio a su devoción, una escena muy representada en el arte español. Murió en el año 667. Es patrono de Toledo.",
+   "imagen": "01-23.webp",
+   "credito": "El Greco, «San Ildefonso» (detalle). Dominio público. Wikimedia Commons."
+  },
+  "24": {
+   "nombre": "San Francisco de Sales",
+   "subtitulo": "Obispo y doctor de la Iglesia (1567-1622)",
+   "bio": "Nació en Saboya en 1567 y estudió Derecho en Padua antes de ordenarse sacerdote. Misionero en la región del Chablais, de mayoría calvinista, deslizaba hojas escritas bajo las puertas de quienes no querían escucharle. Fue obispo de Ginebra, con sede en Annecy, y fundó con santa Juana de Chantal la Orden de la Visitación. Su «Introducción a la vida devota» enseña que la santidad es posible en cualquier estado de vida. Es doctor de la Iglesia y patrono de los periodistas y escritores.",
+   "imagen": "01-24.webp",
+   "credito": "Benjamin Gavaudo, retrato de san Francisco de Sales. Castillo de Bussy-Rabutin. Dominio público. Wikimedia Commons."
+  },
+  "25": {
+   "nombre": "La Conversión de San Pablo",
+   "subtitulo": "Fiesta",
+   "bio": "Saulo de Tarso, un fariseo celoso que perseguía a los cristianos, se dirigía a Damasco para apresar a los seguidores de Jesús cuando una luz del cielo lo derribó y oyó una voz: «Saulo, Saulo, ¿por qué me persigues?». Quedó ciego durante tres días hasta que, en Damasco, Ananías le impuso las manos y fue bautizado. Desde entonces, Pablo fue el gran apóstol de los gentiles, que llevó el Evangelio por todo el Mediterráneo. Con esta fiesta se cierra la Semana de Oración por la Unidad de los Cristianos.",
+   "imagen": "01-25.webp",
+   "credito": "Caravaggio, «La conversión de san Pablo», hacia 1600. Dominio público. Wikimedia Commons."
+  },
+  "26": {
+   "nombre": "Santos Timoteo y Tito",
+   "subtitulo": "Obispos (siglo I)",
+   "bio": "Fueron dos de los colaboradores más cercanos de san Pablo, que les dirigió tres de sus cartas. Timoteo, hijo de madre judía y padre griego, conoció a Pablo en Listra, lo acompañó en sus viajes y quedó al frente de la Iglesia de Éfeso. Tito, de origen pagano, acompañó a Pablo al Concilio de Jerusalén, le ayudó con la difícil comunidad de Corinto y fue después responsable de la Iglesia en la isla de Creta. Pablo los llamaba sus verdaderos hijos en la fe.",
+   "imagen": "01-26.webp",
+   "credito": "Icono de san Timoteo. Dominio público. Wikimedia Commons."
+  },
+  "27": {
+   "nombre": "Santa Ángela de Mérici",
+   "subtitulo": "Virgen y fundadora (1474-1540)",
+   "bio": "Nació en Desenzano, junto al lago de Garda (Italia), en 1474. Huérfana desde joven, se hizo terciaria franciscana y se dedicó a enseñar el catecismo a las niñas y a ayudar a los pobres. En 1535 fundó en Brescia la Compañía de Santa Úrsula, las ursulinas, mujeres consagradas dedicadas a la educación cristiana de las jóvenes sin vivir en clausura, algo nuevo en su tiempo. Murió en Brescia en 1540 y fue canonizada en 1807. Su obra se extendió después por todo el mundo.",
+   "imagen": "01-27.webp",
+   "credito": "Pietro Calzavacca, retrato de santa Ángela de Mérici, siglo XIX. Dominio público. Wikimedia Commons."
+  },
+  "28": {
+   "nombre": "Santo Tomás de Aquino",
+   "subtitulo": "Presbítero y doctor de la Iglesia (c. 1225-1274)",
+   "bio": "Nació hacia 1225 cerca de Aquino, en el sur de Italia. Contra la voluntad de su familia, que llegó a encerrarlo durante más de un año, ingresó en la Orden de Predicadores. Discípulo de san Alberto Magno, enseñó en París y en varias ciudades de Italia. Su gran obra, la «Suma Teológica», explica la fe cristiana en diálogo con la razón y con la filosofía de Aristóteles, y es una de las cumbres del pensamiento universal. Compuso también himnos eucarísticos como el «Pange lingua». Es patrono de los estudiantes.",
+   "imagen": "01-28.webp",
+   "credito": "Carlo Crivelli, «Santo Tomás de Aquino» (detalle), siglo XV. Dominio público. Wikimedia Commons."
+  },
+  "29": {
+   "nombre": "San Valero de Zaragoza",
+   "subtitulo": "Obispo (†c. 315)",
+   "bio": "Fue obispo de Zaragoza a finales del siglo III y comienzos del IV. Durante la persecución de Diocleciano, fue llevado preso a Valencia junto a su diácono, san Vicente. Como tenía dificultades para hablar, Vicente defendió la fe de los dos ante el gobernador Daciano. Vicente murió mártir y Valero fue desterrado; según la tradición, murió en el exilio en Enate, cerca de Barbastro. Es el patrono de Zaragoza, que celebra su fiesta con el popular roscón de San Valero.",
+   "imagen": "01-29.webp",
+   "credito": "Francisco de Goya, «San Valero». Dominio público. Wikimedia Commons."
+  },
+  "30": {
+   "nombre": "San Lesmes",
+   "subtitulo": "Abad (†1097)",
+   "bio": "Nació en Loudun, en Francia, y fue abad del monasterio benedictino de La Chaise-Dieu. Llamado por el rey Alfonso VI de Castilla y su esposa, la reina Constanza, se estableció en Burgos hacia 1080, donde se le encomendó un hospital para atender a los peregrinos del Camino de Santiago y a los pobres. Su caridad le ganó el cariño de la ciudad, que lo tiene por patrono. Murió en Burgos en 1097, y sus restos se veneran en la iglesia que lleva su nombre.",
+   "imagen": "01-30.webp",
+   "credito": "Pintura española anónima del siglo XVII. Dominio público. Wikimedia Commons."
+  },
+  "31": {
+   "nombre": "San Juan Bosco",
+   "subtitulo": "Presbítero (1815-1888)",
+   "bio": "Nació cerca de Castelnuovo, en el Piamonte (Italia), en 1815, en una familia campesina pobre. Ordenado sacerdote en Turín, se dedicó a los muchachos pobres y abandonados que llegaban a la ciudad en busca de trabajo: les dio casa, escuela, talleres para aprender un oficio y, sobre todo, cariño. Su método educativo se basaba en la razón, la religión y el amor. Fundó los Salesianos y, con santa María Mazzarello, las Hijas de María Auxiliadora. Murió en 1888. Es patrono de la juventud.",
+   "imagen": "01-31.webp",
+   "credito": "Fotografía de Carlo Felice Deasti, 1887. Dominio público. Wikimedia Commons."
+  }
+ }
+}
