@@ -50,6 +50,9 @@ function renderCal() {
     const rec = recuerdoDe(iso), cus = cumplesDe(iso);
     if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
     if (cus.length) { b.classList.add('cu'); b.append(elx('span', 'cal-tarta')); }
+    // Miniatura de la persona (la vela y la tarta se mantienen)
+    const conFoto = (rec && rec.foto) ? rec : cus.find(c => c.foto);
+    if (conFoto) { const im = elx('img', 'cal-mini ' + (conFoto === rec ? 'av-aniv' : 'av-cumple')); im.src = `data/familia/${conFoto.foto}`; im.alt = ''; im.loading = 'lazy'; b.append(im); b.classList.add('con-mini'); }
     b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario ${deN(rec.nombre)}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + (day ? '' : ', sin lecturas todavía'));
     b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
