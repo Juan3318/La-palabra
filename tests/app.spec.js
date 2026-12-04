@@ -272,7 +272,7 @@ test.describe('Recuerdos de la familia', () => {
 });
 
 test.describe('Calendario completo y cumpleaños', () => {
-  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'lucia.webp' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
+  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'lucia.webp' }, { fecha: '12-02', nombre: 'Toby', foto: 'toby.webp', mascota: true }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
 
   test('se puede ir a un mes sin lecturas y ver el santo y los aniversarios de un día', async ({ page }) => {
     const errores = await abrir(page);                        // solo hay lecturas de diciembre
@@ -297,7 +297,8 @@ test.describe('Calendario completo y cumpleaños', () => {
   test('cumpleaños: tarjeta para felicitar, aviso previo, calendario y WhatsApp', async ({ page }) => {
     await page.route('**/data/familia/cumpleanos.json*', r => r.fulfill({ body: JSON.stringify(CUMPLES), contentType: 'application/json' }));
     const errores = await abrir(page);                        // hoy: 2 de diciembre
-    const cu = page.locator('#rtrack .cumple');
+    const cu = page.locator('#rtrack .cumple').first();
+    await expect(page.locator('#rtrack .cumple').nth(1)).toContainText('al mejor amigo de la casa');   // mascota
     await expect(cu.locator('b')).toHaveText('Lucía');
     await expect(cu.locator('.cu-foto')).toHaveAttribute('src', /anajr\.webp/);
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
@@ -305,7 +306,7 @@ test.describe('Calendario completo y cumpleaños', () => {
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
     await page.click('#moreBtn');
     await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Lucía');
-    await expect(page.locator('.cal-day.cu')).toHaveCount(2);
+    await expect(page.locator('.cal-day.cu')).toHaveCount(2);   // el 2 (Lucía y Toby) y el 4
     await page.click('#calNext');
     await page.locator('.cal-day', { hasText: /^5$/ }).click();
     await expect(page.locator('#calDia')).toContainText('Cumpleaños de Marta');
