@@ -45,7 +45,7 @@ Revisión del 4 de diciembre de 2026 sobre la versión v17. Referencia: pautas d
 
 | # | Observación | Propuesta |
 |---|---|---|
-| U1 | **Portada saturada en días especiales:** un día puede juntar recuerdo, cumpleaños, aviso, santo e índice antes de la primera lectura. | Orden fijo y más compacto: lo personal primero (recuerdo o cumpleaños) y los avisos en una sola línea plegable. |
+| U1 | ✅ *Hecho el 4 dic 2026.* **Portada saturada en días especiales:** un día puede juntar recuerdo, cumpleaños, aviso, santo e índice antes de la primera lectura. | Orden fijo y más compacto: lo personal primero (recuerdo o cumpleaños) y los avisos en una sola línea plegable. |
 | U2 | **No hay ayuda.** Para los mayores, gestos como deslizar o los botones A−/A+ no son evidentes. | Una pantalla breve «Cómo usar la app» en «Más», con dibujos, como la guía de instalación. |
 | U3 | **No se ve cuándo la app está sin conexión.** | Un aviso discreto («Sin conexión: lecturas guardadas») cuando falte la red. |
 | U4 | **Sin vigilancia automática de la accesibilidad:** un cambio futuro podría empeorarla sin que nadie lo note. | Añadir el análisis de axe a las pruebas automáticas de GitHub, para que frene cualquier publicación que empeore la accesibilidad. |

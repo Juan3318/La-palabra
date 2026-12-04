@@ -89,7 +89,7 @@ function renderDiaCal(iso) {
 /* Foto en miniatura (o, si no hay, la vela o la tarta) */
 function avatarEvento(tipo, foto) {
   const icono = elx('span', tipo === 'aniv' ? 'cal-vela' : 'cal-tarta');
-  if (!foto) return icono;
+  if (!foto) { const w = elx('span', 'cal-av sin-foto'); w.append(icono); return w; }   // sin foto: círculo con el icono
   const w = elx('span', 'cal-av ' + (tipo === 'aniv' ? 'av-aniv' : 'av-cumple')); const im = elx('img'); im.src = `data/familia/${foto}`; im.alt = ''; im.loading = 'lazy';
   w.append(im, icono); return w;
 }
