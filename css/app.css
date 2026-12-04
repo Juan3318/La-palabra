@@ -179,6 +179,24 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .rindex button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:600 15px Inter,sans-serif;text-align:left;padding:8px 2px;cursor:pointer}
 .rindex button b{color:var(--lit-t);font-weight:600}
 .rindex button span{font:400 15px "Source Serif 4",Georgia,serif;color:var(--mute);text-align:right}
+/* Recuerdo de los seres queridos (aniversarios) */
+.read .recuerdo{margin:16px 0 8px;padding:18px 16px 16px;border-radius:16px;background:linear-gradient(165deg,#271f2e,#3b2d47);color:#f4eee3;text-align:center}
+.rc-top{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-bottom:10px}
+.rc-foto{width:104px;height:104px;border-radius:50%;object-fit:cover;object-position:center 30%;border:3px solid rgba(255,232,190,.9);box-shadow:0 0 28px rgba(255,196,110,.35)}
+.vela{position:relative;flex:none;width:14px;height:46px;margin-bottom:6px;border-radius:3px;background:linear-gradient(90deg,#e8dcc4,#fffaf0 45%,#d9ccb1)}
+.vela::before{content:"";position:absolute;left:50%;top:-5px;width:1.5px;height:6px;margin-left:-.75px;background:#3a2a1c}
+.vela .llama{position:absolute;left:50%;bottom:calc(100% + 2px);width:13px;height:24px;margin-left:-6.5px;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fffbe6 0%,#ffd56e 38%,#f08a2c 62%,rgba(240,120,40,0) 78%);transform-origin:50% 92%;animation:llama 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px rgba(255,190,90,.95))}
+@keyframes llama{0%{transform:scale(1,1) rotate(-2deg)}40%{transform:scale(.9,1.1) rotate(2deg)}70%{transform:scale(1.05,.94) rotate(-1deg)}100%{transform:scale(.96,1.05) rotate(1.5deg)}}
+.read .recuerdo small{display:block;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.read .recuerdo b{display:block;font:600 27px/1.15 "EB Garamond",Georgia,serif;margin:2px 0 4px}
+.read .recuerdo .rc-fecha{font:500 14px/1.4 Inter,sans-serif;opacity:.85;margin:0 0 10px}
+.read .recuerdo .rc-fecha span{display:block;font-weight:600;color:#ffe3a8;opacity:1}
+.read .recuerdo .rc-oracion{font:italic 400 17px/1.5 "Source Serif 4",Georgia,serif;margin:0 auto 14px;max-width:34ch}
+.rc-wa{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:#fff;color:#1b1a17;font:600 15px Inter,sans-serif;text-decoration:none}
+.rc-wa svg{width:20px;height:20px;color:#25D366}
+.read .rc-aviso{margin:14px 0 4px;padding:10px 12px;border-left:4px solid #c9a24a;background:var(--soft);border-radius:0 10px 10px 0;font:500 14.5px/1.45 Inter,sans-serif}
+.cal-day{position:relative}
+.cal-vela{position:absolute;top:5px;right:6px;width:7px;height:10px;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 70%,#fff3c4,#f0a53a 70%);box-shadow:0 0 6px rgba(255,180,80,.9)}
 /* Santo del día */
 .rsanto{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .rsanto img{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--line)}

@@ -43,7 +43,8 @@ function renderCal() {
     if (new Date(y, m - 1, d).getDay() === 0) b.classList.add('sun');
     if (iso === t) b.classList.add('today');
     if (iso === state.date) b.setAttribute('aria-current', 'date');
-    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (day ? '' : ', sin lecturas'));
+    const rec = recuerdoDe(iso); if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
+    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (recuerdoDe(iso) ? `, aniversario de ${recuerdoDe(iso).nombre}` : '') + (day ? '' : ', sin lecturas'));
     if (day) b.addEventListener('click', () => goDay(iso)); else b.disabled = true;
     grid.append(b);
   }

@@ -76,6 +76,7 @@ function renderRead(day, mass) {
   const v = $('#viewRead'); v.innerHTML = '';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const jump = el('nav', 'jump'); v.append(jump);
+  const rec = recuerdoDe(day.date); if (rec) v.append(recuerdoBloque(rec, day.date));
   const short = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectura', 'Salmo responsorial': 'Salmo' };
   visSecs(mass).forEach((s, k) => {
     const id = 'sec' + k;

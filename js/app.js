@@ -23,4 +23,5 @@ navigator.storage?.persist?.().catch(() => {});
   addEventListener('appinstalled', () => box.classList.add('hidden'));
 })();
 
+cargarRecuerdos();
 boot().catch(e => { console.error(e); render(); });

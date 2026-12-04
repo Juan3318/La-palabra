@@ -16,6 +16,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, y sus imágenes en `img/` (ver «Santoral»). |
+| `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`) y sus fotos. |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
@@ -38,6 +39,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
 | `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
+| `recuerdos.js` | Tarjeta de recuerdo en los aniversarios de la familia y aviso unos días antes. |
 | `santoral.js` | Santo del día: fila en la portada, tarjeta propia y sección en «Texto seguido». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
@@ -94,6 +96,12 @@ Cada día la app muestra un santo: en la portada (miniatura y nombre) y en una t
 - **Corregir un santo:** edita su entrada en el JSON del mes desde GitHub. Las pruebas comprueban que el mes tiene todos los días y que cada imagen existe.
 
 Un mes sin fichero simplemente no muestra santo.
+
+## Recuerdos de la familia
+
+En el aniversario de un ser querido, la portada muestra una tarjeta con su foto, una vela encendida, los años transcurridos, una oración por los difuntos y un botón para enviarlo a la familia por WhatsApp. Siete días antes avisa para encargar una misa, y el calendario de «Más» marca esos días con una vela.
+
+Para añadir a alguien, se añade una entrada en `data/familia/aniversarios.json` (`fecha` MM-DD, `nombre` como lo llama la familia, `anio`, `ella` true/false y `foto`) y su foto en `data/familia/`. Sin apellidos: la web es pública.
 
 ## Pruebas automáticas
 

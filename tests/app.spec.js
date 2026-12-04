@@ -12,8 +12,8 @@ const FIX = n => fs.readFileSync(path.join(__dirname, 'fixtures', n));
 const HOY = new Date('2026-12-02T10:00:00+01:00');   // todas las pruebas «viven» el 2 de diciembre de 2026
 
 /* Abre la app. `pdfs` simula lo que hay subido en data/pdf/ (nombre → contenido). */
-async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') }, esperar = true } = {}) {
-  await page.clock.setFixedTime(HOY);
+async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') }, esperar = true, hoy = HOY } = {}) {
+  await page.clock.setFixedTime(hoy);
   await page.route('**/data/pdf/**', r => {
     const n = decodeURIComponent(r.request().url().split('/data/pdf/')[1].split('?')[0]);
     pdfs[n] ? r.fulfill({ body: pdfs[n], contentType: 'application/pdf' }) : r.fulfill({ status: 404, body: '' });
@@ -224,6 +224,43 @@ test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un 
   await abrir(page);
   await expect(page.locator('#rtrack .rsanto .rsanto-ph')).toBeVisible();
   await expect(page.locator('#rtrack .rsanto img')).toHaveCount(0);
+});
+
+test.describe('Recuerdos de la familia', () => {
+  const DOS_MESES = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf'), 'Enero_2027.pdf': FIX('prueba-enero.pdf') };
+
+  test('en el aniversario sale la tarjeta de recuerdo con foto, vela, años y WhatsApp', async ({ page }) => {
+    const errores = await abrir(page, { pdfs: DOS_MESES });
+    await expect(page.locator('#rtrack .recuerdo')).toHaveCount(0);           // un día normal, sin recuerdo
+    await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
+    await page.evaluate(() => goDay('2027-01-05'));
+    const rc = page.locator('#rtrack .recuerdo');
+    await expect(rc.locator('b')).toHaveText('La abuela Tere');
+    await expect(rc.locator('.rc-fecha')).toContainText('Nos dejó el 5 de enero de 2008');
+    await expect(rc.locator('.rc-fecha span')).toHaveText('Hace 19 años');
+    await expect(rc.locator('.rc-foto')).toHaveAttribute('src', /tere\.webp/);
+    await expect(rc.locator('.vela .llama')).toBeVisible();
+    expect(decodeURIComponent(await rc.locator('.rc-wa').getAttribute('href'))).toContain('Hoy hace 19 años que nos dejó la abuela Tere');
+    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy recordamos a la abuela Tere');
+    await page.click('#tabRead');
+    await expect(page.locator('#viewRead .recuerdo b')).toHaveText('La abuela Tere');
+    expect(errores).toEqual([]);
+  });
+
+  test('unos días antes, la portada avisa para encargar una misa', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-31T10:00:00+01:00') });
+    await expect(page.locator('#rtrack .rc-aviso')).toContainText('El 5 de enero es el aniversario de la abuela Tere (faltan 5 días)');
+  });
+
+  test('el calendario marca el aniversario con una vela', async ({ page }) => {
+    await abrir(page, { pdfs: DOS_MESES });
+    await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
+    await page.click('#moreBtn');
+    await page.click('#calNext');
+    await expect(page.locator('#calTitle')).toHaveText('Enero 2027');
+    await expect(page.locator('.cal-day.rc')).toHaveCount(1);
+    await expect(page.locator('.cal-day.rc b')).toHaveText('5');
+  });
 });
 
 test.describe('Compartir', () => {
