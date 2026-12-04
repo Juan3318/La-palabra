@@ -16,7 +16,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, y sus imágenes en `img/` (ver «Santoral»). |
-| `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`) y sus fotos. |
+| `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`) y sus fotos: la abuela Carmen (5 ene), la abuela Rosa (17 abr), el abuelo Tomás (28 oct) y el abuelo Ramón (24 nov). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
