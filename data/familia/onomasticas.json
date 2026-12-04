@@ -1,0 +1,15 @@
+{
+ "_nota": "Onomásticas (el día del santo) de la familia. fecha: MM-DD; o movil: 'trinidad' para fiestas que cambian cada año. difunto: true para los que ya nos dejaron (tarjeta de recuerdo con vela). Sin apellidos: esta web es pública.",
+ "onomasticas": [
+  { "fecha": "02-01", "nombre": "Juan", "santo": "San Trifón", "porque": "su segundo nombre", "foto": "juan.webp" },
+  { "fecha": "06-24", "nombre": "Juan", "santo": "San Juan Bautista", "foto": "juan.webp" },
+  { "fecha": "07-26", "nombre": "Ana", "santo": "Santa Ana", "foto": "ana.webp" },
+  { "fecha": "07-26", "nombre": "Ana Jr", "santo": "Santa Ana", "foto": "anajr.webp" },
+  { "fecha": "08-16", "nombre": "Rocco", "santo": "San Roque", "dedicatoria": "San Roque siempre iba acompañado de su perro: que cuide de nuestro mejor amigo. ¡Felicidades, Rocco!", "foto": "rocco.webp" },
+  { "fecha": "12-03", "nombre": "Javi", "santo": "San Francisco Javier", "foto": "javi.webp" },
+  { "fecha": "10-15", "nombre": "la abuela Tere", "santo": "Santa Teresa de Jesús", "difunto": true, "ella": true, "foto": "tere.webp" },
+  { "fecha": "12-06", "nombre": "el abuelo Nicolás", "santo": "San Nicolás de Bari", "difunto": true, "foto": "nicolas.webp" },
+  { "fecha": "06-13", "nombre": "el abuelo Antonio", "santo": "San Antonio de Padua", "difunto": true, "foto": "antonio.webp" },
+  { "movil": "trinidad", "nombre": "la abuela Trini", "santo": "la Santísima Trinidad", "difunto": true, "ella": true, "foto": "trini.webp" }
+ ]
+}

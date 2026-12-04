@@ -53,13 +53,14 @@ function renderReader(day, mass) {
     g.addEventListener('click', () => goCard(last ? 0 : i + 1)); box.append(g);
     return box;
   };
-  // Portada, en este orden: lo personal de hoy (recuerdo, cumpleaños), las lecturas (celebración,
+  // Portada, en este orden: lo personal de hoy (recuerdo, cumpleaños, santo de alguien de la familia), las lecturas (celebración,
   // frase del Evangelio, santo, índice y «Empezar a leer») y, al final, los próximos días en compacto.
   const d0 = parseISO(day.date);
   const c0 = card(`${DIAS[d0.getDay()][0].toUpperCase() + DIAS[d0.getDay()].slice(1)}, ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
   const b0 = elx('div', 'read');
   const rec = recuerdoDe(day.date); if (rec) b0.append(recuerdoBloque(rec, day.date));
   cumplesDe(day.date).forEach(c => b0.append(cumpleBloque(c)));
+  onomasticasDe(day.date).forEach(o => b0.append(onomBloque(o)));
   b0.append(elx('p', 'rcele', mass.celebration));
   const ev = secs.find(s => s.name.startsWith('Evangelio'));
   if (ev && ev.title) { b0.append(elx('p', 'rquote', ev.title)); if (ev.ref) b0.append(elx('small', 'rqref', shortRef(ev.ref))); }
