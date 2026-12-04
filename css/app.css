@@ -245,6 +245,34 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-day[aria-current=date] b{color:#fff}
 .cal-day[aria-current=date] i{box-shadow:0 0 0 2px #fff}
 .cal-day:disabled{background:none;color:var(--mute);opacity:.45;cursor:default}
+.cal-day.nolect b{opacity:.5}
+.cal-day.nolect{background:color-mix(in srgb,var(--card) 55%,transparent)}
+.cal-day.sel{outline:3px solid var(--lit);outline-offset:-3px}
+.cal-tarta{position:absolute;top:5px;left:6px;width:8px;height:7px;border-radius:2px 2px 1px 1px;background:#e5578a;box-shadow:0 -3px 0 -1.5px #ffcf4d}
+.cal-ev .cal-tarta,.cal-eventos .cal-tarta,.cal-ev .cal-vela,.cal-eventos .cal-vela{position:static;flex:none;display:inline-block}
+.cal-dia{margin:14px 0 4px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.cal-dia h3{font:600 20px/1.2 "EB Garamond",Georgia,serif;margin:0 0 10px}
+.cal-dia .read{background:none;box-shadow:none;padding:0}
+.cal-dia .santo-fig img{max-height:200px}
+.cal-dia .note{margin:12px 0 0}
+.cal-ev{display:flex;gap:10px;align-items:center;padding:8px 10px;margin-bottom:8px;border-radius:10px;background:var(--soft)}
+.cal-ev b{display:block;font:600 15px Inter,sans-serif}
+.cal-ev small{display:block;color:var(--mute);font-size:13px}
+.cal-eventos h3{font:600 15px Inter,sans-serif;margin:16px 0 6px}
+.cal-eventos ul{list-style:none;margin:0;padding:0}
+.cal-eventos button{width:100%;display:flex;align-items:center;gap:10px;min-height:46px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer;padding:6px 2px}
+.cal-ev-dia{flex:none;width:52px;font-weight:600;color:var(--lit-t)}
+.cal-ev-txt small{color:var(--mute)}
+/* Tarjeta de cumpleaños */
+.read .cumple{position:relative;margin:16px 0 8px;padding:18px 16px 16px;border-radius:16px;background:linear-gradient(160deg,#fff5e3,#ffe0ea);color:#2a2320;text-align:center}
+.cu-tarta{display:block;width:44px;height:34px;margin:0 auto 10px;border-radius:6px 6px 4px 4px;background:linear-gradient(#f6a5be 0 45%,#fff 45% 55%,#e5578a 55%);position:relative}
+.cu-tarta::before{content:"";position:absolute;left:50%;top:-14px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:#7a5af5}
+.cu-tarta::after{content:"";position:absolute;left:50%;top:-24px;width:8px;height:11px;margin-left:-4px;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 70%,#fff3c4,#f0a53a 70%);animation:llama 1.6s ease-in-out infinite alternate}
+.read .cumple small{display:block;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a4a5e}
+.read .cumple b{display:block;font:600 28px/1.15 "EB Garamond",Georgia,serif;margin:2px 0 6px}
+.read .cumple .cu-texto{font:italic 400 17px/1.5 "Source Serif 4",Georgia,serif;margin:0 auto 14px;max-width:32ch;color:#3a302c}
+.read .cumple .rc-wa{background:#2a2320;color:#fff}
+.read .cu-aviso{border-left-color:#e5578a}
 .cal-quick{display:grid;grid-template-columns:1fr 1.7fr;gap:8px;margin-top:12px}
 .cal-quick .btn{min-height:48px;font-size:15px}
 .cal-quick .btn:disabled{opacity:.5;cursor:default}

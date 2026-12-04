@@ -57,8 +57,9 @@ function renderReader(day, mass) {
   const d0 = parseISO(day.date);
   const c0 = card(`${DIAS[d0.getDay()][0].toUpperCase() + DIAS[d0.getDay()].slice(1)}, ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
   const b0 = elx('div', 'read');
+  cumplesDe(day.date).forEach(c => b0.append(cumpleBloque(c)));
   const rec = recuerdoDe(day.date); if (rec) b0.append(recuerdoBloque(rec, day.date));
-  const prox = day.date === todayISO() && proximoRecuerdo(); if (prox) b0.append(avisoBloque(prox));
+  if (day.date === todayISO()) proximosAvisos().forEach(p => b0.append(avisoBloque(p)));
   b0.append(elx('p', 'rcele', mass.celebration));
   const ev = secs.find(s => s.name.startsWith('Evangelio'));
   if (ev && ev.title) { b0.append(elx('p', 'rquote', ev.title)); if (ev.ref) b0.append(elx('small', 'rqref', shortRef(ev.ref))); }

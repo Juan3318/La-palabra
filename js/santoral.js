@@ -25,6 +25,7 @@ async function cargarSantoral(m) {
     delete santoral.meses[m]; santoral.fallo[m] = Date.now();  // sin conexión: se reintenta más tarde
     return;
   }
+  if ($('#more').open) renderCal();
   if (santoral.meses[m] && state.date && state.date.slice(5, 7) === m) {
     const day = allDays().find(d => d.date === state.date);
     if (day) { const mass = day.masses[state.mass] || day.masses[0]; renderReader(day, mass); renderRead(day, mass); updateWa(); }
