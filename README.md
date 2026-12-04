@@ -57,7 +57,18 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 - **Voz**: usa la voz en español del propio móvil.
 - **Datos**: los meses que tenías cargados en el artefacto no pasan a la app. Hay que volver a cargar el PDF.
 
-## Publicar el mes (jTrifón, una vez al mes)
+## Publicar el mes (automático)
+
+Una tarea programada de Claude («Subir el PDF mensual de archimadrid») se ejecuta cada día a las 9:54, hora de Madrid. Cuando archimadrid publica el PDF del mes siguiente:
+
+1. Lo descarga con `scripts/vigilar-pdf.py --descargar`.
+2. Comprueba con las pruebas que la app lo lee bien. Si no lo lee, no lo sube y avisa.
+3. Lo sube a `data/pdf/`, espera a que GitHub lo publique y avisa al móvil de jTrifón: «Ya están las lecturas de… en la app».
+
+Si la tarea fallara, se puede subir a mano, como se explica a continuación.
+
+### Subirlo a mano (respaldo)
+
 
 Cuando archimadrid publique el PDF de un mes nuevo:
 
