@@ -3,7 +3,8 @@
  "cumpleanos": [
   {
    "fecha": "01-25",
-   "nombre": "Ana"
+   "nombre": "Ana",
+   "foto": "ana.webp"
   },
   {
    "fecha": "02-05",
