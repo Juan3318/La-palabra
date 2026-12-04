@@ -1,4 +1,25 @@
 {
  "_nota": "Cumpleaños de la familia. fecha: MM-DD. Solo nombre de pila y sin año: esta web es pública.",
- "cumpleanos": []
+ "cumpleanos": [
+  {
+   "fecha": "01-25",
+   "nombre": "Ana"
+  },
+  {
+   "fecha": "02-05",
+   "nombre": "Rocco"
+  },
+  {
+   "fecha": "02-13",
+   "nombre": "Javi"
+  },
+  {
+   "fecha": "03-03",
+   "nombre": "Ana Jr"
+  },
+  {
+   "fecha": "04-01",
+   "nombre": "Juan"
+  }
+ ]
 }
