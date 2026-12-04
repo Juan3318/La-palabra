@@ -252,6 +252,15 @@ test.describe('Recuerdos de la familia', () => {
     await expect(page.locator('#rtrack .rc-aviso')).toContainText('El 5 de enero es el aniversario de la abuela Tere (faltan 5 días)');
   });
 
+  test('textos bien concordados: singular y masculino (el abuelo Antonio al año)', async ({ page }) => {
+    await abrir(page);
+    await expect.poll(() => page.evaluate(() => (recuerdos.lista || []).length)).toBeGreaterThan(0);
+    const r = await page.evaluate(() => { const a = recuerdos.lista.find(x => x.nombre === 'el abuelo Antonio'); return [haceAnios(aniosDe(a, '2026-10-28')), textoWhatsApp(a, '2026-10-28'), oracion(a)]; });
+    expect(r[0]).toBe('Hace 1 año');
+    expect(r[1]).toContain('Hoy hace 1 año que nos dejó el abuelo Antonio. Recordémoslo en nuestra oración');
+    expect(r[2]).toContain('brille para él la luz perpetua');
+  });
+
   test('el calendario marca el aniversario con una vela', async ({ page }) => {
     await abrir(page, { pdfs: DOS_MESES });
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);

@@ -1,7 +1,33 @@
 {
  "_nota": "Aniversarios de la familia que la app recuerda cada año. fecha: MM-DD. Sin apellidos: esta web es pública.",
  "aniversarios": [
-  { "fecha": "01-05", "nombre": "la abuela Tere", "anio": 2008, "ella": true, "foto": "tere.webp" },
-  { "fecha": "11-24", "nombre": "el abuelo Nicolás", "anio": 2024, "ella": false, "foto": "nicolas.webp" }
+  {
+   "fecha": "01-05",
+   "nombre": "la abuela Tere",
+   "anio": 2008,
+   "ella": true,
+   "foto": "tere.webp"
+  },
+  {
+   "fecha": "04-17",
+   "nombre": "la abuela Trini",
+   "anio": 2019,
+   "ella": true,
+   "foto": "trini.webp"
+  },
+  {
+   "fecha": "10-28",
+   "nombre": "el abuelo Antonio",
+   "anio": 2025,
+   "ella": false,
+   "foto": "antonio.webp"
+  },
+  {
+   "fecha": "11-24",
+   "nombre": "el abuelo Nicolás",
+   "anio": 2024,
+   "ella": false,
+   "foto": "nicolas.webp"
+  }
  ]
 }
