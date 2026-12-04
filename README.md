@@ -21,6 +21,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
+| `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF del mes siguiente y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
 | `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
 
