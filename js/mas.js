@@ -1,9 +1,10 @@
-/* mas.js — Hoja «Calendario y más»: calendario del mes, próximo domingo, y lecturas cargadas.
+/* mas.js — Hoja «Calendario y más»: calendario de cualquier mes (con santos, aniversarios y
+   cumpleaños aunque aún no haya lecturas), próximo domingo y lecturas cargadas.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
 const more = $('#more');
-const cal = { key: null };
+const cal = { key: null, sel: null };
 const SEMANA = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];   // la semana empieza en lunes, como en España
 const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const hasDay = iso => allDays().some(d => d.date === iso);
@@ -22,48 +23,98 @@ function nextSunday() {
   return isoOf(new Date(t.getFullYear(), t.getMonth(), t.getDate() + (7 - t.getDay()) % 7));
 }
 
+/* Meses a los que se puede ir: desde un año antes hasta dos años después del mes actual */
+const mesDe = (key, k) => { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+const limitesCal = () => { const hoy = todayISO().slice(0, 7); return [mesDe(hoy, -12), mesDe(hoy, 24)]; };
+
 function renderCal() {
-  const keys = Object.keys(state.months).sort(); if (!keys.length) return;
-  if (!keys.includes(cal.key)) cal.key = (state.date || todayISO()).slice(0, 7);
-  if (!keys.includes(cal.key)) cal.key = keys[keys.length - 1];
-  const [y, m] = cal.key.split('-').map(Number);
-  $('#calTitle').textContent = `${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${y}`;
-  const i = keys.indexOf(cal.key);
-  $('#calPrev').disabled = i <= 0; $('#calNext').disabled = i >= keys.length - 1;
+  if (!cal.key) cal.key = (state.date || todayISO()).slice(0, 7);
+  const [y, m] = cal.key.split('-').map(Number), [desde, hasta] = limitesCal();
+  $('#calTitle').textContent = `${mayus(MESES[m - 1])} ${y}`;
+  $('#calPrev').disabled = cal.key <= desde; $('#calNext').disabled = cal.key >= hasta;
   const grid = $('#calGrid'); grid.innerHTML = '';
   SEMANA.forEach(d => grid.append(elx('span', 'cal-wd', d)));
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   for (let k = 0; k < lead; k++) grid.append(elx('span'));
-  const days = new Map(state.months[cal.key].days.map(d => [d.date, d]));
+  const days = new Map(allDays().filter(d => d.date.startsWith(cal.key)).map(d => [d.date, d]));
   const t = todayISO(), n = new Date(y, m, 0).getDate();
   for (let d = 1; d <= n; d++) {
     const iso = `${cal.key}-${String(d).padStart(2, '0')}`, day = days.get(iso);
     const b = elx('button', 'cal-day'); b.append(elx('b', null, String(d)));
     const dot = elx('i'); if (day) dot.style.background = (COLORS[day.masses[0].color] || COLORS.verde)[0]; b.append(dot);
+    if (!day) b.classList.add('nolect');
     if (new Date(y, m - 1, d).getDay() === 0) b.classList.add('sun');
     if (iso === t) b.classList.add('today');
     if (iso === state.date) b.setAttribute('aria-current', 'date');
-    const rec = recuerdoDe(iso); if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
-    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (recuerdoDe(iso) ? `, aniversario de ${recuerdoDe(iso).nombre}` : '') + (day ? '' : ', sin lecturas'));
-    if (day) b.addEventListener('click', () => goDay(iso)); else b.disabled = true;
+    if (iso === cal.sel) b.classList.add('sel');
+    const rec = recuerdoDe(iso), cus = cumplesDe(iso);
+    if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
+    if (cus.length) { b.classList.add('cu'); b.append(elx('span', 'cal-tarta')); }
+    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario de ${rec.nombre}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + (day ? '' : ', sin lecturas todavía'));
+    b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
   }
-  // Accesos rápidos
+  renderEventosMes(y, m);
+  if (cal.sel && cal.sel.startsWith(cal.key)) renderDiaCal(cal.sel); else { $('#calDia').classList.add('hidden'); cal.sel = null; }
+  // Accesos rápidos (siempre activos: si el día no tiene lecturas, se muestra su ficha)
   const t0 = todayISO(), sun = nextSunday(), sd = parseISO(sun);
-  $('#goToday').disabled = !hasDay(t0);
-  const gs = $('#goSunday'), note = $('#sundayNote');
-  gs.textContent = sun === t0 ? 'Hoy es domingo' : `Domingo ${sd.getDate()} de ${MESES[sd.getMonth()]}`;
-  gs.disabled = !hasDay(sun);
-  note.classList.toggle('hidden', !gs.disabled);
-  note.textContent = gs.disabled ? `Para ver el domingo falta el PDF de ${MESES[sd.getMonth()]}.` : '';
+  $('#goToday').disabled = false;
+  $('#goSunday').textContent = sun === t0 ? 'Hoy es domingo' : `Domingo ${sd.getDate()} de ${MESES[sd.getMonth()]}`;
+  $('#goSunday').disabled = false;
+  $('#sundayNote').classList.add('hidden');
 }
-$('#calPrev').addEventListener('click', () => { const k = Object.keys(state.months).sort(); cal.key = k[k.indexOf(cal.key) - 1] || cal.key; renderCal(); });
-$('#calNext').addEventListener('click', () => { const k = Object.keys(state.months).sort(); cal.key = k[k.indexOf(cal.key) + 1] || cal.key; renderCal(); });
-$('#goToday').addEventListener('click', () => goDay(todayISO()));
-$('#goSunday').addEventListener('click', () => goDay(nextSunday()));
+
+/* Tocar un día: si tiene lecturas, se abre; si no, se enseña su ficha dentro del calendario */
+function abrirDia(iso) {
+  if (hasDay(iso)) return goDay(iso);
+  cal.key = iso.slice(0, 7); cal.sel = iso; renderCal();
+  requestAnimationFrame(() => $('#calDia').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+}
+
+/* Ficha de un día sin lecturas: santo, aniversarios y cumpleaños */
+function renderDiaCal(iso) {
+  const box = $('#calDia'); box.innerHTML = ''; box.classList.remove('hidden');
+  const d = parseISO(iso);
+  box.append(elx('h3', null, `${mayus(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]}`));
+  const rec = recuerdoDe(iso);
+  if (rec) box.append(filaEvento('aniv', `Aniversario de ${rec.nombre}`, `${haceAnios(Number(iso.slice(0, 4)) - rec.anio)} · que descanse en paz`));
+  cumplesDe(iso).forEach(c => box.append(filaEvento('cumple', `Cumpleaños de ${c.nombre}`, '¡Que no se os pase felicitar!')));
+  const santo = getSanto(iso);
+  if (santo) { const r = elx('div', 'read'); r.append(santoContenido(santo, true)); box.append(r); }
+  box.append(elx('p', 'note', `Las lecturas de este día llegarán cuando archimadrid publique el PDF de ${MESES[d.getMonth()]}.`));
+}
+function filaEvento(tipo, titulo, sub) {
+  const f = elx('div', 'cal-ev');
+  f.append(elx('span', tipo === 'aniv' ? 'cal-vela' : 'cal-tarta'));
+  const t = elx('div'); t.append(elx('b', null, titulo), elx('small', null, sub)); f.append(t);
+  return f;
+}
+
+/* Lista «Este mes» con los aniversarios y cumpleaños del mes que se está viendo */
+function renderEventosMes(y, m) {
+  const box = $('#calEventos'); box.innerHTML = '';
+  const mm = String(m).padStart(2, '0'), ev = [];
+  (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', t: `Aniversario de ${a.nombre}`, s: `${y - a.anio === 1 ? '1 año' : (y - a.anio) + ' años'}` }));
+  (recuerdos.cumple || []).filter(c => c.fecha.startsWith(mm)).forEach(c => ev.push({ d: Number(c.fecha.slice(3)), tipo: 'cumple', t: `Cumpleaños de ${c.nombre}`, s: '' }));
+  if (!ev.length) return;
+  box.append(elx('h3', null, 'Este mes'));
+  const ul = elx('ul');
+  ev.sort((a, b) => a.d - b.d).forEach(e => {
+    const li = elx('li'), b = elx('button');
+    b.append(elx('span', 'cal-ev-dia', `${e.d} ${MESES[m - 1].slice(0, 3)}`), elx('span', e.tipo === 'aniv' ? 'cal-vela' : 'cal-tarta'));
+    const t = elx('span', 'cal-ev-txt', e.t); if (e.s) t.append(elx('small', null, ` · ${e.s}`)); b.append(t);
+    b.addEventListener('click', () => abrirDia(`${y}-${mm}-${String(e.d).padStart(2, '0')}`));
+    li.append(b); ul.append(li);
+  });
+  box.append(ul);
+}
+$('#calPrev').addEventListener('click', () => { cal.key = mesDe(cal.key, -1); cal.sel = null; renderCal(); });
+$('#calNext').addEventListener('click', () => { cal.key = mesDe(cal.key, 1); cal.sel = null; renderCal(); });
+$('#goToday').addEventListener('click', () => abrirDia(todayISO()));
+$('#goSunday').addEventListener('click', () => abrirDia(nextSunday()));
 
 $('#moreBtn').addEventListener('click', () => {
-  cal.key = (state.date || todayISO()).slice(0, 7);
+  cal.key = (state.date || todayISO()).slice(0, 7); cal.sel = null;
   renderCal();
   more.showModal();
 });

@@ -115,6 +115,12 @@ En el aniversario de un ser querido, la portada muestra una tarjeta con su foto,
 
 Para añadir a alguien, se añade una entrada en `data/familia/aniversarios.json` (`fecha` MM-DD, `nombre` como lo llama la familia, `anio`, `ella` true/false y `foto`) y su foto en `data/familia/`. Sin apellidos: la web es pública.
 
+## Calendario y cumpleaños
+
+El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta dos después del actual, aunque todavía no tenga lecturas. Los días sin lecturas se ven en tono suave. Al tocarlos se abre una ficha con su santo (si ese mes tiene santoral), los aniversarios y los cumpleaños. Bajo el calendario, la lista «Este mes» recoge los aniversarios y cumpleaños del mes.
+
+Los cumpleaños están en `data/familia/cumpleanos.json` (`fecha` MM-DD y `nombre` de pila, **sin año**: la web es pública). El día del cumpleaños, la portada muestra una tarjeta para felicitar por WhatsApp, y dos días antes, un aviso.
+
 ## Pruebas automáticas
 
 Cada vez que se sube un cambio, GitHub ejecuta las pruebas de `tests/app.spec.js` en un móvil simulado y **solo publica si todas pasan**. Si alguna falla, la app sigue con la versión anterior y GitHub avisa por correo. El detalle está en la pestaña **Actions** del repositorio.

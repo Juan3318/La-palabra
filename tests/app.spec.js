@@ -271,6 +271,48 @@ test.describe('Recuerdos de la familia', () => {
   });
 });
 
+test.describe('Calendario completo y cumpleaños', () => {
+  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
+
+  test('se puede ir a un mes sin lecturas y ver el santo y los aniversarios de un día', async ({ page }) => {
+    const errores = await abrir(page);                        // solo hay lecturas de diciembre
+    await page.click('#moreBtn');
+    await page.click('#calNext');
+    await expect(page.locator('#calTitle')).toHaveText('Enero 2027');
+    await page.click('#calNext');
+    await expect(page.locator('#calTitle')).toHaveText('Febrero 2027');      // más allá de los meses cargados
+    await page.click('#calPrev');
+    await expect(page.locator('.cal-day.nolect')).toHaveCount(31);
+    await expect(page.locator('#calEventos')).toContainText('Aniversario de la abuela Tere');
+    await page.locator('.cal-day', { hasText: /^5$/ }).click();
+    const dia = page.locator('#calDia');
+    await expect(dia.locator('h3').first()).toHaveText('Martes, 5 de enero');
+    await expect(dia).toContainText('Aniversario de la abuela Tere');
+    const santoEnero = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'santoral', '01.json'), 'utf8')).santos['05'].nombre;
+    await expect(dia.locator('.santo h3')).toHaveText(santoEnero);
+    await expect(dia).toContainText('Las lecturas de este día llegarán');
+    expect(errores).toEqual([]);
+  });
+
+  test('cumpleaños: tarjeta para felicitar, aviso previo, calendario y WhatsApp', async ({ page }) => {
+    await page.route('**/data/familia/cumpleanos.json*', r => r.fulfill({ body: JSON.stringify(CUMPLES), contentType: 'application/json' }));
+    const errores = await abrir(page);                        // hoy: 2 de diciembre
+    const cu = page.locator('#rtrack .cumple');
+    await expect(cu.locator('b')).toHaveText('Lucía');
+    expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
+    await expect(page.locator('#rtrack .cu-aviso')).toContainText('Pasado mañana es el cumpleaños de Pablo');
+    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
+    await page.click('#moreBtn');
+    await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Lucía');
+    await expect(page.locator('.cal-day.cu')).toHaveCount(2);
+    await page.click('#calNext');
+    await page.locator('.cal-day', { hasText: /^5$/ }).click();
+    await expect(page.locator('#calDia')).toContainText('Cumpleaños de Marta');
+    await expect(page.locator('#calDia')).toContainText('Aniversario de la abuela Tere');
+    expect(errores).toEqual([]);
+  });
+});
+
 test.describe('Compartir', () => {
   test('WhatsApp, PDF de tarjetas y tarjetas sueltas', async ({ page }) => {
     await page.addInitScript(() => {

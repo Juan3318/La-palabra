@@ -6,12 +6,14 @@
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
-const recuerdos = { lista: null };
-const DIAS_AVISO = 7;   // días de antelación del aviso
+const recuerdos = { lista: null, cumple: [] };
+const DIAS_AVISO = 7;          // días de antelación del aviso de un aniversario
+const DIAS_AVISO_CUMPLE = 2;   // y de un cumpleaños
 
 async function cargarRecuerdos() {
-  try { const r = await fetch('data/familia/aniversarios.json'); recuerdos.lista = r.ok ? (await r.json()).aniversarios || [] : []; }
-  catch { recuerdos.lista = recuerdos.lista || []; }
+  const leer = async (f, campo) => { try { const r = await fetch(`data/familia/${f}`); return r.ok ? (await r.json())[campo] || [] : []; } catch { return null; } };
+  const [an, cu] = await Promise.all([leer('aniversarios.json', 'aniversarios'), leer('cumpleanos.json', 'cumpleanos')]);
+  recuerdos.lista = an || recuerdos.lista || []; recuerdos.cumple = cu || recuerdos.cumple || [];
   repintarDia();
 }
 /* Vuelve a dibujar el día que se está viendo (tras llegar datos que antes no estaban) */
@@ -24,6 +26,7 @@ function repintarDia() {
 }
 
 const recuerdoDe = iso => (recuerdos.lista || []).find(a => a.fecha === iso.slice(5)) || null;
+const cumplesDe = iso => (recuerdos.cumple || []).filter(c => c.fecha === iso.slice(5));
 const mayus = t => t[0].toUpperCase() + t.slice(1);
 const aniosDe = (a, iso) => Number(iso.slice(0, 4)) - a.anio;
 const fechaDe = a => { const [m, d] = a.fecha.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${a.anio}`; };
@@ -51,18 +54,38 @@ function recuerdoBloque(a, iso) {
   return box;
 }
 
-/* Aviso unos días antes (solo en la portada del día de hoy) */
-function proximoRecuerdo() {
-  const t = parseISO(todayISO());
-  for (const a of recuerdos.lista || []) {
-    const [m, d] = a.fecha.split('-').map(Number);
-    let f = new Date(t.getFullYear(), m - 1, d); if (f < t) f = new Date(t.getFullYear() + 1, m - 1, d);
-    const dias = Math.round((f - t) / 864e5);
-    if (dias >= 1 && dias <= DIAS_AVISO) return { a, dias, d, m };
-  }
-  return null;
+/* Tarjeta de cumpleaños para la portada */
+const bendicion = 'Que Dios te bendiga y te acompañe siempre.';
+function cumpleBloque(c) {
+  const box = elx('div', 'cumple');
+  box.append(elx('span', 'cu-tarta'), elx('small', null, 'Hoy es el cumpleaños de'), elx('b', null, c.nombre));
+  box.append(elx('p', 'cu-texto', `${bendicion} ¡Muchas felicidades!`));
+  const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
+  wa.href = 'https://wa.me/?text=' + encodeURIComponent(`¡Feliz cumpleaños, ${c.nombre}! ${bendicion}`);
+  wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span></span>';
+  wa.querySelector('span').textContent = 'Felicitar por WhatsApp';
+  box.append(wa);
+  return box;
 }
+
+/* Avisos de los próximos días (solo en la portada del día de hoy) */
+function diasHasta(fecha) {
+  const t = parseISO(todayISO()), [m, d] = fecha.split('-').map(Number);
+  let f = new Date(t.getFullYear(), m - 1, d); if (f < t) f = new Date(t.getFullYear() + 1, m - 1, d);
+  return { dias: Math.round((f - t) / 864e5), d, m };
+}
+function proximosAvisos() {
+  const out = [];
+  for (const a of recuerdos.lista || []) { const p = diasHasta(a.fecha); if (p.dias >= 1 && p.dias <= DIAS_AVISO) out.push({ tipo: 'aniv', a, ...p }); }
+  for (const c of recuerdos.cumple || []) { const p = diasHasta(c.fecha); if (p.dias >= 1 && p.dias <= DIAS_AVISO_CUMPLE) out.push({ tipo: 'cumple', c, ...p }); }
+  return out.sort((x, y) => x.dias - y.dias);
+}
+const cuando = n => n === 1 ? 'mañana' : n === 2 ? 'pasado mañana' : `faltan ${n} días`;
 function avisoBloque(p) {
-  const t = `El ${p.d} de ${MESES[p.m - 1]} es el aniversario de ${p.a.nombre} (${p.dias === 1 ? 'mañana' : 'faltan ' + p.dias + ' días'}). Buen momento para encargar una misa por ${p.a.ella ? 'ella' : 'él'}.`;
+  if (p.tipo === 'cumple') {
+    const t = `${mayus(cuando(p.dias))} es el cumpleaños de ${p.c.nombre} (${p.d} de ${MESES[p.m - 1]}). ¡Que no se os pase!`;
+    return elx('p', 'rc-aviso cu-aviso', t);
+  }
+  const t = `El ${p.d} de ${MESES[p.m - 1]} es el aniversario de ${p.a.nombre} (${cuando(p.dias)}). Buen momento para encargar una misa por ${p.a.ella ? 'ella' : 'él'}.`;
   return elx('p', 'rc-aviso', t);
 }
