@@ -250,6 +250,12 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-day.sel{outline:3px solid var(--lit);outline-offset:-3px}
 .cal-tarta{position:absolute;top:5px;left:6px;width:8px;height:7px;border-radius:2px 2px 1px 1px;background:#e5578a;box-shadow:0 -3px 0 -1.5px #ffcf4d}
 .cal-ev .cal-tarta,.cal-eventos .cal-tarta,.cal-ev .cal-vela,.cal-eventos .cal-vela{position:static;flex:none;display:inline-block}
+.cal-av{position:relative;flex:none;width:40px;height:40px}
+.cal-av img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--card)}
+.cal-av.av-aniv img{box-shadow:0 0 0 2px #e8c27a}
+.cal-av.av-cumple img{box-shadow:0 0 0 2px #e5578a}
+.cal-av .cal-vela,.cal-av .cal-tarta{position:absolute!important;right:-2px;bottom:0}
+.cal-dia .cal-av,.cal-dia .cal-av img{width:52px;height:52px}
 .cal-dia{margin:14px 0 4px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .cal-dia h3{font:600 20px/1.2 "EB Garamond",Georgia,serif;margin:0 0 10px}
 .cal-dia .read{background:none;box-shadow:none;padding:0}

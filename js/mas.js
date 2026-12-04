@@ -50,7 +50,7 @@ function renderCal() {
     const rec = recuerdoDe(iso), cus = cumplesDe(iso);
     if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
     if (cus.length) { b.classList.add('cu'); b.append(elx('span', 'cal-tarta')); }
-    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario de ${rec.nombre}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + (day ? '' : ', sin lecturas todavía'));
+    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario ${deN(rec.nombre)}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + (day ? '' : ', sin lecturas todavía'));
     b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
   }
@@ -77,15 +77,22 @@ function renderDiaCal(iso) {
   const d = parseISO(iso);
   box.append(elx('h3', null, `${mayus(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]}`));
   const rec = recuerdoDe(iso);
-  if (rec) box.append(filaEvento('aniv', `Aniversario de ${rec.nombre}`, `${haceAnios(Number(iso.slice(0, 4)) - rec.anio)} · que descanse en paz`));
-  cumplesDe(iso).forEach(c => box.append(filaEvento('cumple', `Cumpleaños de ${c.nombre}`, '¡Que no se os pase felicitar!')));
+  if (rec) box.append(filaEvento('aniv', `Aniversario ${deN(rec.nombre)}`, `${haceAnios(Number(iso.slice(0, 4)) - rec.anio)} · que descanse en paz`, rec.foto));
+  cumplesDe(iso).forEach(c => box.append(filaEvento('cumple', `Cumpleaños de ${c.nombre}`, '¡Que no se os pase felicitar!', c.foto)));
   const santo = getSanto(iso);
   if (santo) { const r = elx('div', 'read'); r.append(santoContenido(santo, true)); box.append(r); }
   box.append(elx('p', 'note', `Las lecturas de este día llegarán cuando archimadrid publique el PDF de ${MESES[d.getMonth()]}.`));
 }
-function filaEvento(tipo, titulo, sub) {
+/* Foto en miniatura (o, si no hay, la vela o la tarta) */
+function avatarEvento(tipo, foto) {
+  const icono = elx('span', tipo === 'aniv' ? 'cal-vela' : 'cal-tarta');
+  if (!foto) return icono;
+  const w = elx('span', 'cal-av ' + (tipo === 'aniv' ? 'av-aniv' : 'av-cumple')); const im = elx('img'); im.src = `data/familia/${foto}`; im.alt = ''; im.loading = 'lazy';
+  w.append(im, icono); return w;
+}
+function filaEvento(tipo, titulo, sub, foto) {
   const f = elx('div', 'cal-ev');
-  f.append(elx('span', tipo === 'aniv' ? 'cal-vela' : 'cal-tarta'));
+  f.append(avatarEvento(tipo, foto));
   const t = elx('div'); t.append(elx('b', null, titulo), elx('small', null, sub)); f.append(t);
   return f;
 }
@@ -94,14 +101,14 @@ function filaEvento(tipo, titulo, sub) {
 function renderEventosMes(y, m) {
   const box = $('#calEventos'); box.innerHTML = '';
   const mm = String(m).padStart(2, '0'), ev = [];
-  (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', t: `Aniversario de ${a.nombre}`, s: `${y - a.anio === 1 ? '1 año' : (y - a.anio) + ' años'}` }));
-  (recuerdos.cumple || []).filter(c => c.fecha.startsWith(mm)).forEach(c => ev.push({ d: Number(c.fecha.slice(3)), tipo: 'cumple', t: `Cumpleaños de ${c.nombre}`, s: '' }));
+  (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', foto: a.foto, t: `Aniversario ${deN(a.nombre)}`, s: `${y - a.anio === 1 ? '1 año' : (y - a.anio) + ' años'}` }));
+  (recuerdos.cumple || []).filter(c => c.fecha.startsWith(mm)).forEach(c => ev.push({ d: Number(c.fecha.slice(3)), tipo: 'cumple', foto: c.foto, t: `Cumpleaños de ${c.nombre}`, s: '' }));
   if (!ev.length) return;
   box.append(elx('h3', null, 'Este mes'));
   const ul = elx('ul');
   ev.sort((a, b) => a.d - b.d).forEach(e => {
     const li = elx('li'), b = elx('button');
-    b.append(elx('span', 'cal-ev-dia', `${e.d} ${MESES[m - 1].slice(0, 3)}`), elx('span', e.tipo === 'aniv' ? 'cal-vela' : 'cal-tarta'));
+    b.append(elx('span', 'cal-ev-dia', `${e.d} ${MESES[m - 1].slice(0, 3)}`), avatarEvento(e.tipo, e.foto));
     const t = elx('span', 'cal-ev-txt', e.t); if (e.s) t.append(elx('small', null, ` · ${e.s}`)); b.append(t);
     b.addEventListener('click', () => abrirDia(`${y}-${mm}-${String(e.d).padStart(2, '0')}`));
     li.append(b); ul.append(li);

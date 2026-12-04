@@ -28,6 +28,9 @@ function repintarDia() {
 const recuerdoDe = iso => (recuerdos.lista || []).find(a => a.fecha === iso.slice(5)) || null;
 const cumplesDe = iso => (recuerdos.cumple || []).filter(c => c.fecha === iso.slice(5));
 const mayus = t => t[0].toUpperCase() + t.slice(1);
+/* «de» y «a» delante del nombre: «del abuelo Nicolás», «al abuelo Antonio», «de la abuela Tere» */
+const deN = n => /^el /i.test(n) ? 'del ' + n.slice(3) : 'de ' + n;
+const aN = n => /^el /i.test(n) ? 'al ' + n.slice(3) : 'a ' + n;
 const aniosDe = (a, iso) => Number(iso.slice(0, 4)) - a.anio;
 const fechaDe = a => { const [m, d] = a.fecha.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${a.anio}`; };
 const haceAnios = n => n === 1 ? 'Hace 1 año' : `Hace ${n} años`;
@@ -90,6 +93,6 @@ function avisoBloque(p) {
     const t = `${mayus(cuando(p.dias))} es el cumpleaños de ${p.c.nombre} (${p.d} de ${MESES[p.m - 1]}). ¡Que no se os pase!`;
     return elx('p', 'rc-aviso cu-aviso', t);
   }
-  const t = `El ${p.d} de ${MESES[p.m - 1]} es el aniversario de ${p.a.nombre} (${cuando(p.dias)}). Buen momento para encargar una misa por ${p.a.ella ? 'ella' : 'él'}.`;
+  const t = `El ${p.d} de ${MESES[p.m - 1]} es el aniversario ${deN(p.a.nombre)} (${cuando(p.dias)}). Buen momento para encargar una misa por ${p.a.ella ? 'ella' : 'él'}.`;
   return elx('p', 'rc-aviso', t);
 }
