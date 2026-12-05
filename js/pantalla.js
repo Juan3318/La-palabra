@@ -56,7 +56,8 @@ function render() {
     strip.append(b);
   }
   const cur = strip.querySelector('[aria-current=true]');
-  if (cur) strip.scrollTo({ left: cur.offsetLeft - strip.clientWidth / 2 + cur.offsetWidth / 2 });
+  // Centra el día elegido midiendo en pantalla (offsetLeft se mide desde otro contenedor y lo dejaba cortado)
+  if (cur) { const a = strip.getBoundingClientRect(), c = cur.getBoundingClientRect(); strip.scrollLeft += (c.left - a.left) - (a.width - c.width) / 2; }
   const ms = $('#masses'); ms.innerHTML = '';
   if (day.masses.length > 1) day.masses.forEach((m, k) => {
     const b = document.createElement('button');
