@@ -10,14 +10,26 @@ const PDFJS_SOURCES = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs'
 ];
 const $ = s => document.querySelector(s);
-const COLORS = { verde:['#2e6a45','Verde'], morado:['#5a2d6e','Morado'], rojo:['#a42a2e','Rojo'], rosa:['#c06386','Rosa'], blanco:['#b58b2e','Blanco'], azul:['#3a6ea5','Azul'] };
+// Colores litúrgicos en tonos serenos, todos con contraste suficiente para texto blanco encima (WCAG AA)
+const COLORS = { verde:['#4f6f4c','Verde'], morado:['#6b5a8e','Morado'], rojo:['#9a3a36','Rojo'], rosa:['#a8587a','Rosa'], blanco:['#8a6d24','Blanco'], azul:['#3f6690','Azul'] };
+// Tiempo litúrgico a partir del texto del PDF: decide la paleta de fondo de toda la app (css: html[data-tiempo])
+const tiempoDe = season => { const s = (season || '').toLowerCase(); return /advien/.test(s) ? 'adviento' : /navidad/.test(s) ? 'navidad' : /cuaresma|semana santa|triduo/.test(s) ? 'cuaresma' : /pascua/.test(s) ? 'pascua' : 'ordinario'; };
+/* Modo noche: automático (lo que diga el móvil), siempre claro o siempre noche (html[data-theme]) */
+function aplicarNoche(v) {
+  if (v === 'si') document.documentElement.dataset.theme = 'dark'; else if (v === 'no') document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+  document.querySelectorAll('[data-noche]').forEach(b => b.setAttribute('aria-pressed', b.dataset.noche === (v || 'auto')));
+}
+try { aplicarNoche(localStorage.getItem('pl-noche') || 'auto'); } catch {}
+document.querySelectorAll('[data-noche]').forEach(b => b.addEventListener('click', () => { aplicarNoche(b.dataset.noche); try { localStorage.setItem('pl-noche', b.dataset.noche); } catch {} }));
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const state = { alt: false, months: {}, date: null, mass: 0, cards: [], booting: true, view: 'cards' };
 let pdfjsLib = null;
 
 let toastT = null;
-const msg = (t, err) => { const m = $('#toast'); const host = $('#share').open ? $('#share') : $('#more').open ? $('#more') : document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, err ? 6000 : 3500); };
+// Avisos: duran 6 segundos (tiempo para leerlos con calma) y se cierran al tocarlos
+const msg = (t, err) => { const m = $('#toast'); const host = $('#share').open ? $('#share') : $('#more').open ? $('#more') : document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
+$('#toast').addEventListener('click', () => msg(''));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
 const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
