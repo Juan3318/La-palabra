@@ -106,12 +106,17 @@ test.describe('Lecturas que llegan solas', () => {
 test.describe('Lectura', () => {
   test('cabecera, tarjetas de lectura y tamaño de letra', async ({ page }) => {
     const errores = await abrir(page);
-    await expect(page.locator('#eyebrow')).toHaveText('Hoy');
+    await expect(page.locator('#eyebrow')).toHaveText('Hoy · Adviento');
     await expect(page.locator('#title')).toHaveText('Miércoles, 2 de diciembre');
+    await expect(page.locator('html')).toHaveAttribute('data-tiempo', 'adviento');   // paleta del tiempo litúrgico
+    await expect(page.locator('#fraseT')).not.toBeEmpty();                            // frase del Evangelio en la portada
     const haySantoral = fs.existsSync(path.join(RAIZ, 'data', 'santoral', '12.json'));
     await expect(page.locator('#rtrack .rcard')).toHaveCount(haySantoral ? 5 : 4);   // portada + 3 lecturas (+ santo)
-    await page.locator('#rtrack .rcard').first().locator('.rnav .go').click();
+    await expect(page.locator('#rprog button').first()).toHaveText('Hoy');
+    await page.locator('#rtrack .rcard').first().locator('.rindex button').first().click();
     await expect(page.locator('#rprog button').nth(1)).toHaveClass(/on/);
+    await expect(page.locator('#rlive')).toHaveText(/tarjeta 2 de \d/);              // solo se anuncia la posición
+    await expect(page.locator('#rtrack')).not.toHaveAttribute('aria-live', /./);
     const tam = () => page.evaluate(() => getComputedStyle(document.querySelector('#rtrack .rcard:nth-child(2) section > p:not(.ref)')).fontSize);
     const antes = await tam();
     await page.click('#fsUp'); await page.click('#fsUp');
@@ -352,8 +357,8 @@ test.describe('Calendario completo y cumpleaños', () => {
     await expect(page.locator('#rtrack .proximos .cu-aviso')).toContainText('Pasado mañana · Cumpleaños de Pablo');
     // Orden de la portada: lo personal arriba, las lecturas y, al final, los próximos días
     const orden = await page.locator('#rtrack .rcard').first().evaluate(e => [...e.querySelectorAll('.read > *')].map(x => x.className.split(' ')[0]));
-    expect(orden.indexOf('cumple')).toBeLessThan(orden.indexOf('rcele'));
-    expect(orden.indexOf('rnav')).toBeLessThan(orden.indexOf('proximos'));
+    expect(orden.indexOf('cumple')).toBeLessThan(orden.indexOf('rindex'));
+    expect(orden.indexOf('rindex')).toBeLessThan(orden.indexOf('proximos'));
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
     await page.click('#moreBtn');
     await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Lucía');
@@ -422,6 +427,40 @@ test.describe('App instalable', () => {
     for (const f of fs.readdirSync(path.join(RAIZ, 'js'))) {
       expect(html, `index.html carga js/${f}`).toContain(`js/${f}?v=`);
       expect(sw, `sw.js guarda js/${f}`).toContain(`'${f.replace('.js', '')}'`);
+    }
+  });
+});
+
+test.describe('Estilo y accesibilidad', () => {
+  test('modo noche: automático, siempre claro o siempre noche, y se recuerda', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    await page.click('[data-noche="si"]');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(27, 21, 17)');   // ámbar oscuro
+    await page.reload(); await page.locator('#rtrack .rcard').first().waitFor();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.click('#moreBtn'); await page.click('[data-noche="auto"]');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
+  });
+
+  test('los avisos se cierran al tocarlos', async ({ page }) => {
+    await abrir(page);
+    await page.evaluate(() => msg('Prueba de aviso'));
+    await expect(page.locator('#toast')).toHaveClass(/on/);
+    await page.click('#toast');
+    await expect(page.locator('#toast')).not.toHaveClass(/on/);
+  });
+
+  test('sin fallos graves de accesibilidad (axe), de día y de noche', async ({ page }) => {
+    const { AxeBuilder } = require('@axe-core/playwright');
+    await abrir(page);
+    for (const tema of ['light', 'dark']) {
+      await page.evaluate(t => { document.documentElement.dataset.theme = t; }, tema);
+      await page.waitForTimeout(700);   // fin de la transición de color
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).exclude('.luz').analyze();
+      const graves = r.violations.filter(v => ['serious', 'critical'].includes(v.impact)).map(v => `${tema}: ${v.id} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+      expect(graves).toEqual([]);
     }
   });
 });

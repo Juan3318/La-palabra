@@ -15,15 +15,16 @@
 <title>La Palabra de hoy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=21">
 </head>
 <body>
-<header class="hero" id="hero"><canvas id="heroArt" class="heroart" aria-hidden="true"></canvas><div class="in">
+<header class="hero" id="hero"><span class="luz l1" aria-hidden="true"></span><span class="luz l2" aria-hidden="true"></span><span class="luz l3" aria-hidden="true"></span><div class="in">
   <div class="brand"><span class="bn">La Palabra de hoy</span><span class="by">por jTrifón <span class="para">para <b>PSVP</b></span></span></div>
   <p class="eyebrow" id="eyebrow">Lecturas de la misa</p>
   <h1 id="title">Cada día, la Palabra</h1>
   <p class="cele" id="cele">Las lecturas de la misa, listas para leer y compartir.</p>
+  <blockquote class="frase hidden" id="frase"><p id="fraseT"></p><cite id="fraseR"></cite></blockquote>
   <p class="meta hidden" id="pill"><i></i><span></span></p>
 </div></header>
 <div class="wrap">
@@ -64,8 +65,9 @@
       <div class="fsz" role="group" aria-label="Tamaño de letra"><button id="fsDown" aria-label="Letra más pequeña">A−</button><button id="fsUp" aria-label="Letra más grande">A+</button></div>
     </div>
     <div id="viewReader">
-      <div class="rtool"><div class="rprog" id="rprog" aria-label="Tarjetas"></div></div>
-      <div class="rtrack" id="rtrack" aria-live="polite"></div>
+      <div class="rtool"><nav class="rprog" id="rprog" aria-label="Partes de la lectura"></nav></div>
+      <div class="rtrack" id="rtrack"></div>
+      <p class="sr" id="rlive" aria-live="polite"></p>
     </div>
     <div id="viewRead" class="read hidden"></div>
   </main>
@@ -114,6 +116,7 @@
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
     <div class="cal-eventos" id="calEventos"></div>
   </section>
+  <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
   <details class="months hidden" id="months">
     <summary id="monthsSum">Lecturas cargadas</summary>
     <ul id="monthList"></ul>
@@ -124,20 +127,20 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=20"></script>
-<script defer src="js/base.js?v=20"></script>
-<script defer src="js/datos.js?v=20"></script>
-<script defer src="js/pantalla.js?v=20"></script>
-<script defer src="js/voz.js?v=20"></script>
-<script defer src="js/meses.js?v=20"></script>
-<script defer src="js/ilustraciones.js?v=20"></script>
-<script defer src="js/tarjetas-imagen.js?v=20"></script>
-<script defer src="js/compartir.js?v=20"></script>
-<script defer src="js/santoral.js?v=20"></script>
-<script defer src="js/recuerdos.js?v=20"></script>
-<script defer src="js/tarjetas-lectura.js?v=20"></script>
-<script defer src="js/hoja-compartir.js?v=20"></script>
-<script defer src="js/mas.js?v=20"></script>
-<script defer src="js/app.js?v=20"></script>
+<script defer src="js/lector-pdf.js?v=21"></script>
+<script defer src="js/base.js?v=21"></script>
+<script defer src="js/datos.js?v=21"></script>
+<script defer src="js/pantalla.js?v=21"></script>
+<script defer src="js/voz.js?v=21"></script>
+<script defer src="js/meses.js?v=21"></script>
+<script defer src="js/ilustraciones.js?v=21"></script>
+<script defer src="js/tarjetas-imagen.js?v=21"></script>
+<script defer src="js/compartir.js?v=21"></script>
+<script defer src="js/santoral.js?v=21"></script>
+<script defer src="js/recuerdos.js?v=21"></script>
+<script defer src="js/tarjetas-lectura.js?v=21"></script>
+<script defer src="js/hoja-compartir.js?v=21"></script>
+<script defer src="js/mas.js?v=21"></script>
+<script defer src="js/app.js?v=21"></script>
 </body>
 </html>

@@ -17,22 +17,28 @@ function render() {
   const missing = has && !state.booting && !state.months[tKey] && t > days[days.length - 1].date;
   $('#banner').classList.toggle('hidden', !missing);
   if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Aún no han llegado las lecturas de ${MESES[d.getMonth()]}`; }
-  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
+  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#frase').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
   if (!state.date || !days.find(d => d.date === state.date)) {
     state.date = (days.find(d => d.date === t) || [...days].reverse().find(d => d.date <= t) || days[0]).date; state.mass = 0;
   }
   const day = days.find(d => d.date === state.date);
   const mass = day.masses[state.mass] || day.masses[0];
   const col = COLORS[mass.color] || COLORS.verde;
-  document.documentElement.style.setProperty('--lit', col[0]);
+  const tiempo = tiempoDe(mass.season);
+  document.documentElement.style.setProperty('--lit', col[0]); document.documentElement.dataset.tiempo = tiempo;
+  requestAnimationFrame(() => { const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = getComputedStyle(document.body).backgroundColor; });
   const dd0 = parseISO(day.date);
   // Cabecera: «Hoy» (solo si es hoy), fecha completa, celebración y, discreto, color y tiempo litúrgico
   const wd = DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1);
-  $('#eyebrow').textContent = day.date === t ? 'Hoy' : '';
+  const tNom = { adviento: 'Adviento', navidad: 'Navidad', cuaresma: 'Cuaresma', pascua: 'Pascua', ordinario: 'Tiempo ordinario' }[tiempo];
+  $('#eyebrow').textContent = (day.date === t ? 'Hoy · ' : '') + tNom;
   $('#title').textContent = `${wd}, ${dd0.getDate()} de ${MESES[dd0.getMonth()]}`;
   $('#cele').textContent = mass.celebration.replace(/,\s*feria$/i, '');
   $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${col[1]} · ${mass.season.replace(/\s*·\s*(Semana|Ciclo).*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`;
-  paintHero(day, mass);
+  // La frase del Evangelio del día, bajo la luz de la portada
+  const ev = visSecs(mass).find(s => s.name.startsWith('Evangelio'));
+  $('#frase').classList.toggle('hidden', !(ev && ev.title));
+  if (ev && ev.title) { $('#fraseT').textContent = ev.title; $('#fraseR').textContent = ev.ref ? shortRef(ev.ref) : ''; }
   $('#navToday').classList.toggle('on', state.date === t); $('#navToday').setAttribute('aria-current', state.date === t ? 'date' : 'false');
   if ($('#more').open) renderCal();
   $('#todayBtn').classList.toggle('hidden', state.date === t || !days.find(d => d.date === t));
