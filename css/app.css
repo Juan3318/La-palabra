@@ -382,21 +382,3 @@ detailsdetails.install{position:relative;padding-right:44px}
 /* Con A+ grande, también crecen la barra, los días y las pestañas (no solo el texto de las lecturas) */
 .tabbar,.strip,.tabrow,.rprog,.masses{zoom:var(--ui)}
 @media(prefers-reduced-motion:reduce){.luz{animation:none}}
-
-/* ---------- Orden (fase 1b): tres zonas que se distinguen a simple vista ----------
-   1. Portada (fecha y frase) sobre el fondo de color.
-   2. Días, separados por aire.
-   3. Las lecturas en una «hoja» blanca: el cambio de superficie separa más que cualquier línea. */
-.hero .in{padding-top:calc(14px + env(safe-area-inset-top))}
-.meta{margin-top:18px}
-.strip{margin-top:28px}
-.hoja{margin:16px calc(-1 * max(4vw,16px)) 0;padding:8px max(4vw,16px) 24px;background:var(--card);border-radius:28px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 20px 44px -30px rgba(40,30,60,.4)}
-.hoja .tabrow{margin:8px 0 4px}
-.hoja .rtool{background:var(--card);border-radius:0 0 16px 16px}
-.hoja .rprog button{background:var(--soft)}
-.hoja .rprog button.on{background:var(--ink)}
-.hoja .fsz button{background:var(--soft);border-color:transparent;min-width:48px;height:48px;font-size:18px}
-/* Dentro de la hoja la tarjeta ya no necesita su propio fondo ni sombra: se evita el efecto de dos tonos */
-.hoja .rcard{background:none;box-shadow:none;border-radius:0}
-.hoja .rband{background:none;padding-left:2px;padding-right:2px}
-.hoja .rcard .read{padding-left:2px;padding-right:2px}
