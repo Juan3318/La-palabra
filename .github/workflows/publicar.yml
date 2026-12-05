@@ -40,12 +40,11 @@ jobs:
           path: playwright-report
           retention-days: 14
 
-  publicar:
+  # Se prepara el paquete en un paso y se publica en otro: así el paquete ya está
+  # registrado en GitHub cuando se publica (juntos fallaba a veces con «No artifacts found»).
+  preparar:
     needs: pruebas
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Reunir solo los ficheros de la app
@@ -56,5 +55,13 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  publicar:
+    needs: preparar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
       - id: despliegue
         uses: actions/deploy-pages@v4
