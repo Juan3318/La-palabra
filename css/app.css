@@ -1,16 +1,12 @@
 /* Estilos de La Palabra de hoy */
-/* VOICE: sereno y devocional, un rincón de oración en el móvil; poco color, mucho aire.
+/* VOICE: sereno y devocional, un rincón de oración en el móvil; un misal moderno: papel, buena letra y bloques claros.
    IDEA: un libro de horas moderno: la luz del tiempo litúrgico respira detrás de la frase del Evangelio.
    PICTURE: la frase del día en la portada y, debajo, las lecturas por pestañas.
    COLOUR and TYPE: fondo claro teñido por el tiempo litúrgico, tinta casi negra; noche en ámbar cálido. Fraunces (títulos y lecturas) + Inter (interfaz).
    LAYOUT: fecha arriba, días, vista Tarjetas/Leer, barra fija de compartir abajo al alcance del pulgar. */
 :root{color-scheme:light;--rub:#8e2f2a;--lit:#6b5a8e;--ui:1;
-  /* Paleta de Adviento (por defecto); cada tiempo litúrgico la cambia en html[data-tiempo] */
-  --bg:#f4f1f8;--card:#fffdfe;--ink:#28232f;--mute:#5f5869;--line:#e2dcea;--soft:#ebe5f2;--b1:#d8cbea;--b2:#f1dce6;--b3:#e4ddf3}
-:root[data-tiempo=navidad]{--bg:#fbf8f0;--card:#fffefa;--ink:#2d2920;--mute:#6a6252;--line:#ebe3d0;--soft:#f3ecdc;--b1:#f1e2b8;--b2:#f8eedb;--b3:#efe6cf}
-:root[data-tiempo=ordinario]{--bg:#f1f5ef;--card:#fdfefc;--ink:#212a22;--mute:#58655a;--line:#dbe4d6;--soft:#e3ebdf;--b1:#cfdfca;--b2:#e6eedd;--b3:#dbe7e4}
-:root[data-tiempo=cuaresma]{--bg:#f3f0f2;--card:#fefcfd;--ink:#2a2329;--mute:#625a61;--line:#e3dce1;--soft:#e9e3e7;--b1:#d9cdd8;--b2:#ece4e2;--b3:#e1d9e3}
-:root[data-tiempo=pascua]{--bg:#fbfaf5;--card:#fffffc;--ink:#29271f;--mute:#646050;--line:#e9e5d6;--soft:#f1eee2;--b1:#f2e8c8;--b2:#e3eef3;--b3:#f6f0dc}
+  /* Papel cálido en todo el año; el tiempo litúrgico se ve en su color (punto, día de hoy), no en el fondo */
+  --bg:#f3eee5;--card:#fffdf8;--ink:#2a2420;--mute:#6f655b;--line:#e8dfd1;--soft:#f1eadf;--b1:#e9dfcf;--b2:#f1e7da;--b3:#ece4d6}
 /* Noche: ámbar cálido y poca luz, en cualquier tiempo. Sigue al móvil salvo que se elija en «Calendario y más» */
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--rub:#e8a07a;--bg:#1b1511;--card:#241c16;--ink:#f1e2c9;--mute:#c4ae8f;--line:#3a2d22;--soft:#2a211a;--b1:#3b2a1b;--b2:#2e2219;--b3:#35261a}}
 :root[data-theme=dark]{color-scheme:dark;--rub:#e8a07a;--bg:#1b1511;--card:#241c16;--ink:#f1e2c9;--mute:#c4ae8f;--line:#3a2d22;--soft:#2a211a;--b1:#3b2a1b;--b2:#2e2219;--b3:#35261a}
@@ -382,3 +378,69 @@ detailsdetails.install{position:relative;padding-right:44px}
 /* Con A+ grande, también crecen la barra, los días y las pestañas (no solo el texto de las lecturas) */
 .tabbar,.strip,.tabrow,.rprog,.masses{zoom:var(--ui)}
 @media(prefers-reduced-motion:reduce){.luz{animation:none}}
+
+/* ---------- Portada en bloques (fase 1c): el orden de los bloques de una app con la letra de un misal ----------
+   Cada cosa en su bloque blanco con su título en rojo litúrgico; al tocar una lectura se abre el lector. */
+.luz{display:none}
+.k{font:600 12px/1.2 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--rub);margin:0}
+.hero .in{padding:calc(18px + env(safe-area-inset-top)) max(4vw,16px) 4px}
+.brand{align-items:center;margin-bottom:18px}
+.brand .meta{margin:0}
+.eyebrow{font:500 15px Inter,sans-serif;color:var(--mute)}
+h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}
+.cele{font-size:18px}
+#home{padding-bottom:8px}
+.w{background:var(--card);border-radius:24px;padding:20px;margin-top:14px;box-shadow:0 1px 2px rgba(60,40,20,.05)}
+.w-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.link{border:0;background:none;color:var(--rub);font:600 15px Inter,sans-serif;min-height:44px;padding:0 2px;cursor:pointer}
+.palabra .frase{margin:12px 0 0}
+.palabra .frase p{font:italic 400 clamp(23px,6.6vw,28px)/1.24 Fraunces,Georgia,serif;letter-spacing:-.01em}
+.palabra .frase p::before{content:"«"}.palabra .frase p::after{content:"»"}
+.go-leer{width:100%;margin-top:18px;background:var(--ink);color:var(--card);border:0;border-radius:16px;min-height:54px}
+#rindex{margin:8px 0 0}
+#rindex button{min-height:58px;padding:12px 2px;font:500 19px Fraunces,Georgia,serif}
+#rindex li:first-child button{border-top:0}
+#rindex button b{color:var(--ink);font-weight:500}
+#rindex button span{font:400 14px Inter,sans-serif;white-space:nowrap}
+
+.masses:empty{display:none}
+.masses{margin:12px 0 4px}
+.w .rsanto{margin:0;padding:0;border:0;background:none;border-radius:0}
+.w .rsanto small{color:var(--rub);font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}
+.w .rsanto b{font-size:22px}
+.read.fam{border-radius:24px;margin-top:14px;padding:6px 16px 14px;box-shadow:0 1px 2px rgba(60,40,20,.05)}
+.read.fam .proximos{border-top:0;margin-top:8px}
+.read.fam .proximos h4{font:600 12px Inter,sans-serif;letter-spacing:.14em;color:var(--rub)}
+.semana .strip{margin-top:6px}
+.semana .day{background:none;border:0;width:46px;min-height:62px;color:var(--mute)}
+.semana .day b{font:500 20px/1 Fraunces,Georgia,serif;color:var(--ink);width:38px;height:38px;line-height:38px;border-radius:50%;margin-top:4px}
+.semana .day i{width:6px;height:6px;margin-top:3px}
+.semana .day.today span{color:var(--rub);font-weight:600}
+.semana .day[aria-current=true]{background:none}
+.semana .day[aria-current=true] b{background:var(--rub);color:#fff}
+.semana .day[aria-current=true] i{box-shadow:none}
+.semana .day[aria-current=true] span{color:var(--rub)}
+/* Lector a pantalla completa: volver, tamaño de letra siempre a la vista y pestañas */
+.ltop{display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 0 4px}
+.back{border:0;background:none;color:var(--rub);font:600 17px Inter,sans-serif;min-height:48px;padding:0 4px;cursor:pointer}
+.ltop .fsz button{min-width:50px;height:50px;border-radius:50%;border:0;background:var(--card);font-size:18px;box-shadow:0 1px 3px rgba(60,40,20,.12)}
+.rtool{background:var(--bg)}
+.rband{background:none}
+.read h2{color:var(--rub);letter-spacing:.14em;text-transform:uppercase;font-size:12px}
+.read p.first::first-letter{color:var(--rub)}
+.rnav .go{background:var(--ink);color:var(--card)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tabbar .on,.tabbar [aria-current=date]{color:var(--rub)}
+.tabbar,.semana .strip,.rprog,.masses,.ltop{zoom:var(--ui)}
+/* Filas del índice: nombre arriba y cita debajo, con la flecha a la derecha */
+#rindex button{justify-content:space-between}
+#rindex .rx{display:flex;flex-direction:column;gap:2px;text-align:left}
+#rindex .rx b{font:500 20px/1.2 Fraunces,Georgia,serif;color:var(--ink)}
+#rindex .rx small{font:400 14px Inter,sans-serif;color:var(--mute)}
+#rindex button::after{content:"›";font:400 24px Inter,sans-serif;color:var(--mute)}
+.splay,.rband .splay,.cards figcaption .splay{border-color:var(--rub);color:var(--rub)}
+.splay.on,.rband .splay.on{background:var(--rub);color:#fff}
+/* Un solo color de acento en toda la app: rojo litúrgico para lo elegido, tinta para la acción principal */
+.cal-day[aria-current=date]{background:var(--rub)}
+.btn.primary{background:var(--ink);color:var(--card)}
+.credit b.psvp{color:var(--rub)}

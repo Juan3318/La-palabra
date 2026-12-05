@@ -37,8 +37,8 @@ function renderReader(day, mass) {
   const key = `${day.date}|${state.mass}|${state.alt}`;
   if (key !== reader.key) { reader.key = key; reader.idx = 0; }
   const santo = getSanto(day.date);
-  const secs = visSecs(mass), n = secs.length + 1 + (santo ? 1 : 0);
-  const names = ['Hoy', ...secs.map(s => SHORT[s.name] || s.name), ...(santo ? ['Santo del día'] : [])];
+  const secs = visSecs(mass), n = secs.length + (santo ? 1 : 0);
+  const names = [...secs.map(s => SHORT[s.name] || s.name), ...(santo ? ['Santo del día'] : [])];
   const card = (label, i, extra) => {
     const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
     const band = elx('div', 'rband');
@@ -51,27 +51,13 @@ function renderReader(day, mass) {
     if (i > 0) { const b = elx('button', null, '‹'); b.setAttribute('aria-label', 'Tarjeta anterior'); b.addEventListener('click', () => goCard(i - 1)); box.append(b); }
     const last = i === n - 1;
     const g = elx('button', 'go', last ? 'Volver a Hoy' : `Siguiente: ${names[i + 1]} ›`);
-    g.addEventListener('click', () => goCard(last ? 0 : i + 1)); box.append(g);
+    g.addEventListener('click', () => last ? closeReader() : goCard(i + 1)); box.append(g);
     return box;
   };
-  // Primera tarjeta («Hoy»), en este orden: lo personal (recuerdo, cumpleaños, santo de alguien de la familia), el santo del día,
-  // el índice de lecturas y, al final, los próximos días. La celebración y la frase del Evangelio ya están en la portada.
-  const d0 = parseISO(day.date);
-  const c0 = card(day.date === todayISO() ? 'Para hoy' : `Para el ${d0.getDate()} de ${MESES[d0.getMonth()]}`, 0);
-  const b0 = elx('div', 'read');
-  const rec = recuerdoDe(day.date); if (rec) b0.append(recuerdoBloque(rec, day.date));
-  cumplesDe(day.date).forEach(c => b0.append(cumpleBloque(c)));
-  onomasticasDe(day.date).forEach(o => b0.append(onomBloque(o)));
-  if (santo) b0.append(santoFila(santo, n - 1));
-  const ul = elx('ul', 'rindex');
-  secs.forEach((s, k) => { const li = elx('li'), b = elx('button'); b.append(elx('b', null, s.name), elx('span', null, s.ref ? shortRef(s.ref) : '')); b.addEventListener('click', () => goCard(k + 1)); li.append(b); ul.append(li); });
-  b0.append(elx('h4', 'rih', 'Lecturas de hoy'), ul);
-  if (day.date === todayISO()) { const px = proximosBloque(proximosAvisos()); if (px) b0.append(px); }
-  c0.append(b0); track.append(c0);
   // Una tarjeta por lectura
   secs.forEach((s, k) => {
-    const c = card(s.name, k + 1, ('speechSynthesis' in window) ? secPlayBtn(k, s.name) : null);
-    const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k + 1)); c.append(b); track.append(c);
+    const c = card(s.name, k, ('speechSynthesis' in window) ? secPlayBtn(k, s.name) : null);
+    const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final
   if (santo) { const c = card('Santo del día', n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }

@@ -28,7 +28,7 @@ async function cargarSantoral(m) {
   if ($('#more').open) renderCal();
   if (santoral.meses[m] && state.date && state.date.slice(5, 7) === m) {
     const day = allDays().find(d => d.date === state.date);
-    if (day) { const mass = day.masses[state.mass] || day.masses[0]; renderReader(day, mass); renderRead(day, mass); updateWa(); }
+    if (day) { const mass = day.masses[state.mass] || day.masses[0]; renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa(); }
     // Descarga por adelantado las imágenes de los próximos días, para tenerlas sin conexión
     const hoy = Number(state.date.slice(8, 10));
     Object.entries(santoral.meses[m].santos).filter(([d]) => Number(d) >= hoy && Number(d) < hoy + 7)
@@ -43,7 +43,7 @@ function santoFila(s, irA) {
   if (s.imagen) { const im = elx('img'); im.src = santoImg(s); im.alt = ''; im.loading = 'lazy'; b.append(im); }
   else b.append(elx('span', 'rsanto-ph', '✠'));   // sin imagen: círculo con el color litúrgico, nunca un hueco
   const t = elx('span'); t.append(elx('small', null, 'Santo del día'), elx('b', null, s.nombre)); b.append(t);
-  b.addEventListener('click', () => goCard(irA));
+  b.addEventListener('click', () => openReader(irA));
   return b;
 }
 

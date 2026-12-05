@@ -14,7 +14,7 @@ function goDay(iso) {
   if (more.open) more.close();
   state.date = iso; state.mass = 0; state.alt = false;
   render();
-  requestAnimationFrame(() => { goCard(0, false); scrollTo({ top: 0, behavior: 'smooth' }); });
+  closeReader(); reader.idx = 0; requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
 /* El domingo que viene (o hoy, si hoy es domingo) */
