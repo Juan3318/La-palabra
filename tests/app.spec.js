@@ -21,8 +21,13 @@ async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembr
   const errores = [];
   page.on('pageerror', e => errores.push(e.message));
   await page.goto('/');
-  if (esperar) await expect(page.locator('#rtrack .rcard').first()).toBeVisible({ timeout: 20_000 });
+  if (esperar) await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
   return errores;
+}
+
+/* Abre el lector y elige «Todo seguido» en «Calendario y más» */
+async function todoSeguido(page) {
+  await page.click('#leerBtn'); await page.click('#moreBtn'); await page.click('#tabRead'); await page.click('#moreX');
 }
 
 /* Voz simulada que imita al Safari del iPhone: descarta lo que se le pide justo después de «parar».
@@ -83,7 +88,7 @@ test.describe('Lecturas que llegan solas', () => {
     expect(pedidos).toContain('Diciembre_2026.pdf');
     const antes = pedidos.length;
     await page.reload();
-    await expect(page.locator('#rtrack .rcard').first()).toBeVisible();
+    await expect(page.locator('#rindex button').first()).toBeVisible();
     await page.waitForTimeout(1000);
     expect(pedidos.slice(antes).filter(n => n.startsWith('Diciembre'))).toEqual([]);
     expect(errores).toEqual([]);
@@ -98,7 +103,7 @@ test.describe('Lecturas que llegan solas', () => {
     await abrir(page, { pdfs: {}, esperar: false });
     await expect(page.locator('#empty h2')).toHaveText('Las lecturas aún no han llegado');
     await page.setInputFiles('#empty .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));
-    await expect(page.locator('#rtrack .rcard').first()).toBeVisible();
+    await expect(page.locator('#rindex button').first()).toBeVisible();
     await expect(page.locator('#toast')).toContainText('los 31 días están completos');
   });
 });
@@ -106,22 +111,32 @@ test.describe('Lecturas que llegan solas', () => {
 test.describe('Lectura', () => {
   test('cabecera, tarjetas de lectura y tamaño de letra', async ({ page }) => {
     const errores = await abrir(page);
-    await expect(page.locator('#eyebrow')).toHaveText('Hoy · Adviento');
-    await expect(page.locator('#title')).toHaveText('Miércoles, 2 de diciembre');
-    await expect(page.locator('html')).toHaveAttribute('data-tiempo', 'adviento');   // paleta del tiempo litúrgico
+    await expect(page.locator('#eyebrow')).toHaveText('Hoy · diciembre');
+    await expect(page.locator('#title')).toHaveText('Miércoles 2');
+    await expect(page.locator('#pill span')).toHaveText(/^Adviento/);
     await expect(page.locator('#fraseT')).not.toBeEmpty();                            // frase del Evangelio en la portada
+    await expect(page.locator('#rindex button')).toHaveCount(3);                      // índice: las tres lecturas
+    await expect(page.locator('#lector')).toBeHidden();
+    // Al tocar la segunda lectura se abre el lector en ella
+    await page.locator('#rindex button').nth(1).click();
+    await expect(page.locator('#lector')).toBeVisible();
+    await expect(page.locator('#home')).toBeHidden();
     const haySantoral = fs.existsSync(path.join(RAIZ, 'data', 'santoral', '12.json'));
-    await expect(page.locator('#rtrack .rcard')).toHaveCount(haySantoral ? 5 : 4);   // portada + 3 lecturas (+ santo)
-    await expect(page.locator('#rprog button').first()).toHaveText('Hoy');
-    await page.locator('#rtrack .rcard').first().locator('.rindex button').first().click();
+    await expect(page.locator('#rtrack .rcard')).toHaveCount(haySantoral ? 4 : 3);   // 3 lecturas (+ santo)
     await expect(page.locator('#rprog button').nth(1)).toHaveClass(/on/);
     await expect(page.locator('#rlive')).toHaveText(/tarjeta 2 de \d/);              // solo se anuncia la posición
     await expect(page.locator('#rtrack')).not.toHaveAttribute('aria-live', /./);
-    const tam = () => page.evaluate(() => getComputedStyle(document.querySelector('#rtrack .rcard:nth-child(2) section > p:not(.ref)')).fontSize);
+    const tam = () => page.evaluate(() => getComputedStyle(document.querySelector('#rtrack .rcard:nth-child(1) section > p:not(.ref)')).fontSize);
     const antes = await tam();
     await page.click('#fsUp'); await page.click('#fsUp');
     expect(parseFloat(await tam())).toBeGreaterThan(parseFloat(antes));
-    await page.click('#tabRead');
+    // «‹ Hoy» (o el botón atrás del móvil) vuelve a la portada
+    await page.click('#backBtn');
+    await expect(page.locator('#home')).toBeVisible();
+    await page.locator('#rindex button').first().click(); await page.goBack();
+    await expect(page.locator('#home')).toBeVisible();
+    await page.click('#moreBtn'); await page.click('#tabRead'); await page.click('#moreX');
+    await page.click('#leerBtn');
     await expect(page.locator('#viewRead section:not(.santo)')).toHaveCount(3);   // las tres lecturas
     expect(errores).toEqual([]);
   });
@@ -133,18 +148,18 @@ test.describe('Lectura', () => {
     await expect(page.locator('#calTitle')).toHaveText('Diciembre 2026');
     await expect(page.locator('#goSunday')).toHaveText('Domingo 6 de diciembre');
     await page.click('#goSunday');
-    await expect(page.locator('#title')).toHaveText('Domingo, 6 de diciembre');
+    await expect(page.locator('#title')).toHaveText('Domingo 6');
     await page.click('#moreBtn');
     await page.locator('.cal-day', { hasText: /^15$/ }).click();
-    await expect(page.locator('#title')).toHaveText('Martes, 15 de diciembre');
+    await expect(page.locator('#title')).toHaveText('Martes 15');
     await page.click('#navToday');
-    await expect(page.locator('#title')).toHaveText('Miércoles, 2 de diciembre');
+    await expect(page.locator('#title')).toHaveText('Miércoles 2');
   });
 
   test('las nueve ilustraciones litúrgicas se dibujan sin errores', async ({ page }) => {
     const errores = await abrir(page, { pdfs: {}, esperar: false });
     await page.setInputFiles('#empty .pick', path.join(__dirname, 'fixtures', 'prueba-escenas.pdf'));
-    await expect(page.locator('#rtrack .rcard').first()).toBeVisible();
+    await expect(page.locator('#rindex button').first()).toBeVisible();
     for (let i = 0; i < 9; i++) {
       await page.locator('#days .day').nth(i).click();
       await expect(page.locator('#pill')).toBeVisible();
@@ -161,12 +176,12 @@ test.describe('Voz', () => {
     await page.click('#navListen');
     await expect(page.locator('#navListen span')).toHaveText('Pausa');
     await expect(page.locator('#player')).toBeVisible();
-    await expect.poll(() => page.evaluate(() => reader.idx), { timeout: 10_000 }).toBe(3);
+    await expect.poll(() => page.evaluate(() => reader.idx), { timeout: 10_000 }).toBe(2);
     await expect.poll(() => page.evaluate(() => audio.state), { timeout: 10_000 }).toBe('idle');
     // Pulsar «Escuchar» en una tarjeta mientras ya está leyendo: el iPhone no debe quedarse mudo
     await page.click('#navListen');
-    await page.evaluate(() => goCard(3, false));
-    await page.locator('#rtrack .rcard').nth(3).locator('.splay').click();
+    await page.evaluate(() => goCard(2, false));
+    await page.locator('#rtrack .rcard').nth(2).locator('.splay').click();
     await expect.poll(() => page.evaluate(() => audio.state), { timeout: 3_000 }).toBe('speaking');
   });
 
@@ -208,13 +223,14 @@ test.describe('Santoral', () => {
     test.skip(!fs.existsSync(path.join(dir, '12.json')), 'aún no hay santoral de diciembre');
     const santo = JSON.parse(fs.readFileSync(path.join(dir, '12.json'), 'utf8')).santos['02'];
     const errores = await abrir(page);
-    await expect(page.locator('#rtrack .rsanto b')).toHaveText(santo.nombre);
-    await expect(page.locator('#rtrack .rcard')).toHaveCount(5);              // portada + 3 lecturas + santo
-    await page.locator('#rtrack .rsanto').click();
-    await expect(page.locator('#rprog button').nth(4)).toHaveClass(/on/);
-    await expect(page.locator('#rtrack .rcard').nth(4).locator('h3')).toHaveText(santo.nombre);
+    await expect(page.locator('#santoHome .rsanto b')).toHaveText(santo.nombre);
+    await page.locator('#santoHome .rsanto').click();
+    await expect(page.locator('#rtrack .rcard')).toHaveCount(4);              // 3 lecturas + santo
+    await expect(page.locator('#rprog button').nth(3)).toHaveClass(/on/);
+    await expect(page.locator('#rtrack .rcard').nth(3).locator('h3')).toHaveText(santo.nombre);
+    await page.click('#backBtn');
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain(`Santo del día: ${santo.nombre}`);
-    await page.click('#tabRead');
+    await todoSeguido(page);
     await expect(page.locator('#viewRead section.santo h3')).toHaveText(santo.nombre);
     expect(errores).toEqual([]);
   });
@@ -227,8 +243,8 @@ test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un 
   delete datos.santos['02'].imagen;
   await page.route('**/data/santoral/12.json*', r => r.fulfill({ body: JSON.stringify(datos), contentType: 'application/json' }));
   await abrir(page);
-  await expect(page.locator('#rtrack .rsanto .rsanto-ph')).toBeVisible();
-  await expect(page.locator('#rtrack .rsanto img')).toHaveCount(0);
+  await expect(page.locator('#santoHome .rsanto .rsanto-ph')).toBeVisible();
+  await expect(page.locator('#santoHome .rsanto img')).toHaveCount(0);
 });
 
 test.describe('Recuerdos de la familia', () => {
@@ -236,10 +252,10 @@ test.describe('Recuerdos de la familia', () => {
 
   test('en el aniversario sale la tarjeta de recuerdo con foto, vela, años y WhatsApp', async ({ page }) => {
     const errores = await abrir(page, { pdfs: DOS_MESES });
-    await expect(page.locator('#rtrack .recuerdo')).toHaveCount(0);           // un día normal, sin recuerdo
+    await expect(page.locator('#familia .recuerdo')).toHaveCount(0);           // un día normal, sin recuerdo
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
     await page.evaluate(() => goDay('2027-01-05'));
-    const rc = page.locator('#rtrack .recuerdo');
+    const rc = page.locator('#familia .recuerdo');
     await expect(rc.locator('b')).toHaveText('La abuela Tere');
     await expect(rc.locator('.rc-fecha')).toContainText('Nos dejó el 5 de enero de 2008');
     await expect(rc.locator('.rc-fecha span')).toHaveText('Hace 19 años');
@@ -247,14 +263,14 @@ test.describe('Recuerdos de la familia', () => {
     await expect(rc.locator('.vela .llama')).toBeVisible();
     expect(decodeURIComponent(await rc.locator('.rc-wa').getAttribute('href'))).toContain('Hoy hace 19 años que nos dejó la abuela Tere');
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy recordamos a la abuela Tere');
-    await page.click('#tabRead');
+    await todoSeguido(page);
     await expect(page.locator('#viewRead .recuerdo b')).toHaveText('La abuela Tere');
     expect(errores).toEqual([]);
   });
 
   test('unos días antes, la portada avisa para encargar una misa', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-31T10:00:00+01:00') });
-    const av = page.locator('#rtrack .proximos .rc-aviso');
+    const av = page.locator('#proximos .proximos .rc-aviso');
     await expect(av).toContainText('Dentro de 5 días · Aniversario de la abuela Tere');
     await expect(av).toContainText('Buen momento para encargar una misa por ella');
     await expect(av.locator('.cal-av img')).toHaveAttribute('src', /tere\.webp/);
@@ -291,17 +307,17 @@ test.describe('Onomásticas de la familia', () => {
     await page.route('**/data/familia/onomasticas.json*', r => r.fulfill({ body: JSON.stringify(ONOM), contentType: 'application/json' }));
     const errores = await abrir(page);
     await expect.poll(() => page.evaluate(() => (recuerdos.onom || []).length)).toBeGreaterThan(0);
-    const px = page.locator('#rtrack .proximos .on-aviso');                    // hoy es 2 dic: mañana, San Francisco Javier
+    const px = page.locator('#proximos .proximos .on-aviso');                    // hoy es 2 dic: mañana, San Francisco Javier
     await expect(px).toContainText('Mañana · Santo de Javi');
     await page.evaluate(() => goDay('2026-12-03'));
-    const on = page.locator('#rtrack .onom');
+    const on = page.locator('#familia .onom');
     await expect(on.locator('b')).toHaveText('Javi');
     await expect(on.locator('.on-santo')).toHaveText('San Francisco Javier');
     await expect(on.locator('.on-foto')).toHaveAttribute('src', /javi\.webp/);
     expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el santo de Javi');
     await page.evaluate(() => goDay('2026-12-06'));
-    const rc = page.locator('#rtrack .onom-rc');
+    const rc = page.locator('#familia .onom-rc');
     await expect(rc.locator('b')).toHaveText('El abuelo Nicolás');
     await expect(rc.locator('.vela .llama')).toBeVisible();
     await expect(rc.locator('.rc-oracion')).toContainText('San Nicolás de Bari, ruega por él');
@@ -348,17 +364,17 @@ test.describe('Calendario completo y cumpleaños', () => {
   test('cumpleaños: tarjeta para felicitar, aviso previo, calendario y WhatsApp', async ({ page }) => {
     await page.route('**/data/familia/cumpleanos.json*', r => r.fulfill({ body: JSON.stringify(CUMPLES), contentType: 'application/json' }));
     const errores = await abrir(page);                        // hoy: 2 de diciembre
-    const cu = page.locator('#rtrack .cumple').first();
-    await expect(page.locator('#rtrack .cumple').nth(1).locator('.cu-texto')).toHaveText('¡El mejor amigo de la casa!');   // dedicatoria propia
-    expect(decodeURIComponent(await page.locator('#rtrack .cumple').nth(1).locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Rocco! ¡El mejor amigo de la casa!');
+    const cu = page.locator('#familia .cumple').first();
+    await expect(page.locator('#familia .cumple').nth(1).locator('.cu-texto')).toHaveText('¡El mejor amigo de la casa!');   // dedicatoria propia
+    expect(decodeURIComponent(await page.locator('#familia .cumple').nth(1).locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Rocco! ¡El mejor amigo de la casa!');
     await expect(cu.locator('b')).toHaveText('Lucía');
     await expect(cu.locator('.cu-foto')).toHaveAttribute('src', /anajr\.webp/);
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
-    await expect(page.locator('#rtrack .proximos .cu-aviso')).toContainText('Pasado mañana · Cumpleaños de Pablo');
+    await expect(page.locator('#proximos .proximos .cu-aviso')).toContainText('Pasado mañana · Cumpleaños de Pablo');
     // Orden de la portada: lo personal arriba, las lecturas y, al final, los próximos días
-    const orden = await page.locator('#rtrack .rcard').first().evaluate(e => [...e.querySelectorAll('.read > *')].map(x => x.className.split(' ')[0]));
-    expect(orden.indexOf('cumple')).toBeLessThan(orden.indexOf('rindex'));
-    expect(orden.indexOf('rindex')).toBeLessThan(orden.indexOf('proximos'));
+    const antes = (a, b) => page.evaluate(([a, b]) => !!(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING), [a, b]);
+    expect(await antes('#familia .cumple', '#rindex')).toBe(true);
+    expect(await antes('#rindex', '#proximos .proximos')).toBe(true);
     expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
     await page.click('#moreBtn');
     await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Lucía');
@@ -397,10 +413,10 @@ test.describe('App instalable', () => {
   test('funciona sin conexión, también leyendo un PDF', async ({ page, context }) => {
     await abrir(page);
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload(); await expect(page.locator('#rtrack .rcard').first()).toBeVisible();
+    await page.reload(); await expect(page.locator('#rindex button').first()).toBeVisible();
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator('#rtrack .rcard').first()).toBeVisible();
+    await expect(page.locator('#rindex button').first()).toBeVisible();
     await page.click('#moreBtn');
     await page.locator('#months summary').click();
     await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-enero.pdf'));
@@ -438,7 +454,7 @@ test.describe('Estilo y accesibilidad', () => {
     await page.click('[data-noche="si"]');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(27, 21, 17)');   // ámbar oscuro
-    await page.reload(); await page.locator('#rtrack .rcard').first().waitFor();
+    await page.reload(); await page.locator('#rindex button').first().waitFor();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.click('#moreBtn'); await page.click('[data-noche="auto"]');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);

@@ -25,7 +25,7 @@ function readingLines(only) {
 function markNow(id) {
   document.querySelectorAll('#viewRead section.now').forEach(e => e.classList.remove('now'));
   const sec = id && document.getElementById(id);
-  if (id && state.view === 'cards' && audio.only == null) goCard(Number(id.slice(3)) + 1);
+  if (id && state.view === 'cards' && audio.only == null) goCard(Number(id.slice(3)));
   if (sec) { sec.classList.add('now'); const h = sec.querySelector('h2'); $('#pNow').textContent = h ? 'Leyendo: ' + h.textContent : ''; if (state.view === 'read' && audio.only == null) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function setPlayUI(st) {
@@ -129,4 +129,4 @@ $('#pRate').addEventListener('click', () => {
 });
 try { const r = Number(localStorage.getItem('pl-rate')); if (RATES.includes(r)) { audio.rate = r; $('#pRate').textContent = String(r).replace('.', ',') + '×'; } } catch {}
 if ('speechSynthesis' in window) speechSynthesis.getVoices(); else $('#navListen').disabled = true;
-$('#navListen').addEventListener('click', () => $('#pPlay').click());
+$('#navListen').addEventListener('click', () => { if (state.screen !== 'leer' && audio.state === 'idle') openReader(0); $('#pPlay').click(); });

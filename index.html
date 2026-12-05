@@ -19,13 +19,11 @@
 <link rel="stylesheet" href="css/app.css?v=23">
 </head>
 <body>
-<header class="hero" id="hero"><span class="luz l1" aria-hidden="true"></span><span class="luz l2" aria-hidden="true"></span><span class="luz l3" aria-hidden="true"></span><div class="in">
-  <div class="brand"><span class="bn">La Palabra de hoy</span><span class="by">por jTrifón <span class="para">para <b>PSVP</b></span></span></div>
+<header class="hero" id="hero"><div class="in">
+  <div class="brand"><span class="k">La Palabra de hoy</span><p class="meta hidden" id="pill"><i></i><span></span></p></div>
   <p class="eyebrow" id="eyebrow">Lecturas de la misa</p>
   <h1 id="title">Cada día, la Palabra</h1>
   <p class="cele" id="cele">Las lecturas de la misa, listas para leer y compartir.</p>
-  <blockquote class="frase hidden" id="frase"><p id="fraseT"></p><cite id="fraseR"></cite></blockquote>
-  <p class="meta hidden" id="pill"><i></i><span></span></p>
 </div></header>
 <div class="wrap">
   <div id="install" class="banner install hidden">
@@ -52,24 +50,40 @@
   </section>
 
   <main id="main" class="hidden">
-    <div class="strip">
-      <button class="today-btn hidden" id="todayBtn">Hoy</button>
-      <div class="days" id="days" aria-label="Días del mes"></div>
+    <!-- Portada: un índice del día en bloques. Al tocar una lectura se abre el lector, a pantalla completa. -->
+    <div id="home">
+      <section class="w palabra" aria-labelledby="palT">
+        <h2 class="k" id="palT">Palabra del día</h2>
+        <blockquote class="frase hidden" id="frase"><p id="fraseT"></p><cite id="fraseR"></cite></blockquote>
+        <button class="btn go-leer" id="leerBtn">Leer las lecturas</button>
+      </section>
+      <div class="read fam hidden" id="familia"></div>
+      <section class="w" aria-labelledby="lecT">
+        <h2 class="k" id="lecT">Lecturas</h2>
+        <div class="masses" id="masses" role="group" aria-label="Misa"></div>
+        <ul class="rindex" id="rindex"></ul>
+      </section>
+      <section class="w hidden" id="santoHome" aria-label="Santo del día"></section>
+      <section class="w semana" aria-labelledby="diasT">
+        <div class="w-h"><h2 class="k" id="diasT">Días</h2><button class="link" id="verMes">Ver el mes ›</button></div>
+        <div class="strip">
+          <button class="today-btn hidden" id="todayBtn">Hoy</button>
+          <div class="days" id="days" aria-label="Días del mes"></div>
+        </div>
+      </section>
+      <div class="read fam hidden" id="proximos"></div>
     </div>
-    <div class="masses" id="masses" role="group" aria-label="Misa"></div>
-    <div class="tabrow">
-      <div class="tabs" role="tablist">
-        <button role="tab" id="tabCards" aria-selected="true">Tarjetas</button>
-        <button role="tab" id="tabRead" aria-selected="false">Texto seguido</button>
+    <!-- Lector: pestañas horizontales con una tarjeta por lectura (o todo seguido) -->
+    <div id="lector" class="hidden">
+      <div class="ltop"><button class="back" id="backBtn">‹ Hoy</button>
+        <div class="fsz" role="group" aria-label="Tamaño de letra"><button id="fsDown" aria-label="Letra más pequeña">A−</button><button id="fsUp" aria-label="Letra más grande">A+</button></div></div>
+      <div id="viewReader">
+        <div class="rtool"><nav class="rprog" id="rprog" aria-label="Partes de la lectura"></nav></div>
+        <div class="rtrack" id="rtrack"></div>
+        <p class="sr" id="rlive" aria-live="polite"></p>
       </div>
-      <div class="fsz" role="group" aria-label="Tamaño de letra"><button id="fsDown" aria-label="Letra más pequeña">A−</button><button id="fsUp" aria-label="Letra más grande">A+</button></div>
+      <div id="viewRead" class="read hidden"></div>
     </div>
-    <div id="viewReader">
-      <div class="rtool"><nav class="rprog" id="rprog" aria-label="Partes de la lectura"></nav></div>
-      <div class="rtrack" id="rtrack"></div>
-      <p class="sr" id="rlive" aria-live="polite"></p>
-    </div>
-    <div id="viewRead" class="read hidden"></div>
   </main>
 
   <p class="credit"><b>La Palabra de hoy</b><br>Hecha por jTrifón para <b class="psvp">PSVP</b><br>Lecturas de la Archidiócesis de Madrid</p>
@@ -116,6 +130,7 @@
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
     <div class="cal-eventos" id="calEventos"></div>
   </section>
+  <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
   <details class="months hidden" id="months">
     <summary id="monthsSum">Lecturas cargadas</summary>

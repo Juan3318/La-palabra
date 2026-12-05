@@ -1,4 +1,4 @@
-/* pantalla.js — Pantalla principal: cabecera, días, pestañas y vista de texto seguido.
+/* pantalla.js — Portada en bloques (índice del día), lector a pantalla completa y vista de texto seguido.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
@@ -31,10 +31,11 @@ function render() {
   // Cabecera: «Hoy» (solo si es hoy), fecha completa, celebración y, discreto, color y tiempo litúrgico
   const wd = DIAS[dd0.getDay()][0].toUpperCase() + DIAS[dd0.getDay()].slice(1);
   const tNom = { adviento: 'Adviento', navidad: 'Navidad', cuaresma: 'Cuaresma', pascua: 'Pascua', ordinario: 'Tiempo ordinario' }[tiempo];
-  $('#eyebrow').textContent = (day.date === t ? 'Hoy · ' : '') + tNom;
-  $('#title').textContent = `${wd}, ${dd0.getDate()} de ${MESES[dd0.getMonth()]}`;
+  const mes = MESES[dd0.getMonth()], anio = dd0.getFullYear() !== parseISO(t).getFullYear() ? ' de ' + dd0.getFullYear() : '';
+  $('#eyebrow').textContent = day.date === t ? `Hoy · ${mes}${anio}` : mes[0].toUpperCase() + mes.slice(1) + anio;
+  $('#title').textContent = `${wd} ${dd0.getDate()}`;
   $('#cele').textContent = mass.celebration.replace(/,\s*feria$/i, '');
-  $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${col[1]} · ${mass.season.replace(/\s*·\s*(Semana|Ciclo).*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`;
+  $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${tNom}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`; $('#pill').title = 'Color litúrgico: ' + col[1];
   // La frase del Evangelio del día, bajo la luz de la portada
   const ev = visSecs(mass).find(s => s.name.startsWith('Evangelio'));
   $('#frase').classList.toggle('hidden', !(ev && ev.title));
@@ -75,8 +76,57 @@ function render() {
       ms.append(b);
     });
   }
-  renderRead(day, mass); renderReader(day, mass); invalidateCards(); updateWa();
+  renderHome(day, mass); renderRead(day, mass); renderReader(day, mass); invalidateCards(); updateWa();
 }
+
+/* ---------- portada en bloques ---------- */
+function renderHome(day, mass) {
+  const t = todayISO();
+  // Lo de la familia (recuerdo, cumpleaños, santo de alguien), justo después de la Palabra del día
+  const fam = $('#familia'); fam.innerHTML = '';
+  const rec = recuerdoDe(day.date); if (rec) fam.append(recuerdoBloque(rec, day.date));
+  cumplesDe(day.date).forEach(c => fam.append(cumpleBloque(c)));
+  onomasticasDe(day.date).forEach(o => fam.append(onomBloque(o)));
+  fam.classList.toggle('hidden', !fam.children.length);
+  // Índice de lecturas: cada fila abre el lector en esa lectura
+  const ul = $('#rindex'); ul.innerHTML = '';
+  visSecs(mass).forEach((s, k) => {
+    const li = elx('li'), b = elx('button');
+    const tx = elx('span', 'rx'); tx.append(elx('b', null, SHORT[s.name] || s.name), elx('small', null, s.ref ? shortRef(s.ref) : '')); b.append(tx);
+    b.addEventListener('click', () => openReader(k)); li.append(b); ul.append(li);
+  });
+  const santo = getSanto(day.date), sh = $('#santoHome'); sh.innerHTML = '';
+  if (santo) sh.append(santoFila(santo, visSecs(mass).length));
+  sh.classList.toggle('hidden', !santo);
+  const px = $('#proximos'); px.innerHTML = '';
+  const pb = day.date === t ? proximosBloque(proximosAvisos()) : null; if (pb) px.append(pb);
+  px.classList.toggle('hidden', !pb);
+}
+
+/* ---------- pasar de la portada al lector y volver ---------- */
+// Se usa el historial del navegador para que el botón «atrás» del móvil vuelva a la portada
+function openReader(i = 0) {
+  if (state.screen !== 'leer') {
+    state.screen = 'leer'; document.body.classList.add('leyendo');
+    $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#lector').classList.remove('hidden');
+    try { history.pushState({ leer: 1 }, ''); } catch {}
+  }
+  scrollTo(0, 0);
+  reader.idx = Math.max(0, Math.min(reader.n - 1, i));
+  if (state.view === 'cards') requestAnimationFrame(() => { goCard(reader.idx, false); markCard(); });
+  else { const sec = document.getElementById('sec' + i); if (sec) requestAnimationFrame(() => sec.scrollIntoView()); }
+}
+function showHome() {
+  if (state.screen !== 'leer') return;
+  state.screen = 'hoy'; document.body.classList.remove('leyendo');
+  $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden'); $('#lector').classList.add('hidden');
+  scrollTo(0, 0);
+}
+function closeReader() { if (history.state && history.state.leer) history.back(); else showHome(); }
+addEventListener('popstate', showHome);
+$('#backBtn').addEventListener('click', closeReader);
+$('#leerBtn').addEventListener('click', () => openReader(0));
+$('#verMes').addEventListener('click', () => $('#moreBtn').click());
 
 function renderRead(day, mass) {
   const v = $('#viewRead'); v.innerHTML = '';

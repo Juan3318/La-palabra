@@ -85,5 +85,5 @@ const step = dir => { const f = cardsBox.querySelector('figure'); if (f) cardsBo
 $('#prev').addEventListener('click', () => step(-1)); $('#next').addEventListener('click', () => step(1));
 document.addEventListener('keydown', e => {
   const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  if ($('#share').open) step(d); else if (state.view === 'cards') goCard(Math.max(0, Math.min(reader.n - 1, reader.idx + d)));
+  if ($('#share').open) step(d); else if (state.screen === 'leer' && state.view === 'cards') goCard(Math.max(0, Math.min(reader.n - 1, reader.idx + d)));
 });

@@ -21,7 +21,7 @@ function repintarDia() {
   const day = state.date && allDays().find(d => d.date === state.date);
   if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
-  renderReader(day, mass); renderRead(day, mass); updateWa();
+  renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa();
   if ($('#more').open) renderCal();
 }
 
