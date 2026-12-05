@@ -5,7 +5,6 @@
   { "fecha": "06-24", "nombre": "Juan", "santo": "San Juan Bautista", "foto": "juan.webp" },
   { "fecha": "07-26", "nombre": "Ana", "santo": "Santa Ana", "foto": "ana.webp" },
   { "fecha": "07-26", "nombre": "Ana Jr", "santo": "Santa Ana", "foto": "anajr.webp" },
-  { "fecha": "08-16", "nombre": "Rocco", "santo": "San Roque", "dedicatoria": "San Roque siempre iba acompañado de su perro: que cuide de nuestro mejor amigo. ¡Felicidades, Rocco!", "foto": "rocco.webp" },
   { "fecha": "12-03", "nombre": "Javi", "santo": "San Francisco Javier", "foto": "javi.webp" }
  ]
 }
