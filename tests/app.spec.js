@@ -144,7 +144,7 @@ test.describe('Lectura', () => {
 
   test('barra inferior y calendario: hoy, próximo domingo y un día cualquiera', async ({ page }) => {
     await abrir(page);
-    await expect(page.locator('.tabbar > *')).toHaveText(['Hoy', 'Escuchar', 'WhatsApp', 'Compartir', 'Más']);
+    await expect(page.locator('.tabbar > *')).toHaveText(['Hoy', 'Escuchar', 'Compartir', 'Más']);
     await page.click('#moreBtn');
     await expect(page.locator('#calTitle')).toHaveText('Diciembre 2026');
     await expect(page.locator('#goSunday')).toHaveText('Domingo 6');
@@ -230,7 +230,7 @@ test.describe('Santoral', () => {
     await expect(page.locator('#rprog button').nth(3)).toHaveClass(/on/);
     await expect(page.locator('#rtrack .rcard').nth(3).locator('h3')).toHaveText(santo.nombre);
     await page.click('#backBtn');
-    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain(`Santo del día: ${santo.nombre}`);
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain(`Santo del día: ${santo.nombre}`);
     await todoSeguido(page);
     await expect(page.locator('#viewRead section.santo h3')).toHaveText(santo.nombre);
     expect(errores).toEqual([]);
@@ -263,7 +263,7 @@ test.describe('Recuerdos de la familia', () => {
     await expect(rc.locator('.rc-foto')).toHaveAttribute('src', /tere\.webp/);
     await expect(rc.locator('.vela .llama')).toBeVisible();
     expect(decodeURIComponent(await rc.locator('.rc-wa').getAttribute('href'))).toContain('Hoy hace 19 años que nos dejó la abuela Carmen');
-    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy recordamos a la abuela Carmen');
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy recordamos a la abuela Carmen');
     await todoSeguido(page);
     await expect(page.locator('#viewRead .recuerdo b')).toHaveText('La abuela Carmen');
     expect(errores).toEqual([]);
@@ -316,13 +316,13 @@ test.describe('Onomásticas de la familia', () => {
     await expect(on.locator('.on-santo')).toHaveText('San Francisco Javier');
     await expect(on.locator('.on-foto')).toHaveAttribute('src', /javi\.webp/);
     expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
-    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el santo de Javi');
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo de Javi');
     await page.evaluate(() => goDay('2026-12-06'));
     const rc = page.locator('#familia .onom-rc');
     await expect(rc.locator('b')).toHaveText('El abuelo Ramón');
     await expect(rc.locator('.vela .llama')).toBeVisible();
     await expect(rc.locator('.rc-oracion')).toContainText('San Ramón Nonato, ruega por él');
-    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el santo del abuelo Ramón');
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo del abuelo Ramón');
     await page.click('#moreBtn');
     await expect(page.locator('.cal-day.on .cal-onom')).toHaveCount(1);        // 3 dic: aureola (Javi)
     await expect(page.locator('.cal-day.rc .cal-vela')).toHaveCount(1);        // 6 dic: vela (abuelo Ramón)
@@ -376,7 +376,7 @@ test.describe('Calendario completo y cumpleaños', () => {
     const antes = (a, b) => page.evaluate(([a, b]) => !!(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & Node.DOCUMENT_POSITION_FOLLOWING), [a, b]);
     expect(await antes('#familia .cumple', '#rindex')).toBe(true);
     expect(await antes('#rindex', '#proximos .proximos')).toBe(true);
-    expect(decodeURIComponent(await page.getAttribute('#barWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el cumpleaños de Lucía');
     await page.click('#moreBtn');
     await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Lucía');
     await expect(page.locator('.cal-day.cu')).toHaveCount(2);   // el 2 (Lucía y Toby) y el 4
@@ -396,7 +396,7 @@ test.describe('Compartir', () => {
       navigator.share = async d => { window.__compartido.push(d.files.map(f => [f.name, f.type])); };
     });
     const errores = await abrir(page);
-    expect(await page.getAttribute('#barWa', 'href')).toMatch(/^https:\/\/wa\.me\/\?text=.*La%20Palabra%20de%20hoy/);
+    expect(await page.getAttribute('#optWa', 'href')).toMatch(/^https:\/\/wa\.me\/\?text=.*La%20Palabra%20de%20hoy/);
     await page.click('#shareBtn');
     await expect(page.locator('#savePdf')).toBeEnabled({ timeout: 30_000 });
     await page.click('#savePdf');

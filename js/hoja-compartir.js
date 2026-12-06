@@ -6,7 +6,7 @@
 const sheet = $('#share');
 function updateWa() {
   let h = 'https://wa.me/'; try { h += '?text=' + encodeURIComponent(whatsappText()); } catch {}
-  $('#optWa').href = h; $('#barWa').href = h;
+  $('#optWa').href = h;
 }
 let cardsTok = null;
 function invalidateCards() { state.cardsReady = false; state.cards = []; state.blobs = null; cardsTok = null; if (sheet.open) ensureCards(); }
