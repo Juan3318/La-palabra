@@ -20,7 +20,7 @@ Las meditaciones **se publican sin revisión humana**, así que estas reglas son
   "meditacion": ["5 párrafos de 25 a 70 palabras: 2 min usa el 1.º, 5 min los tres primeros, 10 min todos"],
   "pregunta": "¿Una pregunta breve para llevar durante el día?",
   "temas": {
-    "trabajo": "…", "salud": "…", "familia": "…", "amigos": "…",
+    "trabajo": "…", "estudios": "…", "salud": "…", "familia": "…", "amigos": "…",
     "decision": "…", "preocupa": "…", "gracias": "…", "duelo": "…"
   },
   "oracion": "Oración final breve, en segunda persona, que termina en «Amén.»",
@@ -29,7 +29,7 @@ Las meditaciones **se publican sin revisión humana**, así que estas reglas son
 ```
 
 Cada texto de `temas` (20 a 60 palabras) une el Evangelio del día con esa preocupación:
-trabajo o estudios, salud, familia, amigos, una decisión, algo que preocupa, dar gracias,
+trabajo, estudios (pensando también en niños y jóvenes), salud, familia, amigos, una decisión, algo que preocupa, dar gracias,
 y alguien que ya no está (duelo).
 
 ## Tono

@@ -508,7 +508,7 @@ test.describe('Orar', () => {
     await expect(page.locator('.ov-peticion')).toContainText('Da fuerza y alivio');
     await page.fill('.ov-add input >> nth=0', 'Luis'); await page.fill('.ov-add input >> nth=1', 'Busca trabajo'); await page.click('.ov-add button');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
-    expect(decodeURIComponent(await page.locator('.ov-wa').getAttribute('href'))).toContain('Hoy he rezado por ti');
+    expect(decodeURIComponent(await page.locator('.ov-wa').getAttribute('href'))).toContain('Luis, hoy he rezado por ti. «');
     await page.click('#ovSig');
     await expect(page.locator('.ov-amen')).toContainText('Amén');
     await page.click('.ov-prim');
@@ -577,7 +577,7 @@ test.describe('Orar', () => {
         m.meditacion.forEach((p, i) => { expect(palabras(p), `${d}: párrafo ${i + 1}`).toBeGreaterThanOrEqual(12); expect(palabras(p), `${d}: párrafo ${i + 1}`).toBeLessThanOrEqual(90); });
         expect(m.pregunta, `${d}: pregunta`).toMatch(/^¿.+\?$/);
         expect(m.noche, `${d}: pregunta de la noche`).toMatch(/^¿.+\?$/);
-        expect(Object.keys(m.temas).sort(), `${d}: temas`).toEqual(['amigos', 'decision', 'duelo', 'familia', 'gracias', 'preocupa', 'salud', 'trabajo']);
+        expect(Object.keys(m.temas).sort(), `${d}: temas`).toEqual(['amigos', 'decision', 'duelo', 'estudios', 'familia', 'gracias', 'preocupa', 'salud', 'trabajo']);
         for (const [k, t] of Object.entries(m.temas)) { expect(palabras(t), `${d}: ${k}`).toBeGreaterThanOrEqual(12); expect(palabras(t), `${d}: ${k}`).toBeLessThanOrEqual(80); }
         expect(m.oracion, `${d}: oración`).toMatch(/Amén\.?$/);
       }

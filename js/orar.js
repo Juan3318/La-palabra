@@ -7,11 +7,12 @@
 'use strict';
 
 const TEMAS_ORAR = [
-  ['trabajo', 'Trabajo o estudios'], ['salud', 'Salud'], ['familia', 'Familia'], ['amigos', 'Amigos'],
+  ['trabajo', 'Trabajo'], ['estudios', 'Estudios'], ['salud', 'Salud'], ['familia', 'Familia'], ['amigos', 'Amigos'],
   ['decision', 'Una decisión'], ['preocupa', 'Algo que me preocupa'], ['gracias', 'Dar gracias'], ['duelo', 'Alguien que ya no está'],
 ];
 const TEMA_GENERICO = {
-  trabajo: 'Pon en manos del Señor tu trabajo o tus estudios de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',
+  trabajo: 'Pon en manos del Señor tu trabajo de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',
+  estudios: 'Pon en manos del Señor tus estudios de hoy: lo que te cuesta entender, los exámenes, los nervios. Pídele constancia y calma.',
   salud: 'Pon ante el Señor la salud que te preocupa, tuya o de alguien que quieres. No tienes que ser fuerte delante de Él: deja que te acompañe.',
   familia: 'Encomienda a tu familia tal como es. Pide un gesto concreto de cariño para hoy.',
   amigos: 'Piensa en tus amigos, en los cercanos y en los que se han alejado. Ponlos ante el Señor y pregúntate a quién puedes acompañar hoy.',
@@ -22,7 +23,8 @@ const TEMA_GENERICO = {
 };
 // Petición para cada cosa que se lleva en el corazón: vuelve en «Rezo por» y se recuerda al cerrar el día
 const PETICION = {
-  trabajo: 'Señor, te pongo delante mi trabajo y mis estudios. Dame paz y constancia, y que lo haga con amor.',
+  trabajo: 'Señor, te pongo delante mi trabajo. Dame paz y paciencia, y que lo haga con amor.',
+  estudios: 'Señor, te pongo delante mis estudios. Dame constancia y calma, y que aprenda con ganas.',
   salud: 'Señor, te pongo delante esta salud que me preocupa. Da fuerza y alivio, y acompaña a quien cuida.',
   familia: 'Señor, bendice a mi familia. Danos paciencia, unidad y cariño.',
   amigos: 'Señor, cuida de mis amigos. Que sepa estar cerca de quien me necesite.',
@@ -196,7 +198,7 @@ function paso(i) {
       ks.forEach(k => {
         const l = elx('label'); l.append(elx('span', null, nombreTema(k)));
         const i = elx('input'); i.value = det[k] || ''; i.maxLength = 60; i.autocomplete = 'off';
-        i.placeholder = { salud: 'Por ejemplo: la operación de mi madre', duelo: 'Por ejemplo: el abuelo', trabajo: 'Por ejemplo: el examen del viernes' }[k] || 'Por ejemplo: por quién o por qué';
+        i.placeholder = { salud: 'Por ejemplo: la operación de mi madre', duelo: 'Por ejemplo: el abuelo', trabajo: 'Por ejemplo: la reunión del lunes', estudios: 'Por ejemplo: el examen del viernes' }[k] || 'Por ejemplo: por quién o por qué';
         i.addEventListener('input', () => { det[k] = i.value.trim(); guardar('pl-orar-detalle', det); });
         l.append(i); concretar.append(l);
       });
@@ -292,7 +294,7 @@ function rezoPor(c) {
     lista.forEach((p, k) => {
       const li = elx('li'), tx = elx('div'); tx.append(elx('b', null, p.n)); if (p.m) tx.append(elx('small', null, p.m));
       const wa = elx('a', 'ov-wa', 'WhatsApp'); wa.target = '_blank'; wa.rel = 'noopener';
-      wa.href = 'https://wa.me/?text=' + encodeURIComponent(`Hoy he rezado por ti${orar.med ? `. «${orar.med.frase}»` : ''}`);
+      wa.href = 'https://wa.me/?text=' + encodeURIComponent(`${p.n}, hoy he rezado por ti${orar.med ? `. «${orar.med.frase}»` : ''}`);
       wa.setAttribute('aria-label', `Decir a ${p.n} por WhatsApp que has rezado por él o ella`);
       const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar a ${p.n} de la lista`);
       x.addEventListener('click', () => { lista.splice(k, 1); guardar('pl-rezo', lista); pinta(); });
