@@ -1,0 +1,167 @@
+/* Santo Rosario: misterios del día, cuentas que se pasan tocando la pantalla
+   y, si quieres, cada misterio ofrecido por lo que llevas en el corazón.
+   Usa la misma pantalla de oración que «Orar» (js/orar.js). */
+
+// Qué misterios tocan cada día de la semana (domingo = 0), como propone san Juan Pablo II
+const MISTERIOS_DIA = ['gloriosos', 'gozosos', 'dolorosos', 'gloriosos', 'luminosos', 'dolorosos', 'gozosos'];
+const DIAS_MISTERIOS = { gozosos: 'lunes y sábados', luminosos: 'jueves', dolorosos: 'martes y viernes', gloriosos: 'miércoles y domingos' };
+const ORDINAL = ['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto'];
+
+// Cada misterio: título, frase literal del Evangelio, cita y una línea breve para contemplar
+const MISTERIOS = {
+  gozosos: [
+    ['La Anunciación del ángel a María', 'He aquí la esclava del Señor; hágase en mí según tu palabra.', 'Lucas 1, 38', 'María dice sí sin saberlo todo. Pide un corazón disponible como el suyo.'],
+    ['La Visitación de María a su prima Isabel', '¡Bendita tú entre las mujeres, y bendito el fruto de tu vientre!', 'Lucas 1, 42', 'María se pone en camino para ayudar. Piensa en quién te necesita hoy.'],
+    ['El Nacimiento del Hijo de Dios en Belén', 'Hoy, en la ciudad de David, os ha nacido un Salvador, el Mesías, el Señor.', 'Lucas 2, 11', 'Dios se hace pequeño y pobre. Míralo en el pesebre y déjate querer.'],
+    ['La Presentación de Jesús en el Templo', 'Mis ojos han visto a tu Salvador.', 'Lucas 2, 30', 'Simeón esperó toda su vida. Pide paciencia y esperanza en lo que aguardas.'],
+    ['El Niño Jesús perdido y hallado en el Templo', '¿No sabíais que yo debía estar en las cosas de mi Padre?', 'Lucas 2, 49', 'María y José lo buscan con angustia. Pide buscar a Dios también cuando no lo encuentras.'],
+  ],
+  luminosos: [
+    ['El Bautismo de Jesús en el Jordán', 'Tú eres mi Hijo amado, en ti me complazco.', 'Marcos 1, 11', 'También a ti te dice el Padre que eres su hijo amado. Escúchalo.'],
+    ['Las bodas de Caná', 'Haced lo que él os diga.', 'Juan 2, 5', 'María se da cuenta de lo que falta. Pídele que te enseñe a fijarte en los demás.'],
+    ['El anuncio del Reino de Dios', 'Convertíos y creed en el Evangelio.', 'Marcos 1, 15', 'Jesús invita a empezar de nuevo. Pide un corazón que se deje cambiar.'],
+    ['La Transfiguración del Señor', 'Este es mi Hijo, el amado, en quien me complazco. Escuchadlo.', 'Mateo 17, 5', 'Los discípulos ven a Jesús lleno de luz. Pide saber escucharlo en tu día a día.'],
+    ['La institución de la Eucaristía', 'Tomad, comed: esto es mi cuerpo.', 'Mateo 26, 26', 'Jesús se queda con nosotros para siempre. Da gracias por la misa y por quien la celebra.'],
+  ],
+  dolorosos: [
+    ['La oración de Jesús en el huerto', 'No se haga mi voluntad, sino la tuya.', 'Lucas 22, 42', 'Jesús también tuvo miedo y rezó. Ponle delante lo que hoy te cuesta aceptar.'],
+    ['La flagelación de Jesús', 'Entonces Pilato tomó a Jesús y lo mandó azotar.', 'Juan 19, 1', 'Jesús sufre en silencio. Reza por los que sufren violencia o están enfermos.'],
+    ['La coronación de espinas', 'Los soldados trenzaron una corona de espinas, se la pusieron en la cabeza.', 'Juan 19, 2', 'Se burlan de Él y no responde con rencor. Pide un corazón manso.'],
+    ['Jesús con la cruz a cuestas camino del Calvario', 'Cargando él mismo con la cruz, salió al sitio llamado de la Calavera.', 'Juan 19, 17', 'Jesús carga con lo que pesa. Ofrécele tu cruz de hoy y ayuda a otro con la suya.'],
+    ['La crucifixión y muerte de Jesús', 'Padre, a tus manos encomiendo mi espíritu.', 'Lucas 23, 46', 'Jesús se fía del Padre hasta el final. Pon en sus manos a quienes ya no están.'],
+  ],
+  gloriosos: [
+    ['La Resurrección del Señor', 'No está aquí: ha resucitado.', 'Mateo 28, 6', 'La muerte no tiene la última palabra. Deja que esa alegría llegue a lo que te preocupa.'],
+    ['La Ascensión del Señor al cielo', 'Yo estoy con vosotros todos los días, hasta el final de los tiempos.', 'Mateo 28, 20', 'Jesús no se va del todo: se queda contigo. Recuérdalo hoy.'],
+    ['La venida del Espíritu Santo', 'Se llenaron todos de Espíritu Santo.', 'Hechos 2, 4', 'El Espíritu da valor a los que tenían miedo. Pídele fuerza para lo que tienes delante.'],
+    ['La Asunción de María al cielo', 'Desde ahora me felicitarán todas las generaciones.', 'Lucas 1, 48', 'María nos espera en el cielo. Pídele que cuide de tu familia.'],
+    ['La Coronación de María como Reina del cielo y de la tierra', 'Una gran señal apareció en el cielo: una mujer vestida del sol.', 'Apocalipsis 12, 1', 'María es Madre y Reina. Ponte en sus manos con confianza.'],
+  ],
+};
+
+const ORACIONES = {
+  padrenuestro: 'Padre nuestro, que estás en el cielo, santificado sea tu nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo. Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.',
+  avemaria: 'Dios te salve, María, llena eres de gracia, el Señor es contigo. Bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.',
+  gloria: 'Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.',
+  jaculatoria: 'María, Madre de gracia, Madre de misericordia, en la vida y en la muerte ampáranos, gran Señora.',
+  salve: 'Dios te salve, Reina y Madre de misericordia, vida, dulzura y esperanza nuestra; Dios te salve. A ti llamamos los desterrados hijos de Eva; a ti suspiramos, gimiendo y llorando, en este valle de lágrimas. Ea, pues, Señora, abogada nuestra, vuelve a nosotros esos tus ojos misericordiosos; y, después de este destierro, muéstranos a Jesús, fruto bendito de tu vientre. ¡Oh clementísima, oh piadosa, oh dulce Virgen María! Ruega por nosotros, santa Madre de Dios, para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo. Amén.',
+};
+
+// Cuentas de un misterio: 0 = Padrenuestro, 1–10 = Avemarías, 11 = Gloria
+const CUENTA_NOMBRE = n => n === 0 ? 'Padrenuestro' : n === 11 ? 'Gloria' : `Avemaría ${n} de 10`;
+const CUENTA_TEXTO = n => n === 0 ? ORACIONES.padrenuestro : n === 11 ? ORACIONES.gloria + '\n\n' + ORACIONES.jaculatoria : ORACIONES.avemaria;
+
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const misteriosDeHoy = () => MISTERIOS_DIA[parseISO(todayISO()).getDay()];
+const rosariosRezados = () => guardado('pl-rosario', {});
+
+// Por quién se ofrece cada misterio: lo que llevas en el corazón y las personas de «Rezo por», repartidos
+function ofrecimientos() {
+  const det = guardado('pl-orar-detalle', {});
+  const cosas = guardado('pl-orar-temas', []).map(k => nombreTema(k) + (det[k] ? ' · ' + det[k] : ''));
+  const personas = guardado('pl-rezo', []).map(p => p.n + (p.m ? ' · ' + p.m : ''));
+  const todo = [...cosas, ...personas], r = [[], [], [], [], []];
+  todo.forEach((x, i) => r[i % 5].push(x));
+  return r;
+}
+
+/* Fila de la portada, dentro del bloque «Orar» */
+function filaRosario() {
+  const tipo = misteriosDeHoy(), hecho = rosariosRezados()[todayISO()];
+  const b = elx('button', 'orar-rosario');
+  const tx = elx('span'); tx.append(elx('b', null, 'Santo Rosario'), elx('small', null, hecho ? 'Rezado hoy · gracias' : `Misterios ${tipo} · unos 20 min`));
+  const ic = elx('span', 'orar-rosario-i'); ic.innerHTML = '<svg viewBox="0 0 32 34" aria-hidden="true" fill="currentColor"><circle cx="11.5" cy="19.8" r="1.7"/><circle cx="8.2" cy="16.5" r="1.7"/><circle cx="7.0" cy="12.0" r="1.7"/><circle cx="8.2" cy="7.5" r="1.7"/><circle cx="11.5" cy="4.2" r="1.7"/><circle cx="16.0" cy="3.0" r="1.7"/><circle cx="20.5" cy="4.2" r="1.7"/><circle cx="23.8" cy="7.5" r="1.7"/><circle cx="25.0" cy="12.0" r="1.7"/><circle cx="23.8" cy="16.5" r="1.7"/><circle cx="20.5" cy="19.8" r="1.7"/><circle cx="16" cy="21" r="1.4"/><rect x="15.2" y="23" width="1.6" height="9" rx=".8"/><rect x="12.5" y="25.6" width="7" height="1.6" rx=".8"/></svg>';
+  b.append(ic, tx, elx('span', 'orar-rosario-flecha', '›'));
+  b.firstChild.setAttribute('aria-hidden', 'true'); b.lastChild.setAttribute('aria-hidden', 'true');
+  b.addEventListener('click', () => abrirRosario());
+  return b;
+}
+
+async function abrirRosario(tipo = misteriosDeHoy()) {
+  Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now() });
+  orar.pasos = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4', 'r-final'];
+  const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
+  try { history.pushState({ orar: 1 }, ''); } catch {}
+  try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}
+  clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
+  paso(0);
+}
+
+// La oración escrita, plegada: quien se la sabe no la necesita; un niño, sí
+function oracionPlegable(c, titulo, texto) {
+  const d = elx('details', 'rs-texto'); d.open = guardado('pl-rosario-texto', false);
+  d.append(elx('summary', null, titulo));
+  texto.split('\n\n').forEach(p => d.append(elx('p', null, p)));
+  d.addEventListener('toggle', () => guardar('pl-rosario-texto', d.open));
+  c.append(d); return d;
+}
+
+/* Lo llama paso() de orar.js para los pasos del Rosario */
+function pasoRosario(p, c, sig, alt) {
+  const R = orar.rosario, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
+  if (p === 'r-inicio') {
+    $('#ovPaso').textContent = 'Santo Rosario';
+    t('h2', 'ov-preg', `Misterios ${R.tipo}`);
+    t('p', 'ov-mute izq', `Se rezan los ${DIAS_MISTERIOS[R.tipo]}. Si prefieres otros, elígelos:`);
+    const box = t('div', 'ov-chips rs-tipos'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Misterios');
+    Object.keys(MISTERIOS).forEach(k => {
+      const b = elx('button', null, k[0].toUpperCase() + k.slice(1)); b.setAttribute('aria-pressed', k === R.tipo);
+      b.addEventListener('click', () => { R.tipo = k; paso(0); });
+      box.append(b);
+    });
+    const ofr = ofrecimientos().flat();
+    if (ofr.length) {
+      const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo ofreces por'));
+      const ul = elx('ul', 'ov-recuerda'); ofr.forEach(x => ul.append(elx('li', null, x))); f.append(ul);
+    }
+    const ini = t('div', 'rs-ini');
+    [['En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.', 'Se hace la señal de la cruz'],
+     ['Abre, Señor, mis labios.', 'Y mi boca proclamará tu alabanza.'],
+     ['Dios mío, ven en mi auxilio.', 'Señor, date prisa en socorrerme.']].forEach(([v, r]) => {
+      const p_ = elx('p'); p_.append(elx('span', null, v), elx('small', null, r)); ini.append(p_);
+    });
+    t('p', 'ov-mute izq peq', 'Si rezáis en familia, uno dice la primera parte de cada oración y los demás responden.');
+    sig.textContent = 'Empezar';
+  } else if (p.startsWith('r-m')) {
+    const m = Number(p.slice(3)), [tit, frase, cita, linea] = MISTERIOS[R.tipo][m];
+    $('#ovPaso').textContent = `${ORDINAL[m]} misterio ${R.tipo.slice(0, -1)}`;
+    t('h2', 'ov-preg rs-tit', tit);
+    const ev = t('blockquote', 'rs-ev'); ev.append(elx('p', null, `«${frase}»`), elx('cite', null, cita));
+    t('p', 'rs-linea', linea);
+    const ofr = ofrecimientos()[m];
+    if (ofr.length) t('p', 'rs-ofr', 'Lo ofreces por ' + ofr.join(', '));
+    // Las cuentas: se tocan al terminar cada oración
+    const cuentas = t('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
+    for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
+    const btn = t('button', 'rs-tap'); btn.type = 'button';
+    const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ayuda);
+    const txt = oracionPlegable(c, 'Ver la oración', '');
+    const pinta = () => {
+      const n = R.cuenta[m];
+      [...cuentas.children].forEach((x, k) => x.className = (k === 0 ? 'pn ' : k === 11 ? 'gl ' : '') + (k < n ? 'ya' : k === n ? 'on' : ''));
+      nom.textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
+      ayuda.textContent = n > 11 ? (m < 4 ? 'Pasa al siguiente misterio' : 'Termina con la Salve') : 'Toca al terminar la oración';
+      btn.setAttribute('aria-label', n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n) + '. Toca al terminar.');
+      btn.disabled = n > 11;
+      [...txt.querySelectorAll('p')].forEach(x => x.remove());
+      if (n <= 11) CUENTA_TEXTO(n).split('\n\n').forEach(x => txt.append(elx('p', null, x)));
+      txt.hidden = n > 11;
+      sig.textContent = n > 11 ? (m < 4 ? 'Siguiente misterio' : 'Salve') : 'Saltar';
+      sig.classList.toggle('rs-saltar', n <= 11);
+      $('#ovLive').textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
+    };
+    btn.addEventListener('click', () => { R.cuenta[m]++; try { navigator.vibrate?.(8); } catch {} pinta(); });
+    // Corregir si se ha tocado de más
+    alt.hidden = false; alt.textContent = 'Deshacer';
+    alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } };
+    pinta();
+  } else if (p === 'r-final') {
+    $('#ovPaso').textContent = 'Salve';
+    sig.classList.remove('rs-saltar');
+    const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
+    t('p', 'rs-salve', ORACIONES.salve);
+    t('p', 'ov-mute izq', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+    const bs = t('div', 'ov-btns'); const a = elx('button', 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
+    sig.hidden = true;
+  }
+}

@@ -484,6 +484,7 @@ body.orando .bar{display:none}
 .ov-fin{margin:10px 28px 0;padding:10px 14px;border:0;border-radius:14px;background:rgba(241,226,201,.1);color:#d8c3a5;font:500 14px/1.4 Inter,sans-serif;text-align:left;cursor:pointer;animation:ovIn 1.2s both}
 .ov-c{flex:1;overflow-y:auto;display:flex;flex-direction:column;padding:12px 28px 20px;-webkit-overflow-scrolling:touch}
 .ov-c>:first-child{margin-top:auto}.ov-c>:last-child{margin-bottom:auto}
+.ov-c[class*="ov-r-m"]>:first-child{margin-top:0}   /* en el Rosario, el misterio no se mueve al ir pasando cuentas */
 .ov-c>*{animation:ovIn 1s ease-out both}
 .ov-c :focus{outline:none}
 @keyframes ovIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -546,3 +547,49 @@ body.orando .bar{display:none}
 .ov-personas{margin:26px 0 0}
 .ov-recuerda{list-style:none;margin:10px 0 0;padding:0}
 .ov-recuerda li{font:400 18px/1.4 Fraunces,Georgia,serif;padding:4px 0}
+
+/* ---------- Santo Rosario ----------
+   En la portada, una fila dentro del bloque Orar. En la oración, un misterio por pantalla:
+   el Evangelio arriba y abajo un botón grande que se toca al terminar cada oración, con las cuentas a la vista. */
+.orar-rosario{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:14px 16px;min-height:64px;border:0;border-radius:18px;
+  background:rgba(241,226,201,.08);color:#f1e2c9;text-align:left;cursor:pointer;font:inherit}
+.orar-rosario:active{background:rgba(241,226,201,.16)}
+.orar-rosario>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px}
+.orar-rosario b{font:500 19px/1.2 Fraunces,Georgia,serif}
+.orar-rosario small{font:500 13px Inter,sans-serif;color:#c4ae8f}
+.orar-rosario-flecha{font:400 24px Inter,sans-serif;color:#c4ae8f}
+/* Un pequeño rosario dibujado: un aro de cuentas */
+.orar-rosario-i{width:32px;height:34px;flex:none;color:#e8a07a}
+.orar-rosario-i svg{width:100%;height:100%;display:block}
+
+.rs-ini{margin-top:22px;display:flex;flex-direction:column;gap:14px}
+.rs-ini p{margin:0;font:400 19px/1.4 Fraunces,Georgia,serif}
+.rs-ini small{display:block;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a;margin-top:2px}
+.rs-tit{font-size:clamp(24px,7vw,30px)!important}
+.rs-ev{margin:16px 0 0;padding:0 0 0 16px;border-left:2px solid #e8a07a}
+.rs-ev p{margin:0;font:italic 400 20px/1.45 Fraunces,Georgia,serif;color:#efdfc4}
+.rs-ev cite{display:block;margin-top:6px;font:500 13px Inter,sans-serif;font-style:normal;color:#b8a387}
+.rs-linea{font:400 16px/1.5 Inter,sans-serif;color:#d8c3a5;margin:14px 0 0}
+.rs-ofr{font:500 14px/1.4 Inter,sans-serif;color:#e8a07a;margin:10px 0 0}
+.rs-cuentas{display:flex;align-items:center;justify-content:center;gap:7px;margin:26px 0 12px}
+.rs-cuentas i{width:12px;height:12px;border-radius:50%;background:rgba(241,226,201,.18);transition:background .3s,transform .3s}
+.rs-cuentas i.pn,.rs-cuentas i.gl{width:16px;height:16px;border-radius:4px}
+.rs-cuentas i.pn{margin-right:6px}.rs-cuentas i.gl{margin-left:6px}
+.rs-cuentas i.ya{background:#e8a07a}
+.rs-cuentas i.on{background:#f1e2c9;transform:scale(1.3)}
+.rs-tap{width:100%;min-height:120px;border:1px solid rgba(241,226,201,.18);border-radius:24px;background:rgba(241,226,201,.08);color:#f1e2c9;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;transition:background .15s,transform .1s;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.rs-tap:active{background:rgba(241,226,201,.18);transform:scale(.99)}
+.rs-tap b{font:500 26px/1.2 Fraunces,Georgia,serif}
+.rs-tap small{font:500 14px Inter,sans-serif;color:#c4ae8f}
+.rs-tap:disabled{cursor:default;opacity:.75;transform:none}
+.rs-texto{margin-top:14px}
+.rs-texto summary{min-height:44px;display:flex;align-items:center;font:600 15px Inter,sans-serif;color:#e8a07a;cursor:pointer;list-style:none}
+.rs-texto summary::-webkit-details-marker{display:none}
+.rs-texto summary::after{content:"›";margin-left:8px;transition:transform .2s}
+.rs-texto[open] summary::after{transform:rotate(90deg)}
+.rs-texto p{font:400 18px/1.55 Fraunces,Georgia,serif;color:#efdfc4;margin:6px 0 0}
+.rs-salve{font:400 19px/1.6 Fraunces,Georgia,serif;margin:8px 0 0}
+.ov-sig.rs-saltar{background:none;color:#b8a387;border:1px solid rgba(241,226,201,.2)}
+@media (prefers-reduced-motion:reduce){.rs-cuentas i,.rs-tap{transition:none}}
