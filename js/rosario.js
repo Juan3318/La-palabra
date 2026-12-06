@@ -44,12 +44,36 @@ const ORACIONES = {
   avemaria: 'Dios te salve, María, llena eres de gracia, el Señor es contigo. Bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.',
   gloria: 'Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.',
   jaculatoria: 'María, Madre de gracia, Madre de misericordia, en la vida y en la muerte ampáranos, gran Señora.',
+  fatima: 'Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del infierno, lleva al cielo a todas las almas, especialmente a las más necesitadas de tu misericordia.',
   salve: 'Dios te salve, Reina y Madre de misericordia, vida, dulzura y esperanza nuestra; Dios te salve. A ti llamamos los desterrados hijos de Eva; a ti suspiramos, gimiendo y llorando, en este valle de lágrimas. Ea, pues, Señora, abogada nuestra, vuelve a nosotros esos tus ojos misericordiosos; y, después de este destierro, muéstranos a Jesús, fruto bendito de tu vientre. ¡Oh clementísima, oh piadosa, oh dulce Virgen María! Ruega por nosotros, santa Madre de Dios, para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo. Amén.',
 };
 
+// Letanías lauretanas (con las invocaciones añadidas en 2020) y una propia: «Madre de Emaús»,
+// junto a «Madre de la esperanza», porque en Emaús Jesús acompaña a quienes la habían perdido
+const LETANIAS = [
+  { r: null, l: [['Señor, ten piedad.', 'Señor, ten piedad.'], ['Cristo, ten piedad.', 'Cristo, ten piedad.'], ['Señor, ten piedad.', 'Señor, ten piedad.'],
+    ['Cristo, óyenos.', 'Cristo, óyenos.'], ['Cristo, escúchanos.', 'Cristo, escúchanos.']] },
+  { r: 'ten misericordia de nosotros', l: ['Dios, Padre celestial', 'Dios, Hijo, Redentor del mundo', 'Dios, Espíritu Santo', 'Santísima Trinidad, un solo Dios'] },
+  { r: 'ruega por nosotros', l: ['Santa María', 'Santa Madre de Dios', 'Santa Virgen de las vírgenes',
+    'Madre de Cristo', 'Madre de la Iglesia', 'Madre de la misericordia', 'Madre de la divina gracia', 'Madre de la esperanza', 'Madre de Emaús',
+    'Madre purísima', 'Madre castísima', 'Madre siempre virgen', 'Madre inmaculada', 'Madre amable', 'Madre admirable',
+    'Madre del buen consejo', 'Madre del Creador', 'Madre del Salvador',
+    'Virgen prudentísima', 'Virgen digna de veneración', 'Virgen digna de alabanza', 'Virgen poderosa', 'Virgen clemente', 'Virgen fiel',
+    'Espejo de justicia', 'Trono de la sabiduría', 'Causa de nuestra alegría', 'Vaso espiritual', 'Vaso digno de honor', 'Vaso de insigne devoción',
+    'Rosa mística', 'Torre de David', 'Torre de marfil', 'Casa de oro', 'Arca de la alianza', 'Puerta del cielo', 'Estrella de la mañana',
+    'Salud de los enfermos', 'Refugio de los pecadores', 'Consuelo de los migrantes', 'Consuelo de los afligidos', 'Auxilio de los cristianos',
+    'Reina de los ángeles', 'Reina de los patriarcas', 'Reina de los profetas', 'Reina de los apóstoles', 'Reina de los mártires',
+    'Reina de los confesores', 'Reina de las vírgenes', 'Reina de todos los santos', 'Reina concebida sin pecado original',
+    'Reina asunta a los cielos', 'Reina del santísimo Rosario', 'Reina de la familia', 'Reina de la paz'] },
+  { r: null, l: [['Cordero de Dios, que quitas el pecado del mundo,', 'perdónanos, Señor.'], ['Cordero de Dios, que quitas el pecado del mundo,', 'escúchanos, Señor.'],
+    ['Cordero de Dios, que quitas el pecado del mundo,', 'ten misericordia de nosotros.'],
+    ['Ruega por nosotros, santa Madre de Dios.', 'Para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo.']] },
+];
+const ORACION_LETANIAS = 'Te rogamos, Señor, que nosotros, tus siervos, gocemos de perpetua salud de alma y cuerpo; y, por la gloriosa intercesión de la bienaventurada siempre Virgen María, seamos libres de las tristezas presentes y gocemos de las alegrías eternas. Por Jesucristo, nuestro Señor. Amén.';
+
 // Cuentas de un misterio: 0 = Padrenuestro, 1–10 = Avemarías, 11 = Gloria
 const CUENTA_NOMBRE = n => n === 0 ? 'Padrenuestro' : n === 11 ? 'Gloria' : `Avemaría ${n} de 10`;
-const CUENTA_TEXTO = n => n === 0 ? ORACIONES.padrenuestro : n === 11 ? ORACIONES.gloria + '\n\n' + ORACIONES.jaculatoria : ORACIONES.avemaria;
+const CUENTA_TEXTO = n => n === 0 ? ORACIONES.padrenuestro : n === 11 ? ORACIONES.gloria + '\n\n' + ORACIONES.jaculatoria + '\n\n' + ORACIONES.fatima : ORACIONES.avemaria;
 
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const misteriosDeHoy = () => MISTERIOS_DIA[parseISO(todayISO()).getDay()];
@@ -161,6 +185,25 @@ function pasoRosario(p, c, sig, alt) {
     const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
     t('p', 'rs-salve', ORACIONES.salve);
     t('p', 'ov-mute izq', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+    const bs = t('div', 'ov-btns');
+    const l = elx('button', 'ov-prim', 'Continuar con las letanías');
+    l.addEventListener('click', () => { if (!orar.pasos.includes('r-letanias')) orar.pasos.push('r-letanias'); paso(orar.i + 1); });
+    const a = elx('button', 'ov-sec', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(l, a);
+    sig.hidden = true;
+  } else if (p === 'r-letanias') {
+    $('#ovPaso').textContent = 'Letanías';
+    t('p', 'ov-mute izq peq', 'Uno dice la invocación y los demás responden.');
+    LETANIAS.forEach(g => {
+      const ul = t('ul', 'rs-let');
+      if (g.r) { ul.classList.add('resp'); ul.append(elx('li', 'rs-let-r', 'Se responde: ' + g.r + '.')); }
+      g.l.forEach(x => {
+        const li = elx('li');
+        if (Array.isArray(x)) li.append(elx('span', null, x[0]), elx('small', null, x[1])); else li.textContent = x;
+        ul.append(li);
+      });
+    });
+    t('h3', 'k rs-let-or', 'Oremos');
+    t('p', 'rs-salve', ORACION_LETANIAS);
     const bs = t('div', 'ov-btns'); const a = elx('button', 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
     sig.hidden = true;
   }
