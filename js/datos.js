@@ -117,6 +117,7 @@ async function autoMonths() {
   }
   if (nuevos.length) {
     state.booting = false; render();
+    if (nuevos.length === 1 && nuevos[0] === todayISO().slice(0, 7)) return;   // la primera vez que se abre, no hace falta avisar
     const [y, m] = nuevos.sort().pop().split('-').map(Number);
     msg(`Ya están las lecturas de ${MESES[m - 1]} de ${y}.`);
   }

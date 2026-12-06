@@ -93,7 +93,7 @@ function ofrecimientos() {
 function filaRosario() {
   const tipo = misteriosDeHoy(), hecho = rosariosRezados()[todayISO()];
   const b = elx('button', 'orar-rosario');
-  const tx = elx('span'); tx.append(elx('b', null, 'Santo Rosario'), elx('small', null, hecho ? 'Rezado hoy · gracias' : `Misterios ${tipo} · unos 20 min`));
+  const tx = elx('span'); tx.append(elx('b', null, 'Santo Rosario'), elx('small', null, hecho ? 'Rezado hoy · gracias' : `Misterios ${tipo} · 20 min`));
   const ic = elx('span', 'orar-rosario-i'); ic.innerHTML = '<svg viewBox="0 0 32 34" aria-hidden="true" fill="currentColor"><circle cx="11.5" cy="19.8" r="1.7"/><circle cx="8.2" cy="16.5" r="1.7"/><circle cx="7.0" cy="12.0" r="1.7"/><circle cx="8.2" cy="7.5" r="1.7"/><circle cx="11.5" cy="4.2" r="1.7"/><circle cx="16.0" cy="3.0" r="1.7"/><circle cx="20.5" cy="4.2" r="1.7"/><circle cx="23.8" cy="7.5" r="1.7"/><circle cx="25.0" cy="12.0" r="1.7"/><circle cx="23.8" cy="16.5" r="1.7"/><circle cx="20.5" cy="19.8" r="1.7"/><circle cx="16" cy="21" r="1.4"/><rect x="15.2" y="23" width="1.6" height="9" rx=".8"/><rect x="12.5" y="25.6" width="7" height="1.6" rx=".8"/></svg>';
   b.append(ic, tx, elx('span', 'orar-rosario-flecha', '›'));
   b.firstChild.setAttribute('aria-hidden', 'true'); b.lastChild.setAttribute('aria-hidden', 'true');

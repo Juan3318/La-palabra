@@ -84,7 +84,8 @@ test.describe('Lecturas que llegan solas', () => {
     const pedidos = [];
     page.on('request', r => { if (r.url().includes('/data/pdf/')) pedidos.push(decodeURIComponent(r.url().split('/data/pdf/')[1])); });
     const errores = await abrir(page);
-    await expect(page.locator('#toast')).toContainText('Ya están las lecturas de diciembre de 2026');
+    await expect(page.locator('#rindex button').first()).toBeVisible();
+    await expect(page.locator('#toast')).not.toHaveClass(/on/);                       // la primera vez no hace falta avisar: ya se ven
     expect(pedidos).toContain('Diciembre_2026.pdf');
     const antes = pedidos.length;
     await page.reload();
@@ -146,7 +147,7 @@ test.describe('Lectura', () => {
     await expect(page.locator('.tabbar > *')).toHaveText(['Hoy', 'Escuchar', 'WhatsApp', 'Compartir', 'Más']);
     await page.click('#moreBtn');
     await expect(page.locator('#calTitle')).toHaveText('Diciembre 2026');
-    await expect(page.locator('#goSunday')).toHaveText('Domingo 6 de diciembre');
+    await expect(page.locator('#goSunday')).toHaveText('Domingo 6');
     await page.click('#goSunday');
     await expect(page.locator('#title')).toHaveText('Domingo 6');
     await page.click('#moreBtn');
@@ -537,6 +538,16 @@ test.describe('Orar', () => {
     await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
     await page.click('#orarHome .orar-go'); await page.click('#ovSig');
     await expect(page.locator('.ov-recuerda li')).toHaveText(['Salud · la operación de mi madre', 'Dar gracias']);
+  });
+
+  test('A− y A+ también dentro de la oración, y el texto crece', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await page.locator('#orarHome .orar-min').first().click();
+    const alto = () => page.locator('#ovC .ov-big').evaluate(e => e.getBoundingClientRect().height);
+    const antes = await alto();
+    await page.click('#ovFsUp'); await page.click('#ovFsUp');
+    expect(await alto()).toBeGreaterThan(antes);
+    expect(await page.evaluate(() => localStorage.getItem('pl-fs'))).toBe('23');          // el mismo ajuste que en las lecturas
   });
 
   test('un día sin meditación preparada usa una sencilla con el Evangelio, y «atrás» sale de la oración', async ({ page }) => {

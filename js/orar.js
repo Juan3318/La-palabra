@@ -341,5 +341,8 @@ function pararVoz() {
 $('#ovSig').addEventListener('click', () => paso(orar.i + 1));
 $('#ovAtras').addEventListener('click', () => paso(orar.i - 1));
 $('#ovX').addEventListener('click', () => cerrarOrar());
+// A− y A+ también dentro de la oración: mismo ajuste que en las lecturas
+$('#ovFsDown').addEventListener('click', () => $('#fsDown').click());
+$('#ovFsUp').addEventListener('click', () => $('#fsUp').click());
 $('#ovFin').addEventListener('click', () => { $('#ovFin').hidden = true; });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden) cerrarOrar(); });

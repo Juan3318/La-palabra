@@ -473,7 +473,7 @@ body.orando .bar{display:none}
 .ov{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;color:#f1e2c9;
   background:radial-gradient(120% 70% at 50% 0%,#2e221a,#140f0b 70%);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .ov[hidden]{display:none}
-.ov-top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 0;min-height:64px}
+.ov-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 0;min-height:64px}
 .ov-x{width:48px;height:48px;border:0;border-radius:50%;background:rgba(241,226,201,.08);color:#d8c3a5;font:300 28px/1 Inter,sans-serif;cursor:pointer}
 .ov-dots{display:flex;gap:6px}.ov-dots i{width:6px;height:6px;border-radius:50%;background:rgba(241,226,201,.18);transition:background .4s,width .4s}
 .ov-dots i.ya{background:rgba(232,160,122,.5)}.ov-dots i.on{background:#e8a07a;width:18px;border-radius:3px}
@@ -598,3 +598,20 @@ body.orando .bar{display:none}
 .rs-let li small{display:block;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}
 .rs-let li.rs-let-r{font:600 13px/1.4 Inter,sans-serif;letter-spacing:.04em;color:#e8a07a;padding-bottom:6px}
 .rs-let-or{margin:26px 0 0;color:#e8a07a}
+
+/* ---------- Repaso de UX (v29) ---------- */
+/* La tira de días se difumina en los bordes: no se ven números cortados a medias */
+.days{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);padding-left:14px;padding-right:14px}
+/* Barra inferior en móviles estrechos: que las etiquetas no se toquen */
+@media (max-width:380px){.tabbar>*{font-size:11.5px;letter-spacing:-.01em}.tabbar svg{width:22px;height:22px}}
+/* Ajustes del panel «Más»: en pantallas estrechas el selector baja a su propia línea y ocupa el ancho */
+@media (max-width:400px){.noche .seg{flex:1 1 100%}.noche .seg button{flex:1;padding:0 8px}}
+/* A− y A+ en la oración, y el texto que crece con ellos (Juan tiene presbicia: siempre a mano) */
+.ov-fs{display:flex;gap:6px;margin-left:auto}
+.ov-dots{flex:1;justify-content:center;min-width:0}
+.ov-fs button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(241,226,201,.1);color:#f1e2c9;font:600 16px Fraunces,Georgia,serif;cursor:pointer}
+.ov-fs button:disabled{opacity:.35}
+.ov-c>*{zoom:var(--fsk,1)}
+/* Con letra grande, también la portada crece un poco (como botones y etiquetas) */
+#home>*{zoom:var(--ui,1)}
+.rs-cuentas{gap:min(7px,1.6vw)}.rs-cuentas i{flex:none}

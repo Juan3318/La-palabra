@@ -17,10 +17,10 @@ function goDay(iso) {
   closeReader(); reader.idx = 0; requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
-/* El domingo que viene (o hoy, si hoy es domingo) */
+/* El domingo que viene (si hoy es domingo, el de la semana próxima: para hoy ya está el botón «Hoy») */
 function nextSunday() {
   const t = parseISO(todayISO());
-  return isoOf(new Date(t.getFullYear(), t.getMonth(), t.getDate() + (7 - t.getDay()) % 7));
+  return isoOf(new Date(t.getFullYear(), t.getMonth(), t.getDate() + (7 - t.getDay() || 7)));
 }
 
 /* Meses a los que se puede ir: desde un año antes hasta dos años después del mes actual */
@@ -65,7 +65,7 @@ function renderCal() {
   // Accesos rápidos (siempre activos: si el día no tiene lecturas, se muestra su ficha)
   const t0 = todayISO(), sun = nextSunday(), sd = parseISO(sun);
   $('#goToday').disabled = false;
-  $('#goSunday').textContent = sun === t0 ? 'Hoy es domingo' : `Domingo ${sd.getDate()} de ${MESES[sd.getMonth()]}`;
+  $("#goSunday").textContent = `Domingo ${sd.getDate()}`; $("#goSunday").setAttribute("aria-label", `Ir al domingo ${sd.getDate()} de ${MESES[sd.getMonth()]}`);
   $('#goSunday').disabled = false;
   $('#sundayNote').classList.add('hidden');
 }

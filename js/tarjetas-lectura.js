@@ -83,7 +83,9 @@ let fsI = 2; try { const v = Number(localStorage.getItem('pl-fs')); if (FS.inclu
 function applyFs() {
   document.documentElement.style.setProperty('--fs', FS[fsI] + 'px');
   document.documentElement.style.setProperty('--ui', fsI >= 5 ? 1.18 : fsI >= 3 ? 1.08 : 1);   // con letra grande, también botones y etiquetas
+  document.documentElement.style.setProperty('--fsk', (1 + (FS[fsI] / 19 - 1) * 0.6).toFixed(3));   // la oración crece algo menos: su letra ya es grande
   $('#fsDown').disabled = fsI === 0; $('#fsUp').disabled = fsI === FS.length - 1;
+  const od = $('#ovFsDown'), ou = $('#ovFsUp'); if (od) { od.disabled = fsI === 0; ou.disabled = fsI === FS.length - 1; }
   try { localStorage.setItem('pl-fs', FS[fsI]); } catch {}
   requestAnimationFrame(fitTrack);
 }
