@@ -56,7 +56,11 @@ function renderReader(day, mass) {
   };
   // Una tarjeta por lectura
   secs.forEach((s, k) => {
-    const c = card(s.name, k, ('speechSynthesis' in window) ? secPlayBtn(k, s.name) : null);
+    // En la cabecera de cada lectura: guardar y escuchar
+    const acc = elx('div', 'rband-acc');
+    if (typeof botonGuardar === 'function') acc.append(botonGuardar(`l:${day.date}:${s.name}`, () => itemLectura(day.date, s), `«${s.name}»`));
+    if ('speechSynthesis' in window) acc.append(secPlayBtn(k, s.name));
+    const c = card(s.name, k, acc.childNodes.length ? acc : null);
     const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final

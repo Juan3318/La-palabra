@@ -650,6 +650,37 @@ test.describe('Orar', () => {
   }
 });
 
+test.describe('Guardadas', () => {
+  test('guardar la palabra del día y una lectura, releerlas y quitarlas', async ({ page }) => {
+    const errores = await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+    await expect(page.locator('#verGuardadasHome')).toBeHidden();                       // sin guardadas, no se ve el acceso
+    await page.click('#palGuardar');
+    await expect(page.locator('#palGuardar')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#verGuardadasHome')).toHaveText('Tus guardadas · 1 ›');
+    // Una lectura desde su tarjeta
+    await page.click('#leerBtn');
+    await page.locator('.rcard').first().locator('button.guardar').click();
+    await page.click('#backBtn');
+    await expect(page.locator('#verGuardadasHome')).toHaveText('Tus guardadas · 2 ›');
+    await page.click('#verGuardadasHome');
+    await expect(page.locator('#guardadas')).toBeVisible();
+    await expect(page.locator('.gd')).toHaveCount(2);
+    await expect(page.locator('.gd').first()).toContainText('Primera lectura');       // la más reciente, arriba
+    await expect(page.locator('.gd').nth(1)).toContainText('«Preparad el camino del Señor');
+    await page.locator('.gd').nth(1).locator('summary').click();
+    await expect(page.locator('.gd').nth(1).locator('.gd-texto')).toContainText('Amén');  // con su meditación y oración
+    await page.locator('.gd').first().locator('.gd-quitar').click();
+    await expect(page.locator('.gd')).toHaveCount(1);
+    await page.click('#guardX');
+    await expect(page.locator('#verGuardadasHome')).toHaveText('Tus guardadas · 1 ›');
+    // Al terminar de orar se puede guardar también, y se ve que ya lo está
+    await page.locator('.orar-min').first().click();
+    for (let k = 0; k < 6; k++) await page.click('#ovSig');
+    await expect(page.locator('.ov button.guardar')).toHaveText('Guardada');
+    expect(errores).toEqual([]);
+  });
+});
+
 test.describe('Copia de seguridad', () => {
   test('guardar lo personal en un archivo y recuperarlo en otro móvil sin borrar lo que ya hay', async ({ page, browser }) => {
     await page.addInitScript(() => {

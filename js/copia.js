@@ -10,7 +10,7 @@ const COPIA_DIAS = ['pl-orar', 'pl-orar-noche', 'pl-rosario'];
 const COPIA_SUELTOS = ['pl-orar-temas', 'pl-orar-detalle'];
 // Ajustes (letra, modo noche, forma de leer…): los de la copia, para que el móvil nuevo quede como el tuyo
 const COPIA_AJUSTES = ['pl-fs', 'pl-noche', 'pl-view', 'pl-rate', 'pl-rosario-texto'];
-const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
+const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', 'pl-guardadas', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
 
 const leerLS = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const ponerLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -72,6 +72,7 @@ function validarCopia(o) {
     if (!COPIA_CLAVES.includes(k) || typeof v !== 'string' || v.length > 200_000) continue;   // lo desconocido se ignora
     if (COPIA_DIAS.includes(k)) { const x = json(v, null); if (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) ok[k] = x; }
     else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, 40), m: typeof p.m === 'string' ? p.m.slice(0, 60) : '' })); }
+    else if (k === 'pl-guardadas') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(g => g && typeof g.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.iso) && typeof g.titulo === 'string'); }
     else ok[k] = v;
   }
   return Object.keys(ok).length ? ok : null;
@@ -94,6 +95,7 @@ async function recuperarCopia(file) {
   if (!confirm(aviso)) return;
   COPIA_DIAS.forEach(k => { if (d[k]) ponerLS(k, JSON.stringify({ ...d[k], ...json(leerLS(k), {}) })); });
   if (nuevasPersonas.length) ponerLS('pl-rezo', JSON.stringify([...actuales, ...nuevasPersonas]));
+  if (d['pl-guardadas']) { const g = json(leerLS('pl-guardadas'), []); ponerLS('pl-guardadas', JSON.stringify([...g, ...d['pl-guardadas'].filter(x => !g.some(y => y.id === x.id))])); }
   const vacio = k => { const x = json(leerLS(k), null); return x === null || (typeof x === 'object' && !Object.keys(x).length); };   // [] o {} también cuentan como vacío
   COPIA_SUELTOS.forEach(k => { if (d[k] !== undefined && vacio(k)) ponerLS(k, d[k]); });
   COPIA_AJUSTES.forEach(k => { if (d[k] !== undefined) ponerLS(k, d[k]); });

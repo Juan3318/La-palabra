@@ -253,9 +253,10 @@ function paso(i) {
     t('p', 'ov-amen', med.oracion);
     const bs = t('div', 'ov-btns');
     const a = elx('button', 'ov-prim', 'Llevarme la palabra hoy'); a.addEventListener('click', () => cerrarOrar());
+    const g = typeof botonGuardar === 'function' ? botonGuardar('p:' + orar.iso, () => itemPalabra(orar.iso), 'esta palabra', true) : '';
     const w = elx('a', 'ov-sec', 'Compartir la palabra por WhatsApp'); w.target = '_blank'; w.rel = 'noopener';
     w.href = 'https://wa.me/?text=' + encodeURIComponent(`«${med.frase}» (${med.cita})\n\nHoy he rezado con esta palabra. Te la regalo.`);
-    bs.append(a, w); sig.hidden = true;
+    bs.append(a, g, w); sig.hidden = true;
   } else if (p === 'noche') {
     t('h2', 'ov-preg', med.noche || '¿Dónde has visto hoy a Dios?');
     const hoyR = diasOrados()[orar.iso];

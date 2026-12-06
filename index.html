@@ -120,6 +120,13 @@
     </div>
   </details>
 </div></dialog>
+<dialog class="sheet" id="guardadas" aria-labelledby="guardT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="guardT">Guardadas</h2><button class="x" id="guardX" aria-label="Cerrar">×</button></div>
+  <p class="note" id="guardVacio">Aún no has guardado nada. Toca el marcador en «Palabra del día», en una lectura o al terminar de orar, y lo tendrás aquí para volver a ello.</p>
+  <ul class="gd-lista" id="guardList"></ul>
+  <p class="note">Solo se guardan en este móvil. Entran en la copia de seguridad.</p>
+</div></dialog>
 <dialog class="sheet" id="more" aria-labelledby="moreT"><div class="sh-in">
   <div class="sh-grab"></div>
   <div class="sh-head"><h2 id="moreT">Calendario y más</h2><button class="x" id="moreX" aria-label="Cerrar">×</button></div>
@@ -133,6 +140,7 @@
   </section>
   <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
+  <button class="fila-guard" id="verGuardadas"><span><b>Guardadas</b><small></small></span><span aria-hidden="true">›</span></button>
   <section class="copia" aria-labelledby="copiaT">
     <h3 id="copiaT">Lo tuyo, a salvo</h3>
     <p class="note" id="copiaNota"></p>
@@ -177,6 +185,7 @@
 <script defer src="js/copia.js?v=30"></script>
 <script defer src="js/hoja-compartir.js?v=30"></script>
 <script defer src="js/mas.js?v=30"></script>
+<script defer src="js/guardadas.js?v=30"></script>
 <script defer src="js/app.js?v=30"></script>
 </body>
 </html>
