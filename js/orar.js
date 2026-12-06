@@ -192,13 +192,13 @@ function paso(i) {
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
     const pintaConcretar = () => {
       concretar.innerHTML = '';
-      const ks = TEMAS_ORAR.map(x => x[0]).filter(k => sel.has(k) && k !== 'gracias');
+      const ks = TEMAS_ORAR.map(x => x[0]).filter(k => sel.has(k));
       if (!ks.length) return;
       concretar.append(elx('p', 'ov-mute izq peq', 'Si quieres, concreta. Lo pondrás en sus manos más adelante.'));
       ks.forEach(k => {
         const l = elx('label'); l.append(elx('span', null, nombreTema(k)));
         const i = elx('input'); i.value = det[k] || ''; i.maxLength = 60; i.autocomplete = 'off';
-        i.placeholder = { salud: 'Por ejemplo: la operación de mi madre', duelo: 'Por ejemplo: el abuelo', trabajo: 'Por ejemplo: la reunión del lunes', estudios: 'Por ejemplo: el examen del viernes' }[k] || 'Por ejemplo: por quién o por qué';
+        i.placeholder = { salud: 'Por ejemplo: la operación de mi madre', duelo: 'Por ejemplo: el abuelo', trabajo: 'Por ejemplo: la reunión del lunes', estudios: 'Por ejemplo: el examen del viernes', gracias: 'Por ejemplo: que la operación salió bien' }[k] || 'Por ejemplo: por quién o por qué';
         i.addEventListener('input', () => { det[k] = i.value.trim(); guardar('pl-orar-detalle', det); });
         l.append(i); concretar.append(l);
       });
@@ -228,7 +228,7 @@ function paso(i) {
     const temas = med.temas || TEMA_GENERICO;
     guardado('pl-orar-temas', []).forEach(k => {
       const nom = (TEMAS_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
-      const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt && k !== 'gracias' ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
+      const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
     });
     sig.textContent = 'Seguir';
   } else if (p === 'rezo') {
@@ -283,7 +283,7 @@ function rezoPor(c) {
     const box = elx('div', 'ov-peticiones'); box.append(elx('h3', 'k', 'Lo que llevas hoy'));
     temas.forEach(k => {
       const d = elx('div', 'ov-peticion'), h = elx('b', null, nombreTema(k));
-      if (det[k] && k !== 'gracias') h.append(elx('span', null, ' · ' + det[k]));
+      if (det[k]) h.append(elx('span', null, ' · ' + det[k]));
       d.append(h, elx('p', null, PETICION[k] || '')); box.append(d);
     });
     c.append(box, elx('h3', 'k ov-personas', 'Y por estas personas'));
