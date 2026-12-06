@@ -593,3 +593,8 @@ body.orando .bar{display:none}
 .rs-salve{font:400 19px/1.6 Fraunces,Georgia,serif;margin:8px 0 0}
 .ov-sig.rs-saltar{background:none;color:#b8a387;border:1px solid rgba(241,226,201,.2)}
 @media (prefers-reduced-motion:reduce){.rs-cuentas i,.rs-tap{transition:none}}
+.rs-let{list-style:none;margin:18px 0 0;padding:0}
+.rs-let li{font:400 19px/1.4 Fraunces,Georgia,serif;padding:5px 0}
+.rs-let li small{display:block;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}
+.rs-let li.rs-let-r{font:600 13px/1.4 Inter,sans-serif;letter-spacing:.04em;color:#e8a07a;padding-bottom:6px}
+.rs-let-or{margin:26px 0 0;color:#e8a07a}

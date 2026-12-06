@@ -587,6 +587,7 @@ test.describe('Orar', () => {
     await expect(page.locator('.rs-tap b')).toHaveText('Avemaría 1 de 10');
     for (let k = 0; k < 10; k++) await page.click('.rs-tap');
     await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
+    await expect(page.locator('.rs-texto')).toContainText('Oh Jesús mío, perdona nuestros pecados', { useInnerText: false });
     await page.click('.rs-tap');
     await expect(page.locator('.rs-tap')).toBeDisabled();
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
@@ -594,7 +595,11 @@ test.describe('Orar', () => {
     await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Luis');                 // el segundo misterio, por la segunda intención
     for (let k = 0; k < 4; k++) await page.click('#ovSig');                                  // «Saltar» hasta la Salve
     await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
-    await page.click('.ov-prim');
+    await page.getByRole('button', { name: 'Continuar con las letanías' }).click();
+    const let_ = await page.locator('.rs-let li').allTextContents();
+    expect(let_.indexOf('Madre de Emaús')).toBe(let_.indexOf('Madre de la esperanza') + 1);
+    await expect(page.locator('.rs-salve')).toContainText('Por Jesucristo, nuestro Señor. Amén.');
+    await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
     await expect(page.locator('#orarHome .orar-sem')).toContainText('1 día');
     expect(errores).toEqual([]);
