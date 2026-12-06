@@ -650,6 +650,61 @@ test.describe('Orar', () => {
   }
 });
 
+test.describe('Copia de seguridad', () => {
+  test('guardar lo personal en un archivo y recuperarlo en otro móvil sin borrar lo que ya hay', async ({ page, browser }) => {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('pl-rezo')) return;
+      localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-01': { min: 5 }, '2026-12-02': { min: 2 } }));
+      localStorage.setItem('pl-rosario', JSON.stringify({ '2026-12-02': true }));
+      localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: 'Busca trabajo' }]));
+      localStorage.setItem('pl-orar-temas', JSON.stringify(['salud']));
+      localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre' }));
+      localStorage.setItem('pl-fs', '23');
+    });
+    await abrir(page);
+    await page.click('#moreBtn');
+    await expect(page.locator('#copiaNota')).toContainText('2 días de oración, 1 persona en «Rezo por» y lo que llevas en el corazón');
+    await expect(page.locator('#copiaEstado')).toHaveText('Aún no has guardado ninguna copia.');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]);
+    expect(descarga.suggestedFilename()).toBe('la-palabra-copia-2026-12-02.json');
+    const ruta = await descarga.path();
+    const copia = JSON.parse(fs.readFileSync(ruta, 'utf8'));
+    expect(copia.app).toBe('la-palabra-de-hoy');
+    expect(Object.keys(copia.datos).sort()).toEqual(['pl-fs', 'pl-orar', 'pl-orar-detalle', 'pl-orar-temas', 'pl-rezo', 'pl-rosario']);
+    await expect(page.locator('#copiaEstado')).toHaveText('Última copia: 2 de diciembre de 2026.');
+
+    // Otro móvil, que ya tiene a alguien en «Rezo por» y un día rezado
+    const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage();
+    await p2.addInitScript(() => {
+      if (localStorage.getItem('pl-rezo')) return;
+      localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Ana', m: '' }]));
+      localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-02': { min: 10 } }));
+    });
+    await abrir(p2);
+    await p2.click('#moreBtn');
+    let pregunta = '';
+    p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
+    await p2.setInputFiles('#copiaFile', ruta);
+    await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    expect(pregunta).toContain('Se añadirán 1 día de oración y 1 persona');
+    expect(pregunta).toContain('No se borra nada');
+    await p2.waitForLoadState('load'); await p2.locator('#rindex button').first().waitFor();
+    const datos = await p2.evaluate(() => ({ rezo: JSON.parse(localStorage.getItem('pl-rezo')), orar: JSON.parse(localStorage.getItem('pl-orar')), fs: localStorage.getItem('pl-fs') }));
+    expect(datos.rezo.map(p => p.n)).toEqual(['Ana', 'Luis']);
+    expect(datos.orar['2026-12-02']).toEqual({ min: 10 });                               // lo de este móvil manda
+    expect(datos.orar['2026-12-01']).toEqual({ min: 5 });
+    expect(datos.fs).toBe('23');
+    await ctx2.close();
+  });
+
+  test('un archivo que no es una copia se rechaza sin tocar nada', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    await page.setInputFiles('#copiaFile', { name: 'otra.json', mimeType: 'application/json', buffer: Buffer.from('{"hola":1}') });
+    await expect(page.locator('#toast')).toContainText('no es una copia de La Palabra de hoy');
+  });
+});
+
 // Accesibilidad: auditoría automática (axe, normas WCAG 2.2 AA) de las pantallas principales, en claro y en noche
 test.describe('Accesibilidad', () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');

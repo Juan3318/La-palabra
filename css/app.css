@@ -616,3 +616,14 @@ body.orando .bar{display:none}
 .rs-cuentas{gap:min(7px,1.6vw)}.rs-cuentas i{flex:none}
 /* En la oración (fondo oscuro), la marca de foco del teclado en crema, bien visible */
 .ov :focus-visible{outline:3px solid #f1e2c9;outline-offset:3px}
+
+/* ---------- Copia de seguridad de lo personal ---------- */
+.copia{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.copia h3{margin:0;font:600 15px Inter,sans-serif}
+.copia .note{margin:8px 0 0}
+.copia-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.copia-btns .btn{position:relative;cursor:pointer}
+.copia-btns .btn[disabled]{cursor:default;opacity:.45}
+#copiaEstado:empty{display:none}
+#copiaEstado.aviso{color:var(--rub);font-weight:600}
+.copia-btns label:focus-within{outline:3px solid var(--lit);outline-offset:2px}

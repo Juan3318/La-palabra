@@ -133,6 +133,12 @@
   </section>
   <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
+  <section class="copia" aria-labelledby="copiaT">
+    <h3 id="copiaT">Lo tuyo, a salvo</h3>
+    <p class="note" id="copiaNota"></p>
+    <div class="copia-btns"><button class="btn" id="copiaGuardar">Guardar copia</button><label class="btn">Recuperar copia<input type="file" accept="application/json,.json" id="copiaFile"></label></div>
+    <p class="note" id="copiaEstado" aria-live="polite"></p>
+  </section>
   <details class="months hidden" id="months">
     <summary id="monthsSum">Lecturas cargadas</summary>
     <ul id="monthList"></ul>
@@ -168,6 +174,7 @@
 <script defer src="js/tarjetas-lectura.js?v=29"></script>
 <script defer src="js/orar.js?v=29"></script>
 <script defer src="js/rosario.js?v=29"></script>
+<script defer src="js/copia.js?v=29"></script>
 <script defer src="js/hoja-compartir.js?v=29"></script>
 <script defer src="js/mas.js?v=29"></script>
 <script defer src="js/app.js?v=29"></script>
