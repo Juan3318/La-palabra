@@ -562,6 +562,52 @@ test.describe('Orar', () => {
     await expect(page.locator('#orarHome')).toContainText('Buenas noches');
   });
 
+  test('Santo Rosario: misterios del día, cuentas, ofrecimientos y Salve', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pl-rezo')) {
+        localStorage.setItem('pl-orar-temas', JSON.stringify(['salud']));
+        localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre' }));
+        localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }]));
+      }
+    });
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await expect(page.locator('.orar-rosario')).toContainText('Misterios gloriosos');      // domingo: gloriosos
+    await page.click('.orar-rosario');
+    await expect(page.locator('.ov-tema')).toContainText('Salud · la operación de mi madre');
+    await page.locator('.rs-tipos button', { hasText: 'Dolorosos' }).click();               // se pueden elegir otros
+    await expect(page.locator('.ov-preg')).toHaveText('Misterios dolorosos');
+    await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Primer misterio doloroso');
+    await expect(page.locator('.rs-ev')).toContainText('No se haga mi voluntad, sino la tuya');
+    await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Salud · la operación de mi madre');
+    await expect(page.locator('.rs-tap b')).toHaveText('Padrenuestro');
+    await page.click('.rs-tap'); await page.click('.rs-tap');
+    await expect(page.locator('.rs-tap b')).toHaveText('Avemaría 2 de 10');
+    await page.click('#ovAlt');                                                              // deshacer un toque de más
+    await expect(page.locator('.rs-tap b')).toHaveText('Avemaría 1 de 10');
+    for (let k = 0; k < 10; k++) await page.click('.rs-tap');
+    await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
+    await page.click('.rs-tap');
+    await expect(page.locator('.rs-tap')).toBeDisabled();
+    await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Luis');                 // el segundo misterio, por la segunda intención
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');                                  // «Saltar» hasta la Salve
+    await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
+    await page.click('.ov-prim');
+    await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    await expect(page.locator('#orarHome .orar-sem')).toContainText('1 día');
+    expect(errores).toEqual([]);
+  });
+
+  test('el lunes tocan los misterios gozosos, y el jueves los luminosos', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-07T10:00:00+01:00') });
+    await expect(page.locator('.orar-rosario')).toContainText('Misterios gozosos');
+    const p2 = await page.context().newPage();
+    await abrir(p2, { hoy: new Date('2026-12-10T10:00:00+01:00') });
+    await expect(p2.locator('.orar-rosario')).toContainText('Misterios luminosos');
+  });
+
   // Las meditaciones se publican sin revisión humana: esta prueba es la salvaguarda de que están completas
   const dirM = path.join(RAIZ, 'data', 'meditaciones');
   const ficheros = fs.existsSync(dirM) ? fs.readdirSync(dirM).filter(f => /^\d{4}-\d{2}\.json$/.test(f)) : [];

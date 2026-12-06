@@ -117,13 +117,14 @@ function pintarOrarHome(day, mass) {
     });
     box.append(r);
   }
+  if (typeof filaRosario === 'function') box.append(filaRosario());
   box.append(semanaOrada());
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
   const home = $('#home'), palB = $('#palT').closest('section');
   if (hecho && !noche) palB.after(box); else home.insertBefore(box, palB);
 }
 function semanaOrada() {
-  const d = diasOrados(), t = parseISO(todayISO()), lunes = new Date(t); lunes.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+  const d = { ...(typeof rosariosRezados === 'function' ? rosariosRezados() : {}), ...diasOrados() }, t = parseISO(todayISO()), lunes = new Date(t); lunes.setDate(t.getDate() - ((t.getDay() + 6) % 7));
   const w = elx('p', 'orar-sem'); let n = 0;
   w.append(elx('span', null, 'Esta semana'));
   const dots = elx('span', 'orar-dots');
@@ -134,7 +135,7 @@ function semanaOrada() {
   }
   w.append(dots, elx('span', null, n === 1 ? '1 día' : `${n} días`));
   if (!n) w.hidden = true;   // la primera vez no se enseña un «0 días»
-  w.setAttribute('aria-label', `Esta semana has orado ${n === 1 ? '1 día' : n + ' días'}`);
+  w.setAttribute('aria-label', `Esta semana has rezado ${n === 1 ? '1 día' : n + ' días'}`);
   return w;
 }
 
@@ -143,7 +144,7 @@ async function abrirOrar(min, noche = false) {
   const day = allDays().find(d => d.date === state.date); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
-  Object.assign(orar, { min, noche, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now() });
+  Object.assign(orar, { min, noche, rosario: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now() });
   orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
   const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
   try { history.pushState({ orar: 1 }, ''); } catch {}
@@ -167,7 +168,7 @@ function vela() {
   const total = orar.min * 60_000, f = Math.min(1, (Date.now() - orar.t0) / total);
   $('#ovCera').style.height = (8 + 62 * (1 - f)) + 'px';
   const fin = $('#ovFin');
-  if (f >= 1 && fin.hidden && !orar.noche) { fin.hidden = false; }
+  if (f >= 1 && fin.hidden && !orar.noche && !orar.rosario) { fin.hidden = false; }
 }
 
 function paso(i) {
@@ -175,10 +176,12 @@ function paso(i) {
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
-  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches'; alt.hidden = true; sig.hidden = false;
+  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-final'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
   $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
-  if (p === 'respira') {
+  if (p.startsWith('r-')) {
+    pasoRosario(p, c, sig, alt);
+  } else if (p === 'respira') {
     t('div', 'ov-resp').setAttribute('aria-hidden', 'true');
     t('p', 'ov-big', 'Respira despacio.');
     t('p', 'ov-mute', orar.noche ? 'Ha terminado el día. Estás en presencia de Dios.' : 'Estás en presencia de Dios. No tienes que decir nada todavía.');
