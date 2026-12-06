@@ -495,17 +495,20 @@ test.describe('Orar', () => {
     await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
     await expect(page.locator('.ov-chips button', { hasText: 'Salud' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByLabel('Salud').fill('la operación de mi madre');                  // concretar, opcional
+    await page.locator('.ov-chips button', { hasText: 'Dar gracias' }).click();
+    await page.getByLabel('Dar gracias').fill('el nacimiento de mi sobrina');
     await page.click('#ovSig');
     await expect(page.locator('.ov-ev')).toContainText('Preparad el camino del Señor');
     await page.click('#ovSig');
     await expect(page.locator('.ov-med')).toHaveCount(3);                             // 5 min: tres párrafos
     await expect(page.locator('.ov-ia')).toBeVisible();                               // se dice que hay IA
     await page.click('#ovSig');
-    await expect(page.locator('.ov-tema')).toContainText('Salud');
-    await expect(page.locator('.ov-tema')).toContainText('la operación de mi madre');
+    await expect(page.locator('.ov-tema').first()).toContainText('Salud');
+    await expect(page.locator('.ov-tema').first()).toContainText('la operación de mi madre');
     await page.click('#ovSig');
-    await expect(page.locator('.ov-peticion')).toContainText('Salud · la operación de mi madre');   // lo que llevas, en «Rezo por»
-    await expect(page.locator('.ov-peticion')).toContainText('Da fuerza y alivio');
+    await expect(page.locator('.ov-peticion').first()).toContainText('Salud · la operación de mi madre');   // lo que llevas, en «Rezo por»
+    await expect(page.locator('.ov-peticion').first()).toContainText('Da fuerza y alivio');
+    await expect(page.locator('.ov-peticion').nth(1)).toContainText('Dar gracias · el nacimiento de mi sobrina');
     await page.fill('.ov-add input >> nth=0', 'Luis'); await page.fill('.ov-add input >> nth=1', 'Busca trabajo'); await page.click('.ov-add button');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
     expect(decodeURIComponent(await page.locator('.ov-wa').getAttribute('href'))).toContain('Luis, hoy he rezado por ti. «');
