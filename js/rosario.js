@@ -104,7 +104,7 @@ function filaRosario() {
 async function abrirRosario(tipo = misteriosDeHoy()) {
   Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now() });
   orar.pasos = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4', 'r-final'];
-  const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
+  abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);

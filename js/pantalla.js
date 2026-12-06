@@ -111,6 +111,8 @@ function openReader(i = 0) {
     state.screen = 'leer'; document.body.classList.add('leyendo');
     $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#lector').classList.remove('hidden');
     try { history.pushState({ leer: 1 }, ''); } catch {}
+    $('#lectorT').textContent = 'Lecturas del ' + $('#title').textContent.toLowerCase();
+    requestAnimationFrame(() => $('#lectorT').focus({ preventScroll: true }));   // quien usa lector de pantalla sabe dónde está
   }
   scrollTo(0, 0);
   reader.idx = Math.max(0, Math.min(reader.n - 1, i));
@@ -122,6 +124,7 @@ function showHome() {
   state.screen = 'hoy'; document.body.classList.remove('leyendo');
   $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden'); $('#lector').classList.add('hidden');
   scrollTo(0, 0);
+  $('#title').tabIndex = -1; $('#title').focus({ preventScroll: true });
 }
 function closeReader() { if (history.state && history.state.leer) history.back(); else showHome(); }
 addEventListener('popstate', showHome);

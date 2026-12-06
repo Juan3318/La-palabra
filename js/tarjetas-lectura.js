@@ -42,7 +42,7 @@ function renderReader(day, mass) {
   const card = (label, i, extra) => {
     const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
     const band = elx('div', 'rband');
-    const t = elx('div'); t.append(elx('b', null, label), elx('small', null, `${i + 1} de ${n}`)); band.append(t);
+    const t = elx('div'); t.append(elx('h2', 'rband-t', label), elx('small', null, `${i + 1} de ${n}`)); band.append(t);
     if (extra) band.append(extra);
     a.append(band); return a;
   };

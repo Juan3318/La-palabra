@@ -649,3 +649,34 @@ test.describe('Orar', () => {
     });
   }
 });
+
+// Accesibilidad: auditoría automática (axe, normas WCAG 2.2 AA) de las pantallas principales, en claro y en noche
+test.describe('Accesibilidad', () => {
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  const auditar = async (page, donde) => {
+    await page.waitForTimeout(600); await page.addScriptTag({ content: AXE });
+    const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
+      .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
+    expect(fallos, donde).toEqual([]);
+  };
+  for (const esquema of ['light', 'dark']) {
+    test(`sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+      await auditar(page, 'portada');
+      await page.click('#leerBtn'); await auditar(page, 'lector');
+      await page.click('#backBtn'); await page.click('#moreBtn'); await auditar(page, 'calendario y más');
+      await page.click('#moreX'); await page.locator('.orar-min').first().click(); await page.click('#ovSig'); await auditar(page, 'orar');
+      await page.click('#ovX'); await page.click('.orar-rosario'); await page.click('#ovSig'); await auditar(page, 'rosario');
+    });
+  }
+  test('la oración atrapa el foco y al salir lo devuelve al botón que la abrió', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+    await page.locator('.orar-rosario').focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('#orar')).toBeVisible();
+    expect(await page.evaluate(() => !!document.querySelector('#main').closest('[inert]'))).toBe(true);   // lo de detrás, inerte
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('.orar-rosario')).toBeFocused();
+  });
+});

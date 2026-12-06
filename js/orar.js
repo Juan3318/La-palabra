@@ -146,19 +146,30 @@ async function abrirOrar(min, noche = false) {
   await cargarMeditaciones(day.date.slice(0, 7));
   Object.assign(orar, { min, noche, rosario: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now() });
   orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
-  const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
+  abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}   // que la pantalla no se apague mientras rezas
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   paso(0);
+}
+/* Al abrir la oración, el resto de la app queda inerte (ni el foco ni el lector de pantalla se escapan detrás) */
+function abrirCapa() {
+  const a = document.activeElement;
+  // la portada se redibuja al salir: se recuerda qué botón era para volver a él
+  orar.volver = a && a.closest && a.closest('#orarHome') && a.className ? '#orarHome .' + a.className.split(' ')[0] : a;
+  const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
+  [...document.body.children].forEach(e => { if (e !== ov && e.id !== 'toast' && e.tagName !== 'SCRIPT') e.inert = true; });
 }
 function cerrarOrar(desdeAtras = false) {
   const ov = $('#orar'); if (ov.hidden) return;
   pararVoz(); clearInterval(orar.tick); clearInterval(orar.sil);
   try { orar.lock && orar.lock.release(); } catch {} orar.lock = null;
   ov.hidden = true; document.body.classList.remove('orando');
+  [...document.body.children].forEach(e => e.inert = false);
   if (!desdeAtras && history.state && history.state.orar) history.back();
   const day = allDays().find(d => d.date === state.date); if (day) pintarOrarHome(day, day.masses[state.mass] || day.masses[0]);
+  const v = typeof orar.volver === 'string' ? $(orar.volver) : orar.volver;
+  if (v && document.contains(v)) v.focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: 'smooth' });
 }
 addEventListener('popstate', () => cerrarOrar(true));
