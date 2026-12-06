@@ -52,6 +52,7 @@
   <main id="main" class="hidden">
     <!-- Portada: un índice del día en bloques. Al tocar una lectura se abre el lector, a pantalla completa. -->
     <div id="home">
+      <section class="w orar-blq" id="orarHome" aria-label="Orar"></section>
       <section class="w palabra" aria-labelledby="palT">
         <h2 class="k" id="palT">Palabra del día</h2>
         <blockquote class="frase hidden" id="frase"><p id="fraseT"></p><cite id="fraseR"></cite></blockquote>
@@ -139,6 +140,16 @@
     <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
   </details>
 </div></dialog>
+<!-- Modo oración: a pantalla completa, oscuro y cálido, un paso cada vez -->
+<div class="ov" id="orar" hidden role="dialog" aria-modal="true" aria-label="Orar">
+  <div class="ov-top"><button class="ov-x" id="ovX" aria-label="Salir de la oración">×</button><span class="ov-dots" id="ovDots" aria-hidden="true"></span>
+    <span class="ov-vela" aria-hidden="true"><span class="ll"></span><span class="cera" id="ovCera"></span></span></div>
+  <p class="ov-paso" id="ovPaso"></p>
+  <button class="ov-fin" id="ovFin" hidden>Tu tiempo ha terminado. Puedes quedarte lo que quieras.</button>
+  <div class="ov-c" id="ovC"></div>
+  <div class="ov-nav"><button class="ov-atras" id="ovAtras" aria-label="Paso anterior">‹</button><button class="ov-alt" id="ovAlt" hidden></button><button class="ov-sig" id="ovSig">Seguir</button></div>
+  <p class="sr" id="ovLive" aria-live="polite"></p>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
@@ -154,6 +165,7 @@
 <script defer src="js/santoral.js?v=24"></script>
 <script defer src="js/recuerdos.js?v=24"></script>
 <script defer src="js/tarjetas-lectura.js?v=24"></script>
+<script defer src="js/orar.js?v=24"></script>
 <script defer src="js/hoja-compartir.js?v=24"></script>
 <script defer src="js/mas.js?v=24"></script>
 <script defer src="js/app.js?v=24"></script>
