@@ -494,6 +494,7 @@ test.describe('Orar', () => {
     await page.click('#ovSig');
     await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
     await expect(page.locator('.ov-chips button', { hasText: 'Salud' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByLabel('Salud').fill('la operación de mi madre');                  // concretar, opcional
     await page.click('#ovSig');
     await expect(page.locator('.ov-ev')).toContainText('Preparad el camino del Señor');
     await page.click('#ovSig');
@@ -501,7 +502,10 @@ test.describe('Orar', () => {
     await expect(page.locator('.ov-ia')).toBeVisible();                               // se dice que hay IA
     await page.click('#ovSig');
     await expect(page.locator('.ov-tema')).toContainText('Salud');
+    await expect(page.locator('.ov-tema')).toContainText('la operación de mi madre');
     await page.click('#ovSig');
+    await expect(page.locator('.ov-peticion')).toContainText('Salud · la operación de mi madre');   // lo que llevas, en «Rezo por»
+    await expect(page.locator('.ov-peticion')).toContainText('Da fuerza y alivio');
     await page.fill('.ov-add input >> nth=0', 'Luis'); await page.fill('.ov-add input >> nth=1', 'Busca trabajo'); await page.click('.ov-add button');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
     expect(decodeURIComponent(await page.locator('.ov-wa').getAttribute('href'))).toContain('Hoy he rezado por ti');
@@ -516,7 +520,20 @@ test.describe('Orar', () => {
     await page.reload(); await page.locator('#rindex button').first().waitFor();
     await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')))).toEqual([{ n: 'Luis', m: 'Busca trabajo' }]);
+    // Al día siguiente sigue elegido, para no tener que volver a escribirlo
+    await page.locator('#orarHome .orar-min-s').first().click(); await page.click('#ovSig');
+    await expect(page.locator('.ov-chips button', { hasText: 'Salud' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Salud')).toHaveValue('la operación de mi madre');
     expect(errores).toEqual([]);
+  });
+
+  test('por la noche se recuerda lo que pusiste en sus manos por la mañana', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-06': { min: 5, temas: ['salud', 'gracias'], det: { salud: 'la operación de mi madre' } } }));
+    });
+    await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
+    await page.click('#orarHome .orar-go'); await page.click('#ovSig');
+    await expect(page.locator('.ov-recuerda li')).toHaveText(['Salud · la operación de mi madre', 'Dar gracias']);
   });
 
   test('un día sin meditación preparada usa una sencilla con el Evangelio, y «atrás» sale de la oración', async ({ page }) => {

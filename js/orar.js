@@ -20,6 +20,17 @@ const TEMA_GENERICO = {
   gracias: 'Da gracias por tres cosas buenas de estos días, aunque sean pequeñas.',
   duelo: 'Pon en manos de Dios a quien ya no está. Él guarda su vida, y a ti te consuela.',
 };
+// Petición para cada cosa que se lleva en el corazón: vuelve en «Rezo por» y se recuerda al cerrar el día
+const PETICION = {
+  trabajo: 'Señor, te pongo delante mi trabajo y mis estudios. Dame paz y constancia, y que lo haga con amor.',
+  salud: 'Señor, te pongo delante esta salud que me preocupa. Da fuerza y alivio, y acompaña a quien cuida.',
+  familia: 'Señor, bendice a mi familia. Danos paciencia, unidad y cariño.',
+  amigos: 'Señor, cuida de mis amigos. Que sepa estar cerca de quien me necesite.',
+  decision: 'Señor, ilumina esta decisión. Que elija lo que me haga más libre para amar.',
+  preocupa: 'Señor, dejo en tus manos lo que me preocupa. Haz tú lo que yo no puedo.',
+  gracias: 'Señor, gracias por todo lo bueno que me has dado.',
+  duelo: 'Señor, dale el descanso eterno a quien echo de menos, y consuélame con la esperanza del encuentro.',
+};
 const SILENCIO = { 2: 20, 5: 45, 10: 90 };            // segundos de silencio sugerido en «Para hoy»
 const PARRAFOS = { 2: 1, 5: 3, 10: 5 };               // párrafos de la meditación según el tiempo
 
@@ -53,7 +64,12 @@ function meditacionDe(iso, mass) {
 }
 const diasOrados = () => guardado('pl-orar', {});
 const nochesCerradas = () => guardado('pl-orar-noche', {});
-function marcarOrado(iso, min) { const d = diasOrados(); d[iso] = { min }; guardar('pl-orar', d); }
+function marcarOrado(iso, min) {
+  const d = diasOrados(), det = guardado('pl-orar-detalle', {}), temas = guardado('pl-orar-temas', []);
+  d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])) };   // para recordarlo al cerrar el día
+  guardar('pl-orar', d);
+}
+const nombreTema = k => (TEMAS_ORAR.find(x => x[0] === k) || [])[1] || k;
 const esNoche = () => new Date().getHours() >= 21 || new Date().getHours() < 4;
 
 /* ---------- bloque de la portada ---------- */
@@ -170,11 +186,27 @@ function paso(i) {
     t('p', 'ov-mute izq', 'Elige lo que quieras. La meditación te hablará también de eso.');
     const sel = new Set(guardado('pl-orar-temas', [])), box = t('div', 'ov-chips');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
+    const det = guardado('pl-orar-detalle', {}), concretar = t('div', 'ov-concretar');
+    // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
+    const pintaConcretar = () => {
+      concretar.innerHTML = '';
+      const ks = TEMAS_ORAR.map(x => x[0]).filter(k => sel.has(k) && k !== 'gracias');
+      if (!ks.length) return;
+      concretar.append(elx('p', 'ov-mute izq peq', 'Si quieres, concreta. Lo pondrás en sus manos más adelante.'));
+      ks.forEach(k => {
+        const l = elx('label'); l.append(elx('span', null, nombreTema(k)));
+        const i = elx('input'); i.value = det[k] || ''; i.maxLength = 60; i.autocomplete = 'off';
+        i.placeholder = { salud: 'Por ejemplo: la operación de mi madre', duelo: 'Por ejemplo: el abuelo', trabajo: 'Por ejemplo: el examen del viernes' }[k] || 'Por ejemplo: por quién o por qué';
+        i.addEventListener('input', () => { det[k] = i.value.trim(); guardar('pl-orar-detalle', det); });
+        l.append(i); concretar.append(l);
+      });
+    };
     TEMAS_ORAR.forEach(([k, nom]) => {
       const b = elx('button', null, nom); b.setAttribute('aria-pressed', sel.has(k));
-      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); guardar('pl-orar-temas', [...sel]); });
+      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); guardar('pl-orar-temas', [...sel]); pintaConcretar(); });
       box.append(b);
     });
+    pintaConcretar();
     alt.hidden = false; alt.textContent = 'Nada en especial';
     alt.onclick = () => { guardar('pl-orar-temas', []); paso(orar.i + 1); };
     sig.textContent = 'Seguir';
@@ -194,7 +226,7 @@ function paso(i) {
     const temas = med.temas || TEMA_GENERICO;
     guardado('pl-orar-temas', []).forEach(k => {
       const nom = (TEMAS_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
-      const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), elx('p', null, txt));
+      const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt && k !== 'gracias' ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
     });
     sig.textContent = 'Seguir';
   } else if (p === 'rezo') {
@@ -210,7 +242,14 @@ function paso(i) {
     bs.append(a, w); sig.hidden = true;
   } else if (p === 'noche') {
     t('h2', 'ov-preg', med.noche || '¿Dónde has visto hoy a Dios?');
-    silencio(c, 30, 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.');
+    const hoyR = diasOrados()[orar.iso];
+    if (hoyR && hoyR.temas && hoyR.temas.length) {
+      const r = t('div', 'ov-tema'); r.append(elx('h3', 'k', 'Esta mañana pusiste en sus manos'));
+      const ul = elx('ul', 'ov-recuerda');
+      hoyR.temas.forEach(k => ul.append(elx('li', null, nombreTema(k) + (hoyR.det && hoyR.det[k] ? ' · ' + hoyR.det[k] : ''))));
+      r.append(ul, elx('p', null, 'Da gracias por lo que ha ido bien y vuelve a dejarle lo que sigue pesando.'));
+      silencio(c, 30, 'Quédate un momento en silencio.');
+    } else silencio(c, 30, 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.');
     sig.textContent = 'Seguir';
   } else if (p === 'buenasnoches') {
     const nc = nochesCerradas(); nc[orar.iso] = true; guardar('pl-orar-noche', nc);
@@ -236,7 +275,17 @@ function silencio(c, seg, txt) {
 /* «Rezo por»: personas y motivos, guardados solo en este móvil */
 function rezoPor(c) {
   const lista = guardado('pl-rezo', []);
-  c.append(elx('h2', 'ov-preg', 'Pon en sus manos a quienes llevas contigo.'));
+  c.append(elx('h2', 'ov-preg', 'Pon en sus manos lo que llevas y a quienes llevas contigo.'));
+  const temas = guardado('pl-orar-temas', []), det = guardado('pl-orar-detalle', {});
+  if (temas.length) {
+    const box = elx('div', 'ov-peticiones'); box.append(elx('h3', 'k', 'Lo que llevas hoy'));
+    temas.forEach(k => {
+      const d = elx('div', 'ov-peticion'), h = elx('b', null, nombreTema(k));
+      if (det[k] && k !== 'gracias') h.append(elx('span', null, ' · ' + det[k]));
+      d.append(h, elx('p', null, PETICION[k] || '')); box.append(d);
+    });
+    c.append(box, elx('h3', 'k ov-personas', 'Y por estas personas'));
+  }
   const ul = elx('ul', 'ov-lista'); c.append(ul);
   const pinta = () => {
     ul.innerHTML = '';

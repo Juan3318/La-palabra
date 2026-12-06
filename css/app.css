@@ -531,3 +531,18 @@ body.orando .bar{display:none}
 @media(prefers-reduced-motion:reduce){.ov-resp,.ov-c>*,.ov-vela .ll,.ov-fin{animation:none}}
 .ov-oir.arriba{margin:0 0 22px}
 .orar-sem[hidden]{display:none}
+/* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
+.ov-concretar{margin-top:22px;display:flex;flex-direction:column;gap:10px}
+.ov-concretar label{display:flex;flex-direction:column;gap:6px;font:600 13px Inter,sans-serif;color:#e8a07a}
+.ov-concretar input{min-height:48px;padding:0 14px;border:1px solid rgba(241,226,201,.2);border-radius:14px;background:rgba(241,226,201,.06);color:#f1e2c9;font:400 16px Inter,sans-serif}
+.ov-concretar input::placeholder{color:#8a7760}
+.ov-tema-det{font:italic 400 17px/1.4 Fraunces,Georgia,serif!important;color:#e8c9a8;margin:6px 0 0!important}
+.ov-peticiones{margin-top:22px;padding:18px;border-radius:20px;background:rgba(241,226,201,.08)}
+.ov-peticiones .k,.ov-personas{color:#e8a07a}
+.ov-peticion{margin-top:14px}
+.ov-peticion b{display:block;font:600 15px Inter,sans-serif;color:#f1e2c9}
+.ov-peticion b span{font-weight:400;color:#d8c3a5}
+.ov-peticion p{font:italic 400 18px/1.5 Fraunces,Georgia,serif;color:#efdfc4;margin:4px 0 0}
+.ov-personas{margin:26px 0 0}
+.ov-recuerda{list-style:none;margin:10px 0 0;padding:0}
+.ov-recuerda li{font:400 18px/1.4 Fraunces,Georgia,serif;padding:4px 0}
