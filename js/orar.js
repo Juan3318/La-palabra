@@ -1,0 +1,291 @@
+/* orar.js — «Orar»: un rato de oración guiada con el Evangelio del día, y «Cerrar el día» por la noche.
+   Pasos: respirar → qué llevas hoy → la Palabra → meditar → para hoy (con silencio) → rezo por → oración final.
+   Las meditaciones están en data/meditaciones/AAAA-MM.json (preparadas con ayuda de IA); si un día no tiene,
+   se usa una meditación sencilla con el Evangelio de ese día. Lo personal (lo que llevas, por quién rezas,
+   los días que has orado) se guarda solo en este móvil.
+   Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
+'use strict';
+
+const TEMAS_ORAR = [
+  ['trabajo', 'Trabajo o estudios'], ['salud', 'Salud'], ['familia', 'Familia'], ['amigos', 'Amigos'],
+  ['decision', 'Una decisión'], ['preocupa', 'Algo que me preocupa'], ['gracias', 'Dar gracias'], ['duelo', 'Alguien que ya no está'],
+];
+const TEMA_GENERICO = {
+  trabajo: 'Pon en manos del Señor tu trabajo o tus estudios de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',
+  salud: 'Pon ante el Señor la salud que te preocupa, tuya o de alguien que quieres. No tienes que ser fuerte delante de Él: deja que te acompañe.',
+  familia: 'Encomienda a tu familia tal como es. Pide un gesto concreto de cariño para hoy.',
+  amigos: 'Piensa en tus amigos, en los cercanos y en los que se han alejado. Ponlos ante el Señor y pregúntate a quién puedes acompañar hoy.',
+  decision: 'Ante la decisión que tienes por delante, pide luz. Pregúntate qué opción te hace más libre para amar.',
+  preocupa: 'Nombra ante el Señor lo que te preocupa, sin adornos. Haz hoy lo que esté en tu mano y deja el resto en las suyas.',
+  gracias: 'Da gracias por tres cosas buenas de estos días, aunque sean pequeñas.',
+  duelo: 'Pon en manos de Dios a quien ya no está. Él guarda su vida, y a ti te consuela.',
+};
+const SILENCIO = { 2: 20, 5: 45, 10: 90 };            // segundos de silencio sugerido en «Para hoy»
+const PARRAFOS = { 2: 1, 5: 3, 10: 5 };               // párrafos de la meditación según el tiempo
+
+const orar = { meds: {}, pasos: [], i: 0, min: 5, t0: 0, tick: null, lock: null, med: null, noche: false };
+const guardado = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+/* ---------- datos ---------- */
+async function cargarMeditaciones(mes) {
+  if (mes in orar.meds) return orar.meds[mes];
+  orar.meds[mes] = null;
+  try { const r = await fetch(`data/meditaciones/${mes}.json`); if (r.ok) orar.meds[mes] = (await r.json()).dias || null; } catch {}
+  return orar.meds[mes];
+}
+function meditacionDe(iso, mass) {
+  const m = orar.meds[iso.slice(0, 7)], d = m && m[iso];
+  if (d && d.frase && Array.isArray(d.meditacion) && d.meditacion.length) return { ...d, ia: true };
+  // Sin meditación preparada: una sencilla con el Evangelio del día
+  const ev = mass && visSecs(mass).find(s => s.name.startsWith('Evangelio'));
+  return {
+    frase: (ev && ev.title) || 'Tu palabra es lámpara para mis pasos', cita: ev && ev.ref ? shortRef(ev.ref) : 'Salmo 118, 105', ia: false,
+    meditacion: ['Lee despacio esta Palabra, como quien recibe una carta de alguien que le quiere. Quédate con la frase que más te toque.',
+      'No hace falta entenderlo todo. Repite esa frase en voz baja y deja que resuene dentro de ti.',
+      'Pregúntale al Señor qué quiere decirte hoy con ella.',
+      'Piensa en tu día: ¿dónde puede hacerse vida esta Palabra?',
+      'Termina dándole gracias por hablarte.'],
+    pregunta: '¿Qué te dice hoy esta Palabra?', temas: TEMA_GENERICO,
+    oracion: 'Señor, gracias por tu Palabra. Que ilumine mi día y me haga vivir como tú. Amén.',
+    noche: '¿Dónde has visto hoy a Dios?',
+  };
+}
+const diasOrados = () => guardado('pl-orar', {});
+const nochesCerradas = () => guardado('pl-orar-noche', {});
+function marcarOrado(iso, min) { const d = diasOrados(); d[iso] = { min }; guardar('pl-orar', d); }
+const esNoche = () => new Date().getHours() >= 21 || new Date().getHours() < 4;
+
+/* ---------- bloque de la portada ---------- */
+function renderOrarHome(day, mass) {
+  const box = $('#orarHome'); if (!box) return;
+  const iso = day.date, hoy = iso === todayISO();
+  cargarMeditaciones(iso.slice(0, 7)).then(() => { if (state.date === iso) pintarOrarHome(day, mass); });
+  pintarOrarHome(day, mass);
+}
+function pintarOrarHome(day, mass) {
+  const box = $('#orarHome'), iso = day.date, hoy = iso === todayISO(), med = meditacionDe(iso, mass);
+  const hecho = diasOrados()[iso], noche = hoy && esNoche();
+  box.innerHTML = '';
+  // «Tu palabra de hoy»: después de orar, la frase y la pregunta acompañan el resto del día
+  const pal = $('#palT');
+  pal.textContent = hecho ? (hoy ? 'Tu palabra de hoy' : 'Tu palabra de este día') : 'Palabra del día';
+  $('#fraseT').textContent = med.frase; $('#fraseR').textContent = med.cita || ''; $('#frase').classList.remove('hidden');
+  let q = $('#palPreg'); if (!q) { q = elx('p', 'pal-preg'); q.id = 'palPreg'; $('#frase').after(q); }
+  q.textContent = hecho ? med.pregunta : ''; q.classList.toggle('hidden', !hecho);
+  let st = $('#palHecho'); if (!st) { st = elx('p', 'pal-hecho'); st.id = 'palHecho'; q.after(st); }
+  st.textContent = hecho ? `Has orado ${hoy ? 'hoy' : 'este día'} · ${hecho.min} min` : ''; st.classList.toggle('hidden', !hecho);
+
+  box.classList.toggle('compacto', !!hecho && !noche);
+  if (noche && nochesCerradas()[iso]) {
+    box.classList.add('compacto');
+    box.append(elx('h2', 'k', 'Cerrar el día'), elx('p', 'orar-s', 'Has puesto el día en sus manos. Buenas noches.'));
+  } else if (noche) {
+    box.append(elx('h2', 'k', 'Cerrar el día · 1 min'), elx('p', 'orar-t', med.noche || '¿Dónde has visto hoy a Dios?'),
+      elx('p', 'orar-s', 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.'));
+    const b = elx('button', 'orar-go', 'Cerrar el día'); b.addEventListener('click', () => abrirOrar(1, true)); box.append(b);
+    if (!hecho) { const o = elx('button', 'link orar-otra', 'O bien, orar con el Evangelio ›'); o.addEventListener('click', () => abrirOrar(5)); box.append(o); }
+  } else if (hecho) {
+    box.append(elx('h2', 'k', 'Orar'));
+    const r = elx('div', 'orar-fila'); r.append(elx('span', null, 'Volver a orar'));
+    [2, 5, 10].forEach(m => { const b = elx('button', 'orar-min-s', m + ' min'); b.addEventListener('click', () => abrirOrar(m)); r.append(b); });
+    box.append(r);
+  } else {
+    box.append(elx('h2', 'k', 'Orar'), elx('p', 'orar-t', '¿Cuánto tiempo tienes para estar con Él?'));
+    const r = elx('div', 'orar-mins');
+    [2, 5, 10].forEach(m => {
+      const b = elx('button', 'orar-min'); b.append(elx('b', null, String(m)), elx('span', null, 'min'));
+      b.setAttribute('aria-label', `Orar ${m} minutos`); b.addEventListener('click', () => abrirOrar(m)); r.append(b);
+    });
+    box.append(r);
+  }
+  box.append(semanaOrada());
+  // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
+  const home = $('#home'), palB = $('#palT').closest('section');
+  if (hecho && !noche) palB.after(box); else home.insertBefore(box, palB);
+}
+function semanaOrada() {
+  const d = diasOrados(), t = parseISO(todayISO()), lunes = new Date(t); lunes.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+  const w = elx('p', 'orar-sem'); let n = 0;
+  w.append(elx('span', null, 'Esta semana'));
+  const dots = elx('span', 'orar-dots');
+  for (let i = 0; i < 7; i++) {
+    const x = new Date(lunes); x.setDate(lunes.getDate() + i);
+    const iso = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const i_ = elx('i', d[iso] ? 'si' : ''); if (d[iso]) n++; dots.append(i_);
+  }
+  w.append(dots, elx('span', null, n === 1 ? '1 día' : `${n} días`));
+  if (!n) w.hidden = true;   // la primera vez no se enseña un «0 días»
+  w.setAttribute('aria-label', `Esta semana has orado ${n === 1 ? '1 día' : n + ' días'}`);
+  return w;
+}
+
+/* ---------- el modo oración ---------- */
+async function abrirOrar(min, noche = false) {
+  const day = allDays().find(d => d.date === state.date); if (!day) return;
+  const mass = day.masses[state.mass] || day.masses[0];
+  await cargarMeditaciones(day.date.slice(0, 7));
+  Object.assign(orar, { min, noche, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now() });
+  orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
+  const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
+  try { history.pushState({ orar: 1 }, ''); } catch {}
+  try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}   // que la pantalla no se apague mientras rezas
+  clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
+  paso(0);
+}
+function cerrarOrar(desdeAtras = false) {
+  const ov = $('#orar'); if (ov.hidden) return;
+  pararVoz(); clearInterval(orar.tick); clearInterval(orar.sil);
+  try { orar.lock && orar.lock.release(); } catch {} orar.lock = null;
+  ov.hidden = true; document.body.classList.remove('orando');
+  if (!desdeAtras && history.state && history.state.orar) history.back();
+  const day = allDays().find(d => d.date === state.date); if (day) pintarOrarHome(day, day.masses[state.mass] || day.masses[0]);
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+addEventListener('popstate', () => cerrarOrar(true));
+
+/* La vela se consume en el tiempo elegido: dice cuánto queda sin mostrar un reloj */
+function vela() {
+  const total = orar.min * 60_000, f = Math.min(1, (Date.now() - orar.t0) / total);
+  $('#ovCera').style.height = (8 + 62 * (1 - f)) + 'px';
+  const fin = $('#ovFin');
+  if (f >= 1 && fin.hidden && !orar.noche) { fin.hidden = false; }
+}
+
+function paso(i) {
+  pararVoz(); clearInterval(orar.sil);
+  orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
+  const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
+  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
+  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches'; alt.hidden = true; sig.hidden = false;
+  $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', buenasnoches: '' }[p];
+  const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
+  if (p === 'respira') {
+    t('div', 'ov-resp').setAttribute('aria-hidden', 'true');
+    t('p', 'ov-big', 'Respira despacio.');
+    t('p', 'ov-mute', orar.noche ? 'Ha terminado el día. Estás en presencia de Dios.' : 'Estás en presencia de Dios. No tienes que decir nada todavía.');
+    sig.textContent = 'Estoy listo';
+  } else if (p === 'temas') {
+    t('h2', 'ov-preg', '¿Qué llevas hoy en el corazón?');
+    t('p', 'ov-mute izq', 'Elige lo que quieras. La meditación te hablará también de eso.');
+    const sel = new Set(guardado('pl-orar-temas', [])), box = t('div', 'ov-chips');
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
+    TEMAS_ORAR.forEach(([k, nom]) => {
+      const b = elx('button', null, nom); b.setAttribute('aria-pressed', sel.has(k));
+      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); guardar('pl-orar-temas', [...sel]); });
+      box.append(b);
+    });
+    alt.hidden = false; alt.textContent = 'Nada en especial';
+    alt.onclick = () => { guardar('pl-orar-temas', []); paso(orar.i + 1); };
+    sig.textContent = 'Seguir';
+  } else if (p === 'palabra') {
+    t('p', 'ov-ev', `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
+    botonOir(c, [med.frase]);
+    sig.textContent = 'Meditar';
+  } else if (p === 'meditar') {
+    const ps = med.meditacion.slice(0, PARRAFOS[orar.min] || 3);
+    botonOir(c, ps); c.lastChild.classList.add('arriba');
+    ps.forEach((x, k) => { const e = t('p', 'ov-med', x); e.style.animationDelay = (k * 0.6) + 's'; });
+    if (med.ia) t('p', 'ov-ia', 'Preparado con ayuda de IA a partir del Evangelio del día.');
+    sig.textContent = 'Seguir';
+  } else if (p === 'hoy') {
+    t('h2', 'ov-preg', med.pregunta);
+    silencio(c, SILENCIO[orar.min] || 45, 'Quédate en silencio con esta pregunta.');
+    const temas = med.temas || TEMA_GENERICO;
+    guardado('pl-orar-temas', []).forEach(k => {
+      const nom = (TEMAS_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
+      const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), elx('p', null, txt));
+    });
+    sig.textContent = 'Seguir';
+  } else if (p === 'rezo') {
+    rezoPor(c);
+    sig.textContent = 'Amén';
+  } else if (p === 'final') {
+    marcarOrado(orar.iso, orar.min);
+    t('p', 'ov-amen', med.oracion);
+    const bs = t('div', 'ov-btns');
+    const a = elx('button', 'ov-prim', 'Llevarme la palabra hoy'); a.addEventListener('click', () => cerrarOrar());
+    const w = elx('a', 'ov-sec', 'Compartir la palabra por WhatsApp'); w.target = '_blank'; w.rel = 'noopener';
+    w.href = 'https://wa.me/?text=' + encodeURIComponent(`«${med.frase}» (${med.cita})\n\nHoy he rezado con esta palabra. Te la regalo.`);
+    bs.append(a, w); sig.hidden = true;
+  } else if (p === 'noche') {
+    t('h2', 'ov-preg', med.noche || '¿Dónde has visto hoy a Dios?');
+    silencio(c, 30, 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.');
+    sig.textContent = 'Seguir';
+  } else if (p === 'buenasnoches') {
+    const nc = nochesCerradas(); nc[orar.iso] = true; guardar('pl-orar-noche', nc);
+    t('p', 'ov-amen', 'En tus manos, Señor, pongo este día y a los que quiero. Dame una noche tranquila. Amén.');
+    const bs = t('div', 'ov-btns'); const a = elx('button', 'ov-prim', 'Buenas noches'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
+    sig.hidden = true;
+  }
+  // Puntos discretos de avance y foco al principio del paso (para lectores de pantalla)
+  const dots = $('#ovDots'); dots.innerHTML = '';
+  orar.pasos.forEach((_, k) => dots.append(elx('i', k === orar.i ? 'on' : k < orar.i ? 'ya' : '')));
+  $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
+  requestAnimationFrame(() => { c.scrollTop = 0; const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+}
+
+/* Silencio sugerido: un aro que se completa despacio. No obliga: «Seguir» está siempre disponible */
+function silencio(c, seg, txt) {
+  const box = elx('div', 'ov-sil'), aro = elx('span', 'ov-aro'); box.append(aro, elx('span', null, txt)); c.append(box);
+  const t0 = Date.now();
+  const pinta = () => { const f = Math.min(1, (Date.now() - t0) / (seg * 1000)); aro.style.setProperty('--f', f); if (f >= 1) { clearInterval(orar.sil); box.classList.add('fin'); } };
+  pinta(); orar.sil = setInterval(pinta, 250);
+}
+
+/* «Rezo por»: personas y motivos, guardados solo en este móvil */
+function rezoPor(c) {
+  const lista = guardado('pl-rezo', []);
+  c.append(elx('h2', 'ov-preg', 'Pon en sus manos a quienes llevas contigo.'));
+  const ul = elx('ul', 'ov-lista'); c.append(ul);
+  const pinta = () => {
+    ul.innerHTML = '';
+    lista.forEach((p, k) => {
+      const li = elx('li'), tx = elx('div'); tx.append(elx('b', null, p.n)); if (p.m) tx.append(elx('small', null, p.m));
+      const wa = elx('a', 'ov-wa', 'WhatsApp'); wa.target = '_blank'; wa.rel = 'noopener';
+      wa.href = 'https://wa.me/?text=' + encodeURIComponent(`Hoy he rezado por ti${orar.med ? `. «${orar.med.frase}»` : ''}`);
+      wa.setAttribute('aria-label', `Decir a ${p.n} por WhatsApp que has rezado por él o ella`);
+      const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar a ${p.n} de la lista`);
+      x.addEventListener('click', () => { lista.splice(k, 1); guardar('pl-rezo', lista); pinta(); });
+      li.append(tx, wa, x); ul.append(li);
+    });
+    if (!lista.length) ul.append(elx('li', 'ov-vacio', 'Añade a alguien por quien quieras rezar: un enfermo, un amigo que busca trabajo, alguien que lo está pasando mal.'));
+  };
+  pinta();
+  const f = elx('form', 'ov-add'); f.setAttribute('aria-label', 'Añadir a alguien');
+  const n = elx('input'); n.placeholder = 'Nombre'; n.maxLength = 40; n.setAttribute('aria-label', 'Nombre'); n.autocomplete = 'off';
+  const m = elx('input'); m.placeholder = 'Motivo (opcional)'; m.maxLength = 60; m.setAttribute('aria-label', 'Motivo'); m.autocomplete = 'off';
+  const b = elx('button', null, 'Añadir'); b.type = 'submit';
+  f.append(n, m, b); c.append(f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
+  f.addEventListener('submit', e => { e.preventDefault(); const nn = n.value.trim(); if (!nn) { n.focus(); return; } lista.push({ n: nn, m: m.value.trim() }); guardar('pl-rezo', lista); n.value = m.value = ''; pinta(); n.focus(); });
+}
+
+/* Escuchar el paso en voz alta, con la voz del móvil */
+function botonOir(c, textos) {
+  if (!('speechSynthesis' in window)) return;
+  const b = elx('button', 'ov-oir'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Escuchar</span>';
+  b.addEventListener('click', () => {
+    if (b.classList.contains('on')) { pararVoz(); return; }
+    pararVoz(); b.classList.add('on'); b.querySelector('span').textContent = 'Parar';
+    let i = 0; const v = webVoice();
+    const sig = () => {
+      if (!b.classList.contains('on')) return;
+      if (i >= textos.length) { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; return; }
+      const u = new SpeechSynthesisUtterance(textos[i++]); u.lang = 'es-ES'; if (v) u.voice = v; u.rate = 0.9;
+      u.onend = () => setTimeout(sig, 700); u.onerror = () => { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; };
+      speechSynthesis.speak(u);
+    };
+    setTimeout(sig, speechSynthesis.speaking ? 250 : 0);
+  });
+  c.append(b);
+}
+function pararVoz() {
+  document.querySelectorAll('.ov-oir.on').forEach(b => { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; });
+  try { if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) hush(); } catch {}
+}
+
+$('#ovSig').addEventListener('click', () => paso(orar.i + 1));
+$('#ovAtras').addEventListener('click', () => paso(orar.i - 1));
+$('#ovX').addEventListener('click', () => cerrarOrar());
+$('#ovFin').addEventListener('click', () => { $('#ovFin').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden) cerrarOrar(); });

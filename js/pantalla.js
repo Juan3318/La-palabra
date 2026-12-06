@@ -98,6 +98,7 @@ function renderHome(day, mass) {
   const santo = getSanto(day.date), sh = $('#santoHome'); sh.innerHTML = '';
   if (santo) sh.append(santoFila(santo, visSecs(mass).length));
   sh.classList.toggle('hidden', !santo);
+  renderOrarHome(day, mass);
   const px = $('#proximos'); px.innerHTML = '';
   const pb = day.date === t ? proximosBloque(proximosAvisos()) : null; if (pb) px.append(pb);
   px.classList.toggle('hidden', !pb);

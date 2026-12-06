@@ -480,3 +480,90 @@ test.describe('Estilo y accesibilidad', () => {
     }
   });
 });
+
+test.describe('Orar', () => {
+  const DOMINGO = new Date('2026-12-06T10:00:00+01:00');
+
+  test('recorrido completo: tiempo, lo que llevas, meditación, rezo por y tu palabra de hoy', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await expect(page.locator('#orarHome .orar-min')).toHaveCount(3);
+    await expect(page.locator('#orarHome .orar-sem')).toBeHidden();                 // la primera vez, sin «0 días»
+    await page.locator('#orarHome .orar-min').nth(1).click();                        // 5 minutos
+    await expect(page.locator('#orar')).toBeVisible();
+    await expect(page.locator('#ovC .ov-big')).toHaveText('Respira despacio.');
+    await page.click('#ovSig');
+    await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
+    await expect(page.locator('.ov-chips button', { hasText: 'Salud' })).toHaveAttribute('aria-pressed', 'true');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-ev')).toContainText('Preparad el camino del Señor');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-med')).toHaveCount(3);                             // 5 min: tres párrafos
+    await expect(page.locator('.ov-ia')).toBeVisible();                               // se dice que hay IA
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-tema')).toContainText('Salud');
+    await page.click('#ovSig');
+    await page.fill('.ov-add input >> nth=0', 'Luis'); await page.fill('.ov-add input >> nth=1', 'Busca trabajo'); await page.click('.ov-add button');
+    await expect(page.locator('.ov-lista li')).toHaveCount(1);
+    expect(decodeURIComponent(await page.locator('.ov-wa').getAttribute('href'))).toContain('Hoy he rezado por ti');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-amen')).toContainText('Amén');
+    await page.click('.ov-prim');
+    await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
+    await expect(page.locator('#palPreg')).toHaveText('¿Qué piedra puedes quitar hoy del camino?');
+    await expect(page.locator('#orarHome .orar-sem')).toContainText('1 día');
+    // Lo personal se queda solo en el móvil, y se recuerda
+    await page.reload(); await page.locator('#rindex button').first().waitFor();
+    await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')))).toEqual([{ n: 'Luis', m: 'Busca trabajo' }]);
+    expect(errores).toEqual([]);
+  });
+
+  test('un día sin meditación preparada usa una sencilla con el Evangelio, y «atrás» sale de la oración', async ({ page }) => {
+    await abrir(page);                                                                // 2 de diciembre: sin meditación preparada
+    await page.locator('#orarHome .orar-min').first().click();                       // 2 minutos
+    await page.click('#ovSig'); await page.click('#ovAlt');                          // «Nada en especial»
+    await expect(page.locator('.ov-ev')).not.toBeEmpty();
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-med')).toHaveCount(1);                             // 2 min: un párrafo
+    await expect(page.locator('.ov-ia')).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('por la noche, «Cerrar el día»', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
+    await expect(page.locator('#orarHome h2')).toHaveText('Cerrar el día · 1 min');
+    await page.click('#orarHome .orar-go');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-preg')).toHaveText('¿Has podido quitar hoy alguna piedra del camino?');
+    await page.click('#ovSig'); await page.click('.ov-prim');
+    await expect(page.locator('#orarHome')).toContainText('Buenas noches');
+  });
+
+  // Las meditaciones se publican sin revisión humana: esta prueba es la salvaguarda de que están completas
+  const dirM = path.join(RAIZ, 'data', 'meditaciones');
+  const ficheros = fs.existsSync(dirM) ? fs.readdirSync(dirM).filter(f => /^\d{4}-\d{2}\.json$/.test(f)) : [];
+  const palabras = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+  for (const f of ficheros) {
+    test(`meditaciones de ${f}: completas y con la longitud adecuada`, () => {
+      const datos = JSON.parse(fs.readFileSync(path.join(dirM, f), 'utf8'));
+      expect(datos.mes).toBe(f.slice(0, 7));
+      for (const [dia, m] of Object.entries(datos.dias)) {
+        const d = `${f} ${dia}`;
+        expect(dia.startsWith(datos.mes), d).toBe(true);
+        expect(palabras(m.frase), `${d}: frase`).toBeGreaterThanOrEqual(2);
+        expect(palabras(m.frase), `${d}: frase`).toBeLessThanOrEqual(25);
+        expect(m.cita, `${d}: cita`).toMatch(/\d/);
+        expect(m.meditacion, `${d}: cinco párrafos`).toHaveLength(5);
+        m.meditacion.forEach((p, i) => { expect(palabras(p), `${d}: párrafo ${i + 1}`).toBeGreaterThanOrEqual(12); expect(palabras(p), `${d}: párrafo ${i + 1}`).toBeLessThanOrEqual(90); });
+        expect(m.pregunta, `${d}: pregunta`).toMatch(/^¿.+\?$/);
+        expect(m.noche, `${d}: pregunta de la noche`).toMatch(/^¿.+\?$/);
+        expect(Object.keys(m.temas).sort(), `${d}: temas`).toEqual(['amigos', 'decision', 'duelo', 'familia', 'gracias', 'preocupa', 'salud', 'trabajo']);
+        for (const [k, t] of Object.entries(m.temas)) { expect(palabras(t), `${d}: ${k}`).toBeGreaterThanOrEqual(12); expect(palabras(t), `${d}: ${k}`).toBeLessThanOrEqual(80); }
+        expect(m.oracion, `${d}: oración`).toMatch(/Amén\.?$/);
+      }
+    });
+  }
+});
