@@ -1,0 +1,199 @@
+{
+ "_nota": "Santoral de febrero. Un santo por día: el que celebra la liturgia en España o, si no hay celebración, el más conocido de la fecha. El 29 solo existe en los años bisiestos. Biografías originales; imágenes de Wikimedia Commons con su crédito.",
+ "mes": 2,
+ "santos": {
+  "01": {
+   "nombre": "San Trifón",
+   "subtitulo": "Mártir (siglo III)",
+   "bio": "Joven mártir de Frigia, en la actual Turquía. Según la tradición, en su infancia cuidaba ocas y tenía fama de curar a los enfermos con su oración. Durante la persecución del emperador Decio, hacia el año 250, fue detenido en Nicea, sometido a tormentos y decapitado por negarse a ofrecer sacrificios a los dioses. Su culto se extendió mucho por Oriente, donde se celebra el 1 de febrero, y por los Balcanes, donde es patrono de agricultores y viñadores. En la tradición latina se le recuerda también el 10 de noviembre.",
+   "imagen": "02-01.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "02": {
+   "nombre": "La Presentación del Señor",
+   "subtitulo": "Fiesta · Jornada de la Vida Consagrada",
+   "bio": "Cuarenta días después de Navidad, María y José llevan a Jesús al templo de Jerusalén para presentarlo a Dios, como mandaba la ley de Moisés, y ofrecen dos tórtolas, la ofrenda de los pobres. Allí el anciano Simeón toma al niño en brazos y lo proclama «luz para alumbrar a las naciones», y la profetisa Ana habla de él a todos. Por esa luz se bendicen hoy las velas y la fiesta se llama popularmente la Candelaria. Desde 1997 es también la Jornada Mundial de la Vida Consagrada.",
+   "imagen": "02-02.webp",
+   "credito": "Didier Descouens. CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "03": {
+   "nombre": "San Blas",
+   "subtitulo": "Obispo y mártir (siglo IV)",
+   "bio": "Fue obispo de Sebaste, en Armenia, y según la tradición había sido médico antes de ser sacerdote. Murió mártir hacia el año 316, en la persecución del emperador Licinio. Se cuenta que, camino de la prisión, salvó a un niño que se ahogaba con una espina de pescado clavada en la garganta. Por eso es el patrono de los enfermos de garganta, y en su fiesta se bendicen las gargantas con dos velas cruzadas. En muchos pueblos de España se bendicen también roscos, panecillos y cordones.",
+   "imagen": "02-03.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "04": {
+   "nombre": "Santa Juana de Valois",
+   "subtitulo": "Reina y fundadora (1464-1505)",
+   "bio": "Hija del rey Luis XI de Francia, nació con una deformidad física y tuvo una infancia sin cariño. Fue casada a la fuerza con su primo Luis de Orleans, que nunca la quiso y, al llegar al trono como Luis XII, consiguió que se anulara el matrimonio. Juana lo aceptó sin rencor, se retiró a Bourges y dedicó su vida a los pobres. En 1501 fundó la Orden de la Anunciación de la Virgen María, cuya regla consistía en imitar las virtudes de María. Fue canonizada en 1950.",
+   "imagen": "02-04.webp",
+   "credito": "VIGNERON. CC BY 3.0. Wikimedia Commons."
+  },
+  "05": {
+   "nombre": "Santa Águeda",
+   "subtitulo": "Virgen y mártir (siglo III)",
+   "bio": "Joven cristiana de Catania, en Sicilia, que se había consagrado a Dios. Según la tradición, rechazó las pretensiones del gobernador Quinciano, que la mandó torturar con crueldad durante la persecución de Decio, hacia el año 251; entre otros tormentos, le cortaron los pechos. Murió en la cárcel. Es patrona de Catania, que la invoca contra las erupciones del Etna, y de las mujeres enfermas de cáncer de mama. En muchos pueblos de España su fiesta es la de las mujeres, que ese día ejercen de alcaldesas.",
+   "imagen": "02-05.webp",
+   "credito": "Francisco de Zurbarán. Dominio público. Wikimedia Commons."
+  },
+  "06": {
+   "nombre": "San Pablo Miki y compañeros",
+   "subtitulo": "Mártires de Japón (1597)",
+   "bio": "El 5 de febrero de 1597, veintiséis cristianos fueron crucificados en una colina de Nagasaki por orden del gobernante Toyotomi Hideyoshi, que había prohibido el cristianismo. Entre ellos había jesuitas, franciscanos —varios eran españoles, como san Pedro Bautista— y laicos japoneses, algunos todavía niños. Pablo Miki, jesuita japonés y gran predicador, habló desde la cruz a la multitud: anunció a Cristo y perdonó a quienes los mataban. Fueron canonizados en 1862 y son los primeros mártires de Japón.",
+   "imagen": "02-06.webp",
+   "credito": "Fotografía de Andreas Praefcke. CC BY 3.0. Wikimedia Commons."
+  },
+  "07": {
+   "nombre": "Santa Coleta de Corbie",
+   "subtitulo": "Religiosa y reformadora (1381-1447)",
+   "bio": "Hija de un carpintero de Corbie, en Francia, quedó huérfana muy joven y vivió varios años como reclusa en una pequeña celda junto a una iglesia. Sintió la llamada a renovar la vida de las clarisas, que se había relajado, y con el apoyo del papa recorrió Francia, Flandes y Saboya devolviendo a muchos monasterios la pobreza y la oración de santa Clara. Fundó o reformó diecisiete conventos. Las clarisas que siguen su reforma se llaman coletinas. La familia franciscana la recuerda estos días.",
+   "imagen": "02-07.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "08": {
+   "nombre": "Santa Josefina Bakhita",
+   "subtitulo": "Religiosa (hacia 1869-1947)",
+   "bio": "Nació en Darfur, en Sudán. Siendo niña fue secuestrada y vendida varias veces como esclava; sufrió tanto que olvidó su propio nombre, y sus captores la llamaron Bakhita, «afortunada». Un cónsul italiano la compró y la llevó a Italia, donde conoció a Cristo. Se bautizó en 1890 y entró en las Hijas de la Caridad Canosianas. En Schio la recuerdan como una religiosa sencilla, siempre sonriente, que perdonaba a quienes la habían maltratado. Canonizada en 2000, es patrona de Sudán y de las víctimas de la trata.",
+   "imagen": "02-08.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "09": {
+   "nombre": "Santa Apolonia",
+   "subtitulo": "Virgen y mártir (siglo III)",
+   "bio": "Era una cristiana ya mayor de Alejandría, en Egipto, muy respetada por su vida de oración. En el año 249, durante un motín contra los cristianos, la apresaron, la golpearon en la cara hasta romperle los dientes y la amenazaron con quemarla viva si no renegaba de su fe. Según el relato de san Dionisio, obispo de la ciudad, ella misma se adelantó hacia la hoguera para no ceder. Por el martirio que sufrió en la boca es patrona de los dentistas y se la invoca contra el dolor de muelas.",
+   "imagen": "02-09.webp",
+   "credito": "Francisco de Zurbarán. Dominio público. Wikimedia Commons."
+  },
+  "10": {
+   "nombre": "Santa Escolástica",
+   "subtitulo": "Virgen (hacia 480-547)",
+   "bio": "Hermana de san Benito, el padre de los monjes de Occidente, y según la tradición su gemela. Consagrada a Dios desde joven, vivió con otras mujeres cerca del monasterio de Montecasino. Los dos hermanos se veían una vez al año para hablar de Dios. En el último encuentro, ella le pidió que se quedara y, ante su negativa, rezó; se desató una tormenta tan fuerte que Benito no pudo marcharse. Murió tres días después, y su hermano vio su alma subir al cielo como una paloma. Están enterrados juntos.",
+   "imagen": "02-10.webp",
+   "credito": "Master of Liesborn. Dominio público. Wikimedia Commons."
+  },
+  "11": {
+   "nombre": "Nuestra Señora de Lourdes",
+   "subtitulo": "Memoria · Jornada Mundial del Enfermo",
+   "bio": "El 11 de febrero de 1858, la Virgen se apareció a Bernadette Soubirous, una muchacha pobre de catorce años, en la gruta de Massabielle, junto al pueblo francés de Lourdes. Hubo dieciocho apariciones; en una de ellas la Señora dijo: «Yo soy la Inmaculada Concepción», y pidió oración y penitencia. En la gruta brotó un manantial que hoy visitan millones de peregrinos, muchos de ellos enfermos. La Iglesia ha reconocido unas setenta curaciones milagrosas. Desde 1993 este día es la Jornada Mundial del Enfermo."
+  },
+  "12": {
+   "nombre": "Santa Eulalia de Barcelona",
+   "subtitulo": "Virgen y mártir (siglo IV)",
+   "bio": "Según la tradición, era una muchacha de trece años de Barcelona que, durante la persecución del emperador Diocleciano, hacia el año 304, se presentó ante el gobernador para defender a los cristianos. Se negó a ofrecer incienso a los dioses y sufrió trece tormentos, uno por cada año de su vida, hasta morir crucificada. Es patrona de Barcelona y sus restos reposan en la cripta de la catedral, en cuyo claustro viven trece ocas blancas en su recuerdo. Su fiesta se celebra con gigantes y castells.",
+   "imagen": "02-12.webp",
+   "credito": "Didier Descouens. CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "13": {
+   "nombre": "Santa Catalina de Ricci",
+   "subtitulo": "Virgen, dominica (1522-1590)",
+   "bio": "Nació en Florencia en una familia noble y a los trece años entró en el convento dominico de Prato, del que fue priora durante muchos años. Durante doce años vivió cada semana, del jueves al viernes, un éxtasis en el que acompañaba a Cristo en su Pasión. A pesar de esos dones, era una mujer práctica, que gobernaba con sentido común y atendía a cuantos acudían a pedirle consejo. Mantuvo correspondencia con grandes santos de su tiempo, como Felipe Neri y Carlos Borromeo. Fue canonizada en 1746.",
+   "imagen": "02-13.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "14": {
+   "nombre": "Santos Cirilo y Metodio",
+   "subtitulo": "Patronos de Europa · Fiesta",
+   "bio": "Hermanos nacidos en Tesalónica, en el siglo IX. En el año 863 fueron enviados como misioneros a la Gran Moravia, en el centro de Europa. Para anunciar el Evangelio a los pueblos eslavos en su propia lengua, Cirilo creó un alfabeto, el glagolítico, del que deriva el cirílico, y tradujeron la Biblia y la liturgia. Cirilo murió en Roma en 869; Metodio, arzobispo, siguió su labor hasta su muerte en 885. San Juan Pablo II los proclamó patronos de Europa. Este día se recuerda también a san Valentín.",
+   "imagen": "02-14.webp",
+   "credito": "Velko Iliev. Dominio público. Wikimedia Commons."
+  },
+  "15": {
+   "nombre": "San Claudio de la Colombière",
+   "subtitulo": "Presbítero, jesuita (1641-1682)",
+   "bio": "Jesuita francés, conocido por su gran capacidad como predicador y director espiritual. Destinado a Paray-le-Monial, fue el confesor de santa Margarita María de Alacoque y la ayudó a discernir las revelaciones del Sagrado Corazón de Jesús, cuya devoción difundió desde entonces. Fue enviado a Londres como capellán de la duquesa de York. Durante la persecución contra los católicos de 1678 fue encarcelado y expulsado de Inglaterra, y volvió a Francia muy enfermo. Murió en Paray en 1682. Fue canonizado en 1992.",
+   "imagen": "02-15.webp",
+   "credito": "Benjamin Smith. CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "16": {
+   "nombre": "Santa Juliana de Nicomedia",
+   "subtitulo": "Virgen y mártir (siglo IV)",
+   "bio": "Joven de Nicomedia, en Asia Menor, que se hizo cristiana en secreto. Según la tradición, su padre la había prometido en matrimonio a un alto funcionario pagano, y ella puso como condición que se bautizara. Él se negó y la denunció como cristiana durante la persecución de Diocleciano. Juliana resistió los tormentos con una firmeza que impresionó a muchos y murió decapitada hacia el año 304. Se la suele representar con un demonio encadenado, por la leyenda de que lo venció en la cárcel.",
+   "imagen": "02-16.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "17": {
+   "nombre": "Los Siete Santos Fundadores de los Servitas",
+   "subtitulo": "Memoria",
+   "bio": "Eran siete comerciantes de Florencia, miembros de una cofradía dedicada a la Virgen. Hacia el año 1233 dejaron sus negocios y sus bienes para vivir en pobreza, oración y penitencia, primero a las afueras de la ciudad y después en el monte Senario. De aquella pequeña comunidad nació la Orden de los Siervos de María, o servitas, dedicada a contemplar a la Virgen al pie de la cruz y a acompañar a los que sufren. Fueron canonizados juntos en 1888."
+  },
+  "18": {
+   "nombre": "Beato Fra Angélico",
+   "subtitulo": "Presbítero y pintor, dominico (hacia 1395-1455)",
+   "bio": "Guido di Pietro, conocido como Fra Angélico, fue un fraile dominico de Fiesole, cerca de Florencia, y uno de los grandes pintores del Renacimiento. En el convento de San Marcos de Florencia pintó un fresco en cada celda de los frailes para ayudarles a orar, y en Roma decoró una capilla del Vaticano para el papa Nicolás V. Decían que nunca pintaba un crucifijo sin llorar. Murió en Roma en 1455. San Juan Pablo II confirmó su culto en 1982 y lo nombró patrono de los artistas.",
+   "imagen": "02-18.webp",
+   "credito": "Luca Signorelli. Dominio público. Wikimedia Commons."
+  },
+  "19": {
+   "nombre": "Beato Álvaro de Córdoba",
+   "subtitulo": "Presbítero, dominico (hacia 1350-1430)",
+   "bio": "Fraile dominico cordobés, gran predicador y confesor de la reina Catalina de Lancaster y de su hijo, el rey Juan II de Castilla. Impulsó la reforma de la vida de los frailes, que se había relajado. Tras peregrinar a Tierra Santa, fundó en la sierra de Córdoba el convento de Escalaceli, y en sus alrededores reprodujo los lugares de la Pasión de Cristo: es uno de los primeros vía crucis de Europa. Murió allí en 1430 y su culto fue confirmado en 1741.",
+   "imagen": "02-19.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "20": {
+   "nombre": "Santos Francisco y Jacinta Marto",
+   "subtitulo": "Pastorcitos de Fátima",
+   "bio": "Eran hermanos, hijos de una familia sencilla de Aljustrel, en Portugal. En 1917, junto a su prima Lucía, vieron a la Virgen en Fátima mientras cuidaban el rebaño. Francisco, contemplativo, pasaba horas rezando para consolar a Jesús; Jacinta, alegre y generosa, ofrecía sacrificios por la conversión de los pecadores. Los dos enfermaron en la epidemia de gripe: Francisco murió en 1919, con diez años, y Jacinta en 1920, con nueve. El papa Francisco los canonizó en 2017 en Fátima."
+  },
+  "21": {
+   "nombre": "San Pedro Damián",
+   "subtitulo": "Obispo y doctor de la Iglesia (1007-1072)",
+   "bio": "Nació en Rávena, en Italia, quedó huérfano muy pronto y de niño tuvo que cuidar cerdos. Gracias a un hermano pudo estudiar y llegó a ser un profesor brillante, pero lo dejó todo para hacerse monje en el eremitorio de Fonte Avellana, del que fue prior. Los papas le confiaron misiones difíciles y lo nombraron cardenal obispo de Ostia. Escribió con fuerza contra la corrupción del clero y la compra de cargos eclesiásticos, y fue un gran impulsor de la reforma de la Iglesia. Es doctor de la Iglesia.",
+   "imagen": "02-21.webp",
+   "credito": "Srnec. CC BY 2.5. Wikimedia Commons."
+  },
+  "22": {
+   "nombre": "La Cátedra de San Pedro",
+   "subtitulo": "Apóstol · Fiesta",
+   "bio": "La cátedra es la silla desde la que el obispo enseña y guía a su Iglesia. Esta fiesta celebra la misión que Jesús confió a Pedro: «Tú eres Pedro, y sobre esta piedra edificaré mi Iglesia», y que continúa en el papa, obispo de Roma y pastor de toda la Iglesia. En la basílica de San Pedro, el gran monumento de bronce que Bernini terminó en 1666 guarda en su interior una antigua silla de madera venerada como símbolo de esa misión. Es un día para rezar por el papa.",
+   "imagen": "02-22.webp",
+   "credito": "Wilfredo Rodríguez (Wilfredor). CC0. Wikimedia Commons."
+  },
+  "23": {
+   "nombre": "San Policarpo",
+   "subtitulo": "Obispo y mártir (siglo II)",
+   "bio": "Fue discípulo del apóstol san Juan y obispo de Esmirna, en la actual Turquía, durante muchos años. Se conserva una carta suya a los cristianos de Filipos. Viajó a Roma para tratar con el papa Aniceto sobre la fecha de la Pascua. Hacia el año 155, ya anciano, fue detenido y le pidieron que maldijera a Cristo para salvar la vida. Respondió: «Ochenta y seis años hace que le sirvo y ningún mal me ha hecho; ¿cómo voy a blasfemar de mi Rey, que me ha salvado?». Murió en la hoguera.",
+   "imagen": "02-23.webp",
+   "credito": "Menologio de Basilio II (hacia el año 985). Dominio público. Wikimedia Commons."
+  },
+  "24": {
+   "nombre": "San Etelberto de Kent",
+   "subtitulo": "Rey (hacia 560-616)",
+   "bio": "Rey de Kent, en el sureste de Inglaterra, casado con Berta, una princesa franca cristiana. En el año 597 acogió con respeto al monje Agustín, enviado por el papa san Gregorio Magno para evangelizar a los anglosajones, y le dejó predicar con libertad y establecerse en Canterbury. Poco después recibió el bautismo, y fue el primer rey anglosajón cristiano. Nunca obligó a nadie a convertirse. Ayudó a fundar la catedral de Canterbury y promulgó las primeras leyes escritas en lengua inglesa.",
+   "imagen": "02-24.webp",
+   "credito": "Saforrest. CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "25": {
+   "nombre": "Beato Sebastián de Aparicio",
+   "subtitulo": "Religioso franciscano (1502-1600)",
+   "bio": "Nació en A Gudiña, en Ourense, en una familia de campesinos. Con treinta años emigró a México, donde fue carretero y abrió algunos de los primeros caminos del país, como el de Veracruz a la capital y el de Zacatecas: le llaman el padre de los caminos de México. Se hizo rico, pero vivía con sencillez y ayudaba a todos. Viudo dos veces, a los setenta años lo dio todo a los pobres y entró como hermano lego en los franciscanos de Puebla, donde pidió limosna para el convento hasta morir con casi cien años.",
+   "imagen": "02-25.webp",
+   "credito": "Catedrales e Iglesias. CC BY 2.0. Wikimedia Commons."
+  },
+  "26": {
+   "nombre": "San Alejandro de Alejandría",
+   "subtitulo": "Obispo (siglo IV)",
+   "bio": "Fue obispo de Alejandría, en Egipto, una de las sedes más importantes de la Iglesia antigua. Hacia el año 318 tuvo que enfrentarse a uno de sus sacerdotes, Arrio, que enseñaba que Cristo no era verdadero Dios. Alejandro intentó primero convencerle y después lo condenó en un sínodo. Participó en el Concilio de Nicea, en el año 325, que proclamó que el Hijo es «de la misma naturaleza que el Padre», como rezamos en el Credo. Le acompañaba su diácono Atanasio, que le sucedió como obispo.",
+   "imagen": "02-26.webp",
+   "credito": "Dedek Crescens Lajos. Dominio público. Wikimedia Commons."
+  },
+  "27": {
+   "nombre": "San Gabriel de la Dolorosa",
+   "subtitulo": "Religioso pasionista (1838-1862)",
+   "bio": "Francisco Possenti nació en Asís, en una familia numerosa. De joven era alegre, elegante y aficionado a los bailes y al teatro, y retrasaba una y otra vez la llamada que sentía a la vida religiosa. Tras varias enfermedades y la muerte de una hermana, durante una procesión en Spoleto sintió que la Virgen le decía que aquel no era su camino. Entró en los pasionistas con el nombre de Gabriel de la Dolorosa. Murió de tuberculosis con veinticuatro años. Es patrono de los jóvenes y de los estudiantes."
+  },
+  "28": {
+   "nombre": "San Román de Condat",
+   "subtitulo": "Abad (hacia 390-463)",
+   "bio": "A los treinta y cinco años dejó su casa para vivir como ermitaño en los bosques de los montes del Jura, entre la actual Francia y Suiza. Pronto se le unió su hermano Lupicino y, atraídos por su vida de oración y trabajo, llegaron tantos discípulos que tuvieron que fundar varios monasterios, entre ellos el de Condat. Su hermana dirigió una comunidad de mujeres cercana. Román era conocido por su bondad: corregía con dulzura y acogía a los enfermos, incluidos los leprosos, a los que no temía tocar."
+  },
+  "29": {
+   "nombre": "San Osvaldo de Worcester",
+   "subtitulo": "Obispo (hacia 925-992)",
+   "bio": "Inglés de familia danesa, se formó junto a su tío, el arzobispo de Canterbury, y fue monje en la abadía francesa de Fleury. De vuelta a Inglaterra fue obispo de Worcester y después arzobispo de York. Junto a san Dunstán y san Etelwoldo impulsó la renovación de los monasterios ingleses y fundó la abadía de Ramsey. Cada día de Cuaresma lavaba los pies a doce pobres y les servía la comida. Murió haciéndolo, el 29 de febrero de 992: por eso se le recuerda en este día de los años bisiestos.",
+   "imagen": "02-29.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  }
+ }
+}
