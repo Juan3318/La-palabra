@@ -108,6 +108,7 @@ function renderHome(day, mass) {
 /* ---------- pasar de la portada al lector y volver ---------- */
 // Se usa el historial del navegador para que el botón «atrás» del móvil vuelva a la portada
 function openReader(i = 0) {
+  contar('leer');
   if (state.screen !== 'leer') {
     state.screen = 'leer'; document.body.classList.add('leyendo');
     $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#lector').classList.remove('hidden');

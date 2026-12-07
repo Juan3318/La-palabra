@@ -43,6 +43,7 @@ function pintarCopia() {
 
 /* Guardar: un archivo .json que se comparte (iPhone: «Guardar en Archivos») o se descarga */
 async function guardarCopia() {
+  contar('copia');
   const datos = {};
   COPIA_CLAVES.forEach(k => { const v = leerLS(k); if (v !== null) datos[k] = v; });
   const hoy = todayISO();

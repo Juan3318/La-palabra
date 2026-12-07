@@ -9,7 +9,7 @@ const ICONO_GUARDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3
 function alternarGuardada(item) {
   const l = guardadas(), i = l.findIndex(g => g.id === item.id);
   if (i >= 0) { l.splice(i, 1); msg('Quitada de Guardadas.'); }
-  else { l.unshift({ ...item, t: new Date().toISOString() }); msg('Guardada. La tienes en «Guardadas».'); }
+  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); msg('Guardada. La tienes en «Guardadas».'); }
   guardar('pl-guardadas', l);
   pintarBotonesGuardar(); pintarAccesoGuardadas();
 }

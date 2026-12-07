@@ -68,6 +68,7 @@ function hush() { audio.lastCancel = Date.now(); speechSynthesis.cancel(); }
 function webVoice() { const vs = speechSynthesis.getVoices(); return vs.find(v => /^es[-_]ES/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; }
 async function startReading(only = null) {
   const lines = readingLines(only); if (!lines.length) return;
+  contar('escuchar');
   audio.day = state.date + state.mass + state.alt; audio.only = only;
   const gen = ++audio.gen;
   /* Voz del propio móvil. Tres precauciones por el Safari del iPhone:

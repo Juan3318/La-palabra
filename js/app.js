@@ -23,5 +23,6 @@ navigator.storage?.persist?.().catch(() => {});
   addEventListener('appinstalled', () => box.classList.add('hidden'));
 })();
 
+contarVisita();
 cargarRecuerdos();
 boot().catch(e => { console.error(e); render(); });

@@ -32,6 +32,7 @@ function ensureCards() {
   })().catch(e => console.warn('tarjetas', e)).finally(() => { if (cardsTok === tok) { cardsTok = null; setShareBusy(false); } });
   return tok.p;
 }
-$('#shareBtn').addEventListener('click', () => { updateWa(); sheet.showModal(); setShareBusy(!state.cardsReady); ensureCards(); });
+$('#optWa').addEventListener('click', () => contar('compartir-whatsapp'));
+$('#shareBtn').addEventListener('click', () => { contar('compartir'); updateWa(); sheet.showModal(); setShareBusy(!state.cardsReady); ensureCards(); });
 $('#shareX').addEventListener('click', () => sheet.close());
 sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });

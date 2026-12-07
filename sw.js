@@ -21,7 +21,7 @@ const PRECACHE = [
   'manifest.webmanifest',
   'css/app.css',
   ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
-      'compartir', 'santoral', 'recuerdos', 'tarjetas-lectura', 'orar', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'app'].map(f => `js/${f}.js`),
+      'uso', 'compartir', 'santoral', 'recuerdos', 'tarjetas-lectura', 'orar', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'icons/icon-192.png',

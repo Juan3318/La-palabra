@@ -650,6 +650,43 @@ test.describe('Orar', () => {
   }
 });
 
+test.describe('Recuento de uso', () => {
+  test('cuenta visitas y acciones de la lista, y nunca envía lo que se escribe', async ({ page }) => {
+    const enviados = [];
+    await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
+    await page.addInitScript(() => localStorage.setItem('pl-uso-prueba', '1'));
+    const errores = await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+    await page.locator('#orarHome .orar-min').nth(1).click();
+    await page.click('#ovSig');
+    await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
+    await page.getByLabel('Salud').fill('TEXTO-PRIVADO');
+    await page.click('#ovSig'); await page.click('#ovSig'); await page.click('#ovSig'); await page.click('#ovSig');
+    await page.fill('.ov-add input >> nth=0', 'NOMBRE-PRIVADO'); await page.click('.ov-add button');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-amen')).toBeVisible();
+    await page.click('.ov-prim');
+    await page.locator('#orarHome .orar-min-s').nth(1).click(); await page.click('#ovX');   // la misma acción solo cuenta una vez por visita
+    await expect.poll(() => enviados.length).toBeGreaterThanOrEqual(3);
+    const ps = enviados.map(u => new URL(u).searchParams.get('p'));
+    expect(ps).toEqual(['/navegador', 'orar-5', 'orar-terminada']);
+    for (const u of enviados) {
+      expect(u).not.toMatch(/PRIVADO/);
+      expect([...new URL(u).searchParams.keys()].sort()).toEqual(expect.arrayContaining(['p', 'rnd']));
+      expect([...new URL(u).searchParams.keys()].every(k => ['p', 't', 'e', 'rnd'].includes(k))).toBe(true);
+    }
+    expect(errores).toEqual([]);
+  });
+
+  test('en local, sin el permiso de prueba, no se envía nada', async ({ page }) => {
+    const enviados = [];
+    await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
+    await abrir(page);
+    await page.click('#leerBtn');
+    await page.waitForTimeout(300);
+    expect(enviados).toEqual([]);
+  });
+});
+
 test.describe('Guardadas', () => {
   test('guardar la palabra del día y una lectura, releerlas y quitarlas', async ({ page }) => {
     const errores = await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });

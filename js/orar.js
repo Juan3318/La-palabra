@@ -146,6 +146,7 @@ async function abrirOrar(min, noche = false) {
   await cargarMeditaciones(day.date.slice(0, 7));
   Object.assign(orar, { min, noche, rosario: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now() });
   orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
+  contar(noche ? 'orar-noche' : 'orar-' + min);
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}   // que la pantalla no se apague mientras rezas
@@ -249,6 +250,7 @@ function paso(i) {
     rezoPor(c);
     sig.textContent = 'Amén';
   } else if (p === 'final') {
+    contar('orar-terminada');
     marcarOrado(orar.iso, orar.min);
     t('p', 'ov-amen', med.oracion);
     const bs = t('div', 'ov-btns');

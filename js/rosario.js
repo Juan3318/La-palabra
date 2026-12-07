@@ -104,6 +104,7 @@ function filaRosario() {
 async function abrirRosario(tipo = misteriosDeHoy()) {
   Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now() });
   orar.pasos = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4', 'r-final'];
+  contar('rosario');
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}
@@ -180,6 +181,7 @@ function pasoRosario(p, c, sig, alt) {
     alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } };
     pinta();
   } else if (p === 'r-final') {
+    contar('rosario-terminado');
     $('#ovPaso').textContent = 'Salve';
     sig.classList.remove('rs-saltar');
     const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
@@ -191,6 +193,7 @@ function pasoRosario(p, c, sig, alt) {
     const a = elx('button', 'ov-sec', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(l, a);
     sig.hidden = true;
   } else if (p === 'r-letanias') {
+    contar('letanias');
     $('#ovPaso').textContent = 'Letanías';
     t('p', 'ov-mute izq peq', 'Uno dice la invocación y los demás responden.');
     LETANIAS.forEach(g => {
