@@ -615,6 +615,8 @@ test.describe('Orar', () => {
     const let_ = await page.locator('.rs-let li').allTextContents();
     expect(let_.indexOf('Madre de Emaús')).toBe(let_.indexOf('Madre de la esperanza') + 1);
     await expect(page.locator('.rs-salve')).toContainText('Por Jesucristo, nuestro Señor. Amén.');
+    await page.locator('#ovC .ov-btns').scrollIntoViewIfNeeded();
+    await expect(page.locator('#ovSig')).toBeHidden();                                        // al final no se repite «Pasar a la Salve»
     await page.getByRole('button', { name: 'Seguir con la Salve' }).click();
     await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
     await expect(page.getByRole('button', { name: 'Continuar con las letanías' })).toHaveCount(0);

@@ -582,6 +582,7 @@ body.orando .bar{display:none}
 .rs-tap:active{background:rgba(241,226,201,.18);transform:scale(.99)}
 .rs-tap b{font:500 26px/1.2 Fraunces,Georgia,serif}
 .rs-tap small{font:500 14px Inter,sans-serif;color:#c4ae8f}
+.rs-deshacer{align-self:center;margin-top:8px;color:#e8a07a;font-weight:500}   /* la capa de oración es siempre oscura */
 .rs-tap:disabled{cursor:default;opacity:.75;transform:none}
 .rs-texto{margin-top:14px}
 .rs-texto summary{min-height:44px;display:flex;align-items:center;font:600 15px Inter,sans-serif;color:#e8a07a;cursor:pointer;list-style:none}

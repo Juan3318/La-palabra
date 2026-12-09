@@ -234,5 +234,10 @@ function pasoRosario(p, c, sig, alt) {
     if (faltaSalve) { const s_ = elx('button', 'ov-prim', 'Seguir con la Salve'); s_.addEventListener('click', () => paso(orar.i + 1)); bs.append(s_); }
     const a = elx('button', faltaSalve ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
     sig.hidden = !faltaSalve;
+    // Al llegar al final de la lista ya se ve «Seguir con la Salve»: el botón fijo se retira para no repetirlo
+    if (faltaSalve && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([e]) => { if (orar.pasos[orar.i] === 'r-letanias') sig.hidden = e.isIntersecting; else io.disconnect(); }, { root: c });
+      io.observe(bs);
+    }
   }
 }
