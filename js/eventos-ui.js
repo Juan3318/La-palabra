@@ -217,6 +217,7 @@ function pintarRecepcion() {
 const elegidos = () => rec.datos.eventos.filter((e, k) => rec.sel.has(k));
 function anadirRecibidos() {
   const r = anadirEventos(elegidos());
+  limpiarEnlace();   // ya, no al terminar de cerrarse la hoja: volver a abrir el enlace debe recargar
   contar('evento-recibido');
   recDlg.close(); repintarDia(); pintarAccesoEventos();
   msg(r.anadidos === 1 ? 'Añadida 1 fecha a «Mis eventos».' : `Añadidas ${r.anadidos} fechas a «Mis eventos».`);
@@ -244,4 +245,5 @@ $('#evRecibidos').addEventListener('click', recibirDelPortapapeles);
 $('#recX').addEventListener('click', () => recDlg.close());
 recDlg.addEventListener('click', e => { if (e.target === recDlg) recDlg.close(); });
 /* Al cerrar, la dirección queda limpia: recargar no vuelve a abrir la hoja */
-recDlg.addEventListener('close', () => { if (/[?#&]e=/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname); });
+function limpiarEnlace() { if (/[?#&]e=/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname); }
+recDlg.addEventListener('close', limpiarEnlace);

@@ -9,8 +9,8 @@ Hoja de ruta de lo acordado. Cada bloque se publica por separado: así un fallo 
 | 1 | Final del Rosario (Salve / letanías) | — | Pequeño. Plan listo | Claude |
 | 2 | Prueba de enlaces en móviles reales | — | Muy pequeño | Juan + un móvil Android |
 | 3 | Iconos en lugar de fotos | — | Pequeño | Claude |
-| 4 | Mis eventos (crear, editar, borrar; calendario y portada) | 3 | Medio | Claude; Juan revisa bocetos |
-| 5 | Compartir y recibir eventos (uno o varios por WhatsApp) | 2, 4 | Medio | Claude; Juan prueba en móviles |
+| 4 | Mis eventos (crear, editar, borrar; calendario y portada) — **hecho (v35)** | 3 | Medio | Claude; Juan revisa bocetos |
+| 5 | Compartir y recibir eventos (uno o varios por WhatsApp) — **hecho (v35), falta probar en móviles** | 2, 4 | Medio | Claude; Juan prueba en móviles |
 | 6 | Pasar las fechas actuales al móvil de Juan y quitarlas de la web | 5 publicado | Pequeño | Juan importa y comprueba; Claude borra |
 | 7 | Oración breve el día del evento | 4 | Pequeño | Claude; Juan revisa las plantillas |
 | 8 | Reescribir el historial del repositorio | 6 publicado | Pequeño, delicado | Juan autoriza; Claude ejecuta |

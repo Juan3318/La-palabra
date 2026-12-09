@@ -49,7 +49,7 @@ function renderCal() {
     if (iso === cal.sel) b.classList.add('sel');
     // Una marca pequeña por cada tipo de evento del día (cruz, globos, aureola, anillos, estrella)
     const evs = eventosDe(iso), marcas = elx('span', 'cal-marcas');
-    [...new Set(evs.map(e => e.tipo))].forEach(tipo => {
+    [...new Set(evs.map(e => e.tipo))].slice(0, 3).forEach(tipo => {   // como mucho tres: la casilla es pequeña
       b.classList.add(CLASE_DIA[tipo]); const m = iconoEvento(tipo, 13); m.classList.add('cal-marca', 'cal-marca-' + tipo); marcas.append(m);
     });
     if (evs.length) b.append(marcas);

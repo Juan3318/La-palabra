@@ -55,7 +55,7 @@ function textoWhatsApp(a) {
 const ICONOS = {
   cumple: ['globos', '<ellipse cx="25" cy="22" rx="10" ry="12" fill="#f6d1dc" stroke="#c94f78" stroke-width="2.2"/><ellipse cx="40" cy="26" rx="9" ry="11" fill="#fbecc9" stroke="#c98a2b" stroke-width="2.2"/><path d="M25 34c0 6 4 10 7 20M40 37c0 6-4 10-8 17" fill="none" stroke="currentColor" stroke-width="1.8"/>'],
   santo: ['aureola', '<ellipse cx="32" cy="20" rx="16" ry="6" fill="none" stroke="#d4a63c" stroke-width="3"/><circle cx="32" cy="38" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M18 58c2-7 8-10 14-10s12 3 14 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'],
-  aniv: ['cruz', '<circle cx="32" cy="24" r="16" fill="#fbecc9" opacity=".55"/><path d="M32 10v44M20 24h24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
+  aniv: ['cruz', '<circle cx="32" cy="24" r="16" fill="#fbecc9" opacity=".35"/><path d="M32 10v44M20 24h24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
   boda: ['anillos', '<circle cx="25" cy="36" r="12" fill="none" stroke="#d4a63c" stroke-width="3"/><circle cx="39" cy="36" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M25 20l-3-5h6z" fill="#cfe3f2" stroke="#6b8aa8" stroke-width="1.5"/>'],
   otra: ['estrella', '<path d="M32 10l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z" fill="#efe7fb" stroke="#7a5af5" stroke-width="2.3" stroke-linejoin="round"/>'],
 };

@@ -40,11 +40,13 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
 | `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
-| `recuerdos.js` | Tarjeta de recuerdo en los aniversarios de la familia, cumpleaños y onomásticas, y avisos unos días antes. |
+| `recuerdos.js` | Tarjetas de cada evento en la portada (aniversario, cumpleaños, santo, boda, otra celebración), sus iconos y los avisos unos días antes. |
+| `eventos.js` | «Mis eventos»: datos (solo en el móvil), unión con las fechas de la familia y enlaces para compartirlos. |
 | `santoral.js` | Santo del día: fila en la portada, tarjeta propia y sección en «Texto seguido». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
 | `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
+| `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 
 *Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.
@@ -109,19 +111,25 @@ Cada día la app muestra un santo: en la portada (miniatura y nombre) y en una t
 
 Un mes sin fichero simplemente no muestra santo.
 
-## Recuerdos de la familia
+## Mis eventos
 
-En el aniversario de un ser querido, la portada muestra una tarjeta con una vela encendida, los años transcurridos, una oración por los difuntos y un botón para enviarlo a la familia por WhatsApp. Siete días antes avisa para encargar una misa, y el calendario de «Más» marca esos días con una vela.
+Cada persona añade sus fechas desde «Calendario y más» → «Añadir un evento»: cumpleaños, santo, aniversario de fallecimiento, aniversario de boda u otra celebración. Solo día y mes, **sin año**. Se guardan **solo en ese móvil** (clave `pl-eventos`) y entran en la copia de seguridad.
 
-Para añadir a alguien, se añade una entrada en `data/familia/aniversarios.json` (`fecha` MM-DD, `nombre` como lo llama la familia, `anio` y `ella` true/false). Sin apellidos ni fotos: la web es pública.
+El día del evento, la portada muestra su tarjeta con un botón para felicitar o recordar por WhatsApp; unos días antes, un aviso (siete en los aniversarios, para encargar una misa; dos en los demás). El calendario marca cada día con un icono pequeño: cruz con luz, globos, aureola, anillos o estrella.
+
+**Compartir.** Desde la ficha de un evento («Compartir») o desde la lista («Compartir varios»), la app prepara un WhatsApp con un enlace. El enlace lleva las fechas dentro, en base64url, dos veces: tras «#», que no sale del móvil, y tras «?», porque en iPhone a veces se pierde lo de «#». **Consecuencia:** GitHub, que sirve la web, ve en sus registros internos el nombre de pila y el día y mes al abrirse el enlace. No hay servidor propio ni cuentas.
+
+**Recibir.** Si el enlace se abre dentro de la app, se eligen las fechas y se añaden. En iPhone, WhatsApp lo abre en Safari, que no comparte datos con la app instalada: ahí se toca «Copiar y abrir La Palabra» y, ya en la app, «Añadir los eventos recibidos». Una fecha que ya se tiene (mismo tipo, nombre y día, sin importar mayúsculas ni tildes) no se repite. Un enlace roto o manipulado se ignora.
+
+## Recuerdos de la familia (hasta que pasen a «Mis eventos»)
+
+Mientras sigan en la web, las fechas de `data/familia/` (aniversarios, cumpleaños y onomásticas) se suman a las de cada móvil con el mismo formato y sin repetirse. Sin apellidos ni fotos: la web es pública. Se quitarán cuando estén en el móvil de quien las lleva (bloque 6 de `docs/plan-actuacion.md`).
 
 ## Calendario y cumpleaños
 
-El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta dos después del actual, aunque todavía no tenga lecturas. Los días sin lecturas se ven en tono suave. Al tocarlos se abre una ficha con su santo (si ese mes tiene santoral), los aniversarios y los cumpleaños. Bajo el calendario, la lista «Este mes» recoge los aniversarios y cumpleaños del mes.
+El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta dos después del actual, aunque todavía no tenga lecturas. Los días sin lecturas se ven en tono suave. Al tocarlos se abre una ficha con su santo (si ese mes tiene santoral), sus eventos y el botón «Añadir un evento este día». Bajo el calendario, la lista «Este mes» recoge los eventos del mes.
 
-Los cumpleaños están en `data/familia/cumpleanos.json` (`fecha` MM-DD y `nombre` de pila, **sin año**: la web es pública). El día del cumpleaños, la portada muestra una tarjeta para felicitar por WhatsApp, y dos días antes, un aviso.
-
-Las onomásticas (el día del santo) están en `data/familia/onomasticas.json`: `fecha` MM-DD, `nombre`, `santo` y, opcionalmente, `porque` (p. ej. «su segundo nombre»), `dedicatoria`, y `difunto`/`ella` para los que ya nos dejaron. Para una fiesta que cambia cada año se pone `movil` en lugar de `fecha` (por ahora, `"trinidad"`: la Santísima Trinidad, 56 días después de Pascua). El santo de un vivo sale con una tarjeta para felicitar y aureola dorada en el calendario, con aviso dos días antes; el de un difunto, con tarjeta de recuerdo, vela y oración (la app lo admite, pero la familia decidió no poner el santo de los abuelos fallecidos).
+Las onomásticas de `data/familia/onomasticas.json` admiten una fiesta que cambia cada año: `movil: "trinidad"` en lugar de `fecha` (la Santísima Trinidad, 56 días después de Pascua). El santo de un difunto ya no es un caso aparte: se recuerda en su aniversario.
 
 ## Pruebas automáticas
 

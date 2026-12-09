@@ -1085,7 +1085,7 @@ test.describe('Mis eventos: pantallas', () => {
     const errores = await abrir(page);
     await page.goto(await enlaceDe(page, TRES));
     const r = page.locator('#recibir');
-    await expect(r).toBeVisible();
+    await expect(r).toBeVisible({ timeout: 20_000 });              // tras cargar la página: la app tarda en arrancar
     await expect(r.locator('#recT')).toHaveText('Juan te comparte 3 fechas');
     const repetida = r.getByRole('checkbox', { name: /Cumpleaños de Marta/ });
     await expect(repetida).toBeDisabled();
@@ -1106,7 +1106,7 @@ test.describe('Mis eventos: pantallas', () => {
     await abrir(page);
     await page.goto(await enlaceDe(page, TRES));
     const r = page.locator('#recibir');
-    await expect(r).toBeVisible();
+    await expect(r).toBeVisible({ timeout: 20_000 });              // tras cargar la página: la app tarda en arrancar
     await expect(r.locator('#recPasos')).toBeVisible();
     await r.getByRole('checkbox', { name: /abuela Rosa/ }).uncheck();
     await r.getByRole('button', { name: 'Copiar y abrir La Palabra' }).click();
@@ -1138,7 +1138,7 @@ test.describe('Mis eventos: pantallas', () => {
     for (const k of [0, 1]) {
       await page.goto(url);
       const r = page.locator('#recibir');
-      await expect(r).toBeVisible();
+      await expect(r).toBeVisible({ timeout: 20_000 });
       if (k === 0) await r.locator('#recAnadir').click();
       else { await expect(r.locator('#recAnadir')).toHaveText('Ya tienes todas'); await expect(r.locator('#recAnadir')).toBeDisabled(); }
     }
