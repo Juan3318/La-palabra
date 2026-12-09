@@ -58,11 +58,13 @@ const b64 = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.strin
 const deB64 = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 let ev = null;
 const h = location.hash.slice(1);
-try { ev = h.startsWith('e=') ? deB64(h.slice(2)) : JSON.parse(decodeURIComponent(h)); } catch {}
+const q = new URLSearchParams(location.search).get('e') || '';
+try { ev = h.startsWith('e=') ? deB64(h.slice(2)) : q ? deB64(q) : JSON.parse(decodeURIComponent(h)); } catch {}
 const EJEMPLO = { t: 'cumple', n: 'Ana', f: '01-25' };
-anota('Prueba versión 2');
+anota('Prueba versión 3');
 $('#evento').textContent = ev ? `Sí: cumpleaños de ${ev.n} (${ev.f})` : 'No (el enlace no traía evento)';
-anota(`Evento en el enlace: ${ev ? 'sí' : 'no'} · Lo que llegó tras «#»: ${h ? h.length + ' caracteres' : 'nada'}`);
+anota(`Evento en el enlace: ${ev ? 'sí' : 'no'}`);
+anota(`Tras «#»: ${h ? h.length + ' caracteres' : 'nada'} · Tras «?»: ${q ? q.length + ' caracteres' : 'nada'}`);
 const texto = 'LAPALABRA:' + JSON.stringify(ev || EJEMPLO);
 
 $('#copiar').addEventListener('click', async () => {
@@ -74,7 +76,7 @@ $('#pegar').addEventListener('click', async () => {
   catch (e) { anota('Leer: falla (' + e.name + ')'); }
 });
 $('#wa').addEventListener('click', () => {
-  const url = location.origin + location.pathname + '#e=' + b64(EJEMPLO);
+  const t = b64(EJEMPLO), url = location.origin + location.pathname + '?e=' + t + '#e=' + t;
   location.href = 'https://wa.me/?text=' + encodeURIComponent('Prueba de La Palabra: ' + url);
 });
 </script>
