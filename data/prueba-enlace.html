@@ -53,11 +53,16 @@ anota(`Móvil: ${movil} · Abierto: ${standalone ? 'app instalada' : 'navegador'
 anota(`Navegador: ${navigator.userAgent.match(/(CriOS|FxiOS|Version|Chrome|Firefox|SamsungBrowser)\/[\d.]+/)?.[0] || 'desconocido'}`);
 
 // El evento viaja después de «#»: esa parte nunca llega a ningún servidor
+// Formato apto para WhatsApp: «#e=» y base64url (solo letras, números, - y _), que WhatsApp no corta
+const b64 = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64 = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 let ev = null;
-try { ev = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch {}
+const h = location.hash.slice(1);
+try { ev = h.startsWith('e=') ? deB64(h.slice(2)) : JSON.parse(decodeURIComponent(h)); } catch {}
 const EJEMPLO = { t: 'cumple', n: 'Ana', f: '01-25' };
+anota('Prueba versión 2');
 $('#evento').textContent = ev ? `Sí: cumpleaños de ${ev.n} (${ev.f})` : 'No (el enlace no traía evento)';
-anota(`Evento en el enlace: ${ev ? 'sí' : 'no'}`);
+anota(`Evento en el enlace: ${ev ? 'sí' : 'no'} · Lo que llegó tras «#»: ${h ? h.length + ' caracteres' : 'nada'}`);
 const texto = 'LAPALABRA:' + JSON.stringify(ev || EJEMPLO);
 
 $('#copiar').addEventListener('click', async () => {
@@ -69,7 +74,7 @@ $('#pegar').addEventListener('click', async () => {
   catch (e) { anota('Leer: falla (' + e.name + ')'); }
 });
 $('#wa').addEventListener('click', () => {
-  const url = location.origin + location.pathname + '#' + encodeURIComponent(JSON.stringify(EJEMPLO));
+  const url = location.origin + location.pathname + '#e=' + b64(EJEMPLO);
   location.href = 'https://wa.me/?text=' + encodeURIComponent('Prueba de La Palabra: ' + url);
 });
 </script>
