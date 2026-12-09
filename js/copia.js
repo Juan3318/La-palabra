@@ -9,7 +9,7 @@ const COPIA_DIAS = ['pl-orar', 'pl-orar-noche', 'pl-rosario'];
 // Lo que llevas en el corazón: solo se recupera si este móvil aún no lo tiene
 const COPIA_SUELTOS = ['pl-orar-temas', 'pl-orar-detalle'];
 // Ajustes (letra, modo noche, forma de leer…): los de la copia, para que el móvil nuevo quede como el tuyo
-const COPIA_AJUSTES = ['pl-fs', 'pl-noche', 'pl-view', 'pl-rate', 'pl-rosario-texto'];
+const COPIA_AJUSTES = ['pl-fs', 'pl-noche', 'pl-view', 'pl-rate', 'pl-rosario-texto', 'pl-rosario-final'];
 const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', 'pl-guardadas', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
 
 const leerLS = k => { try { return localStorage.getItem(k); } catch { return null; } };

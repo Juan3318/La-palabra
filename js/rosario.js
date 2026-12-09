@@ -101,9 +101,21 @@ function filaRosario() {
   return b;
 }
 
+// El final: letanías y Salve en el orden que se elija; se propone primero lo elegido la última vez
+const PASOS_ROSARIO = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4'];
+const NOMBRE_FINAL = { salve: 'Salve', letanias: 'Letanías' };
+const finalElegido = () => guardado('pl-rosario-final', 'letanias') === 'salve' ? 'salve' : 'letanias';
+const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; };
+// Al entrar en la conclusión: se recuerda la elección y el Rosario ya cuenta como rezado
+function entrarConclusion(cual) {
+  const R = orar.rosario;
+  if (orar.i === PASOS_ROSARIO.length) guardar('pl-rosario-final', cual);
+  if (!R.rezado) { R.rezado = true; contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r); }
+}
+
 async function abrirRosario(tipo = misteriosDeHoy()) {
   Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now() });
-  orar.pasos = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4', 'r-final'];
+  ponerConclusion(finalElegido());
   contar('rosario');
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
@@ -160,40 +172,51 @@ function pasoRosario(p, c, sig, alt) {
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
     const btn = t('button', 'rs-tap'); btn.type = 'button';
     const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ayuda);
+    // En el quinto misterio terminado, «Deshacer» deja su sitio a la otra conclusión y pasa aquí
+    const desh = t('button', 'link rs-deshacer', 'Deshacer'); desh.type = 'button'; desh.hidden = true;
+    desh.addEventListener('click', () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } });
     const txt = oracionPlegable(c, 'Ver la oración', '');
     const pinta = () => {
       const n = R.cuenta[m];
       [...cuentas.children].forEach((x, k) => x.className = (k === 0 ? 'pn ' : k === 11 ? 'gl ' : '') + (k < n ? 'ya' : k === n ? 'on' : ''));
       nom.textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
-      ayuda.textContent = n > 11 ? (m < 4 ? 'Pasa al siguiente misterio' : 'Termina con la Salve') : 'Toca al terminar la oración';
       btn.setAttribute('aria-label', n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n) + '. Toca al terminar.');
       btn.disabled = n > 11;
       [...txt.querySelectorAll('p')].forEach(x => x.remove());
       if (n <= 11) CUENTA_TEXTO(n).split('\n\n').forEach(x => txt.append(elx('p', null, x)));
       txt.hidden = n > 11;
-      sig.textContent = n > 11 ? (m < 4 ? 'Siguiente misterio' : 'Salve') : 'Saltar';
+      const ult = m === 4 && n > 11, elegido = finalElegido(), otro = elegido === 'salve' ? 'letanias' : 'salve';
+      if (m === 4) ponerConclusion(elegido);
+      ayuda.textContent = n > 11 ? (m < 4 ? 'Pasa al siguiente misterio' : 'Termina con ' + (elegido === 'salve' ? 'la Salve' : 'las letanías')) : 'Toca al terminar la oración';
+      sig.textContent = n > 11 ? (m < 4 ? 'Siguiente misterio' : NOMBRE_FINAL[elegido]) : 'Saltar';
       sig.classList.toggle('rs-saltar', n <= 11);
+      desh.hidden = !ult;
+      if (ult) { alt.textContent = NOMBRE_FINAL[otro]; alt.onclick = () => { ponerConclusion(otro); paso(orar.i + 1); }; }
+      else { alt.textContent = 'Deshacer'; alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } }; }
       $('#ovLive').textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
     };
     btn.addEventListener('click', () => { R.cuenta[m]++; try { navigator.vibrate?.(8); } catch {} pinta(); });
-    // Corregir si se ha tocado de más
-    alt.hidden = false; alt.textContent = 'Deshacer';
-    alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } };
+    alt.hidden = false;
     pinta();
-  } else if (p === 'r-final') {
-    contar('rosario-terminado');
+  } else if (p === 'r-salve') {
+    entrarConclusion('salve');
     $('#ovPaso').textContent = 'Salve';
     sig.classList.remove('rs-saltar');
-    const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
     t('p', 'rs-salve', ORACIONES.salve);
     t('p', 'ov-mute izq', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
-    const bs = t('div', 'ov-btns');
-    const l = elx('button', 'ov-prim', 'Continuar con las letanías');
-    l.addEventListener('click', () => { if (!orar.pasos.includes('r-letanias')) orar.pasos.push('r-letanias'); paso(orar.i + 1); });
-    const a = elx('button', 'ov-sec', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(l, a);
+    const bs = t('div', 'ov-btns'), faltan = !orar.pasos.includes('r-letanias');
+    if (faltan) {
+      const l = elx('button', 'ov-prim', 'Continuar con las letanías');
+      l.addEventListener('click', () => { orar.pasos.push('r-letanias'); paso(orar.i + 1); }); bs.append(l);
+    }
+    const a = elx('button', faltan ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
     sig.hidden = true;
   } else if (p === 'r-letanias') {
+    entrarConclusion('letanias');
     contar('letanias');
+    sig.classList.remove('rs-saltar');
+    const faltaSalve = !orar.pasos.includes('r-salve');
+    if (faltaSalve) { orar.pasos.push('r-salve'); sig.textContent = 'Pasar a la Salve'; }
     $('#ovPaso').textContent = 'Letanías';
     t('p', 'ov-mute izq peq', 'Uno dice la invocación y los demás responden.');
     LETANIAS.forEach(g => {
@@ -207,7 +230,9 @@ function pasoRosario(p, c, sig, alt) {
     });
     t('h3', 'k rs-let-or', 'Oremos');
     t('p', 'rs-salve', ORACION_LETANIAS);
-    const bs = t('div', 'ov-btns'); const a = elx('button', 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
-    sig.hidden = true;
+    const bs = t('div', 'ov-btns');
+    if (faltaSalve) { const s_ = elx('button', 'ov-prim', 'Seguir con la Salve'); s_.addEventListener('click', () => paso(orar.i + 1)); bs.append(s_); }
+    const a = elx('button', faltaSalve ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
+    sig.hidden = !faltaSalve;
   }
 }

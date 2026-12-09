@@ -604,15 +604,58 @@ test.describe('Orar', () => {
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
     await page.click('#ovSig');
     await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Luis');                 // el segundo misterio, por la segunda intención
-    for (let k = 0; k < 4; k++) await page.click('#ovSig');                                  // «Saltar» hasta la Salve
-    await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
-    await page.getByRole('button', { name: 'Continuar con las letanías' }).click();
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');                                  // «Saltar» hasta el quinto misterio
+    await expect(page.locator('#ovPaso')).toHaveText('Quinto misterio doloroso');
+    for (let k = 0; k < 12; k++) await page.click('.rs-tap');
+    await expect(page.locator('#ovSig')).toHaveText('Letanías');                             // la primera vez se proponen las letanías
+    await expect(page.locator('#ovAlt')).toHaveText('Salve');
+    await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Letanías');
+    await expect(page.locator('#ovSig')).toHaveText('Pasar a la Salve');
     const let_ = await page.locator('.rs-let li').allTextContents();
     expect(let_.indexOf('Madre de Emaús')).toBe(let_.indexOf('Madre de la esperanza') + 1);
     await expect(page.locator('.rs-salve')).toContainText('Por Jesucristo, nuestro Señor. Amén.');
+    await page.getByRole('button', { name: 'Seguir con la Salve' }).click();
+    await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
+    await expect(page.getByRole('button', { name: 'Continuar con las letanías' })).toHaveCount(0);
+    await expect(page.locator('#ovSig')).toBeHidden();
     await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
     await expect(page.locator('#orarHome .orar-sem')).toContainText('1 día');
+    expect(await page.evaluate(() => localStorage.getItem('pl-rosario-final'))).toBe('"letanias"');
+    expect(errores).toEqual([]);
+  });
+
+  test('Rosario: se propone lo último elegido, deshacer devuelve las cuentas y con prisa cuenta como rezado', async ({ page, context }) => {
+    await context.addInitScript(() => { if (!sessionStorage.getItem('ini')) { sessionStorage.setItem('ini', 1); localStorage.setItem('pl-rosario-final', '"salve"'); } });
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.click('.orar-rosario');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Quinto misterio glorioso');
+    for (let k = 0; k < 12; k++) await page.click('.rs-tap');
+    await expect(page.locator('#ovSig')).toHaveText('Salve');
+    await expect(page.locator('#ovAlt')).toHaveText('Letanías');
+    await expect(page.locator('.rs-deshacer')).toBeVisible();
+    await page.click('.rs-deshacer');
+    await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
+    await expect(page.locator('#ovSig')).toHaveText('Saltar');
+    await expect(page.locator('#ovAlt')).toHaveText('Deshacer');
+    await expect(page.locator('.rs-deshacer')).toBeHidden();
+    await page.click('.rs-tap');
+    await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Salve');
+    await expect(page.getByRole('button', { name: 'Terminar' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar con las letanías' }).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Letanías');
+    await expect(page.locator('#ovSig')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Seguir con la Salve' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Terminar' })).toHaveCount(1);
+    await page.click('#ovX');                                                                // salir con prisa: ya cuenta como rezado
+    await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    // Con «Saltar» y sin tocar cuentas se llega a lo elegido la última vez (la Salve)
+    await page.click('.orar-rosario');
+    for (let k = 0; k < 6; k++) await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Salve');
     expect(errores).toEqual([]);
   });
 
