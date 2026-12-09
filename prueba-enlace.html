@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prueba de enlaces · La Palabra</title>
+<!-- Página desechable (bloque 2 del plan de actuación): comprueba qué pasa al abrir un enlace
+     de WhatsApp en iPhone y en Android, y si el portapapeles funciona con un toque.
+     No forma parte de la app: no la carga index.html ni la guarda el service worker. Se borrará tras la prueba. -->
+<style>
+  body{margin:0;padding:24px 20px 40px;background:#1b1511;color:#f1e2c9;font:16px/1.5 -apple-system,system-ui,sans-serif}
+  h1{font:600 22px/1.3 Georgia,serif;margin:0 0 6px}
+  .k{color:#e8a07a;font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:22px 0 6px}
+  .caja{background:rgba(241,226,201,.08);border-radius:14px;padding:12px 14px}
+  .grande{font-size:20px;font-weight:600}
+  button{display:block;width:100%;min-height:48px;margin:10px 0 0;border:0;border-radius:14px;background:#f1e2c9;color:#1b1511;font:600 16px system-ui,sans-serif}
+  button.sec{background:rgba(241,226,201,.12);color:#f1e2c9}
+  #res{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Prueba de enlaces</h1>
+<p>Esta página no es la app. Solo sirve para saber cómo se comportan los enlaces en tu móvil.</p>
+
+<p class="k">1 · ¿Dónde se ha abierto?</p>
+<div class="caja grande" id="donde"></div>
+
+<p class="k">2 · ¿Ha llegado el evento del enlace?</p>
+<div class="caja" id="evento"></div>
+
+<p class="k">3 · Portapapeles</p>
+<button id="copiar">Copiar el evento</button>
+<button id="pegar" class="sec">Leer lo copiado</button>
+
+<p class="k">Resultado (mándame una captura de esta parte)</p>
+<div class="caja" id="res"></div>
+
+<p class="k">Para empezar la prueba</p>
+<button id="wa" class="sec">Enviarme este enlace por WhatsApp</button>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const log = [];
+const anota = t => { log.push(t); $('#res').textContent = log.join('\n'); };
+
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const movil = ios ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Otro';
+$('#donde').textContent = standalone ? 'Dentro de la app instalada' : 'En el navegador';
+anota(`Móvil: ${movil} · Abierto: ${standalone ? 'app instalada' : 'navegador'}`);
+anota(`Navegador: ${navigator.userAgent.match(/(CriOS|FxiOS|Version|Chrome|Firefox|SamsungBrowser)\/[\d.]+/)?.[0] || 'desconocido'}`);
+
+// El evento viaja después de «#»: esa parte nunca llega a ningún servidor
+let ev = null;
+try { ev = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch {}
+const EJEMPLO = { t: 'cumple', n: 'Ana', f: '01-25' };
+$('#evento').textContent = ev ? `Sí: cumpleaños de ${ev.n} (${ev.f})` : 'No (el enlace no traía evento)';
+anota(`Evento en el enlace: ${ev ? 'sí' : 'no'}`);
+const texto = 'LAPALABRA:' + JSON.stringify(ev || EJEMPLO);
+
+$('#copiar').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(texto); anota('Copiar: funciona'); }
+  catch (e) { anota('Copiar: falla (' + e.name + ')'); }
+});
+$('#pegar').addEventListener('click', async () => {
+  try { const t = await navigator.clipboard.readText(); anota('Leer: ' + (t.startsWith('LAPALABRA:') ? 'funciona, encuentra el evento' : 'funciona, pero no hay evento copiado')); }
+  catch (e) { anota('Leer: falla (' + e.name + ')'); }
+});
+$('#wa').addEventListener('click', () => {
+  const url = location.origin + location.pathname + '#' + encodeURIComponent(JSON.stringify(EJEMPLO));
+  location.href = 'https://wa.me/?text=' + encodeURIComponent('Prueba de La Palabra: ' + url);
+});
+</script>
+</body>
+</html>
