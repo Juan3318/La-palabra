@@ -26,3 +26,5 @@ navigator.storage?.persist?.().catch(() => {});
 contarVisita();
 cargarRecuerdos();
 boot().catch(e => { console.error(e); render(); });
+// ¿Se ha abierto con un enlace de «Mis eventos»? Entonces, la hoja para recibirlos
+{ const r = eventosDelEnlace(); if (r) abrirRecepcion(r, enApp() ? 'app' : 'navegador'); }

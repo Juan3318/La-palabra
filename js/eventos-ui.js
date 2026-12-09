@@ -180,3 +180,68 @@ $('#evBorrar').addEventListener('click', () => {
 /* Al cerrar el formulario, la lista y el calendario se ponen al día */
 evDlg.addEventListener('close', () => { if (evLista.open) pintarMisEventos(); pintarAccesoEventos(); });
 $('#moreBtn').addEventListener('click', pintarAccesoEventos);
+
+/* ---------- Recibir eventos ----------
+   Dentro de la app (instalada) se añaden directamente. En el navegador (en iPhone, el enlace de
+   WhatsApp se abre en Safari, que no comparte datos con la app instalada) se copian, y en la app
+   se recogen con «Añadir los eventos recibidos». */
+const recDlg = $('#recibir');
+const rec = { datos: null, sel: new Set(), modo: 'app' };
+const enApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function abrirRecepcion(datos, modo) {
+  rec.datos = datos; rec.modo = modo;
+  const tengo = new Set(misEventos().map(claveEvento));
+  rec.sel = new Set(datos.eventos.map((e, k) => k).filter(k => !tengo.has(claveEvento(datos.eventos[k]))));
+  const n = datos.eventos.length;
+  $('#recT').textContent = `${datos.de ? datos.de + ' te comparte' : 'Te comparten'} ${n === 1 ? 'una fecha' : n + ' fechas'}`;
+  const ul = $('#recLista'); ul.innerHTML = '';
+  datos.eventos.forEach((e, k) => {
+    const ya = tengo.has(claveEvento(e)), li = elx('li'), lab = elx('label', 'ev-fila' + (ya ? ' ya' : ''));
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !ya; c.disabled = ya;
+    c.addEventListener('change', () => { c.checked ? rec.sel.add(k) : rec.sel.delete(k); pintarRecepcion(); });
+    const t = elx('span', 'ev-fila-txt'); t.append(elx('b', null, tituloEvento(e)), elx('small', null, fechaLegible(e) + (ya ? ' · ya lo tienes' : '')));
+    lab.append(c, avatarEvento(e.tipo), t); li.append(lab); ul.append(li);
+  });
+  $('#recApp').classList.toggle('hidden', modo !== 'app');
+  $('#recPasos').classList.toggle('hidden', modo === 'app');
+  $('#recHecho').textContent = '';
+  pintarRecepcion();
+  if (!recDlg.open) recDlg.showModal();
+}
+function pintarRecepcion() {
+  const n = rec.sel.size, b = $('#recAnadir');
+  b.disabled = !n;
+  b.textContent = n ? `Añadir ${n}` : (rec.datos.eventos.every(e => misEventos().some(o => claveEvento(o) === claveEvento(e))) ? 'Ya tienes todas' : 'Añadir');
+  $('#recCopiar').disabled = !n; $('#recAqui').disabled = !n;
+}
+const elegidos = () => rec.datos.eventos.filter((e, k) => rec.sel.has(k));
+function anadirRecibidos() {
+  const r = anadirEventos(elegidos());
+  contar('evento-recibido');
+  recDlg.close(); repintarDia(); pintarAccesoEventos();
+  msg(r.anadidos === 1 ? 'Añadida 1 fecha a «Mis eventos».' : `Añadidas ${r.anadidos} fechas a «Mis eventos».`);
+}
+/* Lo copiado lleva delante «LAPALABRA:» para reconocerlo al pegarlo en la app */
+async function copiarRecibidos() {
+  try {
+    await navigator.clipboard.writeText(PREFIJO_PORTAPAPELES + codificarEventos(rec.datos.de, elegidos()));
+    $('#recHecho').textContent = 'Copiado. Ahora abre La Palabra desde la pantalla de inicio y, en el calendario, toca «Añadir los eventos recibidos».';
+  } catch {
+    $('#recHecho').textContent = 'No se ha podido copiar. Si usas La Palabra en este navegador, toca «añadirlas aquí».';
+  }
+}
+async function recibirDelPortapapeles() {
+  let t = '';
+  try { t = await navigator.clipboard.readText(); } catch {}
+  const d = leerEventosDe(t);
+  if (!d) { msg('No hay eventos copiados. Abre otra vez el enlace y toca «Copiar y abrir La Palabra».', true); return; }
+  abrirRecepcion(d, 'app');
+}
+$('#recAnadir').addEventListener('click', anadirRecibidos);
+$('#recAqui').addEventListener('click', anadirRecibidos);
+$('#recCopiar').addEventListener('click', copiarRecibidos);
+$('#evRecibidos').addEventListener('click', recibirDelPortapapeles);
+$('#recX').addEventListener('click', () => recDlg.close());
+recDlg.addEventListener('click', e => { if (e.target === recDlg) recDlg.close(); });
+/* Al cerrar, la dirección queda limpia: recargar no vuelve a abrir la hoja */
+recDlg.addEventListener('close', () => { if (/[?#&]e=/.test(location.search + location.hash)) history.replaceState(null, '', location.pathname); });

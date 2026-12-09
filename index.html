@@ -137,7 +137,7 @@
     <p class="note hidden" id="sundayNote"></p>
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
     <div class="cal-eventos" id="calEventos"></div>
-    <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button></div>
+    <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button><button class="btn" id="evRecibidos">Añadir los eventos recibidos</button></div>
   </section>
   <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
@@ -169,6 +169,22 @@
     <p class="note" id="evNombreNota"></p>
     <p class="note">Solo están en este móvil y entran en la copia de seguridad.</p>
   </div>
+</div></dialog>
+<!-- Recibir eventos que comparte otra persona (por enlace o, en iPhone, copiados) -->
+<dialog class="sheet" id="recibir" aria-labelledby="recT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="recT">Te comparten fechas</h2><button class="x" id="recX" aria-label="Cerrar">×</button></div>
+  <p class="sh-sub">Para La Palabra de hoy. Elige las que quieras añadir a tu calendario.</p>
+  <ul class="ev-lista" id="recLista"></ul>
+  <div class="rec-app" id="recApp"><button class="btn primary" id="recAnadir">Añadir</button></div>
+  <div class="rec-pasos hidden" id="recPasos">
+    <ol><li>Toca <b>Copiar y abrir La Palabra</b>.</li><li>Abre La Palabra desde la pantalla de inicio y, en el calendario, toca <b>Añadir los eventos recibidos</b>.</li></ol>
+    <button class="btn primary" id="recCopiar">Copiar y abrir La Palabra</button>
+    <p class="rec-hecho" id="recHecho" role="status"></p>
+    <button class="link" id="recAqui">Uso La Palabra en el navegador: añadirlas aquí</button>
+    <details class="rec-instalar"><summary>¿Aún no tienes la app?</summary><p class="note">En iPhone, en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». En Android, en el menú de Chrome, «Instalar aplicación». Después vuelve a tocar el enlace del mensaje.</p></details>
+  </div>
+  <p class="note">Se guardan solo en este móvil.</p>
 </div></dialog>
 <!-- «Añadir un evento» / editarlo: se guarda solo en este móvil -->
 <dialog class="sheet" id="evento" aria-labelledby="evT"><div class="sh-in">

@@ -692,3 +692,10 @@ button.guardar:active svg{transform:scale(.9)}
 .ev-sel{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 .ev-vacio{display:flex;flex-direction:column;gap:12px}
 .ev-pie .link{border:0;background:none;padding:0 2px;min-height:44px;color:var(--ink);font:600 14px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+/* Recibir eventos */
+.ev-fila.ya{opacity:.6}
+.rec-app,.rec-pasos{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.rec-pasos ol{margin:0;padding-left:22px;font:400 16px/1.5 Inter,sans-serif;color:var(--ink)}
+.rec-hecho{margin:0;font:600 15px/1.4 Inter,sans-serif;color:var(--ink)}
+.rec-hecho:empty{display:none}
+.rec-instalar summary{cursor:pointer;min-height:44px;padding:10px 0;font:600 15px Inter,sans-serif}

@@ -1075,6 +1075,76 @@ test.describe('Mis eventos: pantallas', () => {
     expect(await page.evaluate(() => localStorage.getItem('pl-mi-nombre'))).toBe('"Ana"');
   });
 
+  const TRES = [{ tipo: 'cumple', nombre: 'Marta', fecha: '03-14' }, { tipo: 'aniv', nombre: 'la abuela Rosa', fecha: '09-30', ella: true }, { tipo: 'santo', nombre: 'Javi', fecha: '12-03', santo: 'San Francisco Javier' }];
+  const comoApp = () => { const mm = window.matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q); };
+  const enlaceDe = async (page, evs) => { const t = await page.evaluate(e => codificarEventos('Juan', e), evs); return `/?e=${t}#e=${t}`; };
+
+  test('recibir dentro de la app', async ({ page }) => {
+    await page.addInitScript(comoApp);
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'z', tipo: 'cumple', nombre: 'MARTA', fecha: '03-14' }])); });
+    const errores = await abrir(page);
+    await page.goto(await enlaceDe(page, TRES));
+    const r = page.locator('#recibir');
+    await expect(r).toBeVisible();
+    await expect(r.locator('#recT')).toHaveText('Juan te comparte 3 fechas');
+    const repetida = r.getByRole('checkbox', { name: /Cumpleaños de Marta/ });
+    await expect(repetida).toBeDisabled();
+    await expect(repetida).not.toBeChecked();
+    await expect(r.locator('#recLista li').first()).toContainText('ya lo tienes');
+    await expect(r.locator('#recPasos')).toBeHidden();
+    await expect(r.locator('#recAnadir')).toHaveText('Añadir 2');
+    await r.locator('#recAnadir').click();
+    await expect(r).toBeHidden();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).length)).toBe(3);
+    expect(page.url()).not.toContain('e=');
+    await expect(page.locator('#toast')).toContainText('Añadidas 2 fechas');
+    expect(errores).toEqual([]);
+  });
+
+  test('recibir en el navegador', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await abrir(page);
+    await page.goto(await enlaceDe(page, TRES));
+    const r = page.locator('#recibir');
+    await expect(r).toBeVisible();
+    await expect(r.locator('#recPasos')).toBeVisible();
+    await r.getByRole('checkbox', { name: /abuela Rosa/ }).uncheck();
+    await r.getByRole('button', { name: 'Copiar y abrir La Palabra' }).click();
+    await expect(r.locator('#recHecho')).toContainText('Copiado');
+    const copiado = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copiado).toMatch(/^LAPALABRA:[\w-]+$/);
+    expect((await page.evaluate(t => leerEventosDe(t), copiado)).eventos.map(e => e.nombre)).toEqual(['Marta', 'Javi']);
+    expect(await page.evaluate(() => localStorage.getItem('pl-eventos'))).toBeNull();   // en el navegador no se guarda nada solo
+    // Ya en la app: «Añadir los eventos recibidos»
+    const p2 = await context.newPage();
+    await p2.addInitScript(comoApp);
+    await abrir(p2);
+    await p2.click('#moreBtn');
+    await p2.getByRole('button', { name: 'Añadir los eventos recibidos' }).click();
+    const r2 = p2.locator('#recibir');
+    await expect(r2.locator('#recT')).toHaveText('Juan te comparte 2 fechas');
+    await r2.locator('#recAnadir').click();
+    expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).map(e => e.nombre))).toEqual(['Marta', 'Javi']);
+    // Sin nada copiado, un aviso claro
+    await p2.evaluate(() => navigator.clipboard.writeText('hola'));
+    await p2.getByRole('button', { name: 'Añadir los eventos recibidos' }).click();
+    await expect(p2.locator('#toast')).toContainText('No hay eventos copiados');
+  });
+
+  test('recibir sin duplicar', async ({ page }) => {
+    await page.addInitScript(comoApp);
+    await abrir(page);
+    const url = await enlaceDe(page, TRES);
+    for (const k of [0, 1]) {
+      await page.goto(url);
+      const r = page.locator('#recibir');
+      await expect(r).toBeVisible();
+      if (k === 0) await r.locator('#recAnadir').click();
+      else { await expect(r.locator('#recAnadir')).toHaveText('Ya tienes todas'); await expect(r.locator('#recAnadir')).toBeDisabled(); }
+    }
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).length)).toBe(3);
+  });
+
   test('añadir un evento desde la ficha de un día sin lecturas', async ({ page }) => {
     await abrir(page);
     await page.click('#moreBtn');
