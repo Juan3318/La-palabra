@@ -137,7 +137,7 @@
     <p class="note hidden" id="sundayNote"></p>
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
     <div class="cal-eventos" id="calEventos"></div>
-    <div class="ev-accesos" id="evAccesos"><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button></div>
+    <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button></div>
   </section>
   <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
@@ -155,6 +155,20 @@
     <label class="btn">Cargar otro PDF mensual<input type="file" accept="application/pdf,.pdf" class="pick"></label>
     <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
   </details>
+</div></dialog>
+<!-- «Mis eventos»: la lista para editar, borrar y compartir -->
+<dialog class="sheet" id="eventos" aria-labelledby="evListaT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="evListaT">Mis eventos</h2><button class="x" id="evListaX" aria-label="Cerrar">×</button></div>
+  <p class="sh-sub" id="evListaSub">Toca uno para cambiarlo, borrarlo o compartirlo.</p>
+  <div class="ev-vacio hidden" id="evVacio"><p class="note">Aún no tienes eventos. Añade cumpleaños, santos o aniversarios y saldrán en la portada y en el calendario.</p><button class="btn primary" id="evVacioAnadir">Añadir un evento</button></div>
+  <ul class="ev-lista" id="evLista"></ul>
+  <div class="ev-pie" id="evPie">
+    <button class="btn" id="evVarios">Compartir varios</button>
+    <div class="ev-sel hidden" id="evSel"><button class="btn primary" id="evCompartirSel" disabled>Compartir por WhatsApp</button><button class="btn" id="evSelNo">Cancelar</button></div>
+    <p class="note" id="evNombreNota"></p>
+    <p class="note">Solo están en este móvil y entran en la copia de seguridad.</p>
+  </div>
 </div></dialog>
 <!-- «Añadir un evento» / editarlo: se guarda solo en este móvil -->
 <dialog class="sheet" id="evento" aria-labelledby="evT"><div class="sh-in">

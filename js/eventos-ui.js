@@ -101,3 +101,82 @@ $('#evForm').addEventListener('submit', ev => {
 $('#evX').addEventListener('click', () => evDlg.close());
 evDlg.addEventListener('click', e => { if (e.target === evDlg) evDlg.close(); });
 $('#evAnadir').addEventListener('click', () => abrirFormEvento());
+
+/* ---------- Lista «Mis eventos» ---------- */
+const evLista = $('#eventos');
+const lst = { marcar: false, sel: new Set() };
+const fechaLegible = e => e.movil ? 'Fiesta móvil (Santísima Trinidad)' : diaMes(e.fecha);
+const ordenados = () => misEventos().sort((a, b) => (a.movil ? '05-99' : a.fecha).localeCompare(b.movil ? '05-99' : b.fecha) || ordenTipo(a, b));
+/* La fila del calendario: «Mis eventos · 2 fechas» */
+function pintarAccesoEventos() {
+  const n = misEventos().length;
+  $('#evVerN').textContent = n ? plural(n, 'fecha', 'fechas') : 'Ninguna todavía';
+}
+function pintarMisEventos() {
+  const lista = ordenados(), ul = $('#evLista'); ul.innerHTML = '';
+  $('#evVacio').classList.toggle('hidden', lista.length > 0);
+  $('#evPie').classList.toggle('hidden', !lista.length);
+  $('#evListaSub').textContent = lst.marcar ? 'Marca las que quieras enviar en un solo mensaje.' : 'Toca uno para cambiarlo, borrarlo o compartirlo.';
+  lst.sel = new Set([...lst.sel].filter(id => lista.some(e => e.id === id)));
+  for (const e of lista) {
+    const li = elx('li');
+    const cont = elx(lst.marcar ? 'label' : 'button', 'ev-fila');
+    if (lst.marcar) {
+      const c = document.createElement('input'); c.type = 'checkbox'; c.checked = lst.sel.has(e.id);
+      c.addEventListener('change', () => { c.checked ? lst.sel.add(e.id) : lst.sel.delete(e.id); pintarSeleccion(); });
+      cont.append(c);
+    } else cont.addEventListener('click', () => abrirFormEvento(e));
+    const t = elx('span', 'ev-fila-txt'); t.append(elx('b', null, tituloEvento(e)), elx('small', null, fechaLegible(e)));
+    cont.append(avatarEvento(e.tipo), t);
+    if (!lst.marcar) cont.append(elx('span', 'ev-fila-ir', '›'));
+    li.append(cont); ul.append(li);
+  }
+  $('#evVarios').classList.toggle('hidden', lst.marcar || lista.length < 2);
+  $('#evSel').classList.toggle('hidden', !lst.marcar);
+  const nom = guardado('pl-mi-nombre', '');
+  $('#evNombreNota').textContent = nom ? `En los mensajes sales como «${nom}». ` : '';
+  if (nom) { const b = elx('button', 'link', 'Cambiar'); b.addEventListener('click', () => { if (pedirNombre(true)) pintarMisEventos(); }); $('#evNombreNota').append(b); }
+  pintarSeleccion();
+}
+function pintarSeleccion() {
+  const n = lst.sel.size, b = $('#evCompartirSel');
+  b.disabled = !n; b.textContent = n ? `Compartir ${n} por WhatsApp` : 'Compartir por WhatsApp';
+}
+function abrirMisEventos() { lst.marcar = false; lst.sel.clear(); pintarMisEventos(); evLista.showModal(); }
+
+/* ---------- Compartir por WhatsApp ---------- */
+/* El nombre de quien comparte («Juan te comparte…»): se pregunta una vez y se recuerda */
+function pedirNombre(cambiar) {
+  const actual = guardado('pl-mi-nombre', '');
+  if (actual && !cambiar) return actual;
+  const r = prompt('¿Cómo te llamas? Saldrá en el mensaje: «Juan te comparte…»', actual);
+  const n = (r || '').trim().slice(0, 40);
+  if (!n) return cambiar ? '' : null;
+  guardar('pl-mi-nombre', n); return n;
+}
+function compartirEventos(evs) {
+  if (!evs.length) return;
+  const de = pedirNombre(); if (!de) return;
+  const lineas = evs.map(e => `• ${tituloEvento(e)} · ${fechaLegible(e)}`).join('\n');
+  const texto = `${de} te comparte ${evs.length === 1 ? 'una fecha' : evs.length + ' fechas'} para La Palabra de hoy:\n${lineas}\n\nToca el enlace para ${evs.length === 1 ? 'añadirla' : 'añadirlas'} a tu calendario:\n${enlaceEventos(de, evs)}`;
+  contar('evento-compartido');
+  window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+}
+
+$('#evVer').addEventListener('click', abrirMisEventos);
+$('#evVacioAnadir').addEventListener('click', () => abrirFormEvento());
+$('#evVarios').addEventListener('click', () => { lst.marcar = true; lst.sel.clear(); pintarMisEventos(); });
+$('#evSelNo').addEventListener('click', () => { lst.marcar = false; lst.sel.clear(); pintarMisEventos(); });
+$('#evCompartirSel').addEventListener('click', () => compartirEventos(ordenados().filter(e => lst.sel.has(e.id))));
+$('#evListaX').addEventListener('click', () => evLista.close());
+evLista.addEventListener('click', e => { if (e.target === evLista) evLista.close(); });
+/* Desde la ficha de un evento: compartirlo o borrarlo */
+$('#evCompartir').addEventListener('click', () => { if (fe.ev) compartirEventos([fe.ev]); });
+$('#evBorrar').addEventListener('click', () => {
+  if (!fe.ev || !confirm(`¿Borrar «${tituloEvento(fe.ev)}»?\n\nSe borra solo de este móvil.`)) return;
+  guardarMisEventos(misEventos().filter(o => o.id !== fe.ev.id));
+  evDlg.close(); repintarDia(); msg('Borrado.');
+});
+/* Al cerrar el formulario, la lista y el calendario se ponen al día */
+evDlg.addEventListener('close', () => { if (evLista.open) pintarMisEventos(); pintarAccesoEventos(); });
+$('#moreBtn').addEventListener('click', pintarAccesoEventos);

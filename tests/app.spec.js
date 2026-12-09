@@ -1001,6 +1001,80 @@ test.describe('Mis eventos: pantallas', () => {
     expect(errores).toEqual([]);
   });
 
+  const DOS = [{ id: 'a', tipo: 'cumple', nombre: 'Leo', fecha: '12-02' }, { id: 'b', tipo: 'boda', nombre: 'Pedro y Lucía', fecha: '06-12' }];
+
+  test('crear, editar y borrar', async ({ page }) => {
+    await page.addInitScript(d => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify(d)); }, DOS);
+    const errores = await abrir(page);                        // hoy: 2 de diciembre, cumpleaños de Leo
+    await expect(page.locator('#familia .cumple b')).toHaveText('Leo');
+    await page.click('#moreBtn');
+    await expect(page.locator('#evVer')).toContainText('Mis eventos');
+    await expect(page.locator('#evVer')).toContainText('2 fechas');
+    await page.click('#evVer');
+    const l = page.locator('#eventos');
+    await expect(l).toBeVisible();
+    await expect(l.locator('#evLista li')).toHaveText([/Aniversario de boda de Pedro y Lucía.*12 de junio/, /Cumpleaños de Leo.*2 de diciembre/]);
+    await l.locator('#evLista li').nth(1).getByRole('button').click();
+    const f = page.locator('#evento');
+    await expect(f.locator('#evT')).toHaveText('Editar el evento');
+    await f.getByLabel('¿De quién?').fill('Leonardo');
+    await f.getByRole('button', { name: 'Guardar' }).click();
+    await expect(f).toBeHidden();
+    await expect(l.locator('#evLista li').nth(1)).toContainText('Cumpleaños de Leonardo');
+    await expect(page.locator('#familia .cumple b')).toHaveText('Leonardo');
+    // Borrar, con confirmación
+    for (const k of [1, 0]) {
+      await l.locator('#evLista li').nth(k).getByRole('button').click();
+      let pregunta = ''; page.once('dialog', d => { pregunta = d.message(); d.accept(); });
+      await f.getByRole('button', { name: 'Borrar' }).click();
+      await expect(f).toBeHidden();
+      expect(pregunta).toContain('Se borra solo de este móvil');
+    }
+    await expect(l.locator('#evLista li')).toHaveCount(0);
+    await expect(l.locator('#evVacio')).toBeVisible();
+    await expect(l.getByRole('button', { name: 'Añadir un evento' })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')))).toEqual([]);
+    await l.locator('#evListaX').click();
+    await expect(page.locator('#familia .cumple')).toHaveCount(0);
+    await expect(page.locator('.cal-marca-cumple, .cal-marca-boda')).toHaveCount(0);
+    await expect(page.locator('#evVer')).toContainText('Ninguna todavía');
+    expect(errores).toEqual([]);
+  });
+
+  test('compartir varios', async ({ page }) => {
+    await page.addInitScript(d => { localStorage.setItem('pl-eventos', JSON.stringify(d)); localStorage.setItem('pl-mi-nombre', '"Juan"'); }, [...DOS, { id: 'c', tipo: 'otra', nombre: 'Bautizo de Leo', fecha: '04-20' }]);
+    await abrir(page);
+    await page.evaluate(() => { window.abierto = []; window.open = u => { window.abierto.push(u); return null; }; });
+    await page.click('#moreBtn');
+    await page.click('#evVer');
+    const l = page.locator('#eventos');
+    await l.getByRole('button', { name: 'Compartir varios' }).click();
+    const boton = l.locator('#evCompartirSel');
+    await expect(boton).toBeDisabled();
+    await l.getByRole('checkbox', { name: /Pedro y Lucía/ }).check();
+    await l.getByRole('checkbox', { name: /Cumpleaños de Leo/ }).check();
+    await expect(boton).toHaveText('Compartir 2 por WhatsApp');
+    await boton.click();
+    const url = await page.evaluate(() => window.abierto[0]);
+    expect(url).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    const texto = decodeURIComponent(url.split('text=')[1]);
+    expect(texto).toContain('Juan te comparte 2 fechas');
+    const enlace = texto.match(/https?:\S+/)[0];
+    expect(enlace).toMatch(/\?e=[\w-]+#e=[\w-]+$/);
+    const leido = await page.evaluate(t => leerEventosDe(t), enlace.split('#e=')[1]);
+    expect(leido.de).toBe('Juan');
+    expect(leido.eventos.map(e => e.nombre)).toEqual(['Pedro y Lucía', 'Leo']);
+    // Uno solo, desde su ficha; sin nombre guardado, se pregunta una vez
+    await page.evaluate(() => localStorage.removeItem('pl-mi-nombre'));
+    await l.getByRole('button', { name: 'Cancelar' }).click();
+    await l.locator('#evLista li').first().getByRole('button').click();
+    page.once('dialog', d => d.accept('Ana'));
+    await page.locator('#evento').getByRole('button', { name: 'Compartir' }).click();
+    const t2 = decodeURIComponent((await page.evaluate(() => window.abierto[1])).split('text=')[1]);
+    expect(t2).toContain('Ana te comparte una fecha');
+    expect(await page.evaluate(() => localStorage.getItem('pl-mi-nombre'))).toBe('"Ana"');
+  });
+
   test('añadir un evento desde la ficha de un día sin lecturas', async ({ page }) => {
     await abrir(page);
     await page.click('#moreBtn');
