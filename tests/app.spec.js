@@ -954,3 +954,61 @@ test.describe('Mis eventos: datos', () => {
     await ctx2.close();
   });
 });
+
+test.describe('Mis eventos: pantallas', () => {
+  test('crear un cumpleaños desde el calendario', async ({ page }) => {
+    const errores = await abrir(page);
+    await page.click('#moreBtn');
+    await page.getByRole('button', { name: 'Añadir un evento' }).click();
+    const f = page.locator('#evento');
+    await expect(f).toBeVisible();
+    await f.getByRole('button', { name: 'Santo' }).click();
+    await expect(f.getByLabel('¿Qué santo?')).toBeVisible();
+    await f.getByRole('button', { name: 'Aniversario de fallecimiento' }).click();
+    await expect(f.getByRole('button', { name: 'Ella' })).toBeVisible();
+    await expect(f.getByRole('button', { name: 'Él', exact: true })).toBeVisible();
+    await expect(f.getByLabel('¿Qué santo?')).toBeHidden();
+    await f.getByRole('button', { name: 'Cumpleaños' }).click();
+    await expect(f.getByRole('button', { name: 'Cumpleaños' })).toHaveAttribute('aria-pressed', 'true');
+    await f.getByRole('button', { name: 'Guardar' }).click();                     // sin nombre: no guarda
+    await expect(f.locator('#evError')).toHaveText('Escribe un nombre.');
+    await expect(f.getByLabel('¿De quién?')).toBeFocused();
+    expect(await page.evaluate(() => localStorage.getItem('pl-eventos'))).toBeNull();
+    await f.getByLabel('¿De quién?').fill('Marta');
+    await f.getByLabel('Día').selectOption('4');
+    await f.getByLabel('Mes').selectOption({ label: 'Diciembre' });
+    await expect(f.locator('#evPrev')).toContainText('Hoy es el cumpleaños de');
+    await expect(f.locator('#evPrev')).toContainText('Marta');
+    await f.getByRole('button', { name: 'Guardar' }).click();
+    await expect(f).toBeHidden();
+    const ev = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')));
+    expect(ev).toHaveLength(1);
+    expect(ev[0]).toMatchObject({ tipo: 'cumple', nombre: 'Marta', fecha: '12-04' });
+    await expect(page.locator('#calEventos')).toContainText('Cumpleaños de Marta');
+    await expect(page.locator('.cal-day', { hasText: /^4$/ }).locator('.cal-marca-cumple')).toHaveCount(1);
+    // El 29 de febrero se puede elegir; el 31 de abril, no
+    await page.getByRole('button', { name: 'Añadir un evento' }).click();
+    await f.getByLabel('Mes').selectOption({ label: 'Abril' });
+    await expect(f.getByLabel('Día').locator('option')).toHaveCount(30);
+    await f.getByLabel('Mes').selectOption({ label: 'Febrero' });
+    await expect(f.getByLabel('Día').locator('option')).toHaveCount(29);
+    // La misma fecha dos veces no se guarda
+    await f.getByLabel('¿De quién?').fill('marta');
+    await f.getByLabel('Día').selectOption('4');
+    await f.getByLabel('Mes').selectOption({ label: 'Diciembre' });
+    await f.getByRole('button', { name: 'Guardar' }).click();
+    await expect(f.locator('#evError')).toHaveText('Ya tienes esta fecha en «Mis eventos».');
+    expect(errores).toEqual([]);
+  });
+
+  test('añadir un evento desde la ficha de un día sin lecturas', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    await page.click('#calNext');
+    await page.locator('.cal-day', { hasText: /^20$/ }).click();
+    await page.locator('#calDia').getByRole('button', { name: 'Añadir un evento este día' }).click();
+    const f = page.locator('#evento');
+    await expect(f.getByLabel('Día')).toHaveValue('20');
+    await expect(f.getByLabel('Mes')).toHaveValue('1');
+  });
+});

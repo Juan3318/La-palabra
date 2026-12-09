@@ -82,6 +82,7 @@ function renderDiaCal(iso) {
   eventosDe(iso).forEach(e => box.append(filaEvento(e.tipo, tituloEvento(e), subDia(e))));
   const santo = getSanto(iso);
   if (santo) { const r = elx('div', 'read'); r.append(santoContenido(santo, true)); box.append(r); }
+  const add = elx('button', 'btn ev-este-dia', 'Añadir un evento este día'); add.addEventListener('click', () => abrirFormEvento(undefined, iso.slice(5))); box.append(add);
   box.append(elx('p', 'note', `Las lecturas de este día llegarán cuando archimadrid publique el PDF de ${MESES[d.getMonth()]}.`));
 }
 /* Círculo con el icono de lo que se celebra (sin fotos: la web es pública) */

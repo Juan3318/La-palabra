@@ -137,6 +137,7 @@
     <p class="note hidden" id="sundayNote"></p>
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
     <div class="cal-eventos" id="calEventos"></div>
+    <div class="ev-accesos" id="evAccesos"><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button></div>
   </section>
   <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
@@ -154,6 +155,27 @@
     <label class="btn">Cargar otro PDF mensual<input type="file" accept="application/pdf,.pdf" class="pick"></label>
     <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
   </details>
+</div></dialog>
+<!-- «Añadir un evento» / editarlo: se guarda solo en este móvil -->
+<dialog class="sheet" id="evento" aria-labelledby="evT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="evT">Añadir un evento</h2><button class="x" id="evX" aria-label="Cerrar">×</button></div>
+  <form id="evForm" novalidate>
+    <div class="ev-tipos" role="group" aria-label="¿Qué es?" id="evTipos"></div>
+    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <label class="campo hidden" id="evSantoC"><span>¿Qué santo?</span><input id="evSanto" maxlength="60" autocomplete="off" placeholder="Por ejemplo, San Francisco Javier"></label>
+    <div class="campo hidden" id="evEllaC" role="group" aria-labelledby="evEllaT"><span id="evEllaT">En la oración decimos</span>
+      <div class="seg"><button type="button" data-ella="0" aria-pressed="true">Él</button><button type="button" data-ella="1" aria-pressed="false">Ella</button></div></div>
+    <div class="campo" id="evFechaC" role="group" aria-labelledby="evFechaT"><span id="evFechaT">Fecha (cada año)</span>
+      <div class="ev-fecha"><select id="evDia" aria-label="Día"></select><select id="evMes" aria-label="Mes"></select></div>
+      <p class="note hidden" id="evMovil">Fiesta móvil: la fecha cambia cada año y la app la calcula.</p></div>
+    <label class="campo"><span id="evTextoL">Texto para felicitar (opcional)</span><textarea id="evTexto" maxlength="260" rows="3"></textarea></label>
+    <p class="ev-error" id="evError" role="alert"></p>
+    <div class="ev-prev"><small>Así se verá ese día</small><div class="read" id="evPrev" inert></div></div>
+    <button class="btn primary" id="evGuardar" type="submit">Guardar</button>
+    <p class="note">Se guarda solo en este móvil. Después podrás compartirlo.</p>
+    <div class="ev-acciones hidden" id="evAcciones"><button type="button" class="btn" id="evCompartir">Compartir</button><button type="button" class="btn" id="evBorrar">Borrar</button></div>
+  </form>
 </div></dialog>
 <!-- Modo oración: a pantalla completa, oscuro y cálido, un paso cada vez -->
 <div class="ov" id="orar" hidden role="dialog" aria-modal="true" aria-label="Orar">
@@ -188,6 +210,7 @@
 <script defer src="js/copia.js?v=34"></script>
 <script defer src="js/hoja-compartir.js?v=34"></script>
 <script defer src="js/mas.js?v=34"></script>
+<script defer src="js/eventos-ui.js?v=34"></script>
 <script defer src="js/guardadas.js?v=34"></script>
 <script defer src="js/app.js?v=34"></script>
 </body>

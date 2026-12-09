@@ -10,6 +10,7 @@ const USO_URL = 'https://lapalabrs.goatcounter.com/count';
 const USO_ACCIONES = new Set([
   'leer', 'escuchar', 'orar-2', 'orar-5', 'orar-10', 'orar-noche', 'orar-terminada',
   'rosario', 'rosario-terminado', 'letanias', 'compartir', 'compartir-whatsapp', 'guardar', 'copia',
+  'evento-nuevo', 'evento-editado', 'evento-compartido', 'evento-recibido',
 ]);
 const usoHecho = new Set();
 
