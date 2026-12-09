@@ -1,6 +1,6 @@
 /* recuerdos.js — Aniversarios de la familia.
    En el aniversario de un ser querido, la portada muestra una tarjeta de recuerdo con
-   una vela encendida, los años transcurridos, una oración por los difuntos y un botón para
+   una cruz con luz, una oración por los difuntos y un botón para
    enviarlo a la familia por WhatsApp. Unos días antes aparece un aviso para encargar una misa.
    Los datos están en data/familia/aniversarios.json (sin apellidos: esta web es pública).
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
@@ -45,25 +45,39 @@ const mayus = t => t[0].toUpperCase() + t.slice(1);
 /* «de» y «a» delante del nombre: «del abuelo Ramón», «al abuelo Tomás», «de la abuela Carmen» */
 const deN = n => /^el /i.test(n) ? 'del ' + n.slice(3) : 'de ' + n;
 const aN = n => /^el /i.test(n) ? 'al ' + n.slice(3) : 'a ' + n;
-const aniosDe = (a, iso) => Number(iso.slice(0, 4)) - a.anio;
-const fechaDe = a => { const [m, d] = a.fecha.split('-').map(Number); return `${d} de ${MESES[m - 1]} de ${a.anio}`; };
-const haceAnios = n => n === 1 ? 'Hace 1 año' : `Hace ${n} años`;
+/* Sin año en ningún sitio: solo el día y el mes («Nos dejó un 5 de enero») */
+const diaMes = fecha => { const [m, d] = fecha.split('-').map(Number); return `${d} de ${MESES[m - 1]}`; };
 const oracion = a => `Dale, Señor, el descanso eterno, y brille para ${a.ella ? 'ella' : 'él'} la luz perpetua. Descanse en paz. Amén.`;
-function textoWhatsApp(a, iso) {
-  const n = aniosDe(a, iso);
-  return `Hoy hace ${n === 1 ? '1 año' : n + ' años'} que nos dejó ${a.nombre}. Recordémosl${a.ella ? 'a' : 'o'} en nuestra oración:\n\n«${oracion(a)}»`;
+function textoWhatsApp(a) {
+  return `Hoy recordamos ${aN(a.nombre)}, que nos dejó un ${diaMes(a.fecha)}. Recordémosl${a.ella ? 'a' : 'o'} en nuestra oración:\n\n«${oracion(a)}»`;
+}
+
+/* Iconos de trazo fino, uno por tipo de evento. «currentColor» es el trazo principal:
+   así el mismo icono se ve en la tarjeta oscura del recuerdo y en las claras. */
+const ICONOS = {
+  cumple: ['globos', '<ellipse cx="25" cy="22" rx="10" ry="12" fill="#f6d1dc" stroke="#c94f78" stroke-width="2.2"/><ellipse cx="40" cy="26" rx="9" ry="11" fill="#fbecc9" stroke="#c98a2b" stroke-width="2.2"/><path d="M25 34c0 6 4 10 7 20M40 37c0 6-4 10-8 17" fill="none" stroke="currentColor" stroke-width="1.8"/>'],
+  santo: ['aureola', '<ellipse cx="32" cy="20" rx="16" ry="6" fill="none" stroke="#d4a63c" stroke-width="3"/><circle cx="32" cy="38" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M18 58c2-7 8-10 14-10s12 3 14 10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>'],
+  aniv: ['cruz', '<circle cx="32" cy="24" r="16" fill="#fbecc9" opacity=".55"/><path d="M32 10v44M20 24h24" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
+  boda: ['anillos', '<circle cx="25" cy="36" r="12" fill="none" stroke="#d4a63c" stroke-width="3"/><circle cx="39" cy="36" r="12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M25 20l-3-5h6z" fill="#cfe3f2" stroke="#6b8aa8" stroke-width="1.5"/>'],
+  otra: ['estrella', '<path d="M32 10l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z" fill="#efe7fb" stroke="#7a5af5" stroke-width="2.3" stroke-linejoin="round"/>'],
+};
+ICONOS.onom = ICONOS.santo;   // nombre antiguo del santo
+function iconoEvento(tipo, px = 24) {
+  const [nombre, dibujo] = ICONOS[tipo] || ICONOS.otra;
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="ev-ico ev-${nombre}" width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${dibujo}</svg>`;
+  return t.content.firstChild;
 }
 
 /* Tarjeta de recuerdo para la portada y para «Texto seguido» */
 function recuerdoBloque(a, iso) {
   const box = elx('div', 'recuerdo');
-  const top = elx('div', 'rc-top');
-  const vela = elx('div', 'vela'); vela.setAttribute('aria-hidden', 'true'); vela.append(elx('i', 'llama')); top.append(vela);
+  const top = elx('div', 'rc-top'); top.append(iconoEvento('aniv', 56));
   box.append(top, elx('small', null, 'Hoy recordamos a'), elx('b', null, mayus(a.nombre)));
-  const fe = elx('p', 'rc-fecha', `Nos dejó el ${fechaDe(a)}`); fe.append(elx('span', null, haceAnios(aniosDe(a, iso)))); box.append(fe);
+  box.append(elx('p', 'rc-fecha', `Nos dejó un ${diaMes(a.fecha)}`));
   box.append(elx('p', 'rc-oracion', `«${oracion(a)}»`));
   const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
-  wa.href = 'https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(a, iso));
+  wa.href = 'https://wa.me/?text=' + encodeURIComponent(textoWhatsApp(a));
   wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span></span>';
   wa.querySelector('span').textContent = 'Enviar a la familia';
   box.append(wa);
@@ -76,7 +90,7 @@ const bendicion = 'Que Dios te bendiga y te acompañe siempre.';
 const dedicatoriaDe = c => c.dedicatoria || `${bendicion} ¡Muchas felicidades!`;
 function cumpleBloque(c) {
   const box = elx('div', 'cumple');
-  box.append(elx('span', 'cu-tarta'));   // sin fotos: cada celebración con su icono
+  const top = elx('div', 'cu-top'); top.append(iconoEvento('cumple', 56)); box.append(top);   // sin fotos: cada celebración con su icono
   box.append(elx('small', null, 'Hoy es el cumpleaños de'), elx('b', null, c.nombre));
   box.append(elx('p', 'cu-texto', dedicatoriaDe(c)));
   const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
@@ -92,7 +106,7 @@ const santoCorto = o => o.santo.replace(/,.*$/, '');
 function onomBloque(o) {
   const vivo = !o.difunto, box = elx('div', vivo ? 'onom' : 'recuerdo onom-rc');
   const top = elx('div', vivo ? 'cu-top' : 'rc-top');
-  const ic = elx('span', vivo ? 'on-aureola' : 'vela'); ic.setAttribute('aria-hidden', 'true'); if (!vivo) ic.append(elx('i', 'llama')); top.append(ic);
+  top.append(iconoEvento(vivo ? 'santo' : 'aniv', 56));
   box.append(top, elx('small', null, 'Hoy es el santo de'), elx('b', null, mayus(o.nombre)));
   box.append(elx('p', 'on-santo', mayus(o.santo) + (o.porque ? `, por ${o.porque}` : '')));
   // Vivos: felicitación (o su dedicatoria propia). Difuntos: oración, como en el aniversario.

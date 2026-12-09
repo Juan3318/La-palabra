@@ -47,12 +47,12 @@ function renderCal() {
     if (iso === t) b.classList.add('today');
     if (iso === state.date) b.setAttribute('aria-current', 'date');
     if (iso === cal.sel) b.classList.add('sel');
-    const rec = recuerdoDe(iso), cus = cumplesDe(iso);
-    if (rec) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }
-    if (cus.length) { b.classList.add('cu'); b.append(elx('span', 'cal-tarta')); }
-    const ons = onomasticasDe(iso);
-    if (ons.some(o => !o.difunto)) { b.classList.add('on'); b.append(elx('span', 'cal-onom')); }   // santo de un vivo: aureola
-    if (!rec && ons.some(o => o.difunto)) { b.classList.add('rc'); b.append(elx('span', 'cal-vela')); }   // de un difunto: vela
+    const rec = recuerdoDe(iso), cus = cumplesDe(iso), ons = onomasticasDe(iso), marcas = elx('span', 'cal-marcas');
+    const marca = (clase, tipo) => { b.classList.add(clase); const m = iconoEvento(tipo, 13); m.classList.add('cal-marca', 'cal-marca-' + tipo); marcas.append(m); };
+    if (rec || ons.some(o => o.difunto)) marca('rc', 'aniv');           // aniversario (o santo de un difunto): cruz
+    if (cus.length) marca('cu', 'cumple');                              // cumpleaños: globos
+    if (ons.some(o => !o.difunto)) marca('on', 'santo');                // santo de un vivo: aureola
+    if (marcas.children.length) b.append(marcas);
     b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario ${deN(rec.nombre)}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + ons.map(o => `, santo ${deN(o.nombre)}`).join('') + (day ? '' : ', sin lecturas todavía'));
     b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
@@ -80,16 +80,16 @@ function renderDiaCal(iso) {
   const d = parseISO(iso);
   box.append(elx('h3', null, `${mayus(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]}`));
   const rec = recuerdoDe(iso);
-  if (rec) box.append(filaEvento('aniv', `Aniversario ${deN(rec.nombre)}`, `${haceAnios(Number(iso.slice(0, 4)) - rec.anio)} · que descanse en paz`));
+  if (rec) box.append(filaEvento('aniv', `Aniversario ${deN(rec.nombre)}`, 'Que descanse en paz'));
   cumplesDe(iso).forEach(c => box.append(filaEvento('cumple', `Cumpleaños de ${c.nombre}`, '¡Que no se os pase felicitar!')));
   onomasticasDe(iso).forEach(o => box.append(filaEvento(o.difunto ? 'aniv' : 'onom', `Santo ${deN(o.nombre)}`, mayus(o.santo) + (o.difunto ? ' · que descanse en paz' : ''))));
   const santo = getSanto(iso);
   if (santo) { const r = elx('div', 'read'); r.append(santoContenido(santo, true)); box.append(r); }
   box.append(elx('p', 'note', `Las lecturas de este día llegarán cuando archimadrid publique el PDF de ${MESES[d.getMonth()]}.`));
 }
-/* Círculo con el icono de lo que se celebra: vela, tarta o aureola (sin fotos: la web es pública) */
+/* Círculo con el icono de lo que se celebra (sin fotos: la web es pública) */
 function avatarEvento(tipo) {
-  const w = elx('span', 'cal-av sin-foto'); w.append(elx('span', tipo === 'aniv' ? 'cal-vela' : tipo === 'onom' ? 'cal-onom' : 'cal-tarta')); return w;
+  const w = elx('span', 'cal-av sin-foto'); w.append(iconoEvento(tipo, 28)); return w;
 }
 function filaEvento(tipo, titulo, sub) {
   const f = elx('div', 'cal-ev');
@@ -102,7 +102,7 @@ function filaEvento(tipo, titulo, sub) {
 function renderEventosMes(y, m) {
   const box = $('#calEventos'); box.innerHTML = '';
   const mm = String(m).padStart(2, '0'), ev = [];
-  (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', t: `Aniversario ${deN(a.nombre)}`, s: `${y - a.anio === 1 ? '1 año' : (y - a.anio) + ' años'}` }));
+  (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', t: `Aniversario ${deN(a.nombre)}`, s: '' }));
   (recuerdos.cumple || []).filter(c => c.fecha.startsWith(mm)).forEach(c => ev.push({ d: Number(c.fecha.slice(3)), tipo: 'cumple', t: `Cumpleaños de ${c.nombre}`, s: '' }));
   (recuerdos.onom || []).forEach(o => { const f = fechaOnom(o, y); if (f.startsWith(mm)) ev.push({ d: Number(f.slice(3)), tipo: o.difunto ? 'aniv' : 'onom', t: `Santo ${deN(o.nombre)}`, s: santoCorto(o) }); });
   if (!ev.length) return;

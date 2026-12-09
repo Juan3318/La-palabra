@@ -251,18 +251,19 @@ test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un 
 test.describe('Recuerdos de la familia', () => {
   const DOS_MESES = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf'), 'Enero_2027.pdf': FIX('prueba-enero.pdf') };
 
-  test('en el aniversario sale la tarjeta de recuerdo con vela (sin foto), años y WhatsApp', async ({ page }) => {
+  test('en el aniversario sale la tarjeta de recuerdo con la cruz (sin foto ni año) y WhatsApp', async ({ page }) => {
     const errores = await abrir(page, { pdfs: DOS_MESES });
     await expect(page.locator('#familia .recuerdo')).toHaveCount(0);           // un día normal, sin recuerdo
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
     await page.evaluate(() => goDay('2027-01-05'));
     const rc = page.locator('#familia .recuerdo');
     await expect(rc.locator('b')).toHaveText('La abuela Carmen');
-    await expect(rc.locator('.rc-fecha')).toContainText('Nos dejó el 5 de enero de 2008');
-    await expect(rc.locator('.rc-fecha span')).toHaveText('Hace 19 años');
-    await expect(rc.locator('img')).toHaveCount(0);                              // sin fotos: solo la vela
-    await expect(rc.locator('.vela .llama')).toBeVisible();
-    expect(decodeURIComponent(await rc.locator('.rc-wa').getAttribute('href'))).toContain('Hoy hace 19 años que nos dejó la abuela Carmen');
+    await expect(rc.locator('.rc-fecha')).toHaveText('Nos dejó un 5 de enero');       // sin año
+    await expect(rc).not.toContainText('Hace');
+    await expect(rc.locator('img')).toHaveCount(0);                              // sin fotos: solo el icono
+    await expect(rc.locator('svg.ev-cruz')).toHaveCount(1);
+    await expect(rc.locator('.vela')).toHaveCount(0);
+    expect(decodeURIComponent(await rc.locator('.rc-wa').getAttribute('href'))).toContain('Hoy recordamos a la abuela Carmen, que nos dejó un 5 de enero');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy recordamos a la abuela Carmen');
     await todoSeguido(page);
     await expect(page.locator('#viewRead .recuerdo b')).toHaveText('La abuela Carmen');
@@ -275,28 +276,28 @@ test.describe('Recuerdos de la familia', () => {
     await expect(av).toContainText('Dentro de 5 días · Aniversario de la abuela Carmen');
     await expect(av).toContainText('Buen momento para encargar una misa por ella');
     await expect(av.locator('.cal-av img')).toHaveCount(0);
-    await expect(av.locator('.cal-av .cal-vela')).toHaveCount(1);
+    await expect(av.locator('.cal-av svg.ev-cruz')).toHaveCount(1);
   });
 
-  test('textos bien concordados: singular y masculino (el abuelo Tomás al año)', async ({ page }) => {
+  test('textos bien concordados: masculino (el abuelo Tomás)', async ({ page }) => {
     await abrir(page);
     await expect.poll(() => page.evaluate(() => (recuerdos.lista || []).length)).toBeGreaterThan(0);
-    const r = await page.evaluate(() => { const a = recuerdos.lista.find(x => x.nombre === 'el abuelo Tomás'); return [haceAnios(aniosDe(a, '2026-10-28')), textoWhatsApp(a, '2026-10-28'), oracion(a)]; });
-    expect(r[0]).toBe('Hace 1 año');
-    expect(r[1]).toContain('Hoy hace 1 año que nos dejó el abuelo Tomás. Recordémoslo en nuestra oración');
-    expect(r[2]).toContain('brille para él la luz perpetua');
+    const r = await page.evaluate(() => { const a = recuerdos.lista.find(x => x.nombre === 'el abuelo Tomás'); return [textoWhatsApp(a), oracion(a), typeof haceAnios]; });
+    expect(r[0]).toContain('Hoy recordamos al abuelo Tomás, que nos dejó un 28 de octubre. Recordémoslo en nuestra oración');
+    expect(r[1]).toContain('brille para él la luz perpetua');
+    expect(r[2]).toBe('undefined');                                             // sin años en ningún sitio
     expect(await page.evaluate(() => [deN('el abuelo Ramón'), aN('el abuelo Tomás'), deN('la abuela Carmen'), aN('la abuela Rosa')]))
       .toEqual(['del abuelo Ramón', 'al abuelo Tomás', 'de la abuela Carmen', 'a la abuela Rosa']);
   });
 
-  test('el calendario marca el aniversario con una vela', async ({ page }) => {
+  test('el calendario marca el aniversario con la cruz', async ({ page }) => {
     await abrir(page, { pdfs: DOS_MESES });
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
     await page.click('#moreBtn');
     await page.click('#calNext');
     await expect(page.locator('#calTitle')).toHaveText('Enero 2027');
     await expect(page.locator('.cal-day.rc b')).toHaveText(['5', '14']);   // la abuela Carmen y el abuelo Ramón
-    await expect(page.locator('.cal-day.rc .cal-vela')).toHaveCount(2);      // la vela se mantiene
+    await expect(page.locator('.cal-day.rc .cal-marca-aniv')).toHaveCount(2);
     await expect(page.locator('.cal-day img')).toHaveCount(0);               // sin miniaturas de fotos
   });
 });
@@ -316,18 +317,18 @@ test.describe('Onomásticas de la familia', () => {
     await expect(on.locator('b')).toHaveText('Javi');
     await expect(on.locator('.on-santo')).toHaveText('San Francisco Javier');
     await expect(on.locator('img')).toHaveCount(0);
-    await expect(on.locator('.on-aureola')).toBeVisible();
+    await expect(on.locator('svg.ev-aureola')).toHaveCount(1);
     expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo de Javi');
     await page.evaluate(() => goDay('2026-12-06'));
     const rc = page.locator('#familia .onom-rc');
     await expect(rc.locator('b')).toHaveText('El abuelo Ramón');
-    await expect(rc.locator('.vela .llama')).toBeVisible();
+    await expect(rc.locator('svg.ev-cruz')).toHaveCount(1);
     await expect(rc.locator('.rc-oracion')).toContainText('San Ramón Nonato, ruega por él');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo del abuelo Ramón');
     await page.click('#moreBtn');
-    await expect(page.locator('.cal-day.on .cal-onom')).toHaveCount(1);        // 3 dic: aureola (Javi)
-    await expect(page.locator('.cal-day.rc .cal-vela')).toHaveCount(1);        // 6 dic: vela (abuelo Ramón)
+    await expect(page.locator('.cal-day.on .cal-marca-santo')).toHaveCount(1); // 3 dic: aureola (Javi)
+    await expect(page.locator('.cal-day.rc .cal-marca-aniv')).toHaveCount(1);  // 6 dic: cruz (abuelo Ramón)
     await expect(page.locator('#calEventos')).toContainText('Santo del abuelo Ramón');
     expect(errores).toEqual([]);
   });
@@ -356,8 +357,8 @@ test.describe('Calendario completo y cumpleaños', () => {
     const dia = page.locator('#calDia');
     await expect(dia.locator('h3').first()).toHaveText('Martes, 5 de enero');
     await expect(dia).toContainText('Aniversario de la abuela Carmen');
-    await expect(dia.locator('.cal-av img')).toHaveCount(0);                     // con su vela, sin foto
-    await expect(dia.locator('.cal-av .cal-vela')).toHaveCount(1);
+    await expect(dia.locator('.cal-av img')).toHaveCount(0);                     // con su icono, sin foto
+    await expect(dia.locator('.cal-av svg.ev-cruz')).toHaveCount(1);
     await expect(page.locator('#calEventos img')).toHaveCount(0);
     const santoEnero = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'santoral', '01.json'), 'utf8')).santos['05'].nombre;
     await expect(dia.locator('.santo h3')).toHaveText(santoEnero);
@@ -373,7 +374,8 @@ test.describe('Calendario completo y cumpleaños', () => {
     expect(decodeURIComponent(await page.locator('#familia .cumple').nth(1).locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Toby! ¡Feliz día, campeón!');
     await expect(cu.locator('b')).toHaveText('Lucía');
     await expect(cu.locator('img')).toHaveCount(0);
-    await expect(cu.locator('.cu-tarta')).toBeVisible();
+    await expect(cu.locator('svg.ev-globos')).toHaveCount(1);
+    await expect(cu.locator('.cu-tarta')).toHaveCount(0);
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
     await expect(page.locator('#proximos .proximos .cu-aviso')).toContainText('Pasado mañana · Cumpleaños de Pablo');
     // Orden de la portada: lo personal arriba, las lecturas y, al final, los próximos días
