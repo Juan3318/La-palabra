@@ -647,3 +647,11 @@ button.guardar:active svg{transform:scale(.9)}
 .cal-av.sin-foto .ev-ico{color:var(--ink)}
 .cal-marcas{position:absolute;top:3px;right:3px;display:flex;gap:1px}
 .cal-marca{color:var(--ink)}
+/* Tarjetas de aniversario de boda y de otra celebración, en la familia de la del cumpleaños */
+.read .celebra{position:relative;margin:16px 0 8px;padding:18px 16px 16px;border-radius:22px;color:#2a2320;text-align:center;background:linear-gradient(160deg,#fff8e1,#e6eef8)}
+.read .celebra.otra{background:linear-gradient(160deg,#f6f1ff,#fff5e3)}
+.read .celebra small{display:block;font:600 14px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#5a4a7a}
+.read .celebra b{display:block;font:500 28px/1.15 Fraunces,Georgia,serif;margin:2px 0 6px}
+.read .celebra .cu-texto{font:italic 400 17px/1.5 Fraunces,Georgia,serif;margin:0 auto 14px;max-width:32ch;color:#3a302c}
+.read .celebra .rc-wa{background:#2a2320;color:#fff}
+.read .recuerdo .rc-texto{font:400 16px/1.5 Inter,sans-serif;margin:0 auto 10px;max-width:34ch;opacity:.9}

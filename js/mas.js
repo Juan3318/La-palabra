@@ -47,13 +47,13 @@ function renderCal() {
     if (iso === t) b.classList.add('today');
     if (iso === state.date) b.setAttribute('aria-current', 'date');
     if (iso === cal.sel) b.classList.add('sel');
-    const rec = recuerdoDe(iso), cus = cumplesDe(iso), ons = onomasticasDe(iso), marcas = elx('span', 'cal-marcas');
-    const marca = (clase, tipo) => { b.classList.add(clase); const m = iconoEvento(tipo, 13); m.classList.add('cal-marca', 'cal-marca-' + tipo); marcas.append(m); };
-    if (rec || ons.some(o => o.difunto)) marca('rc', 'aniv');           // aniversario (o santo de un difunto): cruz
-    if (cus.length) marca('cu', 'cumple');                              // cumpleaños: globos
-    if (ons.some(o => !o.difunto)) marca('on', 'santo');                // santo de un vivo: aureola
-    if (marcas.children.length) b.append(marcas);
-    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (rec ? `, aniversario ${deN(rec.nombre)}` : '') + cus.map(c => `, cumpleaños de ${c.nombre}`).join('') + ons.map(o => `, santo ${deN(o.nombre)}`).join('') + (day ? '' : ', sin lecturas todavía'));
+    // Una marca pequeña por cada tipo de evento del día (cruz, globos, aureola, anillos, estrella)
+    const evs = eventosDe(iso), marcas = elx('span', 'cal-marcas');
+    [...new Set(evs.map(e => e.tipo))].forEach(tipo => {
+      b.classList.add(CLASE_DIA[tipo]); const m = iconoEvento(tipo, 13); m.classList.add('cal-marca', 'cal-marca-' + tipo); marcas.append(m);
+    });
+    if (evs.length) b.append(marcas);
+    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + evs.map(e => ', ' + tituloEvento(e).replace(/^./, c => c.toLowerCase())).join('') + (day ? '' : ', sin lecturas todavía'));
     b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
   }
@@ -79,10 +79,7 @@ function renderDiaCal(iso) {
   const box = $('#calDia'); box.innerHTML = ''; box.classList.remove('hidden');
   const d = parseISO(iso);
   box.append(elx('h3', null, `${mayus(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]}`));
-  const rec = recuerdoDe(iso);
-  if (rec) box.append(filaEvento('aniv', `Aniversario ${deN(rec.nombre)}`, 'Que descanse en paz'));
-  cumplesDe(iso).forEach(c => box.append(filaEvento('cumple', `Cumpleaños de ${c.nombre}`, '¡Que no se os pase felicitar!')));
-  onomasticasDe(iso).forEach(o => box.append(filaEvento(o.difunto ? 'aniv' : 'onom', `Santo ${deN(o.nombre)}`, mayus(o.santo) + (o.difunto ? ' · que descanse en paz' : ''))));
+  eventosDe(iso).forEach(e => box.append(filaEvento(e.tipo, tituloEvento(e), subDia(e))));
   const santo = getSanto(iso);
   if (santo) { const r = elx('div', 'read'); r.append(santoContenido(santo, true)); box.append(r); }
   box.append(elx('p', 'note', `Las lecturas de este día llegarán cuando archimadrid publique el PDF de ${MESES[d.getMonth()]}.`));
@@ -91,6 +88,9 @@ function renderDiaCal(iso) {
 function avatarEvento(tipo) {
   const w = elx('span', 'cal-av sin-foto'); w.append(iconoEvento(tipo, 28)); return w;
 }
+const CLASE_DIA = { aniv: 'rc', cumple: 'cu', santo: 'on', boda: 'bo', otra: 'ot' };
+const subDia = e => e.tipo === 'aniv' ? 'Que descanse en paz' : e.tipo === 'santo' ? (e.santo ? mayus(e.santo) : '¡Que no se os pase felicitar!')
+  : e.tipo === 'otra' ? (e.texto || '') : '¡Que no se os pase felicitar!';
 function filaEvento(tipo, titulo, sub) {
   const f = elx('div', 'cal-ev');
   f.append(avatarEvento(tipo));
@@ -101,14 +101,12 @@ function filaEvento(tipo, titulo, sub) {
 /* Lista «Este mes» con los aniversarios y cumpleaños del mes que se está viendo */
 function renderEventosMes(y, m) {
   const box = $('#calEventos'); box.innerHTML = '';
-  const mm = String(m).padStart(2, '0'), ev = [];
-  (recuerdos.lista || []).filter(a => a.fecha.startsWith(mm)).forEach(a => ev.push({ d: Number(a.fecha.slice(3)), tipo: 'aniv', t: `Aniversario ${deN(a.nombre)}`, s: '' }));
-  (recuerdos.cumple || []).filter(c => c.fecha.startsWith(mm)).forEach(c => ev.push({ d: Number(c.fecha.slice(3)), tipo: 'cumple', t: `Cumpleaños de ${c.nombre}`, s: '' }));
-  (recuerdos.onom || []).forEach(o => { const f = fechaOnom(o, y); if (f.startsWith(mm)) ev.push({ d: Number(f.slice(3)), tipo: o.difunto ? 'aniv' : 'onom', t: `Santo ${deN(o.nombre)}`, s: santoCorto(o) }); });
+  const mm = String(m).padStart(2, '0');
+  const ev = eventosDelMes(y, m).map(e => ({ d: e.d, tipo: e.tipo, t: tituloEvento(e), s: e.tipo === 'santo' ? santoCorto(e) : '' }));
   if (!ev.length) return;
   box.append(elx('h3', null, 'Este mes'));
   const ul = elx('ul');
-  ev.sort((a, b) => a.d - b.d).forEach(e => {
+  ev.forEach(e => {
     const li = elx('li'), b = elx('button');
     b.append(elx('span', 'cal-ev-dia', `${e.d} ${MESES[m - 1].slice(0, 3)}`), avatarEvento(e.tipo));
     const t = elx('span', 'cal-ev-txt', e.t); if (e.s) t.append(elx('small', null, ` · ${e.s}`)); b.append(t);

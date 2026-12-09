@@ -9,8 +9,8 @@ const COPIA_DIAS = ['pl-orar', 'pl-orar-noche', 'pl-rosario'];
 // Lo que llevas en el corazón: solo se recupera si este móvil aún no lo tiene
 const COPIA_SUELTOS = ['pl-orar-temas', 'pl-orar-detalle'];
 // Ajustes (letra, modo noche, forma de leer…): los de la copia, para que el móvil nuevo quede como el tuyo
-const COPIA_AJUSTES = ['pl-fs', 'pl-noche', 'pl-view', 'pl-rate', 'pl-rosario-texto', 'pl-rosario-final'];
-const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', 'pl-guardadas', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
+const COPIA_AJUSTES = ['pl-fs', 'pl-noche', 'pl-view', 'pl-rate', 'pl-rosario-texto', 'pl-rosario-final', 'pl-mi-nombre'];
+const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', 'pl-guardadas', 'pl-eventos', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
 
 const leerLS = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const ponerLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -20,7 +20,8 @@ function resumenPersonal() {
   const dias = new Set([...Object.keys(json(leerLS('pl-orar'), {})), ...Object.keys(json(leerLS('pl-rosario'), {}))]).size;
   const personas = json(leerLS('pl-rezo'), []).length;
   const temas = json(leerLS('pl-orar-temas'), []).length;
-  return { dias, personas, temas, hay: dias + personas + temas > 0 };
+  const eventos = misEventos().length;
+  return { dias, personas, temas, eventos, hay: dias + personas + temas + eventos > 0 };
 }
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -30,6 +31,7 @@ function pintarCopia() {
   const partes = [];
   if (r.dias) partes.push(plural(r.dias, 'día de oración', 'días de oración'));
   if (r.personas) partes.push(plural(r.personas, 'persona en «Rezo por»', 'personas en «Rezo por»'));
+  if (r.eventos) partes.push(plural(r.eventos, 'fecha en «Mis eventos»', 'fechas en «Mis eventos»'));
   if (r.temas) partes.push('lo que llevas en el corazón');
   $('#copiaNota').textContent = r.hay
     ? `En este móvil tienes ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}. Solo está aquí: guarda una copia para no perderlo si cambias de móvil.`
@@ -73,6 +75,7 @@ function validarCopia(o) {
     if (!COPIA_CLAVES.includes(k) || typeof v !== 'string' || v.length > 200_000) continue;   // lo desconocido se ignora
     if (COPIA_DIAS.includes(k)) { const x = json(v, null); if (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) ok[k] = x; }
     else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, 40), m: typeof p.m === 'string' ? p.m.slice(0, 60) : '' })); }
+    else if (k === 'pl-eventos') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.map(normalizarEvento).filter(Boolean); }
     else if (k === 'pl-guardadas') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(g => g && typeof g.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.iso) && typeof g.titulo === 'string'); }
     else ok[k] = v;
   }
@@ -92,10 +95,15 @@ async function recuperarCopia(file) {
   const actuales = json(leerLS('pl-rezo'), []), clave = p => (p.n + '|' + (p.m || '')).toLowerCase();
   const nuevasPersonas = (d['pl-rezo'] || []).filter(p => !actuales.some(a => clave(a) === clave(p)));
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(o.fecha) ? ` del ${longDate(o.fecha)}` : '';
-  const aviso = `¿Recuperar la copia${fecha}?\n\nSe añadirán ${plural(nuevosDias, 'día de oración', 'días de oración')} y ${plural(nuevasPersonas.length, 'persona', 'personas')} a «Rezo por». No se borra nada de lo que ya tienes en este móvil.`;
+  const misClaves = new Set(misEventos().map(claveEvento));
+  const nuevosEventos = new Set((d['pl-eventos'] || []).map(claveEvento).filter(c => !misClaves.has(c))).size;
+  const partes = [plural(nuevosDias, 'día de oración', 'días de oración'), `${plural(nuevasPersonas.length, 'persona', 'personas')} a «Rezo por»`];
+  if (nuevosEventos) partes.push(`${plural(nuevosEventos, 'fecha', 'fechas')} a «Mis eventos»`);
+  const aviso = `¿Recuperar la copia${fecha}?\n\nSe añadirán ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}. No se borra nada de lo que ya tienes en este móvil.`;
   if (!confirm(aviso)) return;
   COPIA_DIAS.forEach(k => { if (d[k]) ponerLS(k, JSON.stringify({ ...d[k], ...json(leerLS(k), {}) })); });
   if (nuevasPersonas.length) ponerLS('pl-rezo', JSON.stringify([...actuales, ...nuevasPersonas]));
+  if (d['pl-eventos']) anadirEventos(d['pl-eventos']);
   if (d['pl-guardadas']) { const g = json(leerLS('pl-guardadas'), []); ponerLS('pl-guardadas', JSON.stringify([...g, ...d['pl-guardadas'].filter(x => !g.some(y => y.id === x.id))])); }
   const vacio = k => { const x = json(leerLS(k), null); return x === null || (typeof x === 'object' && !Object.keys(x).length); };   // [] o {} también cuentan como vacío
   COPIA_SUELTOS.forEach(k => { if (d[k] !== undefined && vacio(k)) ponerLS(k, d[k]); });

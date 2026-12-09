@@ -303,10 +303,9 @@ test.describe('Recuerdos de la familia', () => {
 });
 
 test.describe('Onomásticas de la familia', () => {
-  test('el santo de un vivo se felicita; el de un difunto se recuerda con vela y oración', async ({ page }) => {
-    // Datos de prueba: la familia no usa ahora el santo de los difuntos, pero la app lo admite
-    const ONOM = { onomasticas: [{ fecha: '12-03', nombre: 'Javi', santo: 'San Francisco Javier', foto: 'javi.webp' },
-      { fecha: '12-06', nombre: 'el abuelo Ramón', santo: 'San Ramón Nonato', difunto: true, foto: 'ramon.webp' }] };
+  test('el santo se felicita (el santo de un difunto ya no es un caso aparte)', async ({ page }) => {
+    const ONOM = { onomasticas: [{ fecha: '12-03', nombre: 'Javi', santo: 'San Francisco Javier' },
+      { fecha: '12-06', nombre: 'el abuelo Ramón', santo: 'San Ramón Nonato', difunto: true }] };
     await page.route('**/data/familia/onomasticas.json*', r => r.fulfill({ body: JSON.stringify(ONOM), contentType: 'application/json' }));
     const errores = await abrir(page);
     await expect.poll(() => page.evaluate(() => (recuerdos.onom || []).length)).toBeGreaterThan(0);
@@ -321,15 +320,10 @@ test.describe('Onomásticas de la familia', () => {
     expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo de Javi');
     await page.evaluate(() => goDay('2026-12-06'));
-    const rc = page.locator('#familia .onom-rc');
-    await expect(rc.locator('b')).toHaveText('El abuelo Ramón');
-    await expect(rc.locator('svg.ev-cruz')).toHaveCount(1);
-    await expect(rc.locator('.rc-oracion')).toContainText('San Ramón Nonato, ruega por él');
-    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo del abuelo Ramón');
+    await expect(page.locator('#familia .onom, #familia .onom-rc, #familia .recuerdo')).toHaveCount(0);   // no se felicita a un difunto
     await page.click('#moreBtn');
     await expect(page.locator('.cal-day.on .cal-marca-santo')).toHaveCount(1); // 3 dic: aureola (Javi)
-    await expect(page.locator('.cal-day.rc .cal-marca-aniv')).toHaveCount(1);  // 6 dic: cruz (abuelo Ramón)
-    await expect(page.locator('#calEventos')).toContainText('Santo del abuelo Ramón');
+    await expect(page.locator('#calEventos')).not.toContainText('abuelo Ramón');
     expect(errores).toEqual([]);
   });
 
@@ -863,5 +857,100 @@ test.describe('Accesibilidad', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#orar')).toBeHidden();
     await expect(page.locator('.orar-rosario')).toBeFocused();
+  });
+});
+
+test.describe('Mis eventos: datos', () => {
+  const EV = { tipo: 'cumple', nombre: 'Ana María', fecha: '01-25', texto: '¡Felicidades, «guapa»! & más' };
+
+  test('codificar y leer ida y vuelta', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(ev => { const t = codificarEventos('Juan', [{ id: 'x1', ...ev }]); return { t, l: leerEventosDe(t), l2: leerEventosDe('LAPALABRA:' + t) }; }, EV);
+    expect(r.t).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(r.l).toEqual({ de: 'Juan', eventos: [EV] });
+    expect(r.l2).toEqual({ de: 'Juan', eventos: [EV] });
+    const santo = await page.evaluate(() => leerEventosDe(codificarEventos('', [{ tipo: 'santo', nombre: 'Trinidad', movil: 'trinidad', santo: 'Santísima Trinidad' }, { tipo: 'aniv', nombre: 'la abuela Carmen', fecha: '01-05', ella: true }])));
+    expect(santo.eventos).toEqual([{ tipo: 'santo', nombre: 'Trinidad', movil: 'trinidad', santo: 'Santísima Trinidad' }, { tipo: 'aniv', nombre: 'la abuela Carmen', fecha: '01-05', ella: true }]);
+  });
+
+  test('enlace roto', async ({ page }) => {
+    const errores = await abrir(page);
+    const r = await page.evaluate(() => {
+      const b64 = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const vacio = x => x === null || (x && Array.isArray(x.eventos) && x.eventos.length === 0);
+      return [
+        leerEventosDe('###'), leerEventosDe(''), leerEventosDe(btoa('{"x":1}')), leerEventosDe(b64({ d: 'J', e: 'no' })),
+        leerEventosDe(b64({ d: 'J', e: [['cumple', 'x'.repeat(5000), '01-01', '', 0, '']] })),
+        leerEventosDe(b64({ d: 'J', e: [['raro', 'Ana', '01-01', '', 0, '']] })),
+        leerEventosDe(b64({ d: 'J', e: [['cumple', 'Ana', '13-40', '', 0, '']] })),
+        leerEventosDe(b64({ d: 'J', e: [['cumple', '<img src=x onerror=alert(1)>', '02-31', '', 0, '']] })),
+      ].map(vacio);
+    });
+    expect(r).toEqual([true, true, true, true, true, true, true, true]);
+    const mixto = await page.evaluate(() => leerEventosDe(codificarEventos('J', [{ tipo: 'boda', nombre: 'Pedro y Lucía', fecha: '06-12' }]).slice(0, 10)));
+    expect(mixto === null || mixto.eventos.length === 0).toBe(true);           // un enlace cortado no deja nada a medias
+    expect(errores).toEqual([]);
+  });
+
+  test('29 de febrero', async ({ page }) => {
+    await abrir(page);
+    expect(await page.evaluate(() => [fechaEvento({ fecha: '02-29' }, 2027), fechaEvento({ fecha: '02-29' }, 2028), fechaEvento({ movil: 'trinidad' }, 2027)])).toEqual(['02-28', '02-29', '05-23']);
+    expect(await page.evaluate(() => normalizarEvento({ tipo: 'cumple', nombre: 'Leo', fecha: '02-29' }))).toEqual({ tipo: 'cumple', nombre: 'Leo', fecha: '02-29' });
+  });
+
+  test('un evento personal sale en portada y calendario', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-eventos', JSON.stringify([
+      { id: 'a', tipo: 'boda', nombre: 'Pedro y Lucía', fecha: '12-02' }, { id: 'b', tipo: 'otra', nombre: 'Bautizo de Leo', fecha: '12-04', texto: 'Bienvenido a la familia de Dios.' }])));
+    const errores = await abrir(page);                        // hoy: 2 de diciembre
+    const fam = page.locator('#familia');
+    await expect(fam).toContainText('Pedro y Lucía');
+    await expect(fam.locator('svg.ev-anillos')).toHaveCount(1);
+    await expect(fam).toContainText('Que el Señor siga bendiciendo vuestro amor.');
+    expect(decodeURIComponent(await fam.locator('.rc-wa').first().getAttribute('href'))).toContain('¡Feliz aniversario de boda, Pedro y Lucía!');
+    await expect(page.locator('#proximos .proximos')).toContainText('Pasado mañana · Bautizo de Leo');
+    await page.click('#moreBtn');
+    await expect(page.locator('.cal-day', { hasText: /^2$/ }).locator('.cal-marca-boda')).toHaveCount(1);
+    await expect(page.locator('.cal-day', { hasText: /^4$/ }).locator('.cal-marca-otra')).toHaveCount(1);
+    await expect(page.locator('#calEventos')).toContainText('Aniversario de boda de Pedro y Lucía');
+    await expect(page.locator('#calEventos')).toContainText('Bautizo de Leo');
+    expect(errores).toEqual([]);
+  });
+
+  test('un evento personal igual a uno de la familia no se repite', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'aniv', nombre: 'LA ABUELA  TERE', fecha: '01-05', ella: true }])));
+    await abrir(page);
+    await expect.poll(() => page.evaluate(() => (recuerdos.lista || []).length)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => eventosDe('2027-01-05').filter(e => e.tipo === 'aniv').length)).toBe(1);
+    expect(await page.evaluate(() => [claveEvento({ tipo: 'aniv', nombre: 'La abuela Teré ', fecha: '01-05' }), anadirEventos([{ tipo: 'aniv', nombre: 'la abuela tere', fecha: '01-05' }, { tipo: 'cumple', nombre: 'Leo', fecha: '03-01' }])]))
+      .toEqual(['aniv|la abuela tere|01-05', { anadidos: 1, repetidos: 1 }]);
+    expect(await page.evaluate(() => misEventos().map(e => [e.nombre, typeof e.id]))).toEqual([['LA ABUELA  TERE', 'string'], ['Leo', 'string']]);
+  });
+
+  test('copia con eventos', async ({ page, browser }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) { localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'cumple', nombre: 'Leo', fecha: '03-01' }, { id: 'b', tipo: 'boda', nombre: 'Pedro y Lucía', fecha: '06-12' }])); localStorage.setItem('pl-mi-nombre', '"Juan"'); } });
+    await abrir(page);
+    await page.click('#moreBtn');
+    await expect(page.locator('#copiaNota')).toContainText('2 fechas en «Mis eventos»');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]);
+    const ruta = await descarga.path();
+    expect(Object.keys(JSON.parse(fs.readFileSync(ruta, 'utf8')).datos)).toEqual(expect.arrayContaining(['pl-eventos', 'pl-mi-nombre']));
+    const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage();
+    await p2.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'z', tipo: 'cumple', nombre: 'LEO', fecha: '03-01' }])); });
+    await abrir(p2);
+    await p2.click('#moreBtn');
+    let pregunta = ''; p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
+    await p2.setInputFiles('#copiaFile', ruta);
+    await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    expect(pregunta).toContain('1 fecha a «Mis eventos»');
+    await p2.waitForLoadState('load'); await p2.locator('#rindex button').first().waitFor();
+    expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).map(e => e.nombre))).toEqual(['LEO', 'Pedro y Lucía']);
+    expect(await p2.evaluate(() => localStorage.getItem('pl-mi-nombre'))).toBe('"Juan"');
+    // Una copia antigua, sin eventos, se recupera igual
+    const vieja = { app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-11-01', datos: { 'pl-rezo': JSON.stringify([{ n: 'Luis', m: '' }]) } };
+    await p2.click('#moreBtn');
+    p2.once('dialog', d => d.accept());
+    await p2.setInputFiles('#copiaFile', { name: 'vieja.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vieja)) });
+    await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    await ctx2.close();
   });
 });

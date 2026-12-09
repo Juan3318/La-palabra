@@ -84,9 +84,7 @@ function renderHome(day, mass) {
   const t = todayISO();
   // Lo de la familia (recuerdo, cumpleaños, santo de alguien), justo después de la Palabra del día
   const fam = $('#familia'); fam.innerHTML = '';
-  const rec = recuerdoDe(day.date); if (rec) fam.append(recuerdoBloque(rec, day.date));
-  cumplesDe(day.date).forEach(c => fam.append(cumpleBloque(c)));
-  onomasticasDe(day.date).forEach(o => fam.append(onomBloque(o)));
+  eventosDe(day.date).forEach(e => fam.append(tarjetaEvento(e)));
   fam.classList.toggle('hidden', !fam.children.length);
   // Índice de lecturas: cada fila abre el lector en esa lectura
   const ul = $('#rindex'); ul.innerHTML = '';
@@ -138,7 +136,7 @@ function renderRead(day, mass) {
   const v = $('#viewRead'); v.innerHTML = '';
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const jump = el('nav', 'jump'); v.append(jump);
-  const rec = recuerdoDe(day.date); if (rec) v.append(recuerdoBloque(rec, day.date));
+  eventosDe(day.date).filter(e => e.tipo === 'aniv').forEach(e => v.append(recuerdoBloque(e)));
   const short = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectura', 'Salmo responsorial': 'Salmo' };
   visSecs(mass).forEach((s, k) => {
     const id = 'sec' + k;
