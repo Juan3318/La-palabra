@@ -158,6 +158,7 @@ function abrirCapa() {
   const a = document.activeElement;
   // la portada se redibuja al salir: se recuerda qué botón era para volver a él
   orar.volver = a && a.closest && a.closest('#orarHome') && a.className ? '#orarHome .' + a.className.split(' ')[0] : a;
+  $('#ovFin').hidden = true;   // el aviso de «tu tiempo ha terminado» es de cada oración: no se arrastra a la siguiente
   const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
   [...document.body.children].forEach(e => { if (e !== ov && e.id !== 'toast' && e.tagName !== 'SCRIPT') e.inert = true; });
 }
