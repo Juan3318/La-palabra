@@ -24,7 +24,7 @@ El orden de la Salve y las letanías al final del Rosario es costumbre, no norma
 3. Un ajuste en un menú general. La app no tiene menú de ajustes y el ajuste quedaría escondido.
 
 ## Diseño
-- **Quinto misterio terminado:** el botón principal (abajo a la derecha) lleva a lo usado la última vez. Por defecto es «Salve», como hasta ahora. El botón secundario, donde estaba «Deshacer», lleva a la otra opción. Si se toca «Deshacer» y el misterio vuelve a quedar sin terminar, regresan «Deshacer» y «Saltar».
+- **Quinto misterio terminado:** el botón principal (abajo a la derecha) lleva a lo usado la última vez. La primera vez es «Letanías» (decisión de Juan). El botón secundario, donde estaba «Deshacer», lleva a la otra opción. Si se toca «Deshacer» y el misterio vuelve a quedar sin terminar, regresan «Deshacer» y «Saltar».
 - **Rezado hoy:** se marca al terminar el quinto misterio, es decir, con la última cuenta tocada o al pasar a la conclusión por cualquier camino. Antes se marcaba al mostrar la Salve.
 - **Salve:**
   - Si se llega primero a la Salve, debajo aparecen «Continuar con las letanías» y «Terminar», como ahora.
