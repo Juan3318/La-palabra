@@ -194,7 +194,6 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 /* Recuerdo de los seres queridos (aniversarios) */
 .read .recuerdo{margin:16px 0 8px;padding:18px 16px 16px;border-radius:16px;background:linear-gradient(165deg,#271f2e,#3b2d47);color:#f4eee3;text-align:center}
 .rc-top{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin-bottom:10px}
-.rc-foto{width:104px;height:104px;border-radius:50%;object-fit:cover;object-position:center 30%;border:3px solid rgba(255,232,190,.9);box-shadow:0 0 28px rgba(255,196,110,.35)}
 .vela{position:relative;flex:none;width:14px;height:46px;margin-bottom:6px;border-radius:3px;background:linear-gradient(90deg,#e8dcc4,#fffaf0 45%,#d9ccb1)}
 .vela::before{content:"";position:absolute;left:50%;top:-5px;width:1.5px;height:6px;margin-left:-.75px;background:#3a2a1c}
 .vela .llama{position:absolute;left:50%;bottom:calc(100% + 2px);width:13px;height:24px;margin-left:-6.5px;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fffbe6 0%,#ffd56e 38%,#f08a2c 62%,rgba(240,120,40,0) 78%);transform-origin:50% 92%;animation:llama 1.6s ease-in-out infinite alternate;filter:drop-shadow(0 0 9px rgba(255,190,90,.95))}
@@ -271,14 +270,8 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-tarta{position:absolute;top:5px;left:6px;width:8px;height:7px;border-radius:2px 2px 1px 1px;background:#e5578a;box-shadow:0 -3px 0 -1.5px #ffcf4d}
 .cal-ev .cal-tarta,.cal-eventos .cal-tarta,.cal-ev .cal-vela,.cal-eventos .cal-vela,.cal-ev .cal-onom,.cal-eventos .cal-onom{position:static;flex:none;display:inline-block}
 .cal-day{min-height:56px}
-.cal-mini{display:block;width:22px;height:22px;border-radius:50%;object-fit:cover;border:1.5px solid var(--card)}
-.cal-day.con-mini i{display:none}
-.cal-mini.av-aniv{box-shadow:0 0 0 1.5px #e8c27a}
-.cal-mini.av-cumple{box-shadow:0 0 0 1.5px #e5578a}
 .cal-av{position:relative;flex:none;width:40px;height:40px}
 .cal-av img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;border:2px solid var(--card)}
-.cal-av.av-aniv img{box-shadow:0 0 0 2px #e8c27a}
-.cal-av.av-cumple img{box-shadow:0 0 0 2px #e5578a}
 .cal-av .cal-vela,.cal-av .cal-tarta,.cal-av .cal-onom{position:absolute!important;right:-2px;bottom:0}
 .cal-av.sin-foto{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--soft)}
 .cal-av.sin-foto .cal-vela,.cal-av.sin-foto .cal-tarta,.cal-av.sin-foto .cal-onom{position:static!important;transform:scale(1.7)}
@@ -304,7 +297,6 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cu-tarta::after{content:"";position:absolute;left:50%;top:-24px;width:8px;height:11px;margin-left:-4px;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 70%,#fff3c4,#f0a53a 70%);animation:llama 1.6s ease-in-out infinite alternate}
 .cu-top{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin-bottom:10px}
 .cu-top .cu-tarta{margin:0 0 4px}
-.cu-foto{width:104px;height:104px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 6px 20px -6px rgba(229,87,138,.55)}
 .read .cumple small{display:block;font:600 14px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8a4a5e}
 .read .cumple b{display:block;font:500 28px/1.15 Fraunces,Georgia,serif;margin:2px 0 6px}
 .read .cumple .cu-texto{font:italic 400 17px/1.5 Fraunces,Georgia,serif;margin:0 auto 14px;max-width:32ch;color:#3a302c}
@@ -322,11 +314,8 @@ detailsdetails.install{position:relative;padding-right:44px}
 
 /* Onomásticas: aureola dorada (vivos) o la tarjeta de recuerdo con vela (difuntos) */
 .cal-onom{position:absolute;bottom:5px;left:6px;width:10px;height:10px;border-radius:50%;border:2px solid #d4a63c;box-shadow:0 0 5px rgba(212,166,60,.8)}
-.cal-av.av-onom img{box-shadow:0 0 0 2px #d4a63c}
-.cal-mini.av-onom{box-shadow:0 0 0 1.5px #d4a63c}
 .read .onom{position:relative;margin:16px 0 8px;padding:18px 16px 16px;border-radius:16px;background:linear-gradient(160deg,#fff8e1,#efe3f6);color:#2a2320;text-align:center}
-.on-aureola{display:block;width:34px;height:34px;margin:0 0 6px;border-radius:50%;border:4px solid #d4a63c;box-shadow:0 0 14px rgba(212,166,60,.75),inset 0 0 8px rgba(212,166,60,.5)}
-.on-foto{box-shadow:0 0 0 3px #d4a63c,0 0 22px rgba(212,166,60,.55)}
+.on-aureola{display:block;width:42px;height:42px;margin:0 0 6px;border-radius:50%;border:4px solid #d4a63c;box-shadow:0 0 14px rgba(212,166,60,.75),inset 0 0 8px rgba(212,166,60,.5)}
 .read .onom small{display:block;font:600 14px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#7a5a1a}
 .read .onom b{display:block;font:500 28px/1.15 Fraunces,Georgia,serif;margin:2px 0 2px}
 .read .onom .on-santo,.read .onom-rc .on-santo{font:600 15px/1.4 Inter,sans-serif;margin:0 0 8px;color:#6a4a8a}

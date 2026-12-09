@@ -16,7 +16,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, y sus imágenes en `img/` (ver «Santoral»). |
-| `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`) y sus fotos: la abuela Carmen (5 ene), el abuelo Ramón (14 ene), la abuela Rosa (17 abr) y el abuelo Tomás (28 oct). |
+| `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`), sin fotos: la abuela Carmen (5 ene), el abuelo Ramón (14 ene), la abuela Rosa (17 abr) y el abuelo Tomás (28 oct). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
@@ -111,9 +111,9 @@ Un mes sin fichero simplemente no muestra santo.
 
 ## Recuerdos de la familia
 
-En el aniversario de un ser querido, la portada muestra una tarjeta con su foto, una vela encendida, los años transcurridos, una oración por los difuntos y un botón para enviarlo a la familia por WhatsApp. Siete días antes avisa para encargar una misa, y el calendario de «Más» marca esos días con una vela.
+En el aniversario de un ser querido, la portada muestra una tarjeta con una vela encendida, los años transcurridos, una oración por los difuntos y un botón para enviarlo a la familia por WhatsApp. Siete días antes avisa para encargar una misa, y el calendario de «Más» marca esos días con una vela.
 
-Para añadir a alguien, se añade una entrada en `data/familia/aniversarios.json` (`fecha` MM-DD, `nombre` como lo llama la familia, `anio`, `ella` true/false y `foto`) y su foto en `data/familia/`. Sin apellidos: la web es pública.
+Para añadir a alguien, se añade una entrada en `data/familia/aniversarios.json` (`fecha` MM-DD, `nombre` como lo llama la familia, `anio` y `ella` true/false). Sin apellidos ni fotos: la web es pública.
 
 ## Calendario y cumpleaños
 
@@ -121,7 +121,7 @@ El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta 
 
 Los cumpleaños están en `data/familia/cumpleanos.json` (`fecha` MM-DD y `nombre` de pila, **sin año**: la web es pública). El día del cumpleaños, la portada muestra una tarjeta para felicitar por WhatsApp, y dos días antes, un aviso.
 
-Las onomásticas (el día del santo) están en `data/familia/onomasticas.json`: `fecha` MM-DD, `nombre`, `santo`, `foto` y, opcionalmente, `porque` (p. ej. «su segundo nombre»), `dedicatoria`, y `difunto`/`ella` para los que ya nos dejaron. Para una fiesta que cambia cada año se pone `movil` en lugar de `fecha` (por ahora, `"trinidad"`: la Santísima Trinidad, 56 días después de Pascua). El santo de un vivo sale con una tarjeta para felicitar y aureola dorada en el calendario, con aviso dos días antes; el de un difunto, con tarjeta de recuerdo, vela y oración (la app lo admite, pero la familia decidió no poner el santo de los abuelos fallecidos).
+Las onomásticas (el día del santo) están en `data/familia/onomasticas.json`: `fecha` MM-DD, `nombre`, `santo` y, opcionalmente, `porque` (p. ej. «su segundo nombre»), `dedicatoria`, y `difunto`/`ella` para los que ya nos dejaron. Para una fiesta que cambia cada año se pone `movil` en lugar de `fecha` (por ahora, `"trinidad"`: la Santísima Trinidad, 56 días después de Pascua). El santo de un vivo sale con una tarjeta para felicitar y aureola dorada en el calendario, con aviso dos días antes; el de un difunto, con tarjeta de recuerdo, vela y oración (la app lo admite, pero la familia decidió no poner el santo de los abuelos fallecidos).
 
 ## Pruebas automáticas
 

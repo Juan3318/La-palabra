@@ -1,5 +1,5 @@
 /* recuerdos.js — Aniversarios de la familia.
-   En el aniversario de un ser querido, la portada muestra una tarjeta de recuerdo con su foto,
+   En el aniversario de un ser querido, la portada muestra una tarjeta de recuerdo con
    una vela encendida, los años transcurridos, una oración por los difuntos y un botón para
    enviarlo a la familia por WhatsApp. Unos días antes aparece un aviso para encargar una misa.
    Los datos están en data/familia/aniversarios.json (sin apellidos: esta web es pública).
@@ -58,7 +58,6 @@ function textoWhatsApp(a, iso) {
 function recuerdoBloque(a, iso) {
   const box = elx('div', 'recuerdo');
   const top = elx('div', 'rc-top');
-  if (a.foto) { const im = elx('img', 'rc-foto'); im.src = `data/familia/${a.foto}`; im.alt = mayus(a.nombre); top.append(im); }
   const vela = elx('div', 'vela'); vela.setAttribute('aria-hidden', 'true'); vela.append(elx('i', 'llama')); top.append(vela);
   box.append(top, elx('small', null, 'Hoy recordamos a'), elx('b', null, mayus(a.nombre)));
   const fe = elx('p', 'rc-fecha', `Nos dejó el ${fechaDe(a)}`); fe.append(elx('span', null, haceAnios(aniosDe(a, iso)))); box.append(fe);
@@ -77,10 +76,7 @@ const bendicion = 'Que Dios te bendiga y te acompañe siempre.';
 const dedicatoriaDe = c => c.dedicatoria || `${bendicion} ¡Muchas felicidades!`;
 function cumpleBloque(c) {
   const box = elx('div', 'cumple');
-  if (c.foto) {   // con foto: su cara en un círculo y la tarta pequeña al lado
-    const top = elx('div', 'cu-top'); const im = elx('img', 'cu-foto'); im.src = `data/familia/${c.foto}`; im.alt = c.nombre;
-    top.append(im, elx('span', 'cu-tarta')); box.append(top);
-  } else box.append(elx('span', 'cu-tarta'));
+  box.append(elx('span', 'cu-tarta'));   // sin fotos: cada celebración con su icono
   box.append(elx('small', null, 'Hoy es el cumpleaños de'), elx('b', null, c.nombre));
   box.append(elx('p', 'cu-texto', dedicatoriaDe(c)));
   const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
@@ -96,7 +92,6 @@ const santoCorto = o => o.santo.replace(/,.*$/, '');
 function onomBloque(o) {
   const vivo = !o.difunto, box = elx('div', vivo ? 'onom' : 'recuerdo onom-rc');
   const top = elx('div', vivo ? 'cu-top' : 'rc-top');
-  if (o.foto) { const im = elx('img', vivo ? 'cu-foto on-foto' : 'rc-foto'); im.src = `data/familia/${o.foto}`; im.alt = mayus(o.nombre); top.append(im); }
   const ic = elx('span', vivo ? 'on-aureola' : 'vela'); ic.setAttribute('aria-hidden', 'true'); if (!vivo) ic.append(elx('i', 'llama')); top.append(ic);
   box.append(top, elx('small', null, 'Hoy es el santo de'), elx('b', null, mayus(o.nombre)));
   box.append(elx('p', 'on-santo', mayus(o.santo) + (o.porque ? `, por ${o.porque}` : '')));
@@ -141,7 +136,7 @@ function proximosBloque(lista) {
   for (const p of lista) {
     const esCumple = p.tipo === 'cumple', esOnom = p.tipo === 'onom', per = esCumple ? p.c : esOnom ? p.o : p.a;
     const li = elx('li', 'rc-aviso' + (esCumple ? ' cu-aviso' : esOnom ? ' on-aviso' : '')), btn = elx('button');
-    btn.append(avatarEvento(esOnom ? (per.difunto ? 'aniv' : 'onom') : esCumple ? 'cumple' : 'aniv', per.foto));
+    btn.append(avatarEvento(esOnom ? (per.difunto ? 'aniv' : 'onom') : esCumple ? 'cumple' : 'aniv'));
     const t = elx('span', 'px-txt'), fe = `${p.d} de ${MESES[p.m - 1]}`;
     t.append(elx('b', null, `${mayus(cuando(p.dias))} · ${esCumple ? 'Cumpleaños' : esOnom ? 'Santo' : 'Aniversario'} ${deN(per.nombre)}`));
     t.append(elx('small', null, esCumple ? `${fe}. ¡Que no se os pase felicitar!` : esOnom ? `${fe}, ${santoCorto(per)}.${per.difunto ? '' : ' ¡Que no se os pase felicitar!'}` : `${fe}. Buen momento para encargar una misa por ${per.ella ? 'ella' : 'él'}.`));

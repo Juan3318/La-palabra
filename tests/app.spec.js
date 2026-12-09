@@ -251,7 +251,7 @@ test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un 
 test.describe('Recuerdos de la familia', () => {
   const DOS_MESES = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf'), 'Enero_2027.pdf': FIX('prueba-enero.pdf') };
 
-  test('en el aniversario sale la tarjeta de recuerdo con foto, vela, años y WhatsApp', async ({ page }) => {
+  test('en el aniversario sale la tarjeta de recuerdo con vela (sin foto), años y WhatsApp', async ({ page }) => {
     const errores = await abrir(page, { pdfs: DOS_MESES });
     await expect(page.locator('#familia .recuerdo')).toHaveCount(0);           // un día normal, sin recuerdo
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
@@ -260,7 +260,7 @@ test.describe('Recuerdos de la familia', () => {
     await expect(rc.locator('b')).toHaveText('La abuela Carmen');
     await expect(rc.locator('.rc-fecha')).toContainText('Nos dejó el 5 de enero de 2008');
     await expect(rc.locator('.rc-fecha span')).toHaveText('Hace 19 años');
-    await expect(rc.locator('.rc-foto')).toHaveAttribute('src', /tere\.webp/);
+    await expect(rc.locator('img')).toHaveCount(0);                              // sin fotos: solo la vela
     await expect(rc.locator('.vela .llama')).toBeVisible();
     expect(decodeURIComponent(await rc.locator('.rc-wa').getAttribute('href'))).toContain('Hoy hace 19 años que nos dejó la abuela Carmen');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy recordamos a la abuela Carmen');
@@ -274,7 +274,8 @@ test.describe('Recuerdos de la familia', () => {
     const av = page.locator('#proximos .proximos .rc-aviso');
     await expect(av).toContainText('Dentro de 5 días · Aniversario de la abuela Carmen');
     await expect(av).toContainText('Buen momento para encargar una misa por ella');
-    await expect(av.locator('.cal-av img')).toHaveAttribute('src', /tere\.webp/);
+    await expect(av.locator('.cal-av img')).toHaveCount(0);
+    await expect(av.locator('.cal-av .cal-vela')).toHaveCount(1);
   });
 
   test('textos bien concordados: singular y masculino (el abuelo Tomás al año)', async ({ page }) => {
@@ -296,7 +297,7 @@ test.describe('Recuerdos de la familia', () => {
     await expect(page.locator('#calTitle')).toHaveText('Enero 2027');
     await expect(page.locator('.cal-day.rc b')).toHaveText(['5', '14']);   // la abuela Carmen y el abuelo Ramón
     await expect(page.locator('.cal-day.rc .cal-vela')).toHaveCount(2);      // la vela se mantiene
-    await expect(page.locator('.cal-day.rc .cal-mini')).toHaveCount(2);      // y además, su miniatura
+    await expect(page.locator('.cal-day img')).toHaveCount(0);               // sin miniaturas de fotos
   });
 });
 
@@ -314,7 +315,8 @@ test.describe('Onomásticas de la familia', () => {
     const on = page.locator('#familia .onom');
     await expect(on.locator('b')).toHaveText('Javi');
     await expect(on.locator('.on-santo')).toHaveText('San Francisco Javier');
-    await expect(on.locator('.on-foto')).toHaveAttribute('src', /javi\.webp/);
+    await expect(on.locator('img')).toHaveCount(0);
+    await expect(on.locator('.on-aureola')).toBeVisible();
     expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo de Javi');
     await page.evaluate(() => goDay('2026-12-06'));
@@ -354,8 +356,9 @@ test.describe('Calendario completo y cumpleaños', () => {
     const dia = page.locator('#calDia');
     await expect(dia.locator('h3').first()).toHaveText('Martes, 5 de enero');
     await expect(dia).toContainText('Aniversario de la abuela Carmen');
-    await expect(dia.locator('.cal-av img')).toHaveAttribute('src', /tere\.webp/);   // con su foto
-    await expect(page.locator('#calEventos .cal-av img').first()).toHaveAttribute('src', /tere\.webp/);
+    await expect(dia.locator('.cal-av img')).toHaveCount(0);                     // con su vela, sin foto
+    await expect(dia.locator('.cal-av .cal-vela')).toHaveCount(1);
+    await expect(page.locator('#calEventos img')).toHaveCount(0);
     const santoEnero = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'santoral', '01.json'), 'utf8')).santos['05'].nombre;
     await expect(dia.locator('.santo h3')).toHaveText(santoEnero);
     await expect(dia).toContainText('Las lecturas de este día llegarán');
@@ -369,7 +372,8 @@ test.describe('Calendario completo y cumpleaños', () => {
     await expect(page.locator('#familia .cumple').nth(1).locator('.cu-texto')).toHaveText('¡Feliz día, campeón!');   // dedicatoria propia
     expect(decodeURIComponent(await page.locator('#familia .cumple').nth(1).locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Toby! ¡Feliz día, campeón!');
     await expect(cu.locator('b')).toHaveText('Lucía');
-    await expect(cu.locator('.cu-foto')).toHaveAttribute('src', /anajr\.webp/);
+    await expect(cu.locator('img')).toHaveCount(0);
+    await expect(cu.locator('.cu-tarta')).toBeVisible();
     expect(decodeURIComponent(await cu.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Lucía!');
     await expect(page.locator('#proximos .proximos .cu-aviso')).toContainText('Pasado mañana · Cumpleaños de Pablo');
     // Orden de la portada: lo personal arriba, las lecturas y, al final, los próximos días
@@ -424,12 +428,13 @@ test.describe('App instalable', () => {
     await expect(page.locator('#toast')).toContainText('enero');
   });
 
-  test('cada foto citada en los datos de la familia existe', () => {
+  test('los datos de la familia no llevan fotos (la web es pública)', () => {
     const dir = path.join(RAIZ, 'data', 'familia');
     const datos = [...JSON.parse(fs.readFileSync(path.join(dir, 'aniversarios.json'), 'utf8')).aniversarios,
                    ...JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos,
                    ...JSON.parse(fs.readFileSync(path.join(dir, 'onomasticas.json'), 'utf8')).onomasticas];
-    for (const p of datos) if (p.foto) expect(fs.existsSync(path.join(dir, p.foto)), `falta la foto ${p.foto} de ${p.nombre}`).toBe(true);
+    for (const p of datos) expect(p.foto, `${p.nombre} no debe llevar foto`).toBeUndefined();
+    expect(fs.readdirSync(dir).filter(f => /\.(webp|jpe?g|png)$/i.test(f))).toEqual([]);
     for (const c of JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos) expect(String(c.dedicatoria || '').length, `dedicatoria de ${c.nombre}`).toBeLessThan(260);
     for (const p of datos.filter(x => !x.movil)) expect(p.fecha, `fecha de ${p.nombre}`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
   });
