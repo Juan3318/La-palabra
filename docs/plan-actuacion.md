@@ -22,7 +22,9 @@ El bloque 2 solo necesita a Juan unos minutos y puede hacerse en paralelo al 1 y
 
 **1. Final del Rosario.** Plan en `docs/superpowers/plans/2026-12-09-final-rosario.md`. Corrige también la versión `?v=` de `index.html`.
 
-**2. Prueba de enlaces.** Página mínima y desechable, fuera de la app. Comprueba en iPhone y en Android qué ocurre al tocar un enlace de WhatsApp: si se abre la app instalada o el navegador, y si el portapapeles funciona con un toque. *Punto de decisión:* según el resultado, recibir es un toque (los dos móviles) o dos toques en iPhone («Copiar y abrir La Palabra» → «Añadir el evento recibido»).
+**2. Prueba de enlaces. Hecha el 9 dic 2026 en iPhone (Safari 27.2); Android sin probar.** Resultado: el enlace de WhatsApp abre Safari, no la app instalada; el evento llega tanto por «#e=» como por «?e=» al tocar el texto o la tarjeta (una vez, con solo «#», no llegó, sin causa clara); el portapapeles funciona (leer pide «Pegar»). *Decisión:* el enlace lleva el evento por las dos vías (base64url, «?e=…#e=…»); la app lee primero «#». Coste aceptado: GitHub ve en sus registros internos el nombre y la fecha al abrirse el enlace. Recibir es igual en todos los móviles: si se abre dentro de la app, se añade directamente; si se abre en el navegador, «Copiar y abrir La Palabra» y, en la app, «Añadir el evento recibido».
+
+Planteamiento original: Página mínima y desechable, fuera de la app. Comprueba en iPhone y en Android qué ocurre al tocar un enlace de WhatsApp: si se abre la app instalada o el navegador, y si el portapapeles funciona con un toque. *Punto de decisión:* según el resultado, recibir es un toque (los dos móviles) o dos toques en iPhone («Copiar y abrir La Palabra» → «Añadir el evento recibido»).
 
 **3. Iconos en lugar de fotos.** Vela para aniversarios de fallecimiento, tarta para cumpleaños, aureola para santos, anillos para aniversario de boda, estrella para otra celebración. Se quitan las fotos del código, de las tarjetas y de la imagen para WhatsApp. Las fotos de los santos del santoral no cambian.
 
