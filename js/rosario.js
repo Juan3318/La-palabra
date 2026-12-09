@@ -106,11 +106,14 @@ const PASOS_ROSARIO = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4'];
 const NOMBRE_FINAL = { salve: 'Salve', letanias: 'Letanías' };
 const finalElegido = () => guardado('pl-rosario-final', 'letanias') === 'salve' ? 'salve' : 'letanias';
 const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; };
-// Al entrar en la conclusión: se recuerda la elección y el Rosario ya cuenta como rezado
+// El Rosario cuenta como rezado al terminar el quinto misterio o al pasar a la conclusión; allí se recuerda la elección
+function marcarRezado() {
+  const R = orar.rosario; if (R.rezado) return;
+  R.rezado = true; contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
+}
 function entrarConclusion(cual) {
-  const R = orar.rosario;
   if (orar.i === PASOS_ROSARIO.length) guardar('pl-rosario-final', cual);
-  if (!R.rezado) { R.rezado = true; contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r); }
+  marcarRezado();
 }
 
 async function abrirRosario(tipo = misteriosDeHoy()) {
@@ -191,6 +194,7 @@ function pasoRosario(p, c, sig, alt) {
       sig.textContent = n > 11 ? (m < 4 ? 'Siguiente misterio' : NOMBRE_FINAL[elegido]) : 'Saltar';
       sig.classList.toggle('rs-saltar', n <= 11);
       desh.hidden = !ult;
+      if (ult) marcarRezado();   // con la última cuenta del quinto misterio el Rosario ya está rezado
       if (ult) { alt.textContent = NOMBRE_FINAL[otro]; alt.onclick = () => { ponerConclusion(otro); paso(orar.i + 1); }; }
       else { alt.textContent = 'Deshacer'; alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } }; }
       $('#ovLive').textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);

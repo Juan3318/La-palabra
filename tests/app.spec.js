@@ -661,6 +661,16 @@ test.describe('Orar', () => {
     expect(errores).toEqual([]);
   });
 
+  test('Rosario: con la última cuenta del quinto misterio ya cuenta como rezado, aunque se salga', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.click('.orar-rosario');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    for (let k = 0; k < 12; k++) await page.click('.rs-tap');
+    await page.click('#ovX');
+    await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    expect(errores).toEqual([]);
+  });
+
   test('el lunes tocan los misterios gozosos, y el jueves los luminosos', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-07T10:00:00+01:00') });
     await expect(page.locator('.orar-rosario')).toContainText('Misterios gozosos');
