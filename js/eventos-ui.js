@@ -145,6 +145,7 @@ function pintarSeleccion() {
 function abrirMisEventos() { lst.marcar = false; lst.sel.clear(); pintarMisEventos(); evLista.showModal(); }
 
 /* ---------- Compartir por WhatsApp ---------- */
+const MAX_ENLACE = 6000;   // caracteres de los datos: la copia tras «?» llega al servidor, que no admite direcciones de más de unos 8 000
 /* El nombre de quien comparte («Juan te comparte…»): se pregunta una vez y se recuerda */
 function pedirNombre(cambiar) {
   const actual = guardado('pl-mi-nombre', '');
@@ -156,11 +157,15 @@ function pedirNombre(cambiar) {
 }
 function compartirEventos(evs) {
   if (!evs.length) return;
+  // Con demasiadas fechas, la web no abriría el enlace
+  if (codificarEventos('', evs).length > MAX_ENLACE) { msg('Son demasiadas fechas para un solo mensaje. Compártelas en dos o más veces.', true); return; }
   const de = pedirNombre(); if (!de) return;
   const lineas = evs.map(e => `• ${tituloEvento(e)} · ${fechaLegible(e)}`).join('\n');
   const texto = `${de} te comparte ${evs.length === 1 ? 'una fecha' : evs.length + ' fechas'} para La Palabra de hoy:\n${lineas}\n\nToca el enlace para ${evs.length === 1 ? 'añadirla' : 'añadirlas'} a tu calendario:\n${enlaceEventos(de, evs)}`;
   contar('evento-compartido');
-  window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+  const url = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  // Tras preguntar el nombre, el móvil puede bloquear la ventana nueva: entonces se abre en esta
+  if (!window.open(url, '_blank')) location.href = url;
 }
 
 $('#evVer').addEventListener('click', abrirMisEventos);

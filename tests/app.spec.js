@@ -1044,7 +1044,7 @@ test.describe('Mis eventos: pantallas', () => {
   test('compartir varios', async ({ page }) => {
     await page.addInitScript(d => { localStorage.setItem('pl-eventos', JSON.stringify(d)); localStorage.setItem('pl-mi-nombre', '"Juan"'); }, [...DOS, { id: 'c', tipo: 'otra', nombre: 'Bautizo de Leo', fecha: '04-20' }]);
     await abrir(page);
-    await page.evaluate(() => { window.abierto = []; window.open = u => { window.abierto.push(u); return null; }; });
+    await page.evaluate(() => { window.abierto = []; window.open = u => { window.abierto.push(u); return {}; }; });
     await page.click('#moreBtn');
     await page.click('#evVer');
     const l = page.locator('#eventos');
@@ -1143,6 +1143,26 @@ test.describe('Mis eventos: pantallas', () => {
       else { await expect(r.locator('#recAnadir')).toHaveText('Ya tienes todas'); await expect(r.locator('#recAnadir')).toBeDisabled(); }
     }
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).length)).toBe(3);
+  });
+
+  test('un envío demasiado largo para un enlace se avisa y no se manda', async ({ page }) => {
+    const MUCHOS = Array.from({ length: 30 }, (_, k) => ({ id: 'm' + k, tipo: 'cumple', nombre: 'Persona número ' + k, fecha: '03-' + String(k % 28 + 1).padStart(2, '0'), texto: 'x'.repeat(240) }));
+    await page.addInitScript(d => { localStorage.setItem('pl-eventos', JSON.stringify(d)); localStorage.setItem('pl-mi-nombre', '"Juan"'); }, MUCHOS);
+    await abrir(page);
+    await page.evaluate(() => { window.abierto = []; window.open = u => { window.abierto.push(u); return {}; }; });
+    expect(await page.evaluate(() => enlaceEventos('Juan', misEventos().slice(0, 2)).length)).toBeLessThan(2000);
+    await page.evaluate(() => compartirEventos(misEventos()));
+    expect(await page.evaluate(() => window.abierto.length)).toBe(0);
+    await expect(page.locator('#toast')).toContainText('Son demasiadas fechas para un solo mensaje');
+  });
+
+  test('si el móvil bloquea la ventana de WhatsApp, se abre en la misma', async ({ page }) => {
+    await page.addInitScript(() => { localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'cumple', nombre: 'Leo', fecha: '12-02' }])); localStorage.setItem('pl-mi-nombre', '"Juan"'); });
+    await page.route('https://wa.me/**', r => r.fulfill({ body: 'whatsapp', contentType: 'text/plain' }));
+    await abrir(page);
+    await page.evaluate(() => { window.open = () => null; });   // ventana bloqueada
+    await page.evaluate(() => compartirEventos(misEventos()));
+    await expect.poll(() => page.url()).toMatch(/^https:\/\/wa\.me\/\?text=/);
   });
 
   test('añadir un evento desde la ficha de un día sin lecturas', async ({ page }) => {
