@@ -34,7 +34,7 @@ Bocetos (10 dic): https://claude.ai/artifact/5i8GaDW1SSRL9vKeZLq6R1 — portada 
 - El reparto se ve y se cambia en «Una intención para cada misterio»; se recuerda mientras esas intenciones existan.
 - Peticiones fijas (20), en plural, preparadas con las reglas de `scripts/meditaciones-instrucciones.md` y revisadas por Juan antes de publicar. Nada se genera en el móvil ni sale de él.
 
-### Borrador de las 20 peticiones (pendiente de revisión)
+### Las 20 peticiones (aprobadas por Juan el 10 dic)
 
 **Gozosos**
 1. Anunciación: Que, como María, sepamos decir «sí» a lo que Dios nos pida, aunque no lo entendamos todo.
