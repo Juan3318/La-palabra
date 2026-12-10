@@ -572,6 +572,20 @@ test.describe('Orar', () => {
     await expect(page.locator('.ov-preg')).toHaveText('¿Has podido quitar hoy alguna piedra del camino?');
     await page.click('#ovSig'); await page.click('.ov-prim');
     await expect(page.locator('#orarHome')).toContainText('Buenas noches');
+    // La noche suma: tras cerrar el día siguen los minutos
+    await expect(page.locator('#orarHome [aria-label^="Orar "]')).toHaveCount(3);
+  });
+
+  test('de noche también se puede orar 2, 5 o 10 minutos; a las 21:30 aún es de día', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-06T22:30:00+01:00') });
+    await expect(page.locator('#orarHome .orar-go')).toHaveText('Cerrar el día');
+    await expect(page.locator('#orarHome [aria-label="Orar 5 minutos"]')).toBeVisible();
+    await page.click('#orarHome [aria-label="Orar 5 minutos"]');
+    await expect(page.locator('#orar')).toBeVisible();
+    const p2 = await page.context().newPage();
+    await abrir(p2, { hoy: new Date('2026-12-06T21:30:00+01:00') });
+    await expect(p2.locator('#orarHome .orar-go')).toHaveCount(0);
+    await expect(p2.locator('#orarHome h2')).toHaveText('Orar');
   });
 
   test('Santo Rosario: misterios del día, cuentas, ofrecimientos y Salve', async ({ page }) => {

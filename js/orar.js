@@ -72,7 +72,13 @@ function marcarOrado(iso, min) {
   guardar('pl-orar', d);
 }
 const nombreTema = k => (TEMAS_ORAR.find(x => x[0] === k) || [])[1] || k;
-const esNoche = () => new Date().getHours() >= 21 || new Date().getHours() < 4;
+const esNoche = () => new Date().getHours() >= 22 || new Date().getHours() < 4;   // de 22:00 a 4:00
+// De noche se puede seguir orando con la Palabra: la noche suma, no quita
+function filaMinutos(txt) {
+  const r = elx('div', 'orar-fila'); r.append(elx('span', null, txt));
+  [2, 5, 10].forEach(m => { const b = elx('button', 'orar-min-s', m + ' min'); b.setAttribute('aria-label', `Orar ${m} minutos`); b.addEventListener('click', () => abrirOrar(m)); r.append(b); });
+  return r;
+}
 
 /* ---------- bloque de la portada ---------- */
 function renderOrarHome(day, mass) {
@@ -97,17 +103,15 @@ function pintarOrarHome(day, mass) {
   box.classList.toggle('compacto', !!hecho && !noche);
   if (noche && nochesCerradas()[iso]) {
     box.classList.add('compacto');
-    box.append(elx('h2', 'k', 'Cerrar el día'), elx('p', 'orar-s', 'Has puesto el día en sus manos. Buenas noches.'));
+    box.append(elx('h2', 'k', 'Cerrar el día'), elx('p', 'orar-s', 'Has puesto el día en sus manos. Buenas noches.'), filaMinutos('O un rato con la Palabra'));
   } else if (noche) {
     box.append(elx('h2', 'k', 'Cerrar el día · 1 min'), elx('p', 'orar-t', med.noche || '¿Dónde has visto hoy a Dios?'),
       elx('p', 'orar-s', 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.'));
     const b = elx('button', 'orar-go', 'Cerrar el día'); b.addEventListener('click', () => abrirOrar(1, true)); box.append(b);
-    if (!hecho) { const o = elx('button', 'link orar-otra', 'O bien, orar con el Evangelio ›'); o.addEventListener('click', () => abrirOrar(5)); box.append(o); }
+    box.append(filaMinutos('O un rato con la Palabra'));
   } else if (hecho) {
     box.append(elx('h2', 'k', 'Orar'));
-    const r = elx('div', 'orar-fila'); r.append(elx('span', null, 'Volver a orar'));
-    [2, 5, 10].forEach(m => { const b = elx('button', 'orar-min-s', m + ' min'); b.addEventListener('click', () => abrirOrar(m)); r.append(b); });
-    box.append(r);
+    box.append(filaMinutos('Volver a orar'));
   } else {
     box.append(elx('h2', 'k', 'Orar'), elx('p', 'orar-t', '¿Cuánto tiempo tienes para estar con Él?'));
     const r = elx('div', 'orar-mins');
