@@ -538,7 +538,7 @@ test.describe('Orar', () => {
     });
     await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
     await page.click('#orarHome .orar-go'); await page.click('#ovSig');
-    await expect(page.locator('.ov-recuerda li')).toHaveText(['Salud · la operación de mi madre', 'Dar gracias']);
+    await expect(page.locator('.ov-recuerda li > span')).toHaveText(['Salud · la operación de mi madre', 'Dar gracias']);
   });
 
   test('A− y A+ también dentro de la oración, y el texto crece', async ({ page }) => {
@@ -738,7 +738,7 @@ test.describe('Recuento de uso', () => {
     await page.locator('#orarHome .orar-min-s').nth(1).click(); await page.click('#ovX');   // la misma acción solo cuenta una vez por visita
     await expect.poll(() => enviados.length).toBeGreaterThanOrEqual(3);
     const ps = enviados.map(u => new URL(u).searchParams.get('p'));
-    expect(ps).toEqual(['/navegador', 'orar-5', 'orar-terminada']);
+    expect(ps).toEqual(['/navegador', 'orar-5', 'intencion-nueva', 'orar-terminada']);
     for (const u of enviados) {
       expect(u).not.toMatch(/PRIVADO/);
       expect([...new URL(u).searchParams.keys()].sort()).toEqual(expect.arrayContaining(['p', 'rnd']));
@@ -1300,5 +1300,68 @@ test.describe('Mis intenciones: pantalla', () => {
     await page.getByRole('button', { name: 'Dar gracias por Luis' }).click();
     await expect(page.locator('#inGracias li').first()).toContainText('Gracias, Señor');
     await expect(page.locator('#inGracias .chispa')).toHaveCount(0);
+  });
+});
+
+test.describe('Lo de hoy y lo de ayer', () => {
+  const AYER = () => {
+    if (localStorage.getItem('pl-orar')) return;
+    localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-01': { min: 5, temas: ['salud', 'trabajo'], det: { salud: 'la operación de mi madre', trabajo: 'la reunión del lunes' } } }));
+    localStorage.setItem('pl-orar-temas', JSON.stringify(['salud']));
+    localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-01'));
+    localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre', trabajo: 'la reunión del lunes' }));
+  };
+  const chip = (page, t) => page.locator('.ov-chips button', { hasText: new RegExp('^' + t + '$') });
+  const concretar = (page, t) => page.locator('.ov-concretar label', { hasText: t }).locator('input');
+
+  test('cada día en blanco, con «Sigue» y «Dar gracias» para lo de ayer', async ({ page }) => {
+    await page.addInitScript(AYER);
+    await abrir(page);
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
+    await expect(chip(page, 'Salud')).toHaveAttribute('aria-pressed', 'false');
+    const filas = page.locator('.ov-ayer-fila');
+    await expect(page.locator('.ov-ayer h3')).toHaveText('Ayer pusiste en sus manos');
+    await expect(filas).toHaveCount(2);
+    await filas.nth(0).getByRole('button', { name: 'Sigue' }).click();
+    await expect(chip(page, 'Salud')).toHaveAttribute('aria-pressed', 'true');
+    await expect(concretar(page, 'Salud')).toHaveValue('la operación de mi madre');
+    await filas.nth(1).getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(filas.nth(1)).toHaveClass(/brilla/);
+    await expect(chip(page, 'Dar gracias')).toHaveAttribute('aria-pressed', 'true');
+    await expect(concretar(page, 'Dar gracias')).toHaveValue('la reunión del lunes');
+    await filas.nth(1).getByRole('button', { name: 'Cambiar' }).click();
+    await expect(chip(page, 'Dar gracias')).toHaveAttribute('aria-pressed', 'false');
+    // El mismo día se conserva lo marcado
+    await page.goBack();
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
+    await expect(chip(page, 'Salud')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.ov-ayer-fila').nth(0)).toContainText('Lo sigues llevando hoy');
+  });
+
+  test('al cerrar el día se puede dar gracias por lo de esta mañana', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pl-orar')) localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-06': { min: 5, temas: ['salud'], det: { salud: 'la operación' } } }));
+    });
+    await abrir(page, { hoy: new Date('2026-12-06T22:30:00+01:00') });
+    await page.click('#orarHome .orar-go'); await page.click('#ovSig');
+    const li = page.locator('.ov-recuerda li').first();
+    await li.getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(li).toContainText('Gracias, Señor');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].agradecido)).toEqual(['salud']);
+    expect(await page.evaluate(() => loDeAyer('2026-12-07'))).toEqual([]);
+  });
+
+  test('«Rezo por» usa «Mis intenciones»: sin las agradecidas y sin repetidas', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Vieja', m: '', g: '2026-12-01' }, { n: 'Luis', m: '' }]));
+    });
+    await abrir(page);
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect(page.locator('.ov-lista li')).toHaveCount(1);
+    await expect(page.locator('.ov-lista li')).toContainText('Luis');
+    await page.getByLabel('Nombre').fill('luis'); await page.locator('.ov-add button').click();
+    await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
+    await expect(page.locator('.ov-lista li')).toHaveCount(1);
   });
 });

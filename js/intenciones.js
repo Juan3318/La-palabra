@@ -62,7 +62,8 @@ function loDeAyer(hoyISO) {
   for (let k = 1; k <= 7; k++) {
     const r = d[isoMas(hoyISO, -k)];
     if (r && Array.isArray(r.temas) && r.temas.length) {
-      return r.temas.filter(t => t !== 'gracias').map(t => ({ k: t, det: (r.det && r.det[t]) || '' }));
+      const ya = Array.isArray(r.agradecido) ? r.agradecido : [];
+      return r.temas.filter(t => t !== 'gracias' && !ya.includes(t)).map(t => ({ k: t, det: (r.det && r.det[t]) || '' }));
     }
   }
   return [];

@@ -67,7 +67,7 @@ function meditacionDe(iso, mass) {
 const diasOrados = () => guardado('pl-orar', {});
 const nochesCerradas = () => guardado('pl-orar-noche', {});
 function marcarOrado(iso, min) {
-  const d = diasOrados(), det = guardado('pl-orar-detalle', {}), temas = guardado('pl-orar-temas', []);
+  const d = diasOrados(), det = guardado('pl-orar-detalle', {}), temas = temasDeHoy();
   d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])) };   // para recordarlo al cerrar el día
   guardar('pl-orar', d);
 }
@@ -207,7 +207,8 @@ function paso(i) {
   } else if (p === 'temas') {
     t('h2', 'ov-preg', '¿Qué llevas hoy en el corazón?');
     t('p', 'ov-mute izq', 'Elige lo que quieras. La meditación te hablará también de eso.');
-    const sel = new Set(guardado('pl-orar-temas', [])), box = t('div', 'ov-chips');
+    const sel = new Set(temasDeHoy());
+    const ayerBox = t('div', 'ov-ayer'), box = t('div', 'ov-chips');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
     const det = guardado('pl-orar-detalle', {}), concretar = t('div', 'ov-concretar');
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
@@ -226,12 +227,45 @@ function paso(i) {
     };
     TEMAS_ORAR.forEach(([k, nom]) => {
       const b = elx('button', null, nom); b.setAttribute('aria-pressed', sel.has(k));
-      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); guardar('pl-orar-temas', [...sel]); pintaConcretar(); });
+      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); marcarTemasHoy([...sel]); pintaConcretar(); });
       box.append(b);
     });
     pintaConcretar();
+    // Lo de la última oración: «Sigue» lo vuelve a marcar hoy; «Dar gracias» lo convierte en agradecimiento
+    const refrescar = () => { box.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', sel.has(TEMAS_ORAR[n][0]))); marcarTemasHoy([...sel]); guardar('pl-orar-detalle', det); pintaConcretar(); };
+    const graciasDe = () => (det.gracias || '').split(' · ').filter(Boolean);
+    const ayer = loDeAyer(orar.iso);
+    if (ayer.length) {
+      ayerBox.append(elx('h3', 'k', 'Ayer pusiste en sus manos'));
+      ayer.forEach(({ k, det: dtx }) => {
+        const texto = dtx || nombreTema(k), fila = elx('div', 'ov-ayer-fila');
+        const pinta = () => {
+          fila.innerHTML = '';
+          const estado = graciasDe().includes(texto) && sel.has('gracias') ? 'gracias' : sel.has(k) ? 'sigue' : '';
+          fila.classList.toggle('dorada', estado === 'gracias');
+          fila.append(elx('p', null, (estado === 'gracias' ? 'Dar gracias' : nombreTema(k)) + (dtx ? ' · ' + dtx : '')));
+          const bs = elx('div', 'ov-ayer-bs'); fila.append(bs);
+          if (!estado) {
+            const si = elx('button', 'ov-ayer-sigue', 'Sigue'), gr = elx('button', 'ov-ayer-gracias', 'Dar gracias');
+            si.addEventListener('click', () => { sel.add(k); if (dtx && !det[k]) det[k] = dtx; refrescar(); pinta(); });
+            gr.addEventListener('click', () => { sel.add('gracias'); det.gracias = [...graciasDe(), texto].join(' · ').slice(0, 60); refrescar(); pinta(); animarGracias(fila); });
+            bs.append(si, gr);
+          } else {
+            bs.append(elx('span', null, estado === 'gracias' ? 'Das gracias por esto hoy' : 'Lo sigues llevando hoy'));
+            const c = elx('button', 'link ov-ayer-cambiar', 'Cambiar');
+            c.addEventListener('click', () => {
+              if (estado === 'gracias') { det.gracias = graciasDe().filter(x => x !== texto).join(' · '); if (!det.gracias) sel.delete('gracias'); }
+              else sel.delete(k);
+              refrescar(); pinta();
+            });
+            bs.append(c);
+          }
+        };
+        pinta(); ayerBox.append(fila);
+      });
+    }
     alt.hidden = false; alt.textContent = 'Nada en especial';
-    alt.onclick = () => { guardar('pl-orar-temas', []); paso(orar.i + 1); };
+    alt.onclick = () => { marcarTemasHoy([]); paso(orar.i + 1); };
     sig.textContent = 'Seguir';
   } else if (p === 'palabra') {
     t('p', 'ov-ev', `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
@@ -247,7 +281,7 @@ function paso(i) {
     t('h2', 'ov-preg', med.pregunta);
     silencio(c, SILENCIO[orar.min] || 45, 'Quédate en silencio con esta pregunta.');
     const temas = med.temas || TEMA_GENERICO;
-    guardado('pl-orar-temas', []).forEach(k => {
+    temasDeHoy().forEach(k => {
       const nom = (TEMAS_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
       const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
     });
@@ -271,7 +305,18 @@ function paso(i) {
     if (hoyR && hoyR.temas && hoyR.temas.length) {
       const r = t('div', 'ov-tema'); r.append(elx('h3', 'k', 'Esta mañana pusiste en sus manos'));
       const ul = elx('ul', 'ov-recuerda');
-      hoyR.temas.forEach(k => ul.append(elx('li', null, nombreTema(k) + (hoyR.det && hoyR.det[k] ? ' · ' + hoyR.det[k] : ''))));
+      hoyR.temas.forEach(k => {
+        const li = elx('li'); li.append(elx('span', null, nombreTema(k) + (hoyR.det && hoyR.det[k] ? ' · ' + hoyR.det[k] : ''))); ul.append(li);
+        if (k === 'gracias') return;
+        if ((hoyR.agradecido || []).includes(k)) { li.classList.add('dorada'); return; }
+        const g = elx('button', 'ov-ayer-gracias', 'Dar gracias');
+        g.addEventListener('click', () => {
+          const d = diasOrados(), r = d[orar.iso]; if (!r) return;
+          r.agradecido = [...new Set([...(r.agradecido || []), k])]; guardar('pl-orar', d);
+          g.remove(); li.classList.add('dorada'); animarGracias(li);
+        });
+        li.append(g);
+      });
       r.append(ul, elx('p', null, 'Da gracias por lo que ha ido bien y vuelve a dejarle lo que sigue pesando.'));
       silencio(c, 30, 'Quédate un momento en silencio.');
     } else silencio(c, 30, 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.');
@@ -299,9 +344,8 @@ function silencio(c, seg, txt) {
 
 /* «Rezo por»: personas y motivos, guardados solo en este móvil */
 function rezoPor(c) {
-  const lista = guardado('pl-rezo', []);
   c.append(elx('h2', 'ov-preg', 'Pon en sus manos lo que llevas y a quienes llevas contigo.'));
-  const temas = guardado('pl-orar-temas', []), det = guardado('pl-orar-detalle', {});
+  const temas = temasDeHoy(), det = guardado('pl-orar-detalle', {});
   if (temas.length) {
     const box = elx('div', 'ov-peticiones'); box.append(elx('h3', 'k', 'Lo que llevas hoy'));
     temas.forEach(k => {
@@ -314,13 +358,14 @@ function rezoPor(c) {
   const ul = elx('ul', 'ov-lista'); c.append(ul);
   const pinta = () => {
     ul.innerHTML = '';
-    lista.forEach((p, k) => {
+    const lista = pidoPor();
+    lista.forEach(p => {
       const li = elx('li'), tx = elx('div'); tx.append(elx('b', null, p.n)); if (p.m) tx.append(elx('small', null, p.m));
       const wa = elx('a', 'ov-wa', 'WhatsApp'); wa.target = '_blank'; wa.rel = 'noopener';
       wa.href = 'https://wa.me/?text=' + encodeURIComponent(`${p.n}, hoy he rezado por ti${orar.med ? `. «${orar.med.frase}»` : ''}`);
       wa.setAttribute('aria-label', `Decir a ${p.n} por WhatsApp que has rezado por él o ella`);
       const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar a ${p.n} de la lista`);
-      x.addEventListener('click', () => { lista.splice(k, 1); guardar('pl-rezo', lista); pinta(); });
+      x.addEventListener('click', () => { quitarIntencion(claveIntencion(p)); pinta(); });
       li.append(tx, wa, x); ul.append(li);
     });
     if (!lista.length) ul.append(elx('li', 'ov-vacio', 'Añade a alguien por quien quieras rezar: un enfermo, un amigo que busca trabajo, alguien que lo está pasando mal.'));
@@ -331,7 +376,7 @@ function rezoPor(c) {
   const m = elx('input'); m.placeholder = 'Motivo (opcional)'; m.maxLength = 60; m.setAttribute('aria-label', 'Motivo'); m.autocomplete = 'off';
   const b = elx('button', null, 'Añadir'); b.type = 'submit';
   f.append(n, m, b); c.append(f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
-  f.addEventListener('submit', e => { e.preventDefault(); const nn = n.value.trim(); if (!nn) { n.focus(); return; } lista.push({ n: nn, m: m.value.trim() }); guardar('pl-rezo', lista); n.value = m.value = ''; pinta(); n.focus(); });
+  f.addEventListener('submit', e => { e.preventDefault(); const nn = n.value.trim(); if (!nn) { n.focus(); return; } if (!anadirIntencion(nn, m.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = m.value = ''; pinta(); n.focus(); });
 }
 
 /* Escuchar el paso en voz alta, con la voz del móvil */
