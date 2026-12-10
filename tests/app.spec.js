@@ -1176,3 +1176,74 @@ test.describe('Mis eventos: pantallas', () => {
     await expect(f.getByLabel('Mes')).toHaveValue('1');
   });
 });
+
+test.describe('Intenciones: datos', () => {
+  test('lista, repetidas, datos rotos y agradecidas que caducan', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const out = {};
+      localStorage.setItem('pl-rezo', '"no"'); out.rota = misIntenciones();
+      localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }, { m: 'sin nombre' }, null]));
+      out.limpia = misIntenciones();
+      out.otra = anadirIntencion('luís ', '');
+      out.ana = anadirIntencion('Ana', 'Salud');
+      out.n = misIntenciones().length;
+      localStorage.setItem('pl-rezo', JSON.stringify([
+        { n: 'Vieja', m: '', g: '2026-11-01' }, { n: 'Reciente', m: '', g: '2026-11-04' }, { n: 'Pide', m: '' }]));
+      out.tras = misIntenciones().map(i => i.n);
+      out.gracias = agradecerIntencion(claveIntencion({ n: 'Pide', m: '' }));
+      out.otraVez = agradecerIntencion(claveIntencion({ n: 'Pide', m: '' }));
+      out.pido = pidoPor().length; out.doy = doyGracias().map(i => i.g);
+      return out;
+    });
+    expect(r.rota).toEqual([]);
+    expect(r.limpia).toEqual([{ n: 'Luis', m: '' }]);
+    expect(r.otra).toBe(false);
+    expect(r.ana).toBe(true);
+    expect(r.n).toBe(2);
+    expect(r.tras).toEqual(['Reciente', 'Pide']);
+    expect(r.gracias).toBe(true);
+    expect(r.otraVez).toBe(false);
+    expect(r.pido).toBe(0);
+    expect(r.doy).toEqual(['2026-11-04', '2026-12-02']);
+  });
+
+  test('reparto del Rosario sin repetir', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const it = n => Array.from({ length: n }, (_, i) => ({ clave: 'c' + i, texto: 'C' + i }));
+      return {
+        dos: repartoRosario(it(2), {}),
+        siete: repartoRosario(it(7), {}).map(x => x.length),
+        guardado: repartoRosario(it(2), { c1: 4 }),
+        malo: repartoRosario(it(2), { c0: 9, borrada: 1 }),
+        peticiones: Object.values(PETICIONES_ROSARIO).map(x => x.length),
+      };
+    });
+    expect(r.dos).toEqual([['c0'], ['c1'], [], [], []]);
+    expect(r.siete).toEqual([2, 2, 1, 1, 1]);
+    expect(r.guardado).toEqual([['c0'], [], [], [], ['c1']]);
+    expect(r.malo).toEqual([['c0'], ['c1'], [], [], []]);
+    expect(r.peticiones).toEqual([5, 5, 5, 5]);
+  });
+
+  test('lo de hoy empieza en blanco y lo de ayer se recuerda', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      localStorage.setItem('pl-orar-temas', JSON.stringify(['salud']));
+      localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-01'));
+      const vacio = temasDeHoy();
+      marcarTemasHoy(['familia']);
+      const hoy = temasDeHoy();
+      localStorage.setItem('pl-orar', JSON.stringify({
+        '2026-11-20': { min: 2, temas: ['trabajo'], det: {} },
+        '2026-11-29': { min: 5, temas: ['salud', 'gracias'], det: { salud: 'la operación de mi madre', gracias: 'x' } },
+        '2026-12-02': { min: 2, temas: ['familia'], det: {} } }));
+      return { vacio, hoy, ayer: loDeAyer('2026-12-02'), lejos: loDeAyer('2026-12-12') };
+    });
+    expect(r.vacio).toEqual([]);
+    expect(r.hoy).toEqual(['familia']);
+    expect(r.ayer).toEqual([{ k: 'salud', det: 'la operación de mi madre' }]);
+    expect(r.lejos).toEqual([]);
+  });
+});
