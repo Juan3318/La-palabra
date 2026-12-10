@@ -1474,3 +1474,16 @@ test.describe('Mis intenciones: arreglos de la revisión', () => {
     expect(d['pl-rezo']).toEqual([{ n: 'Ana', m: '', g: '2026-12-01' }]);
   });
 });
+
+test.describe('Hojas', () => {
+  test('con una hoja abierta, el fondo no se desplaza', async ({ page }) => {
+    await abrir(page);
+    const fondo = () => page.evaluate(() => [getComputedStyle(document.documentElement).overflow, getComputedStyle(document.body).overflow]);
+    expect(await fondo()).not.toContain('hidden');
+    await page.click('#orarHome .orar-intenciones');
+    expect(await fondo()).toEqual(['hidden', 'hidden']);
+    expect(await page.locator('#intenciones').evaluate(e => getComputedStyle(e).overscrollBehaviorY)).toBe('contain');
+    await page.click('#inX');
+    expect(await fondo()).not.toContain('hidden');
+  });
+});

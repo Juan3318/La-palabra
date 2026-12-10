@@ -757,3 +757,6 @@ button.guardar:active svg{transform:scale(.9)}
 .rs-peticion{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:rgba(243,196,107,.1);border:1px solid rgba(243,196,107,.3)}
 .rs-peticion small{display:block;font:500 13px Inter,sans-serif;color:#f3c46b}
 .rs-peticion p{margin:4px 0 0;font:400 17px/1.4 Fraunces,Georgia,serif;color:#f1e2c9}
+/* Con una hoja abierta, deslizar mueve la hoja y no la portada de detrás (en iPhone se colaba) */
+dialog.sheet{overscroll-behavior:contain}
+html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
