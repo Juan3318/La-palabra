@@ -22,11 +22,18 @@ const SHORT = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectur
 const cardStep = () => $('#rtrack').clientWidth + 12;
 function goCard(i, smooth = true) { $('#rtrack').scrollTo({ left: i * cardStep(), behavior: smooth ? 'smooth' : 'auto' }); }
 function fitTrack() { const t = $('#rtrack'), c = t.children[reader.idx]; if (c && c.offsetHeight) t.style.height = c.offsetHeight + 'px'; }
+// Si las pestañas no caben, un degradado en el borde indica que se pueden deslizar
+function bordesPestanas() {
+  const p = $('#rprog'); if (!p) return;
+  p.classList.toggle('mas-dcha', p.scrollLeft + p.clientWidth < p.scrollWidth - 2);
+  p.classList.toggle('mas-izda', p.scrollLeft > 2);
+}
 function markCard() {
   const prog = $('#rprog');
   [...prog.children].forEach((b, i) => { b.classList.toggle('on', i === reader.idx); b.classList.toggle('done', i < reader.idx); b.setAttribute('aria-current', i === reader.idx ? 'step' : 'false'); });
   const on = prog.children[reader.idx];   // la pestaña activa, siempre a la vista
   if (on) prog.scrollTo({ left: on.offsetLeft - prog.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' });
+  setTimeout(bordesPestanas, 400);
   // Para lectores de pantalla: solo se anuncia «Salmo, tarjeta 3 de 6», no el texto entero de la tarjeta
   const txt = reader.names && reader.names[reader.idx] ? `${reader.names[reader.idx]}, tarjeta ${reader.idx + 1} de ${reader.n}` : '';
   if ($('#rlive').textContent !== txt) $('#rlive').textContent = txt;
@@ -66,6 +73,8 @@ function renderReader(day, mass) {
   // Tarjeta del santo del día, al final
   if (santo) { const c = card('Santo del día', n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
   names.forEach((nm, i) => { const b = elx('button', null, nm); b.addEventListener('click', () => goCard(i)); prog.append(b); });
+  if (!prog.dataset.bordes) { prog.dataset.bordes = '1'; prog.addEventListener('scroll', bordesPestanas, { passive: true }); addEventListener('resize', bordesPestanas); }
+  requestAnimationFrame(bordesPestanas);
   reader.n = n; reader.names = names; if (reader.idx >= n) reader.idx = 0;
   requestAnimationFrame(() => { goCard(reader.idx, false); markCard(); });
   refreshSecButtons();

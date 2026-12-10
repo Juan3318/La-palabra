@@ -57,3 +57,33 @@ async function parseBuffer(buf) {
   if (!days.length) throw new Error('No reconozco el formato de este PDF. Puede que archimadrid haya cambiado la maquetación y haya que adaptar el lector.');
   return days;
 }
+
+/* «Atrás» del móvil en las hojas: al abrir una hoja se apunta un paso en el historial; Atrás la cierra
+   sin salir de la pantalla en la que estabas. Si la hoja se cierra con la X, se deshace ese paso en silencio.
+   Este fichero se carga antes que los demás, así que este oyente va primero y puede frenar a los otros. */
+(() => {
+  let ignorar = 0;
+  const abrirModal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    const r = abrirModal.apply(this, arguments);
+    if (this.classList.contains('sheet') && !this.dataset.paso) {
+      this.dataset.paso = '1';
+      try { history.pushState({ hoja: this.id }, ''); } catch {}
+      this.addEventListener('close', () => {
+        if (!this.dataset.paso) return;
+        delete this.dataset.paso;
+        if (history.state && history.state.hoja === this.id) { ignorar++; history.back(); }
+      }, { once: true });
+    }
+    return r;
+  };
+  addEventListener('popstate', e => {
+    if (ignorar) { ignorar--; e.stopImmediatePropagation(); return; }
+    const abiertas = [...document.querySelectorAll('dialog.sheet[open][data-paso]')];
+    if (!abiertas.length) return;
+    e.stopImmediatePropagation();
+    const d = abiertas[abiertas.length - 1];
+    delete d.dataset.paso;
+    d.close();
+  });
+})();

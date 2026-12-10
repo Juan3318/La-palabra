@@ -1055,7 +1055,7 @@ test.describe('Mis eventos: pantallas', () => {
     await l.locator('#evListaX').click();
     await expect(page.locator('#familia .cumple')).toHaveCount(0);
     await expect(page.locator('.cal-marca-cumple, .cal-marca-boda')).toHaveCount(0);
-    await expect(page.locator('#evVer')).toContainText('Ninguna todavía');
+    await expect(page.locator('#evVer')).toContainText('Ninguna fecha todavía');
     expect(errores).toEqual([]);
   });
 
@@ -1485,5 +1485,39 @@ test.describe('Hojas', () => {
     expect(await page.locator('#intenciones').evaluate(e => getComputedStyle(e).overscrollBehaviorY)).toBe('contain');
     await page.click('#inX');
     expect(await fondo()).not.toContain('hidden');
+  });
+
+  test('«Atrás» del móvil cierra la hoja y no sale de la pantalla', async ({ page }) => {
+    await abrir(page);
+    // Desde la portada: Atrás cierra la hoja y la portada sigue
+    await page.click('#orarHome .orar-intenciones');
+    await expect(page.locator('#intenciones')).toHaveAttribute('open', '');
+    await page.goBack();
+    await expect(page.locator('#intenciones')).not.toHaveAttribute('open', '');
+    await expect(page.locator('#orarHome')).toBeVisible();
+    // Cerrar con la X no deja un paso de más: Atrás después no hace nada raro
+    await page.click('#orarHome .orar-intenciones');
+    await page.click('#inX');
+    await expect(page.locator('#orarHome')).toBeVisible();
+    // Desde el lector: Atrás cierra la hoja de compartir y el lector sigue abierto
+    await page.getByRole('button', { name: 'Leer las lecturas' }).click();
+    await expect(page.locator('#lector')).toBeVisible();
+    await page.click('#shareBtn');
+    await expect(page.locator('#share')).toHaveAttribute('open', '');
+    await page.goBack();
+    await expect(page.locator('#share')).not.toHaveAttribute('open', '');
+    await expect(page.locator('#lector')).toBeVisible();
+    // Y un segundo Atrás sí vuelve a la portada, como antes
+    await page.goBack();
+    await expect(page.locator('#lector')).toBeHidden();
+  });
+
+  test('las pestañas del lector avisan de que hay más a la derecha', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await abrir(page);
+    await page.getByRole('button', { name: 'Leer las lecturas' }).click();
+    await expect(page.locator('#rprog')).toHaveClass(/mas-dcha/);
+    await page.locator('#rprog').evaluate(e => { e.scrollLeft = e.scrollWidth; });
+    await expect(page.locator('#rprog')).not.toHaveClass(/mas-dcha/);
   });
 });

@@ -123,8 +123,11 @@ function pintarOrarHome(day, mass) {
     });
     box.append(r);
   }
-  if (typeof filaIntenciones === 'function') box.append(filaIntenciones());
-  if (typeof filaRosario === 'function') box.append(filaRosario());
+  // Intenciones y Rosario, uno al lado del otro, para que las lecturas sigan a la vista
+  const par = elx('div', 'orar-par');
+  if (typeof filaIntenciones === 'function') par.append(filaIntenciones());
+  if (typeof filaRosario === 'function') par.append(filaRosario());
+  box.append(par);
   box.append(semanaOrada());
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
   const home = $('#home'), palB = $('#palT').closest('section');

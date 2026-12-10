@@ -110,7 +110,7 @@ const ordenados = () => misEventos().sort((a, b) => (a.movil ? '05-99' : a.fecha
 /* La fila del calendario: «Mis eventos · 2 fechas» */
 function pintarAccesoEventos() {
   const n = misEventos().length;
-  $('#evVerN').textContent = n ? plural(n, 'fecha', 'fechas') : 'Ninguna todavía';
+  $('#evVerN').textContent = n ? plural(n, 'fecha', 'fechas') : 'Ninguna fecha todavía';
 }
 function pintarMisEventos() {
   const lista = ordenados(), ul = $('#evLista'); ul.innerHTML = '';
