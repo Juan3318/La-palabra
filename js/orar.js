@@ -121,6 +121,7 @@ function pintarOrarHome(day, mass) {
     });
     box.append(r);
   }
+  if (typeof filaIntenciones === 'function') box.append(filaIntenciones());
   if (typeof filaRosario === 'function') box.append(filaRosario());
   box.append(semanaOrada());
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»

@@ -157,6 +157,23 @@
   </details>
 </div></dialog>
 <!-- «Mis eventos»: la lista para editar, borrar y compartir -->
+<dialog class="sheet" id="intenciones" aria-labelledby="inT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="inT">Mis intenciones</h2><button class="x" id="inX" aria-label="Cerrar">×</button></div>
+  <p class="sh-sub">Las personas y motivos que llevas a la oración y al Rosario. Cuando algo se cumpla, pásalo a «Dar gracias».</p>
+  <h3 class="in-h">Pido por</h3>
+  <ul class="in-lista" id="inPido"></ul>
+  <h3 class="in-h in-h-gracias" id="inGraciasH">Doy gracias por</h3>
+  <ul class="in-lista in-gracias" id="inGracias"></ul>
+  <p class="note" id="inGraciasNota">Se guarda un mes para recordar lo recibido. Después se borra solo.</p>
+  <form class="in-add" id="inForm">
+    <h3 class="in-h">Añadir una intención</h3>
+    <label>Por quién o por qué<input id="inN" maxlength="40" autocomplete="off" placeholder="Mamá, el trabajo de Luis…"></label>
+    <label>Motivo (opcional)<input id="inM" maxlength="60" autocomplete="off" placeholder="Por ejemplo: la operación"></label>
+    <button class="btn primary" type="submit">Añadir</button>
+  </form>
+  <p class="note">Solo en este móvil. Entran en la copia de seguridad.</p>
+</div></dialog>
 <dialog class="sheet" id="eventos" aria-labelledby="evListaT"><div class="sh-in">
   <div class="sh-grab"></div>
   <div class="sh-head"><h2 id="evListaT">Mis eventos</h2><button class="x" id="evListaX" aria-label="Cerrar">×</button></div>
@@ -237,6 +254,7 @@
 <script defer src="js/tarjetas-lectura.js?v=35"></script>
 <script defer src="js/orar.js?v=35"></script>
 <script defer src="js/intenciones.js?v=35"></script>
+<script defer src="js/intenciones-ui.js?v=35"></script>
 <script defer src="js/rosario.js?v=35"></script>
 <script defer src="js/copia.js?v=35"></script>
 <script defer src="js/hoja-compartir.js?v=35"></script>

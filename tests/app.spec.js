@@ -1261,3 +1261,44 @@ test.describe('Intenciones: datos', () => {
     expect(r.lejos).toEqual([]);
   });
 });
+
+test.describe('Mis intenciones: pantalla', () => {
+  test('desde la portada: añadir, repetida, dar gracias con animación y quitar', async ({ page }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }])); });
+    await abrir(page);
+    const fila = page.locator('#orarHome .orar-intenciones');
+    await expect(fila).toContainText('Mis intenciones');
+    await expect(fila).toContainText('Pides por 1 · Das gracias por 0');
+    await fila.click();
+    const hoja = page.locator('#intenciones');
+    await expect(hoja).toBeVisible();
+    await hoja.getByLabel('Por quién o por qué').fill('Ana');
+    await hoja.getByLabel('Motivo (opcional)').fill('Salud');
+    await hoja.getByRole('button', { name: 'Añadir' }).click();
+    await expect(hoja.locator('#inPido li')).toHaveCount(2);
+    await hoja.getByLabel('Por quién o por qué').fill('luis');
+    await hoja.getByRole('button', { name: 'Añadir' }).click();
+    await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
+    await hoja.getByRole('button', { name: 'Dar gracias por Ana' }).click();
+    const agr = hoja.locator('#inGracias li').first();
+    await expect(agr).toContainText('Ana');
+    await expect(agr).toHaveClass(/brilla/);
+    await expect(agr.locator('.gracias-txt')).toHaveText('Gracias, Señor');
+    await expect(agr.locator('.chispa')).toHaveCount(6);
+    await hoja.getByRole('button', { name: 'Quitar a Luis' }).click();
+    await expect(hoja.locator('#inPido li.in-vacio')).toBeVisible();
+    await hoja.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(fila).toContainText('Pides por 0 · Das gracias por 1');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')))).toEqual([{ n: 'Ana', m: 'Salud', g: '2026-12-02' }]);
+  });
+
+  test('con «reducir movimiento» no hay chispas', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }])); });
+    await abrir(page);
+    await page.click('#orarHome .orar-intenciones');
+    await page.getByRole('button', { name: 'Dar gracias por Luis' }).click();
+    await expect(page.locator('#inGracias li').first()).toContainText('Gracias, Señor');
+    await expect(page.locator('#inGracias .chispa')).toHaveCount(0);
+  });
+});
