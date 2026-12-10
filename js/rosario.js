@@ -80,13 +80,14 @@ const misteriosDeHoy = () => MISTERIOS_DIA[parseISO(todayISO()).getDay()];
 const rosariosRezados = () => guardado('pl-rosario', {});
 
 // Por quién se ofrece cada misterio: lo que llevas en el corazón y las personas de «Rezo por», repartidos
+/* Ofrecimiento: por todas las intenciones, por algunas o «por los que rezamos». Cada misterio lleva las suyas,
+   sin repetir; el que se queda sin ninguna lleva su petición fija (intenciones.js) */
+const modoOfrece = () => { const m = guardado('pl-rosario-ofrece', 'todas'); return ['todas', 'algunas', 'nos'].includes(m) ? m : 'todas'; };
+const elegidasRosario = () => { const e = guardado('pl-rosario-elegidas', []); return Array.isArray(e) ? e : []; };
+const guardadoReparto = () => { const r = guardado('pl-rosario-reparto', {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
 function ofrecimientos() {
-  const det = guardado('pl-orar-detalle', {});
-  const cosas = guardado('pl-orar-temas', []).map(k => nombreTema(k) + (det[k] ? ' · ' + det[k] : ''));
-  const personas = guardado('pl-rezo', []).map(p => p.n + (p.m ? ' · ' + p.m : ''));
-  const todo = [...cosas, ...personas], r = [[], [], [], [], []];
-  todo.forEach((x, i) => r[i % 5].push(x));
-  return r;
+  const items = itemsRosario(modoOfrece(), elegidasRosario()), texto = Object.fromEntries(items.map(i => [i.clave, i.texto]));
+  return repartoRosario(items, guardadoReparto()).map(cs => cs.map(c => texto[c]));
 }
 
 /* Fila de la portada, dentro del bloque «Orar» */
@@ -149,11 +150,7 @@ function pasoRosario(p, c, sig, alt) {
       b.addEventListener('click', () => { R.tipo = k; paso(0); });
       box.append(b);
     });
-    const ofr = ofrecimientos().flat();
-    if (ofr.length) {
-      const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo ofreces por'));
-      const ul = elx('ul', 'ov-recuerda'); ofr.forEach(x => ul.append(elx('li', null, x))); f.append(ul);
-    }
+    if (todasParaRosario().length) ofrecidoPor(t('div', 'ov-tema rs-ofrece'));
     const ini = t('div', 'rs-ini');
     [['En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.', 'Se hace la señal de la cruz'],
      ['Abre, Señor, mis labios.', 'Y mi boca proclamará tu alabanza.'],
@@ -170,6 +167,7 @@ function pasoRosario(p, c, sig, alt) {
     t('p', 'rs-linea', linea);
     const ofr = ofrecimientos()[m];
     if (ofr.length) t('p', 'rs-ofr', 'Lo ofreces por ' + ofr.join(', '));
+    else { const pe = t('div', 'rs-peticion'); pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
     // Las cuentas: se tocan al terminar cada oración
     const cuentas = t('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
@@ -244,4 +242,56 @@ function pasoRosario(p, c, sig, alt) {
       io.observe(bs);
     }
   }
+}
+
+/* «Ofrecido por…» al empezar el Rosario */
+function ofrecidoPor(f) {
+  const pinta = () => {
+    f.innerHTML = '';
+    const modo = modoOfrece(), todas = todasParaRosario(), elegidas = elegidasRosario();
+    f.append(elx('h3', 'k', 'Ofrecido por…'));
+    const g = elx('div', 'rs-modos'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', 'Ofrecer el Rosario por');
+    [['todas', 'Todas mis intenciones'], ['algunas', 'Elegir algunas'], ['nos', ROTULO_PETICION]].forEach(([k, txt]) => {
+      const b = elx('button', null, txt); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === modo);
+      b.addEventListener('click', () => { guardar('pl-rosario-ofrece', k); pinta(); });
+      g.append(b);
+    });
+    f.append(g);
+    if (modo === 'todas') {
+      const ul = elx('ul', 'ov-recuerda'); todas.forEach(i => ul.append(elx('li', null, i.texto))); f.append(ul);
+    } else if (modo === 'algunas') {
+      const box = elx('div', 'ov-chips rs-elegir'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Intenciones para este Rosario');
+      todas.forEach(i => {
+        const b = elx('button', null, i.texto); b.type = 'button'; b.setAttribute('aria-pressed', elegidas.includes(i.clave));
+        b.addEventListener('click', () => {
+          const e = elegidasRosario(), k = e.indexOf(i.clave); k >= 0 ? e.splice(k, 1) : e.push(i.clave);
+          guardar('pl-rosario-elegidas', e); pinta();
+        });
+        box.append(b);
+      });
+      f.append(box);
+    } else f.append(elx('p', 'ov-mute izq peq', 'Cada misterio lleva una petición breve por ti y por quienes rezan contigo.'));
+    // Qué lleva cada misterio y, si se quiere, cambiarlo
+    const items = itemsRosario(modo, elegidas);
+    if (!items.length) return;
+    const tx = Object.fromEntries(items.map(i => [i.clave, i.texto])), rep = repartoRosario(items, guardadoReparto());
+    const d = elx('details', 'rs-reparto'); d.open = !!orar.rosario.verReparto;
+    d.addEventListener('toggle', () => { orar.rosario.verReparto = d.open; });
+    d.append(elx('summary', null, 'Una intención para cada misterio'));
+    const lm = elx('ol', 'rs-reparto-m');
+    rep.forEach((cs, m) => { const li = elx('li'); li.append(elx('b', null, MISTERIOS[orar.rosario.tipo][m][0]), elx('span', null, cs.length ? cs.map(c => tx[c]).join(', ') : 'Petición')); lm.append(li); });
+    d.append(lm, elx('p', 'ov-mute izq peq', 'Elige en qué misterio va cada una. Los que quedan libres llevan una petición por los que rezáis.'));
+    items.forEach(i => {
+      const l = elx('label', 'rs-mover'), sel = elx('select'), m0 = rep.findIndex(cs => cs.includes(i.clave));
+      l.append(elx('span', null, i.texto), sel);
+      ORDINAL.forEach((o, m) => { const op = elx('option', null, o + ' misterio'); op.value = String(m); op.selected = m === m0; sel.append(op); });
+      sel.addEventListener('change', () => {
+        const nuevo = {}; rep.forEach((cs, m) => cs.forEach(c => { nuevo[c] = m; }));
+        nuevo[i.clave] = Number(sel.value); guardar('pl-rosario-reparto', { ...guardadoReparto(), ...nuevo }); pinta();
+      });
+      d.append(l);
+    });
+    f.append(d);
+  };
+  pinta();
 }

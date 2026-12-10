@@ -592,6 +592,7 @@ test.describe('Orar', () => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('pl-rezo')) {
         localStorage.setItem('pl-orar-temas', JSON.stringify(['salud']));
+        localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-06'));
         localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre' }));
         localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }]));
       }
@@ -619,6 +620,9 @@ test.describe('Orar', () => {
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
     await page.click('#ovSig');
     await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Luis');                 // el segundo misterio, por la segunda intención
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-peticion')).toContainText('Por los que rezamos este Rosario');   // el tercero, sin intención: petición
+    await page.click('#ovAtras');
     for (let k = 0; k < 3; k++) await page.click('#ovSig');                                  // «Saltar» hasta el quinto misterio
     await expect(page.locator('#ovPaso')).toHaveText('Quinto misterio doloroso');
     for (let k = 0; k < 12; k++) await page.click('.rs-tap');
@@ -1363,5 +1367,63 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await page.getByLabel('Nombre').fill('luis'); await page.locator('.ov-add button').click();
     await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
+  });
+});
+
+test.describe('Rosario: ofrecido por', () => {
+  const DOM = new Date('2026-12-06T10:00:00+01:00');
+  const DOS = () => { if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }, { n: 'Ana', m: '' }])); };
+  const radio = (page, n) => page.getByRole('radio', { name: n });
+
+  test('por todas: una por misterio y petición en los que quedan libres', async ({ page }) => {
+    await page.addInitScript(DOS);
+    await abrir(page, { hoy: DOM });
+    await page.click('.orar-rosario');
+    await expect(page.getByRole('radio')).toHaveCount(3);
+    await expect(radio(page, 'Todas mis intenciones')).toHaveAttribute('aria-checked', 'true');
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Luis');
+    await page.click('#ovSig'); await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Tercer misterio glorioso');
+    await expect(page.locator('.rs-ofr')).toHaveCount(0);
+    await expect(page.locator('.rs-peticion')).toContainText('Que el Espíritu Santo nos dé valor para vivir y compartir nuestra fe.');
+  });
+
+  test('«Por los que rezamos» se recuerda y pone petición en los cinco', async ({ page }) => {
+    await page.addInitScript(DOS);
+    await abrir(page, { hoy: DOM });
+    await page.click('.orar-rosario');
+    await radio(page, 'Por los que rezamos este Rosario').click();
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-peticion')).toContainText('Que la alegría de Cristo resucitado venza nuestros miedos y tristezas.');
+    await expect(page.locator('.rs-ofr')).toHaveCount(0);
+    await page.goBack();
+    await page.click('.orar-rosario');
+    await expect(radio(page, 'Por los que rezamos este Rosario')).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('elegir algunas y cambiar el reparto', async ({ page }) => {
+    await page.addInitScript(DOS);
+    await abrir(page, { hoy: DOM });
+    await page.click('.orar-rosario');
+    await radio(page, 'Elegir algunas').click();
+    await page.locator('.rs-elegir button', { hasText: 'Ana' }).click();
+    await page.locator('.rs-reparto summary').click();
+    await page.locator('.rs-mover', { hasText: 'Ana' }).locator('select').selectOption('4');
+    await expect(page.locator('.rs-reparto-m li').nth(4)).toContainText('Ana');
+    await expect(page.locator('.rs-reparto-m li').nth(0)).toContainText('Petición');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rosario-reparto')))).toEqual({ 'ana|': 4 });
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-peticion')).toBeVisible();
+    await page.click('#ovSig'); await page.click('#ovSig'); await page.click('#ovSig'); await page.click('#ovSig');
+    await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Ana');
+  });
+
+  test('sin intenciones no se pregunta y cada misterio lleva su petición', async ({ page }) => {
+    await abrir(page, { hoy: DOM });
+    await page.click('.orar-rosario');
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-peticion')).toContainText('Por los que rezamos este Rosario');
   });
 });

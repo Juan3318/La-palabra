@@ -741,3 +741,18 @@ button.guardar:active svg{transform:scale(.9)}
 .dorada{background:rgba(243,196,107,.12);border-color:rgba(243,196,107,.55);color:#f3c46b}
 .ov-ayer .gracias-txt,.ov-recuerda .gracias-txt{background:#2b2019;color:#f3c46b}
 .ov-recuerda li{position:relative}
+/* Rosario: ofrecido por… y petición del misterio */
+.rs-modos{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rs-modos button{min-height:48px;padding:8px 14px;border:0;border-radius:12px;background:rgba(241,226,201,.1);color:#f1e2c9;font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}
+.rs-modos button[aria-checked=true]{background:#f1e2c9;color:#1b1511}
+.rs-elegir{margin-top:12px}
+.rs-reparto{margin-top:14px}
+.rs-reparto summary{min-height:44px;display:flex;align-items:center;font:500 15px Inter,sans-serif;color:#e8a07a;cursor:pointer}
+.rs-reparto-m{margin:6px 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+.rs-reparto-m li{font-size:14px;line-height:1.35}.rs-reparto-m b{display:block;font-weight:500}.rs-reparto-m span{color:#c4ae8f}
+.rs-mover{display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px}
+.rs-mover span{flex:1}
+.rs-mover select{min-height:44px;border-radius:10px;border:1px solid rgba(241,226,201,.35);background:#2b2019;color:#f1e2c9;font:15px Inter,sans-serif;padding:0 8px}
+.rs-peticion{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:rgba(243,196,107,.1);border:1px solid rgba(243,196,107,.3)}
+.rs-peticion small{display:block;font:500 13px Inter,sans-serif;color:#f3c46b}
+.rs-peticion p{margin:4px 0 0;font:400 17px/1.4 Fraunces,Georgia,serif;color:#f1e2c9}
