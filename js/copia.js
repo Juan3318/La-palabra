@@ -18,7 +18,7 @@ const json = (t, def) => { try { return JSON.parse(t) ?? def; } catch { return d
 
 function resumenPersonal() {
   const dias = new Set([...Object.keys(json(leerLS('pl-orar'), {})), ...Object.keys(json(leerLS('pl-rosario'), {}))]).size;
-  const personas = json(leerLS('pl-rezo'), []).length;
+  const personas = pidoPor().length;
   const temas = json(leerLS('pl-orar-temas'), []).length;
   const eventos = misEventos().length;
   return { dias, personas, temas, eventos, hay: dias + personas + temas + eventos > 0 };
@@ -74,7 +74,7 @@ function validarCopia(o) {
   for (const [k, v] of Object.entries(o.datos)) {
     if (!COPIA_CLAVES.includes(k) || typeof v !== 'string' || v.length > 200_000) continue;   // lo desconocido se ignora
     if (COPIA_DIAS.includes(k)) { const x = json(v, null); if (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) ok[k] = x; }
-    else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, 40), m: typeof p.m === 'string' ? p.m.slice(0, 60) : '' })); }
+    else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, 40), m: typeof p.m === 'string' ? p.m.slice(0, 60) : '', ...(typeof p.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.g) ? { g: p.g } : {}) })); }
     else if (k === 'pl-eventos') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.map(normalizarEvento).filter(Boolean); }
     else if (k === 'pl-guardadas') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(g => g && typeof g.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.iso) && typeof g.titulo === 'string'); }
     else ok[k] = v;
@@ -92,7 +92,7 @@ async function recuperarCopia(file) {
   const fechas = ks => new Set(ks.flatMap(k => Object.keys(k)));
   const enMovil = fechas([json(leerLS('pl-orar'), {}), json(leerLS('pl-rosario'), {})]);
   const nuevosDias = [...fechas([d['pl-orar'] || {}, d['pl-rosario'] || {}])].filter(x => !enMovil.has(x)).length;
-  const actuales = json(leerLS('pl-rezo'), []), clave = p => (p.n + '|' + (p.m || '')).toLowerCase();
+  const actuales = json(leerLS('pl-rezo'), []), clave = p => claveIntencion(p) + (p.g ? '|g' : '');
   const nuevasPersonas = (d['pl-rezo'] || []).filter(p => !actuales.some(a => clave(a) === clave(p)));
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(o.fecha) ? ` del ${longDate(o.fecha)}` : '';
   const misClaves = new Set(misEventos().map(claveEvento));

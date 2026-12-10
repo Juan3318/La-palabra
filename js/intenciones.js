@@ -21,7 +21,9 @@ function misIntenciones() {
     const x = { n: i.n.trim().slice(0, 40), m: typeof i.m === 'string' ? i.m.trim().slice(0, 60) : '' };
     if (typeof i.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.g)) x.g = i.g;
     return x;
-  }).filter(i => !i.g || diasEntre(i.g, hoy) <= DIAS_GRACIAS);
+  }).filter(i => !i.g || diasEntre(i.g, hoy) <= DIAS_GRACIAS)
+    // Las repetidas que pudo haber antes (Luis y luís) cuentan una vez
+    .filter((i, k, l) => l.findIndex(x => !!x.g === !!i.g && claveIntencion(x) === claveIntencion(i)) === k);
   if (JSON.stringify(lista) !== JSON.stringify(crudo)) guardar('pl-rezo', lista);
   return lista;
 }
@@ -46,15 +48,20 @@ function quitarIntencion(clave, agradecida = false) {
   if (k >= 0) { l.splice(k, 1); guardarIntenciones(l); }
 }
 
-/* Lo que llevas hoy: los temas valen solo el día en que se marcaron */
-function temasDeHoy() {
-  if (guardado('pl-orar-temas-dia', '') !== todayISO()) {
-    guardar('pl-orar-temas', []); guardar('pl-orar-temas-dia', todayISO());
+/* Lo que llevas hoy: los temas valen solo el día en que se marcaron. Durante una oración se pasa el día
+   en que empezó (orar.diaTemas), para que la medianoche no borre lo elegido a mitad de rezar */
+const diaOracion = () => (typeof orar === 'object' && orar.diaTemas) || todayISO();
+function temasDeHoy(dia = diaOracion()) {
+  if (guardado('pl-orar-temas-dia', '') !== dia) {
+    guardar('pl-orar-temas', []); guardar('pl-orar-temas-dia', dia);
+    const det = detalleOrar(); if (det.gracias) { delete det.gracias; guardar('pl-orar-detalle', det); }   // lo agradecido ayer no pasa a hoy
   }
   const t = guardado('pl-orar-temas', []);
   return Array.isArray(t) ? t : [];
 }
-function marcarTemasHoy(temas) { guardar('pl-orar-temas', temas); guardar('pl-orar-temas-dia', todayISO()); }
+function marcarTemasHoy(temas, dia = diaOracion()) { guardar('pl-orar-temas', temas); guardar('pl-orar-temas-dia', dia); }
+// Lo escrito para concretar cada tema, aunque lo guardado esté roto
+const detalleOrar = () => { const x = guardado('pl-orar-detalle', {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; };
 
 // Lo de la última oración de los 7 días anteriores, sin lo que ya era dar gracias
 function loDeAyer(hoyISO) {
@@ -100,7 +107,7 @@ const ROTULO_PETICION = 'Por los que rezamos este Rosario';
 
 // Intenciones que se pueden ofrecer: lo de hoy y la lista «Pido por»
 function todasParaRosario() {
-  const det = guardado('pl-orar-detalle', {});
+  const det = detalleOrar();
   const hoy = temasDeHoy().filter(k => typeof nombreTema === 'function').map(k => ({ clave: 't:' + k, texto: nombreTema(k) + (det[k] ? ' · ' + det[k] : '') }));
   return [...hoy, ...pidoPor().map(i => ({ clave: claveIntencion(i), texto: i.n + (i.m ? ' · ' + i.m : '') }))];
 }
@@ -123,7 +130,7 @@ function repartoRosario(items, guardadoR = {}) {
     r[min].push(c);
   });
   // Con más de cinco, que cada misterio lleve un grupo seguido (como se apuntaron)
-  if (!Object.keys(g).length && items.length > 5) {
+  if (!items.some(i => i.clave in g) && items.length > 5) {
     const t = items.map(i => i.clave), out = [];
     let p = 0; for (let k = 0; k < 5; k++) { const n = Math.ceil((t.length - p) / (5 - k)); out.push(t.slice(p, p + n)); p += n; }
     return out;

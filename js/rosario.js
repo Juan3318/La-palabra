@@ -118,7 +118,7 @@ function entrarConclusion(cual) {
 }
 
 async function abrirRosario(tipo = misteriosDeHoy()) {
-  Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now() });
+  Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO() });
   ponerConclusion(finalElegido());
   contar('rosario');
   abrirCapa();

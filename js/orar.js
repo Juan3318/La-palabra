@@ -36,6 +36,7 @@ const PETICION = {
 const SILENCIO = { 2: 20, 5: 45, 10: 90 };            // segundos de silencio sugerido en «Para hoy»
 const PARRAFOS = { 2: 1, 5: 3, 10: 5 };               // párrafos de la meditación según el tiempo
 
+const repintarAyer = [];   // filas de «Ayer pusiste en sus manos» que se repintan al tocar un tema
 const orar = { meds: {}, pasos: [], i: 0, min: 5, t0: 0, tick: null, lock: null, med: null, noche: false };
 const guardado = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -67,8 +68,9 @@ function meditacionDe(iso, mass) {
 const diasOrados = () => guardado('pl-orar', {});
 const nochesCerradas = () => guardado('pl-orar-noche', {});
 function marcarOrado(iso, min) {
-  const d = diasOrados(), det = guardado('pl-orar-detalle', {}), temas = temasDeHoy();
-  d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])) };   // para recordarlo al cerrar el día
+  const d = diasOrados(), det = detalleOrar(), temas = temasDeHoy();
+  const ya = (d[iso] && Array.isArray(d[iso].agradecido) ? d[iso].agradecido : []).filter(k => temas.includes(k));   // lo agradecido por la noche se conserva
+  d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])), ...(ya.length ? { agradecido: ya } : {}) };   // para recordarlo al cerrar el día
   guardar('pl-orar', d);
 }
 const nombreTema = k => (TEMAS_ORAR.find(x => x[0] === k) || [])[1] || k;
@@ -149,7 +151,8 @@ async function abrirOrar(min, noche = false) {
   const day = allDays().find(d => d.date === state.date); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
-  Object.assign(orar, { min, noche, rosario: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now() });
+  Object.assign(orar, { min, noche, rosario: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
+  temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
   orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
   contar(noche ? 'orar-noche' : 'orar-' + min);
   abrirCapa();
@@ -210,7 +213,7 @@ function paso(i) {
     const sel = new Set(temasDeHoy());
     const ayerBox = t('div', 'ov-ayer'), box = t('div', 'ov-chips');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
-    const det = guardado('pl-orar-detalle', {}), concretar = t('div', 'ov-concretar');
+    const det = detalleOrar(), concretar = t('div', 'ov-concretar');
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
     const pintaConcretar = () => {
       concretar.innerHTML = '';
@@ -227,14 +230,14 @@ function paso(i) {
     };
     TEMAS_ORAR.forEach(([k, nom]) => {
       const b = elx('button', null, nom); b.setAttribute('aria-pressed', sel.has(k));
-      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); marcarTemasHoy([...sel]); pintaConcretar(); });
+      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); marcarTemasHoy([...sel]); pintaConcretar(); repintarAyer.forEach(f => f()); });
       box.append(b);
     });
     pintaConcretar();
     // Lo de la última oración: «Sigue» lo vuelve a marcar hoy; «Dar gracias» lo convierte en agradecimiento
     const refrescar = () => { box.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', sel.has(TEMAS_ORAR[n][0]))); marcarTemasHoy([...sel]); guardar('pl-orar-detalle', det); pintaConcretar(); };
     const graciasDe = () => (det.gracias || '').split(' · ').filter(Boolean);
-    const ayer = loDeAyer(orar.iso);
+    const ayer = loDeAyer(orar.iso); repintarAyer.length = 0;
     if (ayer.length) {
       ayerBox.append(elx('h3', 'k', 'Ayer pusiste en sus manos'));
       ayer.forEach(({ k, det: dtx }) => {
@@ -248,7 +251,7 @@ function paso(i) {
           if (!estado) {
             const si = elx('button', 'ov-ayer-sigue', 'Sigue'), gr = elx('button', 'ov-ayer-gracias', 'Dar gracias');
             si.addEventListener('click', () => { sel.add(k); if (dtx && !det[k]) det[k] = dtx; refrescar(); pinta(); });
-            gr.addEventListener('click', () => { sel.add('gracias'); det.gracias = [...graciasDe(), texto].join(' · ').slice(0, 60); refrescar(); pinta(); animarGracias(fila); });
+            gr.addEventListener('click', () => { sel.add('gracias'); det.gracias = [...graciasDe(), texto].join(' · '); refrescar(); pinta(); animarGracias(fila); });
             bs.append(si, gr);
           } else {
             bs.append(elx('span', null, estado === 'gracias' ? 'Das gracias por esto hoy' : 'Lo sigues llevando hoy'));
@@ -261,7 +264,7 @@ function paso(i) {
             bs.append(c);
           }
         };
-        pinta(); ayerBox.append(fila);
+        pinta(); ayerBox.append(fila); repintarAyer.push(pinta);
       });
     }
     alt.hidden = false; alt.textContent = 'Nada en especial';
@@ -345,7 +348,7 @@ function silencio(c, seg, txt) {
 /* «Rezo por»: personas y motivos, guardados solo en este móvil */
 function rezoPor(c) {
   c.append(elx('h2', 'ov-preg', 'Pon en sus manos lo que llevas y a quienes llevas contigo.'));
-  const temas = temasDeHoy(), det = guardado('pl-orar-detalle', {});
+  const temas = temasDeHoy(), det = detalleOrar();
   if (temas.length) {
     const box = elx('div', 'ov-peticiones'); box.append(elx('h3', 'k', 'Lo que llevas hoy'));
     temas.forEach(k => {

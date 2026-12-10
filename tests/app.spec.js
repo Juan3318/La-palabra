@@ -1427,3 +1427,50 @@ test.describe('Rosario: ofrecido por', () => {
     await expect(page.locator('.rs-peticion')).toContainText('Por los que rezamos este Rosario');
   });
 });
+
+test.describe('Mis intenciones: arreglos de la revisión', () => {
+  test('la medianoche durante la oración no borra lo elegido', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-02T23:58:00+01:00') });
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
+    await page.locator('.ov-chips button', { hasText: /^Salud$/ }).click();
+    await page.clock.setFixedTime(new Date('2026-12-03T00:01:00+01:00'));
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect(page.locator('.ov-amen')).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-02'].temas)).toEqual(['salud']);
+  });
+
+  test('un día nuevo limpia el agradecimiento de ayer y «Dar gracias» de lo de ayer se marca bien', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('pl-orar')) return;
+      localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-01': { min: 5, temas: ['salud', 'gracias'], det: { salud: 'la operación de mi madre en el hospital', gracias: 'el aprobado de Ana en el examen' } } }));
+      localStorage.setItem('pl-orar-temas', JSON.stringify(['salud', 'gracias']));
+      localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-01'));
+      localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre en el hospital', gracias: 'el aprobado de Ana en el examen' }));
+    });
+    await abrir(page);
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
+    const fila = page.locator('.ov-ayer-fila').first();
+    await fila.getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(fila).toContainText('Das gracias por esto hoy');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar-detalle')).gracias)).toBe('la operación de mi madre en el hospital');
+    await fila.getByRole('button', { name: 'Cambiar' }).click();
+    await expect(page.locator('.ov-chips button', { hasText: /^Dar gracias$/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('orar después de cerrar el día no olvida lo agradecido por la noche', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pl-orar')) localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-06': { min: 5, temas: ['salud'], det: { salud: 'x' }, agradecido: ['salud'] } }));
+    });
+    await abrir(page, { hoy: new Date('2026-12-06T22:30:00+01:00') });
+    await page.evaluate(() => { marcarTemasHoy(['salud']); marcarOrado('2026-12-06', 2); });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].agradecido)).toEqual(['salud']);
+  });
+
+  test('las repetidas de antes se unen, y la copia conserva lo agradecido sin duplicar', async ({ page }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }, { n: 'luís', m: '' }])); });
+    await abrir(page);
+    expect(await page.evaluate(() => misIntenciones())).toEqual([{ n: 'Luis', m: '' }]);
+    const d = await page.evaluate(() => validarCopia({ app: COPIA_APP, tipo: 'copia', datos: { 'pl-rezo': JSON.stringify([{ n: 'Ana', m: '', g: '2026-12-01' }]) } }));
+    expect(d['pl-rezo']).toEqual([{ n: 'Ana', m: '', g: '2026-12-01' }]);
+  });
+});
