@@ -14,7 +14,7 @@ Hoja de ruta de lo acordado. Cada bloque se publica por separado: así un fallo 
 | 6 | Pasar las fechas actuales al móvil de Juan y quitarlas de la web | 5 publicado | Pequeño | Juan importa y comprueba; Claude borra |
 | 7 | Oración breve el día del evento | 4 | Pequeño | Claude; Juan revisa las plantillas |
 | 8 | Reescribir el historial del repositorio | 6 publicado | Pequeño, delicado | Juan autoriza; Claude ejecuta |
-| 9 | Mejoras de «Orar» (`docs/mejoras-oracion.md`) | — | Medio | Claude; Juan revisa bocetos |
+| 9 | Mejoras de «Orar» y «Mis intenciones» — **hecho (v36)** | — | Medio | Claude; Juan revisa bocetos |
 
 El bloque 2 solo necesita a Juan unos minutos y puede hacerse en paralelo al 1 y al 3. El 9 puede adelantarse si la noche molesta mucho, porque es independiente.
 

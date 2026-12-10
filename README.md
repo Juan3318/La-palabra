@@ -47,6 +47,8 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
 | `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
 | `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
+| `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
+| `intenciones-ui.js` | La hoja «Mis intenciones», su fila en el bloque «Orar» y la animación de gratitud. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 
 *Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.
@@ -120,6 +122,13 @@ El día del evento, la portada muestra su tarjeta con un botón para felicitar o
 **Compartir.** Desde la ficha de un evento («Compartir») o desde la lista («Compartir varios»), la app prepara un WhatsApp con un enlace. El enlace lleva las fechas dentro, en base64url, dos veces: tras «#», que no sale del móvil, y tras «?», porque en iPhone a veces se pierde lo de «#». **Consecuencia:** GitHub, que sirve la web, ve en sus registros internos el nombre de pila y el día y mes al abrirse el enlace. No hay servidor propio ni cuentas.
 
 **Recibir.** Si el enlace se abre dentro de la app, se eligen las fechas y se añaden. En iPhone, WhatsApp lo abre en Safari, que no comparte datos con la app instalada: ahí se toca «Copiar y abrir La Palabra» y, ya en la app, «Añadir los eventos recibidos». Una fecha que ya se tiene (mismo tipo, nombre y día, sin importar mayúsculas ni tildes) no se repite. Un enlace roto o manipulado se ignora.
+
+## Mis intenciones y el Rosario
+
+- **Mis intenciones** se abre desde el bloque «Orar» de la portada. «Pido por» es la lista de personas y motivos; «Dar gracias» la pasa a «Doy gracias por», que se borra sola al mes. Se guarda solo en el móvil (clave `pl-rezo`, la de siempre) y entra en la copia de seguridad.
+- **Lo que llevas hoy** empieza en blanco cada día. Lo de la última oración de la semana aparece arriba con «Sigue» o «Dar gracias».
+- **De noche** (de 22:00 a 4:00) «Cerrar el día» va primero y los 2, 5 y 10 minutos siguen disponibles.
+- **Rosario**: al empezar, «Ofrecido por…» (todas, algunas o «por los que rezamos este Rosario»). Las intenciones se reparten entre los misterios sin repetir; el que queda libre lleva su petición fija (`PETICIONES_ROSARIO` en `js/intenciones.js`, revisadas a mano: no cambiarlas sin revisión).
 
 ## Recuerdos de la familia (hasta que pasen a «Mis eventos»)
 
