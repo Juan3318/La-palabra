@@ -284,6 +284,9 @@ test.describe('Propio de la diócesis de Getafe', () => {
     await expect(ficha.locator('.santo-dio')).toHaveText('Santa de nuestra diócesis de Getafe');
     await expect(ficha.locator('.santo-frase')).toContainText('Lo que Dios quiera');
     await expect(ficha.locator('.santo-tb summary')).toHaveText(`Hoy también se celebra a ${general.nombre}`);
+    // Al desplegarlo, la tarjeta crece: el texto del santo general se puede leer entero (no queda cortado)
+    await ficha.locator('.santo-tb summary').click();
+    await expect.poll(() => page.evaluate(() => { const t = document.querySelector('#rtrack'), c = t.lastElementChild; return t.offsetHeight >= c.offsetHeight - 1; })).toBe(true);
     await page.click('#backBtn');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain(`Santo del día: Santa Maravillas de Jesús (en nuestra diócesis; también ${general.nombre})`);
     expect(errores).toEqual([]);
