@@ -49,3 +49,10 @@ Planteamiento original: Página mínima y desechable, fuera de la app. Comprueba
 - **Pérdida de fechas.** Si alguien cambia de móvil sin copia de seguridad, pierde sus eventos. Mitigación: recordar la copia al añadir los primeros eventos.
 - **Orden de publicación.** Si el bloque 6 se publica antes que el 5, la familia pierde el calendario sin poder recibir las fechas. El 6 va siempre después.
 - **Historial.** La reescritura es irreversible en la práctica: antes se descarga una copia completa del repositorio para Juan.
+
+## Idea aparcada: voz propia en la app (11 dic 2026)
+
+Juan prefiere la voz del vídeo (Piper, `es_ES-davefx-medium`) a la del móvil. Decidió no hacerlo de momento.
+Si se retoma: generar los audios por adelantado en GitHub Actions, guardarlos fuera del historial (adjuntos de una
+release) y usar la voz del móvil como respaldo. Empezar por las meditaciones (texto propio, ~5 MB/mes).
+Las lecturas tienen derechos de la Conferencia Episcopal: consultar antes de publicarlas en audio.
