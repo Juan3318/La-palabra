@@ -1,0 +1,15 @@
+{
+ "_nota": "Propio de la diócesis de Getafe. Estas celebraciones pasan por delante del santo general (MM.json), que queda debajo como «También hoy». La clave es MM-DD. «grande»: true añade en la portada la tarjeta «Hoy en nuestra diócesis». «wa» es la frase que se añade al mensaje de WhatsApp de esa tarjeta. Fechas según el calendario litúrgico diocesano; biografías originales, revisadas antes de publicarse.",
+ "santos": {
+  "12-11": {
+   "nombre": "Santa Maravillas de Jesús",
+   "subtitulo": "Carmelita descalza (1891-1974)",
+   "lugar": "Cerro de los Ángeles y La Aldehuela (Getafe)",
+   "frase": "Lo que Dios quiera, como Dios quiera, cuando Dios quiera.",
+   "enlace": "https://www.diocesisgetafe.es/2026/12/11/santa-maravillas-de-jesus-la-carmelita-que-hizo-del-cerro-de-los-angeles-un-lugar-de-oracion/",
+   "grande": true,
+   "wa": "Fundó el Carmelo del Cerro de los Ángeles y murió en La Aldehuela un 11 de diciembre.",
+   "bio": "María de las Maravillas Pidal nació en Madrid en 1891 y en 1919 entró en el Carmelo de El Escorial. Pocos años después sintió que Dios le pedía fundar un convento junto al monumento al Sagrado Corazón, en el Cerro de los Ángeles (Getafe). Fue el primero de los muchos Carmelos que impulsó. Unió una vida de oración en clausura con una caridad muy concreta hacia las familias más necesitadas. Murió en el Carmelo de La Aldehuela, también en Getafe, el 11 de diciembre de 1974. San Juan Pablo II la canonizó en Madrid en 2003."
+  }
+ }
+}

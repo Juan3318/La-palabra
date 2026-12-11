@@ -237,6 +237,59 @@ test.describe('Santoral', () => {
   });
 });
 
+test.describe('Propio de la diócesis de Getafe', () => {
+  const fichero = path.join(RAIZ, 'data', 'santoral', 'getafe.json');
+  const propio = JSON.parse(fs.readFileSync(fichero, 'utf8'));
+
+  test('getafe.json: fechas válidas, biografía de longitud correcta e imagen si la hay', () => {
+    for (const [k, s] of Object.entries(propio.santos)) {
+      expect(k, `${k}: la clave debe ser MM-DD`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+      expect(s.nombre, k).toBeTruthy();
+      const palabras = String(s.bio).split(/\s+/).length;
+      expect(palabras, `${k}: biografía de ${palabras} palabras`).toBeGreaterThanOrEqual(40);
+      expect(palabras, `${k}: biografía de ${palabras} palabras`).toBeLessThanOrEqual(140);
+      if (s.enlace) expect(s.enlace, k).toMatch(/^https:\/\//);
+      if (s.imagen) {
+        expect(fs.existsSync(path.join(RAIZ, 'data', 'santoral', 'img', s.imagen)), `${k}: falta la imagen`).toBe(true);
+        expect(s.credito, `${k}: falta el crédito de la imagen`).toBeTruthy();
+      }
+    }
+    expect(propio.santos['12-11'].nombre).toBe('Santa Maravillas de Jesús');
+  });
+
+  test('una fiesta grande: tarjeta en la portada, la santa por delante y el santo general debajo', async ({ page }) => {
+    const general = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'santoral', '12.json'), 'utf8')).santos['02'];
+    const datos = { santos: { '12-02': { ...propio.santos['12-11'] } } };          // la traemos al día de las pruebas
+    await page.route('**/data/santoral/getafe.json*', r => r.fulfill({ body: JSON.stringify(datos), contentType: 'application/json' }));
+    const errores = await abrir(page);
+    const tarjeta = page.locator('#familia .recuerdo.dio');
+    await expect(tarjeta.locator('b')).toHaveText('Santa Maravillas de Jesús');
+    await expect(tarjeta).toContainText('Hoy en nuestra diócesis');
+    const wa = decodeURIComponent(await tarjeta.locator('a').getAttribute('href'));
+    expect(wa).toContain('Hoy celebramos a Santa Maravillas de Jesús, santa de nuestra diócesis de Getafe.');
+    await expect(page.locator('#santoHome .rsanto small')).toHaveText('En nuestra diócesis');
+    await expect(page.locator('#santoHome .rsanto b')).toHaveText('Santa Maravillas de Jesús');
+    await expect(page.locator('#santoHome .rsanto em')).toHaveText(`También hoy: ${general.nombre}`);
+    await page.locator('#santoHome .rsanto').click();
+    const ficha = page.locator('#rtrack .rcard').last();
+    await expect(ficha.locator('h3')).toHaveText('Santa Maravillas de Jesús');
+    await expect(ficha.locator('.santo-dio')).toHaveText('Santa de nuestra diócesis de Getafe');
+    await expect(ficha.locator('.santo-frase')).toContainText('Lo que Dios quiera');
+    await expect(ficha.locator('.santo-tb summary')).toHaveText(`Hoy también se celebra a ${general.nombre}`);
+    await page.click('#backBtn');
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain(`Santo del día: Santa Maravillas de Jesús (en nuestra diócesis; también ${general.nombre})`);
+    expect(errores).toEqual([]);
+  });
+
+  test('un santo diocesano que no es fiesta grande: solo la fila, sin tarjeta', async ({ page }) => {
+    const datos = { santos: { '12-02': { ...propio.santos['12-11'], grande: false } } };
+    await page.route('**/data/santoral/getafe.json*', r => r.fulfill({ body: JSON.stringify(datos), contentType: 'application/json' }));
+    await abrir(page);
+    await expect(page.locator('#santoHome .rsanto b')).toHaveText('Santa Maravillas de Jesús');
+    await expect(page.locator('#familia .recuerdo.dio')).toHaveCount(0);
+  });
+});
+
 test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un hueco', async ({ page }) => {
   const dir = path.join(RAIZ, 'data', 'santoral');
   test.skip(!fs.existsSync(path.join(dir, '12.json')), 'aún no hay santoral de diciembre');

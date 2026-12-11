@@ -58,7 +58,7 @@ function whatsappText() {
   const day = allDays().find(d => d.date === state.date); const m = day.masses[state.mass] || day.masses[0];
   const d = parseISO(day.date);
   const santo = getSanto(day.date);
-  const out = [`*La Palabra de hoy* · ${DIAS[d.getDay()]}, ${longDate(day.date)}`, `_${m.celebration}_`, m.season, ...(santo ? [`Santo del día: ${santo.nombre}`] : []), ...eventosDe(day.date).map(lineaCompartir), ''];
+  const out = [`*La Palabra de hoy* · ${DIAS[d.getDay()]}, ${longDate(day.date)}`, `_${m.celebration}_`, m.season, ...(santo ? [`Santo del día: ${santo.nombre}` + (santo.general ? ` (en nuestra diócesis; también ${santo.general.nombre})` : '')] : []), ...eventosDe(day.date).map(lineaCompartir), ''];
   for (const s of visSecs(m)) {
     out.push(`*${s.name.toUpperCase()}*`);
     if (s.title) out.push(`_${s.title}_`);

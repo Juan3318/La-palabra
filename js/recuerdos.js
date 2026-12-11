@@ -181,3 +181,17 @@ function proximosBloque(lista) {
   }
   box.append(ul); return box;
 }
+
+/* Tarjeta «Hoy en nuestra diócesis»: solo en las fiestas grandes del propio de Getafe («grande»: true) */
+function diocesisBloque(p) {
+  const box = elx('div', 'recuerdo dio');
+  const top = elx('div', 'rc-top'); top.append(iconoEvento('santo', 56));
+  box.append(top, elx('small', null, 'Hoy en nuestra diócesis'), elx('b', null, p.nombre));
+  if (p.subtitulo) box.append(elx('p', 'rc-fecha', p.subtitulo));
+  if (p.lugar) { const l = elx('p', 'rc-fecha'); l.append(elx('span', null, p.lugar)); box.append(l); }
+  if (p.frase) box.append(elx('p', 'rc-oracion', `«${p.frase}»`));
+  const quien = /^Santa /.test(p.nombre) ? 'santa' : 'santo';
+  const texto = [`Hoy celebramos a ${p.nombre}, ${quien} de nuestra diócesis de Getafe.`, p.wa, p.frase ? `Su lema: «${p.frase}»` : ''].filter(Boolean).join(' ');
+  box.append(botonWa(texto, 'Compartir por WhatsApp'));
+  return box;
+}

@@ -15,7 +15,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `sw.js` | El *service worker*: un pequeño programa que el navegador ejecuta aparte y que guarda la app en el móvil para que abra sin conexión. |
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
-| `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, y sus imágenes en `img/` (ver «Santoral»). |
+| `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, el propio de la diócesis (`getafe.json`) y sus imágenes en `img/` (ver «Santoral»). |
 | `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`), sin fotos: la abuela Carmen (5 ene), el abuelo Ramón (14 ene), la abuela Rosa (17 abr) y el abuelo Tomás (28 oct). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
@@ -42,7 +42,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
 | `recuerdos.js` | Tarjetas de cada evento en la portada (aniversario, cumpleaños, santo, boda, otra celebración), sus iconos y los avisos unos días antes. |
 | `eventos.js` | «Mis eventos»: datos (solo en el móvil), unión con las fechas de la familia y enlaces para compartirlos. |
-| `santoral.js` | Santo del día: fila en la portada, tarjeta propia y sección en «Texto seguido». |
+| `santoral.js` | Santo del día (con el propio de la diócesis de Getafe por delante): fila en la portada, tarjeta propia y sección en «Texto seguido». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
 | `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
@@ -112,6 +112,14 @@ Cada día la app muestra un santo: en la portada (miniatura y nombre) y en una t
 - **Corregir un santo:** edita su entrada en el JSON del mes desde GitHub. Las pruebas comprueban que el mes tiene todos los días y que cada imagen existe.
 
 Un mes sin fichero simplemente no muestra santo.
+
+### Propio de la diócesis de Getafe
+
+`data/santoral/getafe.json` recoge los santos y fiestas propios de la diócesis (clave `MM-DD`). Ese día pasan por delante del santo general, que queda debajo («También hoy: …» en la portada y plegado al final de la ficha).
+
+- **Campos:** los del santoral (`nombre`, `subtitulo`, `bio`, `imagen`, `credito`) y además `lugar`, `frase` (lema o cita breve del santo), `enlace` (su página en diocesisgetafe.es) y `wa` (frase para el WhatsApp).
+- **`grande: true`** añade en la portada la tarjeta marrón «Hoy en nuestra diócesis», con botón de WhatsApp. Solo para las fiestas grandes (Santa Maravillas, la patrona, la dedicación de la catedral); los demás santos diocesanos salen solo en la fila del santo.
+- **Fechas:** del calendario litúrgico diocesano. **Biografías:** propias y revisadas, como el resto del santoral. No se copian textos de la web de la diócesis: su aviso legal lo prohíbe sin autorización; se enlaza.
 
 ## Mis eventos
 

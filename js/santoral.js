@@ -7,8 +7,32 @@
 
 const santoral = { meses: {}, fallo: {} };
 
-/* Devuelve el santo de una fecha (AAAA-MM-DD) si su mes ya está cargado; si no, lo pide y repinta al llegar */
+/* Propio de la diócesis de Getafe (data/santoral/getafe.json): un solo fichero para todo el año.
+   Si ese día hay celebración diocesana, va por delante y el santo general queda en «general». */
+const propio = { santos: null, cargando: false, fallo: 0 };
+async function cargarPropio() {
+  if (propio.cargando || Date.now() - propio.fallo < 60e3) return;
+  propio.cargando = true;
+  try {
+    const r = await fetch('data/santoral/getafe.json');
+    propio.santos = r.ok ? (await r.json()).santos || {} : {};
+  } catch { propio.fallo = Date.now(); return; }                // sin conexión: se reintenta más tarde
+  finally { propio.cargando = false; }
+  if (state.date) repintarDia();
+}
+function getPropio(iso) {
+  if (!propio.santos) { cargarPropio(); return null; }
+  return propio.santos[iso.slice(5)] || null;
+}
+
+/* Santo de una fecha (AAAA-MM-DD): el diocesano si lo hay, con el general dentro; si no, el general */
 function getSanto(iso) {
+  const g = santoGeneral(iso), p = getPropio(iso);
+  return p ? { ...p, diocesano: true, general: g } : g;
+}
+
+/* Santo general de una fecha si su mes ya está cargado; si no, lo pide y repinta al llegar */
+function santoGeneral(iso) {
   const [, m, d] = iso.split('-');
   if (!(m in santoral.meses)) { cargarSantoral(m); return null; }
   const mes = santoral.meses[m];               // 'cargando' mientras se descarga
@@ -42,12 +66,15 @@ function santoFila(s, irA) {
   const b = elx('button', 'rsanto');
   if (s.imagen) { const im = elx('img'); im.src = santoImg(s); im.alt = ''; im.loading = 'lazy'; b.append(im); }
   else b.append(elx('span', 'rsanto-ph', '✠'));   // sin imagen: círculo con el color litúrgico, nunca un hueco
-  const t = elx('span'); t.append(elx('small', null, 'Santo del día'), elx('b', null, s.nombre)); b.append(t);
+  const t = elx('span'); t.append(elx('small', null, s.diocesano ? 'En nuestra diócesis' : 'Santo del día'), elx('b', null, s.nombre));
+  if (s.general) t.append(elx('em', 'rsanto-tb', `También hoy: ${s.general.nombre}`));
+  b.append(t);
   b.addEventListener('click', () => openReader(irA));
   return b;
 }
 
-/* Contenido completo: imagen, nombre, quién fue, biografía y crédito de la imagen */
+/* Contenido completo: imagen, nombre, quién fue, biografía y crédito de la imagen.
+   Un santo diocesano añade su lema, el enlace a la web de la diócesis y, plegado, el santo general. */
 function santoContenido(s, conTitulo) {
   const sec = elx('section', 'santo');
   if (conTitulo) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, 'Santo del día')); sec.append(hd); }
@@ -55,9 +82,22 @@ function santoContenido(s, conTitulo) {
     const f = elx('figure', 'santo-fig'); const im = elx('img'); im.src = santoImg(s); im.alt = s.nombre; im.loading = 'lazy';
     f.append(im); sec.append(f);
   }
+  if (s.diocesano) sec.append(elx('p', 'santo-dio', `${/^Santa /.test(s.nombre) ? 'Santa' : 'Santo'} de nuestra diócesis de Getafe`));
   sec.append(elx('h3', null, s.nombre));
   if (s.subtitulo) sec.append(elx('p', 'ref', s.subtitulo));
   String(s.bio || '').split(/\n\n+/).forEach(p => sec.append(elx('p', null, p)));
+  if (s.frase) sec.append(elx('blockquote', 'santo-frase', `«${s.frase}»`));
+  if (s.enlace) {
+    const a = elx('a', 'santo-link', 'Su historia en la web de la diócesis ›');
+    a.href = s.enlace; a.target = '_blank'; a.rel = 'noopener'; sec.append(a);
+  }
   if (s.credito) sec.append(elx('p', 'santo-cred', s.credito));
+  if (s.general) {
+    const d = elx('details', 'santo-tb');
+    d.append(elx('summary', null, `Hoy también se celebra a ${s.general.nombre}`));
+    if (s.general.subtitulo) d.append(elx('p', 'ref', s.general.subtitulo));
+    String(s.general.bio || '').split(/\n\n+/).forEach(p => d.append(elx('p', null, p)));
+    sec.append(d);
+  }
   return sec;
 }
