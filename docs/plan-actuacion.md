@@ -36,7 +36,7 @@ Planteamiento original: Página mínima y desechable, fuera de la app. Comprueba
 
 **7. Oración del día del evento.** En la portada: «Hoy es el cumpleaños de Ana · Rezar por ella ›». Al tocar, una oración de tres líneas como máximo, compuesta en el móvil con la plantilla del tipo de evento y la frase del Evangelio del día, sin inteligencia artificial en el momento. *Punto de decisión:* Juan revisa las plantillas.
 
-**8. Reescritura del historial.** Elimina de todas las versiones anteriores `data/familia/` y los datos personales de la documentación, con `git filter-repo`.
+**8. Reescritura del historial.** Elimina de todas las versiones anteriores `data/familia/` y los datos personales de la documentación, con `git filter-repo`. **Hecho el 11 dic 2026:** `data/familia/` fuera de todas las versiones y nombres reales sustituidos por inventados (también en los mensajes de los cambios), en las 16 ramas. Copia previa entregada a Juan. Pendiente: pedir a GitHub que borre sus copias en caché.
 - Exige subir forzando la rama principal (`main`): necesita autorización expresa de Juan en ese momento.
 - Otras ramas o copias del repositorio quedarían desfasadas y habría que borrarlas o rehacerlas.
 - GitHub puede conservar un tiempo las versiones antiguas en caché o en peticiones de cambio cerradas. Para borrarlas del todo hay que pedírselo al soporte de GitHub.

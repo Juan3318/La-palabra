@@ -285,6 +285,9 @@ test.describe('Propio de la diócesis de Getafe', () => {
     await expect(ficha.locator('.santo-dio')).toHaveText('Santa de nuestra diócesis de Getafe');
     await expect(ficha.locator('.santo-frase')).toContainText('Lo que Dios quiera');
     await expect(ficha.locator('.santo-tb summary')).toHaveText(`Hoy también se celebra a ${general.nombre}`);
+    // Al desplegarlo, la tarjeta crece: el texto del santo general se puede leer entero (no queda cortado)
+    await ficha.locator('.santo-tb summary').click();
+    await expect.poll(() => page.evaluate(() => { const t = document.querySelector('#rtrack'), c = t.lastElementChild; return t.offsetHeight >= c.offsetHeight - 1; })).toBe(true);
     // Aviso de lecturas propias: en la tarjeta de la portada y al principio de la primera lectura
     await expect(page.locator('#rtrack .rcard').first().locator('.aviso-lect')).toHaveText('En nuestra diócesis, la misa de hoy puede tener lecturas propias de Santa Maravillas de Jesús.');
     await expect(page.locator('#rtrack .aviso-lect')).toHaveCount(1);

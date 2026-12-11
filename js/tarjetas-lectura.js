@@ -90,6 +90,13 @@ $('#rtrack').addEventListener('scroll', () => {
 }, { passive: true });
 addEventListener('resize', () => { if (state.view === 'cards') { goCard(reader.idx, false); fitTrack(); } });
 document.fonts && document.fonts.ready.then(fitTrack);
+// Si una tarjeta cambia de alto (se despliega «Hoy también se celebra…», cambia la letra…), el carril la acompaña
+$('#rtrack').addEventListener('toggle', () => requestAnimationFrame(fitTrack), true);
+if ('ResizeObserver' in window) {
+  const altoTarjetas = new ResizeObserver(() => fitTrack());
+  new MutationObserver(() => { altoTarjetas.disconnect(); [...$('#rtrack').children].forEach(c => altoTarjetas.observe(c)); })
+    .observe($('#rtrack'), { childList: true });
+}
 try { if (localStorage.getItem('pl-view') === 'read') setView('read'); } catch {}
 
 /* ---------- tamaño de letra ---------- */
