@@ -273,6 +273,7 @@ test.describe('Propio de la diócesis de Getafe', () => {
     const tarjeta = page.locator('#familia .recuerdo.dio');
     await expect(tarjeta.locator('b')).toHaveText('Santa Maravillas de Jesús');
     await expect(tarjeta).toContainText('Hoy en nuestra diócesis');
+    await expect(tarjeta.locator('.rc-nota')).toContainText('lecturas propias');
     const wa = decodeURIComponent(await tarjeta.locator('a').getAttribute('href'));
     expect(wa).toContain('Hoy celebramos a Santa Maravillas de Jesús, santa de nuestra diócesis de Getafe.');
     await expect(page.locator('#santoHome .rsanto small')).toHaveText('En nuestra diócesis');
@@ -284,6 +285,9 @@ test.describe('Propio de la diócesis de Getafe', () => {
     await expect(ficha.locator('.santo-dio')).toHaveText('Santa de nuestra diócesis de Getafe');
     await expect(ficha.locator('.santo-frase')).toContainText('Lo que Dios quiera');
     await expect(ficha.locator('.santo-tb summary')).toHaveText(`Hoy también se celebra a ${general.nombre}`);
+    // Aviso de lecturas propias: en la tarjeta de la portada y al principio de la primera lectura
+    await expect(page.locator('#rtrack .rcard').first().locator('.aviso-lect')).toHaveText('En nuestra diócesis, la misa de hoy puede tener lecturas propias de Santa Maravillas de Jesús.');
+    await expect(page.locator('#rtrack .aviso-lect')).toHaveCount(1);
     await page.click('#backBtn');
     expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain(`Santo del día: Santa Maravillas de Jesús (en nuestra diócesis; también ${general.nombre})`);
     expect(errores).toEqual([]);
@@ -295,6 +299,8 @@ test.describe('Propio de la diócesis de Getafe', () => {
     await abrir(page);
     await expect(page.locator('#santoHome .rsanto b')).toHaveText('Santa Maravillas de Jesús');
     await expect(page.locator('#familia .recuerdo.dio')).toHaveCount(0);
+    await page.locator('#rindex button').first().click();
+    await expect(page.locator('#rtrack .aviso-lect')).toHaveCount(0);           // sin fiesta grande, sin aviso
   });
 });
 

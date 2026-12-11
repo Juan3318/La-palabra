@@ -785,3 +785,7 @@ html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 .read .santo-link{display:inline-block;margin:4px 0 6px;font:600 15px Inter,sans-serif;color:var(--lit-t);text-decoration:none}
 .read .santo-tb{margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
 .read .santo-tb summary{font:600 15px Inter,sans-serif;cursor:pointer}
+
+/* Aviso de lecturas propias en las fiestas grandes de la diócesis */
+.read .aviso-lect{margin:14px 0 4px;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font:500 15px/1.4 Inter,sans-serif;color:var(--ink)}
+.read .recuerdo .rc-nota{font:400 14px/1.4 Inter,sans-serif;margin:14px auto 0;max-width:34ch;opacity:.85}
