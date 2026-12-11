@@ -16,7 +16,6 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `vendor/pdfjs/` | pdf.js 4.10.38 (Mozilla, licencia Apache 2.0), la librería que lee el PDF. Va dentro de la app para no depender de internet. |
 | `icons/` | Iconos de la app en los tamaños que piden Android e iPhone. |
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, y sus imágenes en `img/` (ver «Santoral»). |
-| `data/familia/` | Aniversarios de los seres queridos de la familia (`aniversarios.json`), sin fotos: la abuela Carmen (5 ene), el abuelo Ramón (14 ene), la abuela Rosa (17 abr) y el abuelo Tomás (28 oct). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
@@ -41,7 +40,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `tarjetas-imagen.js` | Tarjetas como imagen para compartir. |
 | `compartir.js` | Menú de compartir, PDF de tarjetas y texto para WhatsApp. |
 | `recuerdos.js` | Tarjetas de cada evento en la portada (aniversario, cumpleaños, santo, boda, otra celebración), sus iconos y los avisos unos días antes. |
-| `eventos.js` | «Mis eventos»: datos (solo en el móvil), unión con las fechas de la familia y enlaces para compartirlos. |
+| `eventos.js` | «Mis eventos»: datos (solo en el móvil) y enlaces para compartirlos. |
 | `santoral.js` | Santo del día: fila en la portada, tarjeta propia y sección en «Texto seguido». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
@@ -130,15 +129,15 @@ El día del evento, la portada muestra su tarjeta con un botón para felicitar o
 - **De noche** (de 22:00 a 4:00) «Cerrar el día» va primero y los 2, 5 y 10 minutos siguen disponibles.
 - **Rosario**: al empezar, «Ofrecido por…» (todas, algunas o «por los que rezamos este Rosario»). Las intenciones se reparten entre los misterios sin repetir; el que queda libre lleva su petición fija (`PETICIONES_ROSARIO` en `js/intenciones.js`, revisadas a mano: no cambiarlas sin revisión).
 
-## Recuerdos de la familia (hasta que pasen a «Mis eventos»)
+## Las fechas de cada uno
 
-Mientras sigan en la web, las fechas de `data/familia/` (aniversarios, cumpleaños y onomásticas) se suman a las de cada móvil con el mismo formato y sin repetirse. Sin apellidos ni fotos: la web es pública. Se quitarán cuando estén en el móvil de quien las lleva (bloque 6 de `docs/plan-actuacion.md`).
+La web no guarda fechas de nadie: cada persona añade las suyas en «Mis eventos» o las recibe por WhatsApp, y se quedan solo en su móvil (entran en la copia de seguridad). Desde la versión v39 ya no existe `data/familia/`.
 
 ## Calendario y cumpleaños
 
 El calendario de «Más» permite ir a cualquier mes, desde un año antes hasta dos después del actual, aunque todavía no tenga lecturas. Los días sin lecturas se ven en tono suave. Al tocarlos se abre una ficha con su santo (si ese mes tiene santoral), sus eventos y el botón «Añadir un evento este día». Bajo el calendario, la lista «Este mes» recoge los eventos del mes.
 
-Las onomásticas de `data/familia/onomasticas.json` admiten una fiesta que cambia cada año: `movil: "trinidad"` en lugar de `fecha` (la Santísima Trinidad, 56 días después de Pascua). El santo de un difunto ya no es un caso aparte: se recuerda en su aniversario.
+Un santo admite una fiesta que cambia cada año: `movil: "trinidad"` en lugar de `fecha` (la Santísima Trinidad, 56 días después de Pascua). El santo de un difunto ya no es un caso aparte: se recuerda en su aniversario.
 
 ## Pruebas automáticas
 

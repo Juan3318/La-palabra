@@ -12,6 +12,14 @@ const FIX = n => fs.readFileSync(path.join(__dirname, 'fixtures', n));
 const HOY = new Date('2026-12-02T10:00:00+01:00');   // todas las pruebas «viven» el 2 de diciembre de 2026
 
 /* Abre la app. `pdfs` simula lo que hay subido en data/pdf/ (nombre → contenido). */
+// Fechas de prueba, inventadas: ya no hay fechas de la familia en la web; cada uno guarda las suyas
+const FECHAS = [
+  { id: 'f1', tipo: 'aniv', nombre: 'la abuela Carmen', fecha: '01-05', ella: true },
+  { id: 'f2', tipo: 'aniv', nombre: 'el abuelo Ramón', fecha: '01-14' },
+  { id: 'f3', tipo: 'aniv', nombre: 'el abuelo Tomás', fecha: '10-28' },
+];
+const conFechas = (page, lista = FECHAS) => page.addInitScript(l => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify(l)); }, lista);
+
 async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') }, esperar = true, hoy = HOY } = {}) {
   await page.clock.setFixedTime(hoy);
   await page.route('**/data/pdf/**', r => {
@@ -248,10 +256,11 @@ test('un santo sin imagen muestra un círculo con el color litúrgico, nunca un 
   await expect(page.locator('#santoHome .rsanto img')).toHaveCount(0);
 });
 
-test.describe('Recuerdos de la familia', () => {
+test.describe('Aniversarios', () => {
   const DOS_MESES = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf'), 'Enero_2027.pdf': FIX('prueba-enero.pdf') };
 
   test('en el aniversario sale la tarjeta de recuerdo con la cruz (sin foto ni año) y WhatsApp', async ({ page }) => {
+    await conFechas(page);
     const errores = await abrir(page, { pdfs: DOS_MESES });
     await expect(page.locator('#familia .recuerdo')).toHaveCount(0);           // un día normal, sin recuerdo
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
@@ -271,6 +280,7 @@ test.describe('Recuerdos de la familia', () => {
   });
 
   test('unos días antes, la portada avisa para encargar una misa', async ({ page }) => {
+    await conFechas(page);
     await abrir(page, { hoy: new Date('2026-12-31T10:00:00+01:00') });
     const av = page.locator('#proximos .proximos .rc-aviso');
     await expect(av).toContainText('Dentro de 5 días · Aniversario de la abuela Carmen');
@@ -280,9 +290,9 @@ test.describe('Recuerdos de la familia', () => {
   });
 
   test('textos bien concordados: masculino (el abuelo Tomás)', async ({ page }) => {
+    await conFechas(page);
     await abrir(page);
-    await expect.poll(() => page.evaluate(() => (recuerdos.lista || []).length)).toBeGreaterThan(0);
-    const r = await page.evaluate(() => { const a = recuerdos.lista.find(x => x.nombre === 'el abuelo Tomás'); return [textoWhatsApp(a), oracion(a), typeof haceAnios]; });
+    const r = await page.evaluate(() => { const a = misEventos().find(x => x.nombre === 'el abuelo Tomás'); return [textoWhatsApp(a), oracion(a), typeof haceAnios]; });
     expect(r[0]).toContain('Hoy recordamos al abuelo Tomás, que nos dejó un 28 de octubre. Recordémoslo en nuestra oración');
     expect(r[1]).toContain('brille para él la luz perpetua');
     expect(r[2]).toBe('undefined');                                             // sin años en ningún sitio
@@ -291,6 +301,7 @@ test.describe('Recuerdos de la familia', () => {
   });
 
   test('el calendario marca el aniversario con la cruz', async ({ page }) => {
+    await conFechas(page);
     await abrir(page, { pdfs: DOS_MESES });
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).length)).toBe(2);
     await page.click('#moreBtn');
@@ -302,32 +313,26 @@ test.describe('Recuerdos de la familia', () => {
   });
 });
 
-test.describe('Onomásticas de la familia', () => {
-  test('el santo se felicita (el santo de un difunto ya no es un caso aparte)', async ({ page }) => {
-    const ONOM = { onomasticas: [{ fecha: '12-03', nombre: 'Javi', santo: 'San Francisco Javier' },
-      { fecha: '12-06', nombre: 'el abuelo Ramón', santo: 'San Ramón Nonato', difunto: true }] };
-    await page.route('**/data/familia/onomasticas.json*', r => r.fulfill({ body: JSON.stringify(ONOM), contentType: 'application/json' }));
+test.describe('Santos', () => {
+  test('el santo se felicita', async ({ page }) => {
+    await conFechas(page, [{ id: 's1', tipo: 'santo', nombre: 'Fran', fecha: '12-03', santo: 'San Francisco Javier' }]);
     const errores = await abrir(page);
-    await expect.poll(() => page.evaluate(() => (recuerdos.onom || []).length)).toBeGreaterThan(0);
     const px = page.locator('#proximos .proximos .on-aviso');                    // hoy es 2 dic: mañana, San Francisco Javier
-    await expect(px).toContainText('Mañana · Santo de Javi');
+    await expect(px).toContainText('Mañana · Santo de Fran');
     await page.evaluate(() => goDay('2026-12-03'));
     const on = page.locator('#familia .onom');
-    await expect(on.locator('b')).toHaveText('Javi');
+    await expect(on.locator('b')).toHaveText('Fran');
     await expect(on.locator('.on-santo')).toHaveText('San Francisco Javier');
     await expect(on.locator('img')).toHaveCount(0);
     await expect(on.locator('svg.ev-aureola')).toHaveCount(1);
-    expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Javi! Hoy es San Francisco Javier.');
-    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo de Javi');
-    await page.evaluate(() => goDay('2026-12-06'));
-    await expect(page.locator('#familia .onom, #familia .onom-rc, #familia .recuerdo')).toHaveCount(0);   // no se felicita a un difunto
+    expect(decodeURIComponent(await on.locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz santo, Fran! Hoy es San Francisco Javier.');
+    expect(decodeURIComponent(await page.getAttribute('#optWa', 'href'))).toContain('Hoy es el santo de Fran');
     await page.click('#moreBtn');
-    await expect(page.locator('.cal-day.on .cal-marca-santo')).toHaveCount(1); // 3 dic: aureola (Javi)
-    await expect(page.locator('#calEventos')).not.toContainText('abuelo Ramón');
+    await expect(page.locator('.cal-day.on .cal-marca-santo')).toHaveCount(1); // 3 dic: aureola (Fran)
     expect(errores).toEqual([]);
   });
 
-  test('la Santísima Trinidad (abuela Rosa) cambia de fecha cada año', async ({ page }) => {
+  test('la Santísima Trinidad cambia de fecha cada año', async ({ page }) => {
     await abrir(page);
     const f = await page.evaluate(() => [2026, 2027, 2028].map(y => fechaOnom({ movil: 'trinidad' }, y)));
     expect(f).toEqual(['05-31', '05-23', '06-11']);
@@ -335,9 +340,11 @@ test.describe('Onomásticas de la familia', () => {
 });
 
 test.describe('Calendario completo y cumpleaños', () => {
-  const CUMPLES = { cumpleanos: [{ fecha: '12-02', nombre: 'Lucía', foto: 'lucia.webp' }, { fecha: '12-02', nombre: 'Toby', foto: 'toby.webp', dedicatoria: '¡Feliz día, campeón!' }, { fecha: '12-04', nombre: 'Pablo' }, { fecha: '01-05', nombre: 'Marta' }] };
+  const CUMPLES = [...FECHAS, { id: 'c1', tipo: 'cumple', nombre: 'Lucía', fecha: '12-02' }, { id: 'c2', tipo: 'cumple', nombre: 'Toby', fecha: '12-02', texto: '¡Feliz día, campeón!' },
+    { id: 'c3', tipo: 'cumple', nombre: 'Pablo', fecha: '12-04' }, { id: 'c4', tipo: 'cumple', nombre: 'Marta', fecha: '01-05' }];
 
   test('se puede ir a un mes sin lecturas y ver el santo y los aniversarios de un día', async ({ page }) => {
+    await conFechas(page);
     const errores = await abrir(page);                        // solo hay lecturas de diciembre
     await page.click('#moreBtn');
     await page.click('#calNext');
@@ -361,10 +368,10 @@ test.describe('Calendario completo y cumpleaños', () => {
   });
 
   test('cumpleaños: tarjeta para felicitar, aviso previo, calendario y WhatsApp', async ({ page }) => {
-    await page.route('**/data/familia/cumpleanos.json*', r => r.fulfill({ body: JSON.stringify(CUMPLES), contentType: 'application/json' }));
+    await conFechas(page, CUMPLES);
     const errores = await abrir(page);                        // hoy: 2 de diciembre
     const cu = page.locator('#familia .cumple').first();
-    await expect(page.locator('#familia .cumple').nth(1).locator('.cu-texto')).toHaveText('¡Feliz día, campeón!');   // dedicatoria propia
+    await expect(page.locator('#familia .cumple').nth(1).locator('.cu-texto')).toHaveText('¡Feliz día, campeón!');   // texto propio
     expect(decodeURIComponent(await page.locator('#familia .cumple').nth(1).locator('.rc-wa').getAttribute('href'))).toContain('¡Feliz cumpleaños, Toby! ¡Feliz día, campeón!');
     await expect(cu.locator('b')).toHaveText('Lucía');
     await expect(cu.locator('img')).toHaveCount(0);
@@ -424,15 +431,8 @@ test.describe('App instalable', () => {
     await expect(page.locator('#toast')).toContainText('enero');
   });
 
-  test('los datos de la familia no llevan fotos (la web es pública)', () => {
-    const dir = path.join(RAIZ, 'data', 'familia');
-    const datos = [...JSON.parse(fs.readFileSync(path.join(dir, 'aniversarios.json'), 'utf8')).aniversarios,
-                   ...JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos,
-                   ...JSON.parse(fs.readFileSync(path.join(dir, 'onomasticas.json'), 'utf8')).onomasticas];
-    for (const p of datos) expect(p.foto, `${p.nombre} no debe llevar foto`).toBeUndefined();
-    expect(fs.readdirSync(dir).filter(f => /\.(webp|jpe?g|png)$/i.test(f))).toEqual([]);
-    for (const c of JSON.parse(fs.readFileSync(path.join(dir, 'cumpleanos.json'), 'utf8')).cumpleanos) expect(String(c.dedicatoria || '').length, `dedicatoria de ${c.nombre}`).toBeLessThan(260);
-    for (const p of datos.filter(x => !x.movil)) expect(p.fecha, `fecha de ${p.nombre}`).toMatch(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+  test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
+    expect(fs.existsSync(path.join(RAIZ, 'data', 'familia'))).toBe(false);
   });
 
   test('los números de versión coinciden y todo el código está en la lista del service worker', () => {
@@ -934,14 +934,13 @@ test.describe('Mis eventos: datos', () => {
     expect(errores).toEqual([]);
   });
 
-  test('un evento personal igual a uno de la familia no se repite', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'aniv', nombre: 'LA ABUELA  TERE', fecha: '01-05', ella: true }])));
+  test('un evento igual a uno que ya tienes no se repite', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'aniv', nombre: 'LA ABUELA  CARMEN', fecha: '01-05', ella: true }])));
     await abrir(page);
-    await expect.poll(() => page.evaluate(() => (recuerdos.lista || []).length)).toBeGreaterThan(0);
     expect(await page.evaluate(() => eventosDe('2027-01-05').filter(e => e.tipo === 'aniv').length)).toBe(1);
-    expect(await page.evaluate(() => [claveEvento({ tipo: 'aniv', nombre: 'La abuela Teré ', fecha: '01-05' }), anadirEventos([{ tipo: 'aniv', nombre: 'la abuela tere', fecha: '01-05' }, { tipo: 'cumple', nombre: 'Leo', fecha: '03-01' }])]))
-      .toEqual(['aniv|la abuela tere|01-05', { anadidos: 1, repetidos: 1 }]);
-    expect(await page.evaluate(() => misEventos().map(e => [e.nombre, typeof e.id]))).toEqual([['LA ABUELA  TERE', 'string'], ['Leo', 'string']]);
+    expect(await page.evaluate(() => [claveEvento({ tipo: 'aniv', nombre: 'La abuela Cármen ', fecha: '01-05' }), anadirEventos([{ tipo: 'aniv', nombre: 'la abuela carmen', fecha: '01-05' }, { tipo: 'cumple', nombre: 'Leo', fecha: '03-01' }])]))
+      .toEqual(['aniv|la abuela carmen|01-05', { anadidos: 1, repetidos: 1 }]);
+    expect(await page.evaluate(() => misEventos().map(e => [e.nombre, typeof e.id]))).toEqual([['LA ABUELA  CARMEN', 'string'], ['Leo', 'string']]);
   });
 
   test('copia con eventos', async ({ page, browser }) => {

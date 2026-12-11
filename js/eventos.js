@@ -3,8 +3,6 @@
    Aquí están los datos y los enlaces para compartirlas; las pantallas están en eventos-ui.js
    y las tarjetas de la portada, en recuerdos.js.
    Un evento: {id, tipo, nombre, fecha 'MM-DD' | movil: 'trinidad', santo?, ella?, texto?}.
-   Hasta que las fechas de la familia pasen al móvil de cada uno, las de data/familia/ se
-   suman a las personales con el mismo formato, sin repetir ninguna.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
@@ -56,21 +54,8 @@ function anadirEventos(nuevos) {
   return { anadidos, repetidos };
 }
 
-/* Las fechas de data/familia/ con el formato de un evento (mientras sigan en la web) */
-function eventosFamilia() {
-  const out = [];
-  (recuerdos.lista || []).forEach(a => out.push(normalizarEvento({ tipo: 'aniv', nombre: a.nombre, fecha: a.fecha, ella: a.ella === true })));
-  (recuerdos.cumple || []).forEach(c => out.push(normalizarEvento({ tipo: 'cumple', nombre: c.nombre, fecha: c.fecha, texto: c.dedicatoria })));
-  // El santo de un difunto ya no es un caso aparte (se recuerda en su aniversario): no se felicita
-  (recuerdos.onom || []).filter(o => !o.difunto).forEach(o => out.push(normalizarEvento({
-    tipo: 'santo', nombre: o.nombre, fecha: o.fecha, movil: o.movil, santo: o.santo + (o.porque ? `, por ${o.porque}` : ''), texto: o.dedicatoria })));
-  return out.filter(Boolean);
-}
-/* Los personales primero; de la familia, solo los que no estén ya */
-function todosLosEventos() {
-  const mios = misEventos(), claves = new Set(mios.map(claveEvento));
-  return [...mios, ...eventosFamilia().filter(e => !claves.has(claveEvento(e)))];
-}
+/* Todas las fechas son las de este móvil: la web ya no guarda fechas de nadie */
+const todosLosEventos = () => misEventos();
 
 /* Día y mes de un evento en un año: la fiesta móvil se calcula; el 29 de febrero, el 28 si no es bisiesto */
 function fechaEvento(e, anio) {

@@ -2,21 +2,13 @@
    Cada tipo tiene su tarjeta: el aniversario de un ser querido (cruz con luz y oración por los
    difuntos), el cumpleaños, el santo, la boda y otras celebraciones, con un botón de WhatsApp.
    Unos días antes, un aviso (en un aniversario, para encargar una misa).
-   Los eventos vienen de eventos.js; aquí se cargan además las fechas de data/familia/
-   mientras sigan en la web (sin apellidos: esta web es pública).
+   Los eventos vienen de eventos.js y se guardan solo en cada móvil.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
-const recuerdos = { lista: null, cumple: [], onom: [] };
 const DIAS_AVISO = 7;          // días de antelación del aviso de un aniversario
 const DIAS_AVISO_CUMPLE = 2;   // y de un cumpleaños
 
-async function cargarRecuerdos() {
-  const leer = async (f, campo) => { try { const r = await fetch(`data/familia/${f}`); return r.ok ? (await r.json())[campo] || [] : []; } catch { return null; } };
-  const [an, cu, on] = await Promise.all([leer('aniversarios.json', 'aniversarios'), leer('cumpleanos.json', 'cumpleanos'), leer('onomasticas.json', 'onomasticas')]);
-  recuerdos.lista = an || recuerdos.lista || []; recuerdos.cumple = cu || recuerdos.cumple || []; recuerdos.onom = on || recuerdos.onom || [];
-  repintarDia();
-}
 /* Vuelve a dibujar el día que se está viendo (tras llegar datos que antes no estaban) */
 function repintarDia() {
   const day = state.date && allDays().find(d => d.date === state.date);
