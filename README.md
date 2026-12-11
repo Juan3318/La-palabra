@@ -34,6 +34,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `base.js` | Utilidades comunes: estado de la app, avisos, fechas y carga de pdf.js. |
 | `datos.js` | Guarda los meses en el móvil, arranque y carga de un PDF nuevo. |
 | `pantalla.js` | Cabecera, días, pestañas y vista de texto seguido. |
+| `camino.js` | Franja «camino» de la portada en Adviento y Cuaresma: semana, días que faltan para Navidad o Pascua y los domingos del tiempo. Las fechas se calculan solas cada año. |
 | `voz.js` | Lectura en voz alta. |
 | `meses.js` | Lista de meses cargados y sus avisos. |
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |

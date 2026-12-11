@@ -1582,3 +1582,47 @@ test.describe('Hojas', () => {
     await expect(page.locator('#rprog')).not.toHaveClass(/mas-dcha/);
   });
 });
+
+test.describe('Camino de Adviento y Cuaresma', () => {
+  test('en Adviento, la portada dice la semana, el día y lo que falta, y lleva a cada domingo', async ({ page }) => {
+    const errores = await abrir(page);   // 2 de diciembre de 2026: miércoles de la 1.ª semana
+    const cm = page.locator('#camino');
+    await expect(cm).toBeVisible();
+    await expect(cm.locator('h2')).toHaveText('Adviento · 1.ª semana');
+    await expect(cm.locator('.cm-dia')).toHaveText('Día 4 de 26');
+    await expect(cm.locator('.cm-pie')).toHaveText('Faltan 23 días para Navidad');
+    await expect(cm.locator('.cm-t')).toHaveText(['29 nov', '6 dic', '13 dic', '20 dic']);
+    await expect(cm.locator('.cm-t').first()).toBeDisabled();            // 29 de noviembre: no está en el PDF de diciembre
+    await expect(cm.locator('.cm-t').first()).toHaveAttribute('aria-current', 'step');
+    await cm.locator('.cm-t').nth(1).click();
+    await expect(page.locator('#title')).toHaveText('Domingo 6');
+    await expect(cm.locator('h2')).toHaveText('Adviento · 2.ª semana');
+    expect(errores).toEqual([]);
+  });
+
+  test('las fechas se calculan solas cada año, también las de Cuaresma y Semana Santa', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const f = iso => { const c = caminoDe(iso); return c && [c.titulo, c.semana, c.dia || 0, c.total || 0, c.faltan, c.tramos.length, c.tramos[0].ini]; };
+      return ['2026-11-28', '2026-12-24', '2026-12-25', '2027-11-28', '2028-12-03', '2027-02-09', '2027-02-10', '2027-03-07', '2027-03-21', '2027-03-27', '2027-03-28'].map(f);
+    });
+    expect(r).toEqual([
+      null,                                                              // la víspera del Adviento
+      ['Adviento', '4.ª semana', 26, 26, 1, 4, '2026-11-29'],            // Nochebuena: último día
+      null,                                                              // Navidad: ya no
+      ['Adviento', '1.ª semana', 1, 27, 27, 4, '2027-11-28'],            // 2027: Navidad en sábado
+      ['Adviento', '1.ª semana', 1, 22, 22, 4, '2028-12-03'],            // 2028: el 4.º domingo es el 24
+      null,                                                              // Martes de Carnaval de 2027
+      ['Cuaresma', 'Empieza el camino', 0, 0, 46, 7, '2027-02-10'],      // Miércoles de Ceniza (Pascua: 28 de marzo)
+      ['Cuaresma', '4.ª semana', 0, 0, 21, 7, '2027-02-10'],             // domingo Laetare
+      ['Semana Santa', '', 0, 0, 7, 7, '2027-02-10'],                    // Domingo de Ramos
+      ['Semana Santa', '', 0, 0, 1, 7, '2027-02-10'],                    // Sábado Santo
+      null,                                                              // Pascua
+    ]);
+  });
+
+  test('fuera de Adviento y Cuaresma no aparece', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-26T10:00:00+01:00') });
+    await expect(page.locator('#camino')).toBeHidden();
+  });
+});

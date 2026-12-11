@@ -789,3 +789,19 @@ html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 /* Aviso de lecturas propias en las fiestas grandes de la diócesis */
 .read .aviso-lect{margin:14px 0 4px;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font:500 15px/1.4 Inter,sans-serif;color:var(--ink)}
 .read .recuerdo .rc-nota{font:400 14px/1.4 Inter,sans-serif;margin:14px auto 0;max-width:34ch;opacity:.85}
+
+/* Camino de Adviento y Cuaresma: una barra por semana que se rellena con el color litúrgico; los domingos, debajo */
+.camino{padding:16px 18px 14px}
+.camino .cm-dia{font:500 14px Inter,sans-serif;color:var(--mute)}
+.cm-tramos{display:flex;gap:6px;margin-top:12px}
+.cm-t{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--mute);font:500 13px/1 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm-t:disabled{cursor:default;color:var(--mute)}
+.cm-t i{display:block;width:100%;height:8px;border-radius:999px;background:linear-gradient(90deg,var(--c) calc(var(--p) * 100%),color-mix(in srgb,var(--mute) 22%,transparent) 0)}
+.cm-t span{white-space:nowrap}
+.cm-t.on span{color:var(--ink);font-weight:700}
+.cm-t:not(:disabled) span{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent);text-underline-offset:3px}
+.cm-pie{margin:8px 0 0;font:italic 400 16px/1.35 Fraunces,Georgia,serif;color:var(--mute)}
+.camino[data-tiempo=cuaresma] .cm-tramos{gap:4px}
+.cm-t b,.cm-t small{font:inherit}
+.camino[data-tiempo=cuaresma] .cm-t span{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none}
+.camino[data-tiempo=cuaresma] .cm-t small{font-size:12px}
