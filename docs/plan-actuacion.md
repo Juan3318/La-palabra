@@ -32,7 +32,7 @@ Planteamiento original: Página mínima y desechable, fuera de la app. Comprueba
 
 **5. Compartir y recibir.** El evento viaja dentro del enlace, en la parte que no llega a ningún servidor (`#…`). Se puede compartir uno o varios a la vez; quien lo recibe ve la lista, desmarca lo que no quiera y añade. Si ya tiene el evento, no se duplica.
 
-**6. Migración de las fechas actuales.** Claude prepara un enlace de importación con las 14 fechas actuales y sus dedicatorias, y lo da por el chat: nunca se guarda en el repositorio. Juan lo abre en su móvil y comprueba que están todas. Solo entonces se borran `data/familia/` (JSON y fotos), sus pruebas y la documentación. Aviso a la familia: desde esa versión, el calendario solo muestra lo que cada uno añade o recibe.
+**6. Migración de las fechas actuales.** Claude prepara un enlace de importación con las 14 fechas actuales y sus dedicatorias, y lo da por el chat: nunca se guarda en el repositorio. Juan lo abre en su móvil y comprueba que están todas. Solo entonces se borran `data/familia/` (JSON y fotos), sus pruebas y la documentación. Aviso a la familia: desde esa versión, el calendario solo muestra lo que cada uno añade o recibe. **Hecho en v39 (11 dic 2026):** Juan importó las 14 fechas en su móvil; `data/familia/` borrado y pruebas con fechas inventadas.
 
 **7. Oración del día del evento.** En la portada: «Hoy es el cumpleaños de Ana · Rezar por ella ›». Al tocar, una oración de tres líneas como máximo, compuesta en el móvil con la plantilla del tipo de evento y la frase del Evangelio del día, sin inteligencia artificial en el momento. *Punto de decisión:* Juan revisa las plantillas.
 
@@ -49,3 +49,10 @@ Planteamiento original: Página mínima y desechable, fuera de la app. Comprueba
 - **Pérdida de fechas.** Si alguien cambia de móvil sin copia de seguridad, pierde sus eventos. Mitigación: recordar la copia al añadir los primeros eventos.
 - **Orden de publicación.** Si el bloque 6 se publica antes que el 5, la familia pierde el calendario sin poder recibir las fechas. El 6 va siempre después.
 - **Historial.** La reescritura es irreversible en la práctica: antes se descarga una copia completa del repositorio para Juan.
+
+## Idea aparcada: voz propia en la app (11 dic 2026)
+
+Juan prefiere la voz del vídeo (Piper, `es_ES-davefx-medium`) a la del móvil. Decidió no hacerlo de momento.
+Si se retoma: generar los audios por adelantado en GitHub Actions, guardarlos fuera del historial (adjuntos de una
+release) y usar la voz del móvil como respaldo. Empezar por las meditaciones (texto propio, ~5 MB/mes).
+Las lecturas tienen derechos de la Conferencia Episcopal: consultar antes de publicarlas en audio.
