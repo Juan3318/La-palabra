@@ -493,6 +493,19 @@ test.describe('App instalable', () => {
     await expect(page.locator('#toast')).toContainText('enero');
   });
 
+  test('el service worker no intercepta /api/ ni /prueba-google/', () => {
+    // Carga sw.js aparte, con un navegador simulado, y mira a qué peticiones responde.
+    const vm = require('vm');
+    let alPedir;
+    const self = { addEventListener: (tipo, f) => { if (tipo === 'fetch') alPedir = f; }, registration: { scope: 'https://lapalabradehoy.org/' } };
+    vm.runInNewContext(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), { self, location: { origin: 'https://lapalabradehoy.org' }, URL, caches: { open: () => new Promise(() => {}) }, fetch: () => new Promise(() => {}), Response: {}, Request: function () {} });
+    const respondió = (url, mode) => { let r = false; alPedir({ request: { method: 'GET', mode, url }, respondWith: () => { r = true; } }); return r; };
+    expect(respondió('https://lapalabradehoy.org/prueba-google/', 'navigate')).toBe(false);
+    expect(respondió('https://lapalabradehoy.org/api/peticiones', 'cors')).toBe(false);
+    expect(respondió('https://lapalabradehoy.org/', 'navigate')).toBe(true);
+    expect(respondió('https://lapalabradehoy.org/js/app.js', 'no-cors')).toBe(true);
+  });
+
   test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
     expect(fs.existsSync(path.join(RAIZ, 'data', 'familia'))).toBe(false);
   });

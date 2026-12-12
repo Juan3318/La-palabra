@@ -82,6 +82,7 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data _site/
+          cp -r prueba-google _site/   # prueba temporal de Google (Fase 0): se quita al terminarla
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
