@@ -127,7 +127,7 @@ La comunidad de oración (diseño en `docs/superpowers/specs/2026-12-12-comunida
 
 - **Qué hace hoy (Fase 1A):** entrar con Google (el servidor comprueba el token con las claves públicas de Google y abre una sesión propia en una cookie), solicitudes en espera, aprobación o rechazo por el administrador, y baja con borrado.
 - **Dónde están los datos:** en una base de datos D1 llamada `la-palabra`, creada con jurisdicción UE (los datos no salen de la Unión Europea). Las tablas están en `migrations/`; la publicación las aplica antes de desplegar.
-- **Secretos:** `ADMIN_CORREO` (el correo de Google del administrador) se pone en el panel de Cloudflare (Workers → la-palabra → Ajustes → Variables y secretos), nunca en el repositorio. El identificador de Google de `wrangler.jsonc` es público.
+- **Secretos:** `ADMIN_CORREO` (el correo de Google del administrador) se pone en el panel de Cloudflare (Workers → la-palabra → Ajustes → Variables y secretos), nunca en el repositorio. **Debe ser de tipo «Secreto», no «Texto»**: cada publicación sustituye las variables de texto por las de `wrangler.jsonc` y borraría el correo; sin él, nadie podría aprobar solicitudes. El identificador de Google de `wrangler.jsonc` es público.
 - **Pruebas:** `npm run test:worker` (Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
 - **Visible solo con interruptor (en construcción):** la pestaña «Comunidad» no aparecerá hasta el estreno. Para probarla se abrirá la app con `?comunidad=1` (y `?comunidad=0` para ocultarla).
 - **La base de datos se creó una vez** con el flujo manual «Crear base de datos» (`.github/workflows/crear-base-datos.yml`).

@@ -23,17 +23,16 @@ export async function entrar(request, env, jwks) {
 
   const admin = esAdmin(env, google.correo);
   const ahora = new Date().toISOString();
-  let usuario = await env.DB.prepare('SELECT * FROM usuarios WHERE google_sub = ?').bind(google.sub).first();
-  if (!usuario) {
-    usuario = await env.DB.prepare(`INSERT INTO usuarios (google_sub, correo, nombre, estado, es_admin, consentimiento_version, consentimiento_en, creado_en)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`)
-      .bind(google.sub, google.correo, google.nombre, admin ? 'aprobado' : 'pendiente', admin ? 1 : 0, cuerpo.consentimiento, ahora, ahora).first();
-  } else {
-    // Ya existía: se actualiza el correo (puede cambiar en Google) y el consentimiento; el estado se respeta.
-    usuario = await env.DB.prepare(`UPDATE usuarios SET correo = ?, consentimiento_version = ?, consentimiento_en = ?,
-      estado = CASE WHEN ? THEN 'aprobado' ELSE estado END, es_admin = ? WHERE id = ? RETURNING *`)
-      .bind(google.correo, cuerpo.consentimiento, ahora, admin ? 1 : 0, admin ? 1 : 0, usuario.id).first();
-  }
+  // Una sola instrucción («insertar o, si ya existe, actualizar»): así dos toques seguidos en el
+  // botón de Google no chocan. Si ya existía, se actualizan correo y consentimiento; el estado se
+  // respeta, salvo para el administrador, que siempre queda aprobado.
+  const usuario = await env.DB.prepare(`INSERT INTO usuarios (google_sub, correo, nombre, estado, es_admin, consentimiento_version, consentimiento_en, creado_en)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (google_sub) DO UPDATE SET correo = excluded.correo, consentimiento_version = excluded.consentimiento_version,
+      consentimiento_en = excluded.consentimiento_en, es_admin = excluded.es_admin,
+      estado = CASE WHEN excluded.es_admin = 1 THEN 'aprobado' ELSE usuarios.estado END
+    RETURNING *`)
+    .bind(google.sub, google.correo, google.nombre, admin ? 'aprobado' : 'pendiente', admin ? 1 : 0, cuerpo.consentimiento, ahora, ahora).first();
   return json(publico(usuario), 200, { 'Set-Cookie': await abrirSesion(env, usuario.id) });
 }
 

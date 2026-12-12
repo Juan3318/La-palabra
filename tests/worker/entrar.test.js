@@ -27,6 +27,12 @@ describe('entrar con Google', () => {
     expect((await llamar('/api/yo', { cookie: b.cookie })).estado).toBe(200);
   });
 
+  it('dos toques seguidos en «Continuar con Google» no fallan ni duplican a la persona', async () => {
+    const [a, b] = await Promise.all([entrar({ sub: 'g-doble' }), entrar({ sub: 'g-doble' })]);
+    expect([a.estado, b.estado]).toEqual([200, 200]);
+    expect(await cuenta('g-doble')).toBe(1);
+  });
+
   it('volver a entrar no cambia el estado', async () => {
     await entrar({ sub: 'g-vuelve' });
     await env.DB.prepare("UPDATE usuarios SET estado = 'aprobado' WHERE google_sub = 'g-vuelve'").run();

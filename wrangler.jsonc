@@ -17,7 +17,8 @@
     // Identificador público de «Continuar con Google» (no es un secreto).
     "GOOGLE_CLIENT_ID": "261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com"
   },
-  // Secreto (no está aquí, se pone en el panel de Cloudflare): ADMIN_CORREO, el correo de Google de Juan.
+  // Secreto (no está aquí): ADMIN_CORREO, el correo de Google de Juan. Se pone en el panel de Cloudflare
+  // con tipo «Secreto»: si fuera «Texto», cada publicación lo borraría al aplicar estos «vars».
   "d1_databases": [
     {
       "binding": "DB",
