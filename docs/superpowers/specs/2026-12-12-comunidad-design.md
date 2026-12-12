@@ -232,7 +232,7 @@ Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 1. **Texto legal y consentimiento** (RGPD arts. 9 y 13: responsable, finalidad, quién accede, derechos y consentimiento explícito). Lo revisa alguien del área jurídica antes del estreno.
 2. **¿Familia o familia y comunidad parroquial?** Si es solo familia, la excepción doméstica del RGPD es más defendible, pero no segura.
 3. **Segunda forma de entrar** para quien no tenga cuenta de Google.
-4. **Dónde guarda Cloudflare los datos**: verificar que pueden quedarse en la UE.
+4. **Dónde guarda Cloudflare los datos**: verificado (12 dic 2026). D1 admite crear la base con jurisdicción UE (`--jurisdiction=eu`), solo al crearla; se hace así en la Fase 1A.
 5. **Cifrado y RGPD**: confirmar con el área jurídica si el cifrado del texto (art. 32) permite acogerse a la excepción de comunicación a los afectados en caso de fuga (art. 34.3.a).
 6. **Qué texto muestra el aviso en la pantalla de bloqueo** en peticiones privadas o sin nombre.
 7. **Rosario viviente**: qué pasa si hay menos o más de 20 miembros; cómo se asignan los misterios y quién lo decide; qué ocurre con un miembro nuevo a mitad de mes; desde cuándo y para quién se cuenta el día.
