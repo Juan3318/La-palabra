@@ -1,0 +1,15 @@
+// Configuración para publicar la app en Cloudflare (lapalabradehoy.org).
+// Solo sirve ficheros: no hay código de Worker. GitHub Actions (publicar.yml)
+// copia los ficheros de la app en _site y los sube con wrangler.
+{
+  "name": "la-palabra",
+  // Versión de la plataforma de Cloudflare con la que se sirve. Obligatoria.
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "_site"
+  },
+  "routes": [
+    // custom_domain: Cloudflare crea el registro DNS y el certificado del dominio.
+    { "pattern": "lapalabradehoy.org", "custom_domain": true }
+  ]
+}
