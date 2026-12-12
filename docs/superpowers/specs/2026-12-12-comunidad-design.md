@@ -219,6 +219,11 @@ Tradición de Pauline Jaricot (1826): cada persona reza **un misterio al día** 
 
 Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 
+**Alcance del estreno (Fase 1), decidido por Juan el 12 dic 2026**
+- **Entra**: registro con Google y aprobación de Juan; administración; recorrido de alta con la guía de instalación en iPhone y la petición de avisos en el momento oportuno (6.10); peticiones y acciones de gracias con «quién lo ve» y «sin mi nombre»; «Rezo por» con contador; Mis grupos; avisos básicos (petición o acción de gracias nueva, solicitud de registro a Juan, alta aprobada); silencio nocturno de 22:00 a 8:00; baja con borrado; estados vacío, sin conexión y error.
+- **Después del estreno**: preferencias de avisos por tipo, aviso de «alguien reza por ti», caducidad automática de peticiones, deshacer «Rezo por» y segundo administrador.
+- Antes de programar: prueba con tres familiares (6.10) y revisión jurídica del texto legal (Pendiente 1).
+
 ## 11. Pendiente
 
 1. **Texto legal y consentimiento** (RGPD arts. 9 y 13: responsable, finalidad, quién accede, derechos y consentimiento explícito). Lo revisa alguien del área jurídica antes del estreno.
