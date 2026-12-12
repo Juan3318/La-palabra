@@ -129,6 +129,46 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 - Desde «Más», cualquiera puede darse de baja.
 - [decisión de Claude, para guardar lo mínimo] **Toda baja, voluntaria o hecha por Juan, borra todo lo de esa persona**: peticiones, oraciones registradas (desaparece de los contadores y de los historiales de otros), grupos y suscripciones a avisos. No hay baja que conserve datos.
 
+### 6.10 Experiencia: recorridos, estados y accesibilidad
+
+Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus estados, no solo las pantallas. Bocetos de esta sección en la fila «Recorridos y estados» del lienzo.
+
+**Primera vez (alta)**
+1. Sin registrarse, la pestaña Comunidad muestra la invitación «Únete a la comunidad» (6.2). Lo personal sigue igual.
+2. **En iPhone, primero instalar.** Si la app está abierta en Safari y no instalada, antes de Google aparece la guía «Añádela a tu pantalla de inicio», con tres pasos dibujados. Motivo: en iPhone, la app instalada no comparte datos con Safari, así que quien se registra en Safari tendría que volver a entrar desde la app instalada, y además solo la instalada recibe avisos. En Android se ofrece instalar, pero no se obliga.
+3. «Continuar con Google» → casilla de consentimiento → **en espera**: «Juan revisará tu solicitud. Te avisaremos cuando te dé paso.»
+4. **Ahí se piden los avisos** (ver más abajo): es el primer momento en que su valor se entiende solo.
+5. **Aprobado**: aviso y, al abrir, una bienvenida de una pantalla (pedir oración, rezar por otros, Rosario en común) que lleva a la Comunidad.
+6. **Rechazado**: «No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.» Sin más detalle ni tono de culpa.
+
+**Permiso de avisos**
+- Nunca al abrir la app. El diálogo del móvil solo se puede mostrar una vez: si se rechaza, ya no se puede volver a preguntar desde la app.
+- Antes del diálogo del sistema, una tarjeta propia explica para qué sirve: «¿Te avisamos cuando Juan te dé paso y cuando alguien pida oración?», con «Sí, avisadme» y «Ahora no». Solo «Sí» abre el diálogo del móvil.
+- Si dijo «Ahora no», se le vuelve a ofrecer una vez al publicar su primera petición («¿Quieres saber cuándo rezan por ti?»), y desde «Avisos» cuando quiera.
+- Si el móvil ya los tiene bloqueados, «Avisos» explica en tres pasos cómo activarlos en los ajustes del teléfono (iPhone y Android).
+
+**Estados**
+- **Vacío**: «Aún no hay peticiones. Puedes ser el primero en pedir oración», con el botón Compartir. En Gracias: «Cuando una petición tenga respuesta, aparecerá aquí.»
+- **Cargando**: tarjetas en gris claro sin animación brusca; con movimiento reducido, estáticas.
+- **Sin conexión**: aviso suave arriba («Sin conexión. La comunidad necesita internet; lo demás de la app funciona»). Lo que se está escribiendo no se pierde y se puede enviar al volver.
+- **Error al enviar**: el texto se queda en el formulario, con «No se ha podido enviar. Inténtalo de nuevo».
+- **Sesión caducada**: «Vuelve a entrar» con un toque de Google, sin perder lo escrito.
+
+**Respuesta a cada acción**
+- Tras compartir: «Compartido con los 5 de «Hermanos»» y la petición aparece arriba.
+- «Rezo por»: el botón cambia a «Ya rezas» con un brillo breve. «Doy gracias» y «dar gracias» usan la animación de gratitud que ya tiene la app.
+- Retirar una petición y darse de baja piden confirmación y dicen qué se borra.
+
+**Lenguaje**
+- Tuteo cálido y frases cortas. Se dice «aviso», no «notificación»; «entrar», no «iniciar sesión»; «darse de baja y borrar lo mío», no «eliminar cuenta».
+
+**Accesibilidad (WCAG 2.2 AA, como `docs/revision-accesibilidad.md`)**
+- Todas las pantallas nuevas en modo claro y noche, a 360 px y con la letra al máximo. Botones de 44 px como mínimo.
+- El dibujo de cuentas del Rosario se lee como «14 de 20 misterios rezados hoy». Los contadores cambian con `role="status"`. No se usa solo el color para transmitir información: lo rezado se distingue también por la forma.
+- Formularios con etiqueta visible y error junto al campo. Hojas y diálogos nativos, como el resto de la app.
+
+**Validación con personas**: antes de programar la Fase 1, prueba con el prototipo navegable con tres familiares, uno de ellos mayor (guion en `docs/prueba-usuarios-comunidad.md`). Se cambia el diseño con lo que salga.
+
 ## 7. Rosario en común
 
 Juan quiere las dos formas. **La funcionalidad está muy por definir**: aquí va lo acordado, y en «Pendiente» lo que falta.
