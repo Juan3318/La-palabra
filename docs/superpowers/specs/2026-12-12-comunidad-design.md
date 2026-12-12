@@ -1,0 +1,194 @@
+# Comunidad de oración en la nueva app (lapalabradehoy.org)
+
+Diseño acordado con Juan el 12 dic 2026. Bocetos: https://claude.ai/artifact/VZGKr9dpi5LVB52rXfaWxV
+
+Las decisiones de Juan van tal cual. Lo que es propuesta de Claude, aún sin confirmar, va marcado **[propuesta]**. Lo que falta por definir va en «Pendiente».
+
+## 1. Para qué
+
+La app es un medio, no el fin. El fin es **ayudar a la familia de fe de Juan a mantener la fe y la ilusión, a descansar en los brazos de Dios, a orar y a compartir**. Hoy el grupo comparte por WhatsApp y reza unos por otros; lo que importa es la sensación de **no estar solo, de sentirse arropado**. WhatsApp no se queda corto: la nueva app reúne en un solo sitio el rezo personal, el rezo en común y lo que preocupa a cada uno, y hace visible que nos tenemos presentes en la oración.
+
+**Para quién.** Unas 20 personas que se conocen: familia y comunidad parroquial. No es una app para el público general. (Juan valoró reducirlo solo a la familia por el RGPD; queda abierto, ver «Pendiente».)
+
+**Contexto.** La app se traslada de `juan3318.github.io/La-palabra` a `lapalabradehoy.org` (Cloudflare) antes de enero de 2027. La antigua se congela con un aviso de mudanza y no se mantiene. No se pasan datos entre las dos: está hablado con los usuarios. La comunidad solo existe en la nueva.
+
+## 2. Criterios que guían cada decisión
+
+1. **Sosiego, no obligación.** Nada de rachas, puntos ni reproches. Se celebra lo rezado y nunca se señala lo que falta ni quién falta.
+2. **Sencillez antes que cantidad.** Pocas funciones, bien acabadas. Pensado también para los mayores de la familia.
+3. **Compartir lo que une.** «Rezo por ti», no contadores de popularidad ni publicaciones.
+4. **Empujar hacia fuera**: hacia la misa, la familia y la comunidad, no a pasar más rato en la pantalla.
+
+## 3. Objetivos, no objetivos y antiobjetivos
+
+**Objetivos**
+- Pedir oración y dar gracias dentro de la app, eligiendo quién lo ve y si aparece el nombre.
+- Que quien pide sepa que otros rezan por él, y que todos reciban la respuesta como acción de gracias.
+- Avisos en el móvil para lo que importa.
+- Rezar el Rosario en común: cada día entre todos (Rosario viviente) y a la vez en ocasiones (Rosario en directo).
+- Que Juan decida quién entra.
+
+**No objetivos**
+- Sustituir el grupo de WhatsApp.
+- Chat, comentarios o mensajes entre personas.
+- Abrir la comunidad al público.
+- Pasar a la nueva app los datos guardados en los móviles con la antigua.
+
+**Antiobjetivos** (fracaso aunque funcione)
+- Que alguien se sienta vigilado o en falta por no haber rezado.
+- Que una petición íntima llegue a quien no debía.
+- Que los avisos agobien o suenen de noche.
+- Que entrar sea tan difícil que los mayores se queden fuera.
+
+## 4. Restricciones
+
+- **Todo en Cloudflare** (decisión de Juan): la app ya se sirve allí desde un Worker solo de ficheros (`wrangler.jsonc`, trabajo `publicar-cloudflare` de `.github/workflows/publicar.yml`).
+- **Inicio de sesión con Google** (decisión de Juan). Juan aprueba siempre cada alta.
+- La parte personal sigue funcionando **sin registrarse y sin conexión**, como hoy: lecturas, Orar, Rosario, Mis intenciones, Mis eventos. Lo personal sigue solo en el móvil.
+- App web instalable (PWA), sin tienda de aplicaciones. En **iPhone, los avisos solo llegan con la app instalada en la pantalla de inicio desde Safari** (iOS 16.4 o posterior) y con permiso aceptado.
+- Las creencias religiosas son **categoría especial de datos (RGPD, art. 9)**.
+- Juan tiene experiencia técnica limitada: el código debe ser entendible y mantenible, con pruebas automáticas, como el resto del proyecto (Playwright en `tests/app.spec.js`).
+- Plazo deseado: estreno de la comunidad en torno a enero. Es justo; si se aprieta, se estrena con menos.
+
+## 5. Enfoques considerados
+
+| | A. Todo en Cloudflare | B. Supabase + Cloudflare | C. Firebase |
+|---|---|---|---|
+| Qué es | El Worker que ya sirve la app hace también de servidor, con base de datos de Cloudflare | Base de datos, identificación y tiempo real de Supabase; la app sigue en Cloudflare | Plataforma de Google con casi todo hecho |
+| A favor | Un solo proveedor, ya funcionando; gratis a esta escala; todo bajo control | Menos código propio de base de datos y tiempo real | Lo más completo, avisos incluidos |
+| En contra | Más código propio en identificación y avisos, y más responsabilidad de seguridad | Segundo proveedor; reglas de seguridad mal puestas, causa clásica de fugas; los avisos siguen siendo nuestros | Dependencia fuerte de Google y datos de fe de la familia en Google |
+
+**Elegido: A, con inicio de sesión de Google** (Juan). Motivo: un proveedor, una cuenta y un sitio donde mirar si algo falla. Las piezas delicadas se hacen con bibliotecas conocidas, pruebas y una revisión de seguridad antes del estreno. Google solo confirma la identidad; aprobación, grupos y peticiones viven en Cloudflare.
+
+Alternativa de respaldo: si el inicio de sesión de Google no funciona bien en un iPhone con la app instalada (ver Fase 0), se usan **llaves de acceso** (*passkeys*: huella o cara, sin contraseña).
+
+## 6. Lo que ve cada persona
+
+Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
+
+### 6.1 Navegación
+- Barra inferior de cinco pestañas: **Hoy · Escuchar · Comunidad · Compartir · Más**. «Comunidad» es nueva. «Compartir» sigue siendo lo de hoy (compartir las lecturas); pedir oración y dar gracias se hace desde el botón «Compartir» de la pestaña Comunidad.
+- **Portada**: bloque nuevo «Nuestra comunidad» encima de «Orar», con el avance del Rosario viviente de hoy y tu misterio, la última petición y la última acción de gracias que puedes ver, y el próximo Rosario en directo. Sin registrarse, el bloque invita a unirse en una línea [propuesta].
+
+### 6.2 Unirse (registro)
+- «Únete a la comunidad»: explicación breve, tres pasos (entras con Google, Juan te da paso, te llega un aviso) y el botón «Continuar con Google».
+- Texto «Lo que guardamos»: «Tu nombre, tu correo y lo que tú decidas compartir. Nada de esto es público: no aparece en internet ni lo ve nadie de fuera de la comunidad. Puedes darte de baja y borrar lo tuyo cuando quieras.» (Juan decidió **no** incluir un compromiso de que el administrador no lee las peticiones.)
+- Casilla de consentimiento y texto legal: pendiente de revisión jurídica (ver «Pendiente»).
+- Tras entrar con Google, la persona queda **en espera**: «Juan revisará tu solicitud». No ve nada de la comunidad hasta que la aprueba.
+- Nombre visible: el nombre de pila de Google, editable por la persona [propuesta].
+
+### 6.3 Comunidad: peticiones y acciones de gracias
+- Pestañas: **Peticiones · Gracias · Rosario**.
+- Cada tarjeta: quién (o «Alguien de la comunidad»), cuándo, para quién, el texto y cuántas personas rezan.
+- **Para quién** [decisión de Claude, porque los grupos son privados]: quien recibe una petición dirigida a un grupo o a personas ve «Para ti» o «Para ti y N personas más», nunca el nombre del grupo ni quiénes son los demás. Solo el autor ve «Solo para «Hermanos»». (El boceto de la lista muestra el nombre del grupo: se corregirá.)
+- **Quién reza** [decisión de Claude]: los nombres de quienes rezan solo los ve el autor, también en una petición sin su nombre. Los demás ven solo el número.
+- **«Rezo por ella/él/esto»**: un toque; queda marcado («Ya rezas»). Se puede deshacer [propuesta]. [decisión de Claude] El contador cuenta **personas distintas**. Al día siguiente el botón vuelve a estar disponible: cada vez que se reza queda en el historial del autor («Ana ha rezado por ti · hace 10 min»), pero la misma persona sigue contando una vez.
+- **«+ A mis intenciones»**: copia la petición a «Mis intenciones» del móvil (lista local `pl-rezo`), para llevarla a la oración y al Rosario personal.
+- Acciones de gracias en dorado, con «Doy gracias».
+- Orden: lo más reciente primero.
+
+### 6.4 Compartir
+- «Pido oración» / «Doy gracias».
+- Texto libre (hasta 280 caracteres [propuesta]).
+- **¿Quién lo ve?**: toda la comunidad · uno de mis grupos · elegir personas.
+- [decisión de Claude] Con un grupo o con personas, **los destinatarios se fijan al publicar**: cambiar después el grupo no cambia quién ve esa petición, y la acción de gracias llega a esas mismas personas. «Toda la comunidad» incluye a quien entre después mientras la petición siga activa.
+- **¿Cómo aparece?**: con mi nombre · sin mi nombre. Con «sin mi nombre», aviso: «En un grupo pequeño, lo que escribes puede dar pistas de quién eres.»
+- Abajo, a quién llegará el aviso: «Los 5 de «Hermanos» recibirán un aviso».
+
+### 6.5 Mi petición
+- «5 personas rezan por ti», con los nombres de quienes rezan y las últimas oraciones («Ana ha rezado por ti · hace 10 min»; «Luis la ha ofrecido en el Rosario»).
+- **«Ha llegado la respuesta: dar gracias»**: la petición pasa a acción de gracias, la ven las mismas personas y les llega aviso.
+- Editar y retirar.
+- **Caducidad** [propuesta]: se retira sola a los 14 días de crearse o de renovarse, salvo que se pulse «Mantenerla más tiempo». Lo agradecido se retira a los 30 días, como en «Mis intenciones».
+
+### 6.6 Mis grupos
+- Cada persona crea **sus propios grupos** con usuarios registrados (decisión de Juan). Solo ella los ve.
+- Crear, renombrar, cambiar miembros y borrar.
+- Si un miembro se da de baja, sale de todos los grupos y de los destinatarios de las peticiones activas.
+
+### 6.7 Avisos
+- Qué se avisa (decisión de Juan):
+  - Petición o acción de gracias **para todos** → a todos los registrados.
+  - Dirigida a **personas o a un grupo** → solo a esas personas.
+  - **Nueva solicitud de registro** → a Juan.
+  - [propuesta] A quien pidió, cuando alguien reza por lo suyo (agrupado, como mucho un aviso cada pocas horas); a quien solicitó entrar, cuando Juan le da paso; convocatoria de Rosario en directo.
+- Preferencias por persona: activar o desactivar cada tipo [propuesta].
+- **Silencio de 22:00 a 8:00** activado de serie: los avisos de esa franja se envían a las 8:00 [propuesta]. El aviso de registro a Juan sigue la misma regla.
+- Quien no autoriza avisos o no tiene la app instalada (iPhone) lo ve todo igualmente al abrir la app. La app guía para instalarla y activar los avisos.
+- Nunca se envía a quien no puede ver la petición. Nunca se avisa a alguien de su propia petición.
+
+### 6.8 Administración (solo Juan)
+- Desde «Más», visible solo para el administrador.
+- **Solicitudes**: nombre, correo y fecha, con «Dar paso» o «Rechazar».
+- **Comunidad**: lista de miembros; desde «⋯», dar de baja.
+- [decisión de Claude] **Una solicitud rechazada se borra** (nombre y correo) en el momento. Esa cuenta puede volver a pedir entrar más adelante, y Juan recibiría otro aviso.
+- La pantalla no muestra peticiones.
+- Un solo administrador (Juan) [propuesta: prever un segundo para no depender de una persona].
+
+### 6.9 Baja voluntaria
+- Desde «Más», cualquiera puede darse de baja.
+- [decisión de Claude, para guardar lo mínimo] **Toda baja, voluntaria o hecha por Juan, borra todo lo de esa persona**: peticiones, oraciones registradas (desaparece de los contadores y de los historiales de otros), grupos y suscripciones a avisos. No hay baja que conserve datos.
+
+## 7. Rosario en común
+
+Juan quiere las dos formas. **La funcionalidad está muy por definir**: aquí va lo acordado, y en «Pendiente» lo que falta.
+
+### 7.1 Rosario viviente (diario)
+Tradición de Pauline Jaricot (1826): cada persona reza **un misterio al día** y entre todos se completa el Rosario.
+- A cada miembro se le asigna un misterio; rota cada mes.
+- Lo reza cuando quiere, con la guía de Rosario que ya tiene la app (`js/rosario.js`).
+- Pantalla con los 20 misterios como cuentas: iluminadas las rezadas hoy, marcada la tuya, y la leyenda «Rezado · 14 / Aún no», sin nombres de quien falta.
+- Se ve quién ha rezado hoy; nunca quién no.
+- [propuesta] Cada día puede ir ofrecido por una petición de la comunidad.
+
+### 7.2 Rosario en directo (ocasiones)
+- Alguien convoca: día, hora, misterios, intención y para quién (todos, grupo o personas). Les llega aviso.
+- «Me uno» y «Avísame unos minutos antes».
+- A esa hora, cada uno reza en su móvil y ve **quién está rezando con él ahora**.
+- [propuesta] Cada uno a su ritmo, sin nadie que dirija: más sencillo, y nadie se queda atrás si pierde la conexión. Al terminar, ve quién ha rezado con él.
+
+## 8. Cómo se construye (lo decidido)
+
+- **Servidor**: el mismo Worker de Cloudflare que sirve la app atiende también una API bajo `/api/` en `lapalabradehoy.org`. Misma dirección, sin cruce de dominios.
+- **Base de datos** de Cloudflare para usuarios, solicitudes, peticiones, oraciones, grupos, suscripciones de avisos y Rosarios. **Los datos deben quedarse en la Unión Europea**: hay que verificar la opción en Cloudflare antes de crear la base de datos.
+- **Identificación**: Google confirma la identidad en el móvil; el servidor verifica esa confirmación y abre una sesión propia en una cookie segura (`HttpOnly`, `Secure`). Solo se pide nombre y correo a Google.
+- **Avisos**: notificaciones web estándar (*Web Push*). Las claves se guardan como secretos del Worker, nunca en el repositorio.
+- **Permisos en el servidor**: cada petición a la API comprueba quién es, si está aprobado y qué puede ver. La visibilidad se filtra en el servidor, nunca solo en la pantalla.
+- **«Sin mi nombre»**: el servidor guarda quién la escribió (para editar, retirar y dar de baja) pero nunca lo envía a otros móviles.
+- [decisión de Claude] **Lo de la comunidad no se guarda sin conexión**: el service worker (`sw.js`) no guarda nunca respuestas de `/api/`. Sin conexión, la pestaña Comunidad dice que hace falta conexión; lo personal sigue funcionando. Así no quedan peticiones íntimas guardadas en el móvil.
+- La app sigue sin dependencias de compilación (JavaScript sin empaquetar, como hoy). El Worker sí tendrá código propio con sus pruebas.
+- Las pruebas actuales siguen pasando, y la publicación en Cloudflare sigue condicionada a ellas.
+
+## 9. Privacidad y seguridad
+
+- Se guarda lo mínimo: nombre, correo, lo compartido, quién reza por qué, grupos y suscripciones de avisos. Nada de lo personal del móvil sube al servidor.
+- Nada personal en las direcciones web (URL) ni en los registros del servidor.
+- Límites de uso en la API para evitar abusos [propuesta].
+- Revisión de seguridad antes del estreno.
+- Copia de seguridad de la base de datos [propuesta: exportación periódica].
+- **Riesgos que conviene atar** (fuera del código): renovación automática del dominio, verificación en dos pasos en Cloudflare y en Google, y un segundo administrador de las cuentas.
+
+## 10. Fases
+
+| Fase | Contenido | Estimación |
+|---|---|---|
+| 0 | Prueba desechable de inicio de sesión con Google en un iPhone real con la app instalada. Aviso de mudanza en la antigua y fin de la publicación en GitHub Pages (`docs/plan-traslado.md`, por escribir) | 1 sesión |
+| 1. Estreno | Registro, aprobación y administración; peticiones y acciones de gracias con visibilidad y anonimato; «Rezo por» y contador; Mis grupos; avisos con preferencias y silencio nocturno; baja | 6–10 sesiones |
+| 2 | Rosario viviente, tras definir lo pendiente | 3–4 sesiones |
+| 3 | Rosario en directo, tras definir lo pendiente | 3–4 sesiones |
+
+Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
+
+## 11. Pendiente
+
+1. **Texto legal y consentimiento** (RGPD arts. 9 y 13: responsable, finalidad, quién accede, derechos y consentimiento explícito). Lo revisa alguien del área jurídica antes del estreno.
+2. **¿Familia o familia y comunidad parroquial?** Si es solo familia, la excepción doméstica del RGPD es más defendible, pero no segura.
+3. **Segunda forma de entrar** para quien no tenga cuenta de Google.
+4. **Dónde guarda Cloudflare los datos**: verificar que pueden quedarse en la UE.
+5. **Qué texto muestra el aviso en la pantalla de bloqueo** en peticiones privadas o sin nombre.
+6. **Rosario viviente**: qué pasa si hay menos o más de 20 miembros; cómo se asignan los misterios y quién lo decide; qué ocurre con un miembro nuevo a mitad de mes; desde cuándo y para quién se cuenta el día.
+7. **Rosario en directo**: quién puede convocar; si se reza siempre un misterio o el Rosario entero; si hay que guardar quién participó.
+
+## 12. Lo que queda al constructor
+
+Esquema de la base de datos, organización del código del Worker, biblioteca de *Web Push*, duración de la sesión, textos finales de error y vacío, y detalle de las pruebas.
