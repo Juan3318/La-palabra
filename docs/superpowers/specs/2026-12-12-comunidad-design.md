@@ -194,6 +194,7 @@ Tradición de Pauline Jaricot (1826): cada persona reza **un misterio al día** 
 - **Identificación**: Google confirma la identidad en el móvil; el servidor verifica esa confirmación y abre una sesión propia en una cookie segura (`HttpOnly`, `Secure`). Solo se pide nombre y correo a Google.
 - **Avisos**: notificaciones web estándar (*Web Push*). Las claves se guardan como secretos del Worker, nunca en el repositorio.
 - **Permisos en el servidor**: cada petición a la API comprueba quién es, si está aprobado y qué puede ver. La visibilidad se filtra en el servidor, nunca solo en la pantalla.
+- **Cifrado del texto (decisión de Juan, 12 dic 2026)**: además del cifrado automático de D1 (AES-256, del proveedor), el Worker cifra el **texto de peticiones y acciones de gracias** antes de guardarlo (AES-GCM con Web Crypto), con una clave guardada como secreto del Worker, aparte de la base de datos. Juan guarda una copia de la clave fuera de Cloudflare (gestor de contraseñas): sin ella, el texto no se recupera. Protege frente a fugas o copias de la base de datos y lecturas casuales desde el panel; no frente a quien controle a la vez el código y la clave. Quién escribe, a quién va y quién reza se guardan sin cifrar, porque el servidor los necesita para repartir y contar. Se descartó el cifrado de extremo a extremo: impide que quien entre después lea lo dirigido a toda la comunidad y hace perder lo anterior al cambiar de móvil o pasar de Safari a la app instalada. Se construye en la Fase 1B.
 - **«Sin mi nombre»**: el servidor guarda quién la escribió (para editar, retirar y dar de baja) pero nunca lo envía a otros móviles.
 - [decisión de Claude] **Lo de la comunidad no se guarda sin conexión**: el service worker (`sw.js`) no guarda nunca respuestas de `/api/`. Sin conexión, la pestaña Comunidad dice que hace falta conexión; lo personal sigue funcionando. Así no quedan peticiones íntimas guardadas en el móvil.
 - La app sigue sin dependencias de compilación (JavaScript sin empaquetar, como hoy). El Worker sí tendrá código propio con sus pruebas.
@@ -232,9 +233,10 @@ Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 2. **¿Familia o familia y comunidad parroquial?** Si es solo familia, la excepción doméstica del RGPD es más defendible, pero no segura.
 3. **Segunda forma de entrar** para quien no tenga cuenta de Google.
 4. **Dónde guarda Cloudflare los datos**: verificar que pueden quedarse en la UE.
-5. **Qué texto muestra el aviso en la pantalla de bloqueo** en peticiones privadas o sin nombre.
-6. **Rosario viviente**: qué pasa si hay menos o más de 20 miembros; cómo se asignan los misterios y quién lo decide; qué ocurre con un miembro nuevo a mitad de mes; desde cuándo y para quién se cuenta el día.
-7. **Rosario en directo**: quién puede convocar; si se reza siempre un misterio o el Rosario entero; si hay que guardar quién participó.
+5. **Cifrado y RGPD**: confirmar con el área jurídica si el cifrado del texto (art. 32) permite acogerse a la excepción de comunicación a los afectados en caso de fuga (art. 34.3.a).
+6. **Qué texto muestra el aviso en la pantalla de bloqueo** en peticiones privadas o sin nombre.
+7. **Rosario viviente**: qué pasa si hay menos o más de 20 miembros; cómo se asignan los misterios y quién lo decide; qué ocurre con un miembro nuevo a mitad de mes; desde cuándo y para quién se cuenta el día.
+8. **Rosario en directo**: quién puede convocar; si se reza siempre un misterio o el Rosario entero; si hay que guardar quién participó.
 
 ## 12. Lo que queda al constructor
 
