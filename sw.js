@@ -11,7 +11,7 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v44';
+const VERSION = 'v45';
 const CACHE = `palabra-${VERSION}`;
 const FONTS = 'palabra-fuentes';
 
@@ -47,6 +47,8 @@ self.addEventListener('fetch', event => {
 
   const scope = new URL(self.registration.scope);
   const path = url.pathname.slice(scope.pathname.length);
+  // Lo de la comunidad (api/) nunca se guarda sin conexión, y la prueba de Google no debe tocar la copia de la app
+  if (/^(api|prueba-google)\//.test(path)) return;
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req, 'index.html'));
   } else if (url.origin === location.origin && /^(vendor|icons)\//.test(path)) {
