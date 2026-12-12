@@ -1,10 +1,16 @@
 // Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
 // en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
-import { createRemoteJWKSet } from 'jose';
+import { entrar, salir, yo } from './entrar.js';
+import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
+import { comprobarOrigen } from './sesion.js';
 
-// Claves públicas con las que Google firma sus tokens. jose las descarga y las guarda un rato.
-const JWKS_GOOGLE = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+// Cada ruta: método y dirección → función (request, env, jwks, parámetros).
+const RUTAS = [
+  ['POST', /^\/api\/entrar$/, (req, env, jwks) => entrar(req, env, jwks)],
+  ['GET', /^\/api\/yo$/, yo],
+  ['POST', /^\/api\/salir$/, salir],
+];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.
 export function crearApp({ jwks }) {
@@ -12,6 +18,10 @@ export function crearApp({ jwks }) {
     async fetch(request, env) {
       const url = new URL(request.url);
       if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      for (const [metodo, patron, accion] of RUTAS) {
+        const m = url.pathname.match(patron);
+        if (m && request.method === metodo) return comprobarOrigen(request) || accion(request, env, jwks, m.slice(1));
+      }
       return error('no-existe', 404);
     },
   };
