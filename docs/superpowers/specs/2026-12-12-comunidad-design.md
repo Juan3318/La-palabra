@@ -219,6 +219,8 @@ Tradición de Pauline Jaricot (1826): cada persona reza **un misterio al día** 
 
 Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 
+**Resultado de la prueba de Google (Fase 0, 12 dic 2026).** Juan probó en su iPhone, desde el icono de la página instalada en la pantalla de inicio, las dos formas de entrar: el botón oficial de Google, que abre una ventana emergente (prueba A), y la ida a Google y vuelta a la página (prueba B). **Las dos funcionaron y terminaron dentro de la app instalada.** La prueba B lo demuestra porque comprueba un valor guardado en la app, que Safari no puede ver. **Decisión: se usa «Continuar con Google»; no hacen falta las llaves de acceso.** En la Fase 1 se usará el botón oficial (A), y la forma B queda como respaldo. Android: pendiente de probar en la Fase 1. El identificador de cliente se conserva en el proyecto de Google «La Palabra de hoy», en modo prueba.
+
 **Alcance del estreno (Fase 1), decidido por Juan el 12 dic 2026**
 - **Entra**: registro con Google y aprobación de Juan; administración; recorrido de alta con la guía de instalación en iPhone y la petición de avisos en el momento oportuno (6.10); peticiones y acciones de gracias con «quién lo ve» y «sin mi nombre»; «Rezo por» con contador; Mis grupos; avisos básicos (petición o acción de gracias nueva, solicitud de registro a Juan, alta aprobada); silencio nocturno de 22:00 a 8:00; baja con borrado; estados vacío, sin conexión y error.
 - **Después del estreno**: preferencias de avisos por tipo, aviso de «alguien reza por ti», caducidad automática de peticiones, deshacer «Rezo por» y segundo administrador.
