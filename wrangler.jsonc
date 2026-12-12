@@ -1,13 +1,31 @@
-// Configuración para publicar la app en Cloudflare (lapalabradehoy.org).
-// Solo sirve ficheros: no hay código de Worker. GitHub Actions (publicar.yml)
-// copia los ficheros de la app en _site y los sube con wrangler.
+// Configuración del Worker de Cloudflare que sirve la app (lapalabradehoy.org).
+// - Los ficheros de la app (index.html, js, css...) los copia GitHub Actions (publicar.yml) en _site.
+// - El código de worker/ atiende solo /api/ (la comunidad); todo lo demás son esos ficheros.
+// - La base de datos D1 «la-palabra» se creó con jurisdicción UE: los datos no salen de la Unión Europea.
 {
   "name": "la-palabra",
   // Versión de la plataforma de Cloudflare con la que se sirve. Obligatoria.
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.js",
   "assets": {
-    "directory": "_site"
+    "directory": "_site",
+    "binding": "ASSETS",
+    // Solo /api/ pasa por el código; lo demás se sirve directamente.
+    "run_worker_first": ["/api/*"]
   },
+  "vars": {
+    // Identificador público de «Continuar con Google» (no es un secreto).
+    "GOOGLE_CLIENT_ID": "261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com"
+  },
+  // Secreto (no está aquí, se pone en el panel de Cloudflare): ADMIN_CORREO, el correo de Google de Juan.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "la-palabra",
+      "database_id": "PENDIENTE",
+      "migrations_dir": "migrations"
+    }
+  ],
   "routes": [
     // custom_domain: Cloudflare crea el registro DNS y el certificado del dominio.
     { "pattern": "lapalabradehoy.org", "custom_domain": true }

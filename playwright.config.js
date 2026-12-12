@@ -4,6 +4,7 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: 'tests',
+  testIgnore: 'worker/**',                 // las pruebas del servidor van con vitest (npm run test:worker)
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,          // en GitHub se repite una vez una prueba que falle, por si fue casualidad
   workers: process.env.CI ? 2 : undefined,
