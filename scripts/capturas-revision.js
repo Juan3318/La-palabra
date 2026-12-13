@@ -57,6 +57,21 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.click('#ovSig'); await p.click('.rs-tap'); await p.click('.rs-tap'); await foto('13-rosario-misterio');
       await p.click('#ovX');
     });
+    // La capilla (oculta tras ?capilla=1): invitación, espera y bienvenida, con un servidor simulado.
+    await intenta('capilla', async () => {
+      let yo = { status: 401, body: '{"error":"sin-sesion"}' };
+      await p.route('**/api/**', r => r.fulfill({ status: yo.status, contentType: 'application/json', body: yo.body }));
+      await p.route('https://accounts.google.com/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(RAIZ, 'tests/stubs/gsi.js')) }));
+      await p.goto('http://app.local/?capilla=1');
+      await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
+      await foto('14-capilla-barra');
+      await p.click('#navCapilla'); await p.locator('#capEdad').waitFor(); await foto('15-capilla-invitacion', true);
+      yo = { status: 200, body: '{"nombre":"Ana","estado":"pendiente","es_admin":false}' };
+      await p.check('#capEdad'); await p.check('#capConsiento'); await p.locator('#gsiBtn').waitFor();
+      await p.evaluate(() => window.__gsiResponder('x')); await foto('16-capilla-espera');
+      yo = { status: 200, body: '{"nombre":"Ana","estado":"aprobado","es_admin":false}' };
+      await p.click('#navToday'); await p.click('#navCapilla'); await foto('17-capilla-bienvenida');
+    });
     await ctx.close();
   }
   await b.close();

@@ -20,7 +20,7 @@ const FECHAS = [
 ];
 const conFechas = (page, lista = FECHAS) => page.addInitScript(l => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify(l)); }, lista);
 
-async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') }, esperar = true, hoy = HOY } = {}) {
+async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') }, esperar = true, hoy = HOY, ruta = '/' } = {}) {
   await page.clock.setFixedTime(hoy);
   await page.route('**/data/pdf/**', r => {
     const n = decodeURIComponent(r.request().url().split('/data/pdf/')[1].split('?')[0]);
@@ -28,7 +28,7 @@ async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembr
   });
   const errores = [];
   page.on('pageerror', e => errores.push(e.message));
-  await page.goto('/');
+  await page.goto(ruta);
   if (esperar) await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
   return errores;
 }
@@ -1648,4 +1648,194 @@ test.describe('Camino de Adviento y Cuaresma', () => {
     await abrir(page, { hoy: new Date('2026-12-26T10:00:00+01:00') });
     await expect(page.locator('#camino')).toBeHidden();
   });
+});
+
+// La capilla (Fase 1A): oculta tras ?capilla=1 hasta el estreno. El servidor (/api/*) y Google se simulan.
+test.describe('La capilla', () => {
+  const GSI = fs.readFileSync(path.join(__dirname, 'stubs', 'gsi.js'), 'utf8');
+  const ESPERA = 'Juan revisará tu solicitud. Te avisaremos cuando te dé paso.';
+  const RECHAZO = 'No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.';
+  const SIN_RED = 'Sin conexión. La capilla necesita internet; lo demás de la app funciona.';
+  // Servidor falso: cada ruta responde lo que se le diga ({ estado, datos } o 'cortar'); guarda lo recibido.
+  async function servidor(page, respuestas = {}) {
+    const recibido = [];
+    await page.route('https://accounts.google.com/gsi/client', r => r.fulfill({ body: GSI, contentType: 'text/javascript' }));
+    await page.route('**/api/**', async r => {
+      const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname;
+      recibido.push({ clave, cuerpo: r.request().postData() });
+      let resp = respuestas[clave];
+      if (typeof resp === 'function') resp = resp();
+      if (resp === 'cortar') return r.abort('internetdisconnected');
+      if (!resp) resp = { estado: 401, datos: { error: 'sin-sesion' } };
+      return r.fulfill({ status: resp.estado, contentType: 'application/json', body: resp.datos === undefined ? '' : JSON.stringify(resp.datos) });
+    });
+    return recibido;
+  }
+  const abrirCapilla = async page => { await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); };
+  const aceptar = async page => { await page.check('#capEdad'); await page.check('#capConsiento'); await expect(page.locator('#gsiBtn')).toBeVisible(); };
+
+  test('sin interruptor la app no cambia: sigue «Escuchar» y no hay La capilla', async ({ page }) => {
+    await abrir(page);
+    await expect(page.locator('#navListen')).toBeVisible();
+    await expect(page.locator('#navCapilla')).toBeHidden();
+    await expect(page.locator('#escucharHoy')).toBeHidden();
+  });
+
+  test('con ?capilla=1 La capilla sustituye a «Escuchar», y se recuerda; con ?capilla=0 se quita', async ({ page }) => {
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await expect(page.locator('#navCapilla')).toBeVisible();
+    await expect(page.locator('#navListen')).toBeHidden();
+    await expect(page.locator('.tabbar > :visible')).toHaveCount(4);
+    await expect(page.locator('#escucharHoy')).toBeVisible();
+    await page.goto('/'); await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#navCapilla')).toBeVisible();
+    await page.goto('/?capilla=0'); await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#navCapilla')).toBeHidden();
+    await expect(page.locator('#navListen')).toBeVisible();
+  });
+
+  test('«Escuchar las lecturas» en Hoy abre el lector y empieza a leer', async ({ page }) => {
+    await page.addInitScript(VOZ_IPHONE());
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.click('#escucharHoy');
+    await expect(page.locator('#lector')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => speechSynthesis.leidos)).toBeGreaterThan(0);
+  });
+
+  test('el script de Google no se carga al abrir la app, solo al invitar a unirse', async ({ page }) => {
+    const google = []; page.on('request', r => { if (r.url().includes('accounts.google.com')) google.push(r.url()); });
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.waitForTimeout(300);
+    expect(google).toEqual([]);
+    await abrirCapilla(page);
+    await expect.poll(() => google.length).toBeGreaterThan(0);
+  });
+
+  test('sin cuenta invita a unirse; el botón de Google espera a las dos casillas', async ({ page }) => {
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('body')).toHaveClass(/en-capilla/);
+    await expect(page.locator('#capilla h1')).toHaveText('La capilla');
+    await expect(page.locator('#capilla')).toContainText('Nada es público ni aparece en internet.');
+    await expect(page.locator('#gsiEspera')).toBeDisabled();
+    await expect(page.locator('#gsiBtn')).toHaveCount(0);
+    await page.check('#capEdad');
+    await expect(page.locator('#gsiBtn')).toHaveCount(0);
+    await page.check('#capConsiento');
+    await expect(page.locator('#gsiBtn')).toBeVisible();
+    expect(await page.evaluate(() => window.__gsiClientId)).toBe('261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com');
+    await page.click('#capPriv'); await expect(page.locator('#privacidad')).toBeVisible();
+    await expect(page.locator('#privacidad')).toContainText('Agencia Española de Protección de Datos');
+  });
+
+  test('en iPhone sin instalar, primero la guía para añadirla a la pantalla de inicio', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true }));
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla')).toContainText('Añádela a tu pantalla de inicio');
+    await expect(page.locator('#capEdad')).toHaveCount(0);
+  });
+
+  test('al entrar con Google queda en espera', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/entrar': { estado: 200, datos: { nombre: 'Ana', estado: 'pendiente', es_admin: false } } });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page); await aceptar(page);
+    await page.evaluate(() => window.__gsiResponder('tok'));
+    await expect(page.locator('#capilla [role=status]')).toHaveText(ESPERA);
+    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/entrar').cuerpo)).toEqual({ credential: 'tok', consentimiento: 'borrador-1' });
+    expect(await page.evaluate(() => localStorage.getItem('pl-capilla-estado'))).toBe('pendiente');
+  });
+
+  test('si se corta la red al entrar, vuelve a la invitación con aviso y el botón sirve', async ({ page }) => {
+    await servidor(page, { 'POST /api/entrar': 'cortar' });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page); await aceptar(page);
+    await page.evaluate(() => window.__gsiResponder('tok'));
+    await expect(page.locator('#capilla [role=status]')).toHaveText('No se ha podido entrar. Inténtalo de nuevo.');
+    await expect(page.locator('#gsiBtn')).toBeVisible();
+  });
+
+  test('rechazado: 401 estando en espera lo dice con calma', async ({ page }) => {
+    await page.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('pl-capilla-estado', 'pendiente'); } });
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla [role=status]')).toHaveText(RECHAZO);
+  });
+
+  test('401 siendo miembro pide volver a entrar, sin repetir las casillas', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-capilla-estado', 'miembro'));
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla')).toContainText('Vuelve a entrar');
+    await expect(page.locator('#gsiBtn')).toBeVisible();
+    await expect(page.locator('#capEdad')).toHaveCount(0);
+  });
+
+  test('aprobado ve la bienvenida una sola vez', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Ana', estado: 'aprobado', es_admin: false } } });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla')).toContainText('Ya formas parte de La capilla');
+    await page.click('#capBienvenidaOk');
+    await expect(page.locator('#capilla')).not.toContainText('Ya formas parte de La capilla');
+    await page.click('#navToday'); await expect(page.locator('#home')).toBeVisible();
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla')).not.toContainText('Ya formas parte de La capilla');
+    await expect(page.locator('#capilla')).toContainText('Deja aquí lo que llevas');
+  });
+
+  test('sin conexión lo dice con calma', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': 'cortar' });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla [role=status]')).toHaveText(SIN_RED);
+  });
+
+  test('un nombre con HTML se muestra como texto', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: '<b>Ana</b>', estado: 'aprobado', es_admin: false } } });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla')).toContainText('<b>Ana</b>');
+    await expect(page.locator('#capilla b')).toHaveCount(0);
+  });
+
+  test('el botón «atrás» del móvil vuelve de La capilla a Hoy', async ({ page }) => {
+    await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await page.goBack();
+    await expect(page.locator('#capilla')).toBeHidden();
+    await expect(page.locator('#home')).toBeVisible();
+    await expect(page.locator('body')).not.toHaveClass(/en-capilla/);
+  });
+
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  const auditar = async (page, donde) => {
+    await page.waitForTimeout(500); await page.addScriptTag({ content: AXE });
+    const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
+      .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
+    expect(fallos, donde).toEqual([]);
+  };
+  for (const esquema of ['light', 'dark']) {
+    test(`La capilla sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      let yo = { estado: 401, datos: { error: 'sin-sesion' } };
+      await servidor(page, { 'GET /api/yo': () => yo, 'POST /api/entrar': { estado: 200, datos: { nombre: 'Ana', estado: 'pendiente', es_admin: false } } });
+      await abrir(page, { ruta: '/?capilla=1' });
+      await abrirCapilla(page); await auditar(page, 'invitación');
+      await aceptar(page); await page.evaluate(() => window.__gsiResponder('tok')); await expect(page.locator('#capilla [role=status]')).toHaveText(ESPERA);
+      await auditar(page, 'espera');
+      yo = { estado: 200, datos: { nombre: 'Ana', estado: 'aprobado', es_admin: false } };
+      await page.click('#navToday'); await abrirCapilla(page);
+      await expect(page.locator('#capilla')).toContainText('Ya formas parte de La capilla');
+      await auditar(page, 'bienvenida');
+    });
+  }
 });
