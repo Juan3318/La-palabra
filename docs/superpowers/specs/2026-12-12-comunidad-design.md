@@ -169,7 +169,7 @@ Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus est
 
 **Validación con personas**: antes de programar la Fase 1, prueba con el prototipo navegable con tres familiares, uno de ellos mayor (guion en `docs/prueba-usuarios-comunidad.md`). Se cambia el diseño con lo que salga.
 
-## 6.11 La capilla (decisiones de Juan, 13 dic 2026)
+### 6.11 La capilla (decisiones de Juan, 13 dic 2026)
 - El espacio compartido se llama **«La capilla»**: el lugar al que se acude a pedir, dar gracias o sumarse a lo de otros, y del que se vuelve a la vida. Donde este documento dice «Comunidad», léase «La capilla». El grupo se nombra en los textos como «la familia».
 - **Pestaña «La capilla», con icono de oratorio, en lugar de «Escuchar»**. La barra se queda en cuatro botones (Hoy · La capilla · Compartir · Más). «Escuchar» pasa a un botón grande «Escuchar las lecturas» en Hoy; cada lectura conserva su propio botón. Hay que dejar en el lector un botón para empezar a escuchar todo, porque hoy solo lo arranca la pestaña (`js/voz.js`). Se comprueba en la prueba con familiares (tarea 1).
 - **Velas en lugar de «Rezo por»**: «Encender una vela» y, en cada petición, las velas encendidas. Quien pidió ve «5 velas encendidas por ti» y quiénes. Mismo funcionamiento que el contador.
