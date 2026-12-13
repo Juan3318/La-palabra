@@ -1,6 +1,6 @@
-# Prueba con familiares: comunidad de oración
+# Prueba con familiares: La capilla
 
-Guion para probar los bocetos navegables antes de programar la Fase 1. Lo conduce Juan; cuesta unos 20 minutos por persona.
+Guion para probar los bocetos navegables antes de programar la Fase 1. Lo conduce Juan; cuesta unos 25 minutos por persona.
 
 ## Con quién
 
@@ -18,12 +18,16 @@ Tres personas de la familia: al menos una mayor, y una con iPhone y otra con And
 
 Léelas tal cual, de una en una:
 
-1. «Imagina que tu madre va a operarse mañana. Pide a la comunidad que rece por ella.»
-2. «Ahora quieres pedir algo más íntimo, solo a tus hermanos, y sin que se sepa que lo pides tú.»
-3. «María ha pedido oración. Haz saber que rezas por ella.»
-4. «Tu petición ha tenido respuesta. Da gracias a quienes rezaron.»
-5. «¿Cuántas personas rezan por tu petición? ¿Quiénes son?»
-6. «Mira cómo va hoy el Rosario de la comunidad. ¿Cuál es tu misterio?»
+1. «Quieres escuchar las lecturas de hoy en voz alta. Hazlo.» *(Comprueba si encuentra el botón sin la pestaña «Escuchar» de antes.)*
+2. «Imagina que tu madre va a operarse mañana. Pide a la familia que rece por ella.»
+3. «Ahora quieres pedir algo más íntimo, solo a tus hermanos, y sin que se sepa que lo pides tú.»
+4. «María ha pedido oración por su padre. Haz saber que rezas por ella, y díselo también por WhatsApp.»
+5. «¿Cuántas personas rezan por tu petición de la entrevista? ¿Quiénes son? Cuéntales que te han vuelto a llamar.»
+6. «Tu petición ha tenido respuesta. Da gracias a quienes rezaron.»
+7. «Hay un Rosario por el padre de María. Únete, añade una intención tuya y reza tu misterio.»
+8. «Quieres rezar la novena de Navidad con la familia. Apúntate.»
+9. «Propón tú un Rosario por la salud de la abuela, que esté rezado antes de Nochebuena.»
+10. «En Hoy hay una memoria de gracias. Mírala y compártela.»
 
 ## Preguntas al final
 
@@ -31,6 +35,8 @@ Léelas tal cual, de una en una:
 - ¿Te sentirías cómodo pidiendo oración por algo personal aquí? ¿Por qué?
 - ¿Te gustaría recibir un aviso en el móvil cuando alguien pida oración? ¿Cuándo no?
 - ¿Algo te ha hecho sentir obligado o vigilado?
+- ¿Qué te parece el nombre «La capilla»? ¿Y encender una vela en lugar de un botón de «rezo por»?
+- En el Rosario viviente, ¿entiendes que cada uno reza su misterio cuando puede, antes de la fecha? ¿Te agobiaría?
 
 ## Qué anotar
 
@@ -42,5 +48,9 @@ Léelas tal cual, de una en una:
 | 4 | | | |
 | 5 | | | |
 | 6 | | | |
+| 7 | | | |
+| 8 | | | |
+| 9 | | | |
+| 10 | | | |
 
 Si dos de tres personas fallan en lo mismo, es un problema del diseño y se cambia antes de programar.
