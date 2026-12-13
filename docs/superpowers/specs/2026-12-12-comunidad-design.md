@@ -175,6 +175,14 @@ Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus est
 - **Velas en lugar de «Rezo por»**: «Encender una vela» y, en cada petición, las velas encendidas. Quien pidió ve «5 velas encendidas por ti» y quiénes. Mismo funcionamiento que el contador.
 - La capilla tiene tres secciones: **Peticiones · Gracias · Rezar juntos** (Rosario viviente, novenas y Rosario en directo). El botón principal es «+ Pedir o dar gracias». Al entrar, bajo el título, la frase de bienvenida «Deja aquí lo que llevas, o acompaña a quien lo necesita» (aprobada por Juan; se quita si en la prueba estorba).
 - Boceto aprobado de la memoria de gracias (Navidad), en el lienzo.
+- **Portada de La capilla para miembros** (sustituye a las tres secciones fijas, 13 dic 2026), de arriba abajo:
+  1. Título, frase de bienvenida y «+ Pedir o dar gracias».
+  2. **Para ti**: las últimas novedades dirigidas a ti (velas por lo tuyo, novedades y peticiones que te llegan, invitaciones a rezar juntos). Cada una lleva a su sitio. Lo no visto se marca con un punto.
+  3. **Rezando juntos**: todas las oraciones compartidas en marcha (cada Rosario viviente, cada novena, el Rosario en directo), una fila por oración con su avance y tu estado («Tu misterio: …», «Puedes unirte», «✓ Te has unido»), y «+ Proponer». Cada fila abre su detalle.
+  4. **Peticiones**: las 3 más recientes y «Ver todas», con filtro Todas · Para mí · Mías. Una petición que también se reza en un Rosario o novena lo indica y enlaza.
+  5. **Gracias**: la más reciente y «Ver todas».
+- **Avisos dentro de la app**: número en el icono de La capilla (como mucho «9+»), con el lector de pantalla diciendo «La capilla, 4 novedades»; y en Hoy, «Hay 4 novedades para ti». Al entrar en La capilla se dan por vistas (la insignia se apaga) y «Para ti» las resalta esa vez. **Solo cuentan novedades, nunca tareas**: no se avisa de un misterio sin rezar ni de nada que «falte».
+- **Invitación a quien no se ha unido**: qué es La capilla (con la frase de bienvenida en otras palabras), «Lo que compartes, a salvo» (se guarda cifrado y no es público; solo lo ven las personas que eliges; puedes pedir sin tu nombre; te vas cuando quieras y se borra lo tuyo), cómo entrar en tres pasos, casilla de aceptación con enlace al texto legal, «Continuar con Google» y «Las lecturas, Orar y tu Rosario siguen igual aunque no entres». No se dice «inaccesible»: el texto legal tiene que contar que el responsable puede acceder técnicamente (RGPD art. 13).
 
 ## 7. Oración compartida (Fase 2)
 

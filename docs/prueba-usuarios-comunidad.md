@@ -1,6 +1,6 @@
 # Prueba con familiares: La capilla
 
-Guion para probar los bocetos navegables antes de programar la Fase 1. Lo conduce Juan; cuesta unos 25 minutos por persona.
+Guion para probar los bocetos navegables antes de programar la Fase 1. Lo conduce Juan; cuesta unos 30 minutos por persona.
 
 ## Con quién
 
@@ -8,7 +8,7 @@ Tres personas de la familia: al menos una mayor, y una con iPhone y otra con And
 
 ## Cómo
 
-1. Abre el prototipo navegable en su móvil o en el tuyo: https://claude.ai/artifact/C2sY9964MoxKNNEUW7QLMF. Empieza siempre en la pestaña «Hoy». Entre una persona y otra, pulsa «Más» → «Volver a empezar el prototipo».
+1. Abre el prototipo navegable en su móvil o en el tuyo: https://claude.ai/artifact/C2sY9964MoxKNNEUW7QLMF. Empieza siempre en la pestaña «Hoy». El prototipo empieza como alguien que aún no se ha unido. Entre una persona y otra, pulsa «Más» → «Volver a empezar (aún sin unirse)».
 2. Dile: «Esto es un dibujo de cómo podría ser la app. No te estoy examinando a ti, sino al dibujo. Si algo no se entiende, es culpa del dibujo».
 3. Pídele que **piense en voz alta** mientras lo usa.
 4. Tú **no ayudes ni expliques**. Si se atasca más de un minuto, pasa a la siguiente tarea y apúntalo.
@@ -19,15 +19,17 @@ Tres personas de la familia: al menos una mayor, y una con iPhone y otra con And
 Léelas tal cual, de una en una:
 
 1. «Quieres escuchar las lecturas de hoy en voz alta. Hazlo.» *(Comprueba si encuentra el botón sin la pestaña «Escuchar» de antes.)*
-2. «Imagina que tu madre va a operarse mañana. Pide a la familia que rece por ella.»
-3. «Ahora quieres pedir algo más íntimo, solo a tus hermanos, y sin que se sepa que lo pides tú.»
-4. «María ha pedido oración por su padre. Haz saber que rezas por ella, y díselo también por WhatsApp.»
-5. «¿Cuántas personas rezan por tu petición de la entrevista? ¿Quiénes son? Cuéntales que te han vuelto a llamar.»
-6. «Tu petición ha tenido respuesta. Da gracias a quienes rezaron.»
-7. «Hay un Rosario por el padre de María. Únete, añade una intención tuya y reza tu misterio.»
-8. «Quieres rezar la novena de Navidad con la familia. Apúntate.»
-9. «Propón tú un Rosario por la salud de la abuela, que esté rezado antes de Nochebuena.»
-10. «En Hoy hay una memoria de gracias. Mírala y compártela.»
+2. «Te han hablado de La capilla de la familia. Entra y únete.» *(En la pantalla de espera, pulsa tú «Simular que Juan te da paso».)* Después pregúntale: «¿Qué pasa con lo que escribas aquí? ¿Quién lo ve?»
+3. «Imagina que tu madre va a operarse mañana. Pide a la familia que rece por ella.»
+4. «Ahora quieres pedir algo más íntimo, solo a tus hermanos, y sin que se sepa que lo pides tú.»
+5. «María ha pedido oración por su padre. Haz saber que rezas por ella, y díselo también por WhatsApp.»
+6. «¿Cuántas personas rezan por tu petición de la entrevista? ¿Quiénes son? Cuéntales que te han vuelto a llamar.»
+7. «Tu petición ha tenido respuesta. Da gracias a quienes rezaron.»
+8. «Hay un Rosario por el padre de María. Únete, añade una intención tuya y reza tu misterio.»
+9. «Quieres rezar la novena de Navidad con la familia. Apúntate.»
+10. «Propón tú un Rosario por la salud de la abuela, que esté rezado antes de Nochebuena.»
+11. «En Hoy hay una memoria de gracias. Mírala y compártela.»
+12. Pulsa «Más» → «Volver a empezar ya dentro, con avisos». «Mira la app: ¿hay algo nuevo para ti? ¿Qué es?» *(Comprueba si ve el número en el botón de La capilla y entiende «Para ti».)*
 
 ## Preguntas al final
 
@@ -52,5 +54,7 @@ Léelas tal cual, de una en una:
 | 8 | | | |
 | 9 | | | |
 | 10 | | | |
+| 11 | | | |
+| 12 | | | |
 
 Si dos de tres personas fallan en lo mismo, es un problema del diseño y se cambia antes de programar.
