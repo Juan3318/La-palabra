@@ -1838,4 +1838,131 @@ test.describe('La capilla', () => {
       await auditar(page, 'bienvenida');
     });
   }
+
+  // ---------- Tarea 6: administración y baja, desde «Más» ----------
+  const JUAN = { nombre: 'Juan', estado: 'aprobado', es_admin: true };
+  const ANA = { nombre: 'Ana', estado: 'aprobado', es_admin: false };
+  const SOLICITUD = { id: 7, nombre: 'Ana', correo: 'ana@ejemplo.es', creado_en: '2026-12-13T09:30:00Z' };
+  const MIEMBROS = [{ id: 1, nombre: 'Juan', correo: 'juan@ejemplo.es', es_admin: true }, { id: 3, nombre: 'Pedro', correo: 'pedro@ejemplo.es', es_admin: false }];
+  // Abre «Más» con La capilla activa y una sesión recordada en el móvil (sin pasar por La capilla).
+  const abrirMas = async page => {
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
+  };
+  const conAdmin = (extra = {}) => ({ 'GET /api/yo': { estado: 200, datos: JUAN }, 'GET /api/admin/solicitudes': { estado: 200, datos: [SOLICITUD] },
+    'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS }, ...extra });
+
+  test('«Administrar La capilla» solo aparece al administrador', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
+    await abrirMas(page);
+    await expect(page.locator('#darmeDeBaja')).toBeVisible();
+    await expect(page.locator('#abrirAdmin')).toBeHidden();
+  });
+
+  test('sin La capilla activa, «Más» no cambia', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    await expect(page.locator('#abrirAdmin')).toBeHidden();
+    await expect(page.locator('#darmeDeBaja')).toBeHidden();
+  });
+
+  test('sin sesión no se ofrece darse de baja', async ({ page }) => {
+    await servidor(page);
+    await abrirMas(page);
+    await expect(page.locator('#darmeDeBaja')).toBeHidden();
+  });
+
+  test('dar paso a una solicitud', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin({ 'POST /api/admin/solicitudes/7/aprobar': { estado: 204 } }));
+    await abrirMas(page);
+    await page.click('#abrirAdmin');
+    const fila = page.locator('#adminSolicitudes li').first();
+    await expect(fila).toContainText('Ana'); await expect(fila).toContainText('ana@ejemplo.es'); await expect(fila).toContainText('13 dic');
+    await fila.getByRole('button', { name: 'Dar paso' }).click();
+    await expect(page.locator('#adminEstado')).toHaveText('Ana ya forma parte de La capilla.');
+    await expect(page.locator('#adminSolicitudes li:not(.adm-vacio)')).toHaveCount(0);
+    await expect(page.locator('#adminSolicitudes')).toContainText('No hay solicitudes pendientes.');
+    expect(recibido.map(r => r.clave)).toContain('POST /api/admin/solicitudes/7/aprobar');
+  });
+
+  test('rechazar pide confirmación', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin({ 'POST /api/admin/solicitudes/7/rechazar': { estado: 204 } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await page.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Rechazar' }).click();
+    await expect(page.locator('#capConfirma')).toBeVisible();
+    await expect(page.locator('#capConfirma')).toContainText('Se borrarán su nombre y su correo');
+    await page.click('#capConfirmaNo');
+    await expect(page.locator('#capConfirma')).toBeHidden();
+    expect(recibido.map(r => r.clave)).not.toContain('POST /api/admin/solicitudes/7/rechazar');
+    await page.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Rechazar' }).click();
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#adminEstado')).toHaveText('Solicitud de Ana rechazada y borrada.');
+    expect(recibido.map(r => r.clave)).toContain('POST /api/admin/solicitudes/7/rechazar');
+  });
+
+  test('dar de baja a un miembro pide confirmación y dice qué se borra', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin({ 'DELETE /api/admin/miembros/3': { estado: 204 } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    const lista = page.locator('#adminMiembros li');
+    await expect(lista).toHaveCount(2);
+    await expect(lista.nth(0).getByRole('button')).toHaveCount(0);   // a uno mismo no se le da de baja desde aquí
+    await lista.nth(1).getByRole('button', { name: 'Dar de baja' }).click();
+    await expect(page.locator('#capConfirma')).toContainText('Se borrará su nombre, su correo y todo lo que haya compartido.');
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#adminEstado')).toHaveText('Pedro ya no forma parte de La capilla. Se ha borrado todo lo suyo.');
+    await expect(lista).toHaveCount(1);
+    expect(recibido.map(r => r.clave)).toContain('DELETE /api/admin/miembros/3');
+  });
+
+  test('la pantalla de administración no muestra peticiones', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await expect(page.locator('#adminMiembros li')).toHaveCount(2);
+    await expect(page.locator('#admin')).not.toContainText(/petici|gracias por/i);
+  });
+
+  test('si no hay conexión, la administración lo dice y deja reintentar', async ({ page }) => {
+    let corte = true;
+    await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': () => corte ? 'cortar' : { estado: 200, datos: [] } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await expect(page.locator('#adminEstado')).toHaveText(SIN_RED);
+    corte = false; await page.click('#adminReintentar');
+    await expect(page.locator('#adminSolicitudes')).toContainText('No hay solicitudes pendientes.');
+  });
+
+  test('darme de baja y borrar lo mío', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/yo': () => recibido.some(r => r.clave === 'DELETE /api/yo') ? { estado: 401, datos: { error: 'sin-sesion' } } : { estado: 200, datos: ANA },
+      'DELETE /api/yo': { estado: 204 } });
+    await abrirMas(page);
+    await page.click('#darmeDeBaja');
+    await expect(page.locator('#capConfirma')).toContainText('Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca.');
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('#capilla [role=status]')).toHaveText('Te has dado de baja. Se ha borrado todo lo tuyo.');
+    await expect(page.locator('#capEdad')).toBeVisible();   // vuelve a la invitación
+    expect(recibido.map(r => r.clave)).toContain('DELETE /api/yo');
+    expect(await page.evaluate(() => [localStorage.getItem('pl-capilla-estado'), localStorage.getItem('pl-capilla-bienvenida')])).toEqual([null, null]);
+  });
+
+  test('un nombre con HTML en administración se muestra como texto', async ({ page }) => {
+    const malo = '<img src=x onerror="window.__xss=1">';
+    await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': { estado: 200, datos: [{ ...SOLICITUD, nombre: malo }] } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await expect(page.locator('#adminSolicitudes li').first()).toContainText(malo);
+    expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+    await expect(page.locator('#adminSolicitudes img')).toHaveCount(0);
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`administración sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await servidor(page, conAdmin());
+      await abrirMas(page); await auditar(page, '«Más» con La capilla');
+      await page.click('#abrirAdmin'); await expect(page.locator('#adminMiembros li')).toHaveCount(2);
+      await auditar(page, 'administración');
+      await page.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Rechazar' }).click();
+      await auditar(page, 'confirmación');
+    });
+  }
 });

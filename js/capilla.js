@@ -75,7 +75,7 @@ function abrirCapilla() {
     try { history.pushState({ capilla: 1 }, ''); } catch {}
   }
   scrollTo(0, 0);
-  comprobarCapilla();
+  return comprobarCapilla();
 }
 function ocultarCapilla() {
   if (!cap.abierta) return;
@@ -95,7 +95,7 @@ function segunPersona(p) {
   cap.vista = capLeer('pl-capilla-bienvenida') ? 'miembro' : 'bienvenida';
 }
 async function comprobarCapilla() {
-  cap.aviso = '';
+  cap.aviso = ''; cap.avisoBien = false;
   if (capEnIphone() && !capInstalada() && !capLeer('pl-capilla-estado')) { cap.vista = 'instalar'; pintarCapilla(); return; }
   cap.vista = 'cargando'; pintarCapilla();
   try {
@@ -173,7 +173,7 @@ const CAP_VISTAS = {
       capCasilla('capEdad', 'Tengo 14 años o más.', cap.edad, v => { cap.edad = v; alCambiar(); }),
       capCasilla('capConsiento', 'Doy mi consentimiento expreso para que se guarden y compartan, con las personas que yo elija, las peticiones, acciones de gracias y oraciones que publique, aunque muestren mis creencias religiosas.', cap.consiento, v => { cap.consiento = v; alCambiar(); }),
       hueco,
-      cap.aviso ? capEstado(cap.aviso, 'cap-estado cap-error') : capEl('p', { clase: 'cap-nota', texto: 'Juan revisará tu solicitud. Hasta que te dé paso no se comparte nada tuyo.' }),
+      cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : capEl('p', { clase: 'cap-nota', texto: 'Juan revisará tu solicitud. Hasta que te dé paso no se comparte nada tuyo.' }),
     ];
   },
 
@@ -234,6 +234,104 @@ function pintarCapilla() {
   if (typeof pintarMasCapilla === 'function') pintarMasCapilla();
 }
 
+/* ---------- «Más»: administrar (solo Juan) y darse de baja (Tarea 6) ---------- */
+function pintarMasCapilla() {
+  const sec = $('#capMas'); if (!sec) return;
+  const p = cap.persona;
+  sec.hidden = !p;
+  $('#abrirAdmin').hidden = !(p && p.es_admin);
+  $('#darmeDeBaja').hidden = !p;
+}
+// Al abrir «Más» sin haber pasado por La capilla, se pregunta al servidor quién eres (solo si este móvil ya entró alguna vez).
+function capMasAlAbrir() {
+  pintarMasCapilla();
+  if (cap.persona || !capLeer('pl-capilla-estado')) return;
+  api('/api/yo').then(r => { cap.persona = r.estado === 200 ? r.datos : null; pintarMasCapilla(); }).catch(() => {});
+}
+
+// Confirmación con <dialog> nativo: devuelve true solo si se pulsa el botón de la acción.
+function capConfirmar(titulo, texto, accion) {
+  const d = $('#capConfirma');
+  $('#capConfirmaT').textContent = titulo; $('#capConfirmaTxt').textContent = texto; $('#capConfirmaSi').textContent = accion;
+  return new Promise(ok => {
+    const fin = v => { d.removeEventListener('close', alCerrar); ok(v); };
+    const alCerrar = () => fin(d.returnValue === 'si');
+    d.returnValue = ''; d.addEventListener('close', alCerrar);
+    d.showModal(); $('#capConfirmaNo').focus();
+  });
+}
+
+const adm = { solicitudes: [], miembros: [] };
+const capFecha = iso => { const f = new Date(iso); return isNaN(f) ? '' : f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''); };
+function adminAviso(texto, reintentar = false) {
+  const e = $('#adminEstado'); e.textContent = texto; e.hidden = !texto;
+  $('#adminReintentar').hidden = !reintentar;
+  if (texto) e.focus();   // el foco no se pierde cuando desaparece la fila tocada
+}
+async function cargarAdmin() {
+  adminAviso('');
+  $('#adminSolicitudes').replaceChildren(capEl('li', { clase: 'adm-vacio', texto: 'Cargando…' }));
+  $('#adminMiembros').replaceChildren();
+  try {
+    const [s, m] = await Promise.all([api('/api/admin/solicitudes'), api('/api/admin/miembros')]);
+    if (s.estado !== 200 || m.estado !== 200) { $('#adminSolicitudes').replaceChildren(); adminAviso('No tienes permiso para administrar La capilla.'); return; }
+    adm.solicitudes = s.datos || []; adm.miembros = m.datos || [];
+    pintarAdmin();
+  } catch { $('#adminSolicitudes').replaceChildren(); adminAviso(CAP_TXT.sinRed, true); }
+}
+async function adminAccion(metodo, ruta, hecho) {
+  try {
+    const r = await api(ruta, { metodo });
+    if (r.estado >= 200 && r.estado < 300) { hecho(); pintarAdmin(); return; }
+    adminAviso('No se ha podido hacer. Inténtalo de nuevo.');
+  } catch { adminAviso(CAP_TXT.sinRed); }
+}
+function pintarAdmin() {
+  const fila = (nombre, detalle, ...botones) => capEl('li', {},
+    capEl('div', { clase: 'adm-quien' }, capEl('b', { texto: nombre }), capEl('small', { texto: detalle })),
+    botones.length ? capEl('div', { clase: 'adm-btns' }, ...botones) : null);
+  const boton = (texto, etiqueta, on, primario) => capEl('button', { clase: 'btn' + (primario ? ' primary' : ''), type: 'button', texto, 'aria-label': etiqueta, on });
+
+  $('#adminSolicitudes').replaceChildren(...(adm.solicitudes.length ? adm.solicitudes.map(q => fila(q.nombre, [q.correo, capFecha(q.creado_en)].filter(Boolean).join(' · '),
+    boton('Dar paso', `Dar paso a ${q.nombre}`, () => adminAccion('POST', `/api/admin/solicitudes/${q.id}/aprobar`, () => {
+      adm.solicitudes = adm.solicitudes.filter(x => x.id !== q.id);
+      adm.miembros.push({ id: q.id, nombre: q.nombre, correo: q.correo, es_admin: false });
+      adminAviso(`${q.nombre} ya forma parte de La capilla.`);
+    }), true),
+    boton('Rechazar', `Rechazar la solicitud de ${q.nombre}`, async () => {
+      if (!await capConfirmar(`¿Rechazar la solicitud de ${q.nombre}?`, 'Se borrarán su nombre y su correo. Podrá volver a pedir entrar más adelante.', 'Rechazar')) return;
+      adminAccion('POST', `/api/admin/solicitudes/${q.id}/rechazar`, () => {
+        adm.solicitudes = adm.solicitudes.filter(x => x.id !== q.id);
+        adminAviso(`Solicitud de ${q.nombre} rechazada y borrada.`);
+      });
+    }))) : [capEl('li', { clase: 'adm-vacio', texto: 'No hay solicitudes pendientes.' })]));
+
+  $('#adminMiembros').replaceChildren(...adm.miembros.map(m => fila(m.nombre, m.es_admin ? `${m.correo} · administra` : m.correo,
+    ...(m.es_admin ? [] : [boton('Dar de baja', `Dar de baja a ${m.nombre}`, async () => {
+      if (!await capConfirmar(`¿Dar de baja a ${m.nombre}?`, 'Se borrará su nombre, su correo y todo lo que haya compartido. No se puede deshacer.', 'Dar de baja')) return;
+      adminAccion('DELETE', `/api/admin/miembros/${m.id}`, () => {
+        adm.miembros = adm.miembros.filter(x => x.id !== m.id);
+        adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`);
+      });
+    })]))));
+}
+function abrirAdmin() {
+  $('#more').close();
+  $('#admin').showModal();
+  cargarAdmin();
+}
+async function darmeDeBaja() {
+  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca.', 'Darme de baja')) return;
+  let r;
+  try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
+  if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
+  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null);
+  cap.persona = null; cap.edad = false; cap.consiento = false; pintarMasCapilla();
+  $('#more').close();
+  await abrirCapilla();
+  cap.aviso = 'Te has dado de baja. Se ha borrado todo lo tuyo.'; cap.avisoBien = true; pintarCapilla();
+}
+
 /* ---------- puesta en marcha ---------- */
 (() => {
   if (!capillaActiva()) return;
@@ -249,4 +347,9 @@ function pintarCapilla() {
   $('#navCapilla').addEventListener('click', abrirCapilla);
   $('#navToday').addEventListener('click', cerrarCapilla);
   $('#privX').addEventListener('click', () => $('#privacidad').close());
+  $('#moreBtn').addEventListener('click', capMasAlAbrir);
+  $('#abrirAdmin').addEventListener('click', abrirAdmin);
+  $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
+  $('#adminX').addEventListener('click', () => $('#admin').close());
+  $('#adminReintentar').addEventListener('click', cargarAdmin);
 })();

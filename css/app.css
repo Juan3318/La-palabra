@@ -842,3 +842,24 @@ body.en-capilla{background:var(--cap)}
 .cap-vacio p{margin:0 0 8px}
 .priv h3{font:600 17px Inter,sans-serif;margin:18px 0 4px}
 .priv p{margin:0 0 8px;line-height:1.5}
+
+/* La capilla en «Más», administración y confirmación (Tarea 6) */
+.cap-mas{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.cap-mas h3{margin:0;font:600 15px Inter,sans-serif}
+.cap-mas .fila-guard{margin-top:6px;border-top:0}
+.cap-mas #darmeDeBaja{width:100%;margin-top:12px}
+.adm-h{margin:22px 0 6px;font:600 15px Inter,sans-serif}
+.adm-lista{list-style:none;margin:0;padding:0}
+.adm-lista li{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.adm-quien{display:flex;flex-direction:column;min-width:0;flex:1 1 180px}
+.adm-quien b{font-weight:600;overflow-wrap:anywhere}
+.adm-quien small{color:var(--mute);overflow-wrap:anywhere}
+.adm-btns{display:flex;gap:8px;flex-wrap:wrap}
+.adm-btns .btn{min-height:44px}
+.adm-lista .adm-vacio{color:var(--mute);display:block}
+.adm-estado{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--card,#fffdf8);font-weight:500}
+.adm-estado:focus{outline:none}
+#adminReintentar{margin-top:8px}
+.cap-confirma h2{font:500 23px/1.2 Fraunces,Georgia,serif;margin:14px 0 8px}
+.cap-confirma p{margin:0 0 6px;line-height:1.5}
+.cap-confirma .copia-btns{margin:16px 0 4px}
