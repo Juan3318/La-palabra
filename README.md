@@ -121,6 +121,17 @@ Sin ellos, el trabajo `publicar-cloudflare` sale en rojo y GitHub Pages se publi
 - **El recuento de uso** (`js/uso.js`) sigue contando solo en `juan3318.github.io`. Se cambiará ese día.
 - **Los enlaces de «Mis eventos»** llevan la dirección desde la que se comparten: los registros que ve el servidor (ver «Mis eventos») serán los de Cloudflare en lugar de los de GitHub.
 
+## El servidor de la comunidad (`worker/`)
+
+La comunidad de oración (diseño en `docs/superpowers/specs/2026-12-12-comunidad-design.md`) necesita un servidor. Es el mismo Worker de Cloudflare que sirve la app: Cloudflare solo ejecuta su código para las direcciones que empiezan por `/api/`, y todo lo demás son los ficheros de siempre.
+
+- **Qué hace hoy (Fase 1A):** entrar con Google (el servidor comprueba el token con las claves públicas de Google y abre una sesión propia en una cookie), solicitudes en espera, aprobación o rechazo por el administrador, y baja con borrado.
+- **Dónde están los datos:** en una base de datos D1 llamada `la-palabra`, creada con jurisdicción UE (los datos no salen de la Unión Europea). Las tablas están en `migrations/`; la publicación las aplica antes de desplegar.
+- **Secretos:** `ADMIN_CORREO` (el correo de Google del administrador) se pone en el panel de Cloudflare (Workers → la-palabra → Ajustes → Variables y secretos), nunca en el repositorio. **Debe ser de tipo «Secreto», no «Texto»**: cada publicación sustituye las variables de texto por las de `wrangler.jsonc` y borraría el correo; sin él, nadie podría aprobar solicitudes. El identificador de Google de `wrangler.jsonc` es público.
+- **Pruebas:** `npm run test:worker` (Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
+- **Visible solo con interruptor (en construcción):** la pestaña «Comunidad» no aparecerá hasta el estreno. Para probarla se abrirá la app con `?comunidad=1` (y `?comunidad=0` para ocultarla).
+- **La base de datos se creó una vez** con el flujo manual «Crear base de datos» (`.github/workflows/crear-base-datos.yml`).
+
 ## Instalarla en el móvil
 
 - **iPhone**: abre la dirección en **Safari** → botón Compartir → **Añadir a pantalla de inicio**. En iPhone solo funciona desde Safari.

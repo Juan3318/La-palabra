@@ -524,6 +524,16 @@ test.describe('App instalable', () => {
   });
 });
 
+test.describe('Publicación', () => {
+  test('la publicación prueba el servidor y aplica las migraciones antes de desplegar', () => {
+    const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
+    expect(yml).toContain('npm run test:worker');
+    const migrar = yml.indexOf('d1 migrations apply DB --remote'), desplegar = yml.lastIndexOf('deploy');
+    expect(migrar).toBeGreaterThan(-1);
+    expect(migrar).toBeLessThan(desplegar);
+  });
+});
+
 test.describe('Estilo y accesibilidad', () => {
   test('modo noche: automático, siempre claro o siempre noche, y se recuerda', async ({ page }) => {
     await abrir(page);

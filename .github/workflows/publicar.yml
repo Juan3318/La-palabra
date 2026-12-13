@@ -32,6 +32,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Pruebas del servidor de la comunidad (worker/)
+        run: npm run test:worker
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - name: Guardar el informe si algo falla
@@ -82,10 +84,18 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data _site/
-          cp -r prueba-google _site/   # prueba temporal de Google (Fase 0): se quita al terminarla
+      # El servidor (worker/) usa la biblioteca jose: wrangler la empaqueta desde node_modules
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Primero se crean o actualizan las tablas de la base de datos (migrations/) y después se publica
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
-          command: deploy
+          command: |
+            d1 migrations apply DB --remote
+            deploy

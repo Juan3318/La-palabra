@@ -1,0 +1,37 @@
+// Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
+// en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
+import { darDeBaja, decidir, miembros, solicitudes } from './admin.js';
+import { darmeDeBaja } from './baja.js';
+import { entrar, salir, yo } from './entrar.js';
+import { JWKS_GOOGLE } from './google.js';
+import { error } from './respuestas.js';
+import { comprobarOrigen } from './sesion.js';
+
+// Cada ruta: método y dirección → función (request, env, jwks, parámetros).
+const RUTAS = [
+  ['POST', /^\/api\/entrar$/, (req, env, jwks) => entrar(req, env, jwks)],
+  ['GET', /^\/api\/yo$/, yo],
+  ['POST', /^\/api\/salir$/, salir],
+  ['DELETE', /^\/api\/yo$/, darmeDeBaja],
+  ['GET', /^\/api\/admin\/solicitudes$/, solicitudes],
+  ['POST', /^\/api\/admin\/solicitudes\/(\d+)\/(aprobar|rechazar)$/, decidir],
+  ['GET', /^\/api\/admin\/miembros$/, miembros],
+  ['DELETE', /^\/api\/admin\/miembros\/(\d+)$/, darDeBaja],
+];
+
+// jwks se recibe como parámetro para que las pruebas puedan usar claves propias.
+export function crearApp({ jwks }) {
+  return {
+    async fetch(request, env) {
+      const url = new URL(request.url);
+      if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      for (const [metodo, patron, accion] of RUTAS) {
+        const m = url.pathname.match(patron);
+        if (m && request.method === metodo) return comprobarOrigen(request) || accion(request, env, jwks, m.slice(1));
+      }
+      return error('no-existe', 404);
+    },
+  };
+}
+
+export default crearApp({ jwks: JWKS_GOOGLE });
