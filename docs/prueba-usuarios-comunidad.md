@@ -28,7 +28,7 @@ Léelas tal cual, de una en una:
 8. «Hay un Rosario por el padre de María. Únete, añade una intención tuya y reza tu misterio.»
 9. «Quieres rezar la novena de Navidad con la familia. Apúntate.»
 10. «Propón tú un Rosario por la salud de la abuela, que esté rezado antes de Nochebuena.»
-11. «En Hoy hay una memoria de gracias. Mírala y compártela.»
+11. «Te ha llegado tu memoria de gracias de Navidad. Búscala y compártela.» *(Está en La capilla → Para ti.)*
 12. Pulsa «Más» → «Volver a empezar ya dentro, con avisos». «Mira la app: ¿hay algo nuevo para ti? ¿Qué es?» *(Comprueba si ve el número en el botón de La capilla y entiende «Para ti».)*
 
 ## Preguntas al final
@@ -37,6 +37,7 @@ Léelas tal cual, de una en una:
 - ¿Te sentirías cómodo pidiendo oración por algo personal aquí? ¿Por qué?
 - ¿Te gustaría recibir un aviso en el móvil cuando alguien pida oración? ¿Cuándo no?
 - ¿Algo te ha hecho sentir obligado o vigilado?
+- ¿Sabías en cada momento si estabas en tu oración (Hoy) o en lo de la familia (La capilla)?
 - ¿Qué te parece el nombre «La capilla»? ¿Y encender una vela en lugar de un botón de «rezo por»?
 - En el Rosario viviente, ¿entiendes que cada uno reza su misterio cuando puede, antes de la fecha? ¿Te agobiaría?
 
