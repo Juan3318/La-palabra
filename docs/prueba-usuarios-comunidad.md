@@ -1,6 +1,6 @@
 # Prueba con familiares: La capilla
 
-Guion para probar los bocetos navegables antes de programar la Fase 1. Lo conduce Juan; cuesta unos 30 minutos por persona.
+Guion para probar los bocetos navegables antes de programar la Fase 1. Lo conduce Juan; cuesta unos 30 minutos por persona. Versión para imprimir, con una hoja de notas por persona: `docs/prueba-familia-la-capilla.pdf`.
 
 ## Con quién
 
