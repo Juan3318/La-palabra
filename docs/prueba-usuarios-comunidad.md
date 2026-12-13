@@ -8,7 +8,7 @@ Tres personas de la familia: al menos una mayor, y una con iPhone y otra con And
 
 ## Cómo
 
-1. Abre el prototipo en su móvil o en el tuyo (enlace del lienzo, botón «Prototipo»).
+1. Abre el prototipo navegable en su móvil o en el tuyo: https://claude.ai/artifact/C2sY9964MoxKNNEUW7QLMF. Empieza siempre en la pestaña «Hoy». Entre una persona y otra, pulsa «Más» → «Volver a empezar el prototipo».
 2. Dile: «Esto es un dibujo de cómo podría ser la app. No te estoy examinando a ti, sino al dibujo. Si algo no se entiende, es culpa del dibujo».
 3. Pídele que **piense en voz alta** mientras lo usa.
 4. Tú **no ayudes ni expliques**. Si se atasca más de un minuto, pasa a la siguiente tarea y apúntalo.
