@@ -204,3 +204,17 @@ git commit -m "Publicar solo en lapalabradehoy.org: fuera GitHub Pages; plan del
 git push origin claude/cool-pascal-hp4vnb
 ```
 Juan fusiona en `main`. Comprueba con `gh api` que la ejecución sale en verde, con solo `pruebas` y `publicar-cloudflare`, y que `juan3318.github.io/La-palabra/` sigue mostrando el aviso.
+
+### Task 5: Hacer privado el repositorio, sin coste (Juan, con guía)
+
+Decisión de Juan (13 dic 2026): el repositorio pasa a privado para que no se vean el código del servidor, los planes de `docs/` ni el historial. Con el plan gratuito de GitHub no cuesta nada: los repositorios privados son gratis y los 2.000 minutos mensuales de GitHub Actions sobran (cada publicación tarda unos 4–5 minutos). Cloudflare y `lapalabradehoy.org` no cambian. Lo que se sirve en el navegador (HTML, CSS, JS y los PDF) sigue siendo visible para quien abre la web; eso no se puede evitar en una app web.
+
+**Cuidado: al hacerlo privado con el plan gratuito, GitHub retira la web de GitHub Pages**, así que la dirección antigua deja de mostrar el aviso de mudanza (quien la tenga instalada verá la copia guardada en su móvil mientras dure, y los enlaces de eventos antiguos darán error). Por eso va después de la Tarea 4, y con una de estas dos opciones:
+
+- **Opción A (recomendada, la más sencilla): esperar.** Se hace cuando el recuento de visitas de GoatCounter muestre que casi nadie entra ya por `juan3318.github.io` (por ejemplo, dos semanas seguidas sin visitas).
+- **Opción B (si se quiere privado cuanto antes):** renombrar este repositorio (por ejemplo, `la-palabra-app`) y hacerlo privado; crear un repositorio público nuevo llamado `La-palabra` que contenga solo la página del aviso, publicada con GitHub Pages. Así la dirección antigua sigue mostrando el aviso. También es gratis, pero requiere más pasos y actualizar el acceso de las sesiones de trabajo al nuevo nombre.
+
+- [ ] **Step 1:** Comprobar en GoatCounter las visitas a la dirección antigua y elegir la opción.
+- [ ] **Step 2 (Juan):** en GitHub, repositorio → Settings → General → «Danger Zone» → «Change repository visibility» → «Make private». Confirmar escribiendo el nombre del repositorio.
+- [ ] **Step 3:** Comprobar que la publicación en Cloudflare sigue en verde en el siguiente cambio y que `lapalabradehoy.org` funciona.
+- [ ] **Step 4:** Anotarlo en `docs/plan-traslado.md` y en el README (la sección que dice que el repositorio es público).
