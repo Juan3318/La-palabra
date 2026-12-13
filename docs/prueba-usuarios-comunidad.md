@@ -31,6 +31,8 @@ Léelas tal cual, de una en una:
 11. «Te ha llegado tu memoria de gracias de Navidad. Búscala y compártela.» *(Está en La capilla → Para ti.)*
 12. Pulsa «Más» → «Volver a empezar ya dentro, con avisos». «Mira la app: ¿hay algo nuevo para ti? ¿Qué es?» *(Comprueba si ve el número en el botón de La capilla y entiende «Para ti».)*
 
+**Tarea extra, «Te tengo presente»** (tras la 12, ya dentro): «Añade a tus intenciones a Pablo, por su examen, y haz que sepa que le tienes presente». Después: «En Para ti, ¿qué te dice Teresa?» *(Comprueba si encuentra Mis intenciones en Hoy, si entiende que el motivo no le llega a Pablo y cómo se siente al recibirlo.)*
+
 ## Preguntas al final
 
 - ¿Qué te ha parecido lo más útil? ¿Y lo que sobra?
