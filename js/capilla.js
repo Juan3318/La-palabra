@@ -257,7 +257,7 @@ function capConfirmar(titulo, texto, accion) {
     const fin = v => { d.removeEventListener('close', alCerrar); ok(v); };
     const alCerrar = () => fin(d.returnValue === 'si');
     d.returnValue = ''; d.addEventListener('close', alCerrar);
-    d.showModal(); $('#capConfirmaNo').focus();
+    d.showModal(); $('#capConfirmaT').focus();
   });
 }
 
