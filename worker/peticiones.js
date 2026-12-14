@@ -158,3 +158,17 @@ export async function darGracias(request, env, _jwks, [id]) {
     .bind(new Date().toISOString(), texto ? await cifrar(env, texto) : null, p.id).run();
   return json({ id: p.id });
 }
+
+// POST /api/peticiones/:id/vela: una por persona y día; cuenta una vez por persona.
+export async function encenderVela(request, env, _jwks, [id]) {
+  const { usuario, respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const f = await puedeVer(env, Number(id), usuario.id);
+  if (!f) return error('no-existe', 404);
+  if (f.autor_id === usuario.id) return error('propia', 400);
+  if (f.estado === 'gracias') return error('gracias', 400);
+  await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
+    .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
+  const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT usuario_id) AS n FROM velas WHERE peticion_id = ?').bind(f.id).first();
+  return json({ velas: n, vela_hoy: true });
+}
