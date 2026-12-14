@@ -1695,15 +1695,15 @@ test.describe('La capilla', () => {
     await expect(page.locator('#navListen')).toBeVisible();
   });
 
-  test('con La capilla activa, la app instalada arranca ya con ella', async ({ page }) => {
+  test('cinco toques en el pie encienden y apagan La capilla (para la app instalada)', async ({ page }) => {
+    page.on('dialog', d => d.accept());
     await abrir(page);
-    await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', 'manifest.webmanifest');
-    await servidor(page);
-    await page.goto('/?capilla=1'); await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', 'manifest-capilla.webmanifest');
-    const m = await (await page.request.get('/manifest-capilla.webmanifest')).json();
-    expect(m.start_url).toBe('./?capilla=1');
-    expect(m.id).toBe('./');
+    await expect(page.locator('#navCapilla')).toHaveCount(0);
+    for (let i = 0; i < 5; i++) await page.click('footer .credit');
+    await expect(page.locator('#navCapilla')).toBeVisible({ timeout: 20_000 });
+    for (let i = 0; i < 5; i++) await page.click('footer .credit');
+    await expect(page.locator('#navListen')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#navCapilla')).toHaveCount(0);
   });
 
   test('«Escuchar las lecturas» en Hoy abre el lector y empieza a leer', async ({ page }) => {

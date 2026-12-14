@@ -332,12 +332,28 @@ async function darmeDeBaja() {
   cap.aviso = 'Te has dado de baja. Se ha borrado todo lo tuyo.'; cap.avisoBien = true; pintarCapilla();
 }
 
+/* ---------- interruptor de prueba dentro de la app instalada ----------
+   La app instalada no tiene barra de direcciones para escribir ?capilla=1. Mientras dure la prueba,
+   cinco toques seguidos en el pie («Hecha por jTrifón…») encienden o apagan La capilla.
+   Es solo para quien prueba; se quita el día del estreno, cuando La capilla será visible para todos. */
+(() => {
+  const pie = document.querySelector('footer .credit'); if (!pie) return;
+  let toques = 0, reloj;
+  pie.addEventListener('click', () => {
+    toques++; clearTimeout(reloj); reloj = setTimeout(() => { toques = 0; }, 2500);
+    if (toques < 5) return;
+    toques = 0;
+    const activa = capLeer('pl-capilla') === '1';
+    capGuardar('pl-capilla', activa ? null : '1');
+    alert(activa ? 'La capilla queda oculta en este móvil.' : 'La capilla queda activada en este móvil (prueba).');
+    location.replace(location.pathname);
+  });
+})();
+
 /* ---------- puesta en marcha ---------- */
 (() => {
   if (!capillaActiva()) return;
   document.body.classList.add('con-capilla');
-  // Mientras La capilla esté oculta: la app instalada desde aquí arranca ya con ella (el iPhone no guarda el ?capilla=1).
-  const man = document.querySelector('link[rel=manifest]'); if (man) man.href = 'manifest-capilla.webmanifest';
   // El botón solo existe con el interruptor: sin él, la barra queda exactamente como siempre.
   const nc = document.createElement('button'); nc.id = 'navCapilla';
   nc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.5v4M10 3.2h4"/><path d="M4.5 11 12 6l7.5 5"/><path d="M6 10v11h12V10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg><span>La capilla</span>';
