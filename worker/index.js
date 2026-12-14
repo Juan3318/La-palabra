@@ -3,6 +3,7 @@
 import { bajas, bajasVistas, cambiarNombre, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, yo } from './entrar.js';
+import { familia } from './familia.js';
 import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
 import { comprobarOrigen } from './sesion.js';
@@ -21,6 +22,7 @@ const RUTAS = [
   ['GET', /^\/api\/admin\/resumen$/, resumen],
   ['GET', /^\/api\/admin\/bajas$/, bajas],
   ['POST', /^\/api\/admin\/bajas\/vistas$/, bajasVistas],
+  ['GET', /^\/api\/familia$/, familia],
 ];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.
