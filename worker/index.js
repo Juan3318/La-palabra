@@ -4,6 +4,7 @@ import { bajas, bajasVistas, cambiarNombre, darDeBaja, decidir, miembros, resume
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, yo } from './entrar.js';
 import { familia } from './familia.js';
+import { cambiar, darGracias, detalle, listar, publicar, retirar } from './peticiones.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
@@ -28,6 +29,12 @@ const RUTAS = [
   ['POST', /^\/api\/grupos$/, crearGrupo],
   ['PATCH', /^\/api\/grupos\/(\d+)$/, cambiarGrupo],
   ['DELETE', /^\/api\/grupos\/(\d+)$/, borrarGrupo],
+  ['GET', /^\/api\/peticiones$/, listar],
+  ['POST', /^\/api\/peticiones$/, publicar],
+  ['GET', /^\/api\/peticiones\/(\d+)$/, detalle],
+  ['PATCH', /^\/api\/peticiones\/(\d+)$/, cambiar],
+  ['DELETE', /^\/api\/peticiones\/(\d+)$/, retirar],
+  ['POST', /^\/api\/peticiones\/(\d+)\/gracias$/, darGracias],
 ];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.
