@@ -1653,7 +1653,7 @@ test.describe('Camino de Adviento y Cuaresma', () => {
 // La capilla (Fase 1A): oculta tras ?capilla=1 hasta el estreno. El servidor (/api/*) y Google se simulan.
 test.describe('La capilla', () => {
   const GSI = fs.readFileSync(path.join(__dirname, 'stubs', 'gsi.js'), 'utf8');
-  const ESPERA = 'Juan revisará tu solicitud. Te avisaremos cuando te dé paso.';
+  const ESPERA = 'Juan revisará tu solicitud. Vuelve aquí más tarde o pulsa «Comprobar ahora».';   // sin prometer avisos hasta la Fase 1C
   const RECHAZO = 'No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.';
   const SIN_RED = 'Sin conexión. La capilla necesita internet; lo demás de la app funciona.';
   // Servidor falso: cada ruta responde lo que se le diga ({ estado, datos } o 'cortar'); guarda lo recibido.
@@ -1795,6 +1795,8 @@ test.describe('La capilla', () => {
     await abrir(page, { ruta: '/?capilla=1' });
     await abrirCapilla(page);
     await expect(page.locator('#capilla')).toContainText('Ya formas parte de La capilla');
+    await expect(page.locator('.cap-nombre')).toHaveText('En La capilla te verán como Ana');   // sabe con qué nombre aparece
+    await expect(page.locator('#capilla')).toContainText('Si no es correcto, díselo a Juan.');
     await page.click('#capBienvenidaOk');
     await expect(page.locator('#capilla')).not.toContainText('Ya formas parte de La capilla');
     await page.click('#navToday'); await expect(page.locator('#home')).toBeVisible();
@@ -1855,7 +1857,7 @@ test.describe('La capilla', () => {
   const JUAN = { nombre: 'Juan', estado: 'aprobado', es_admin: true };
   const ANA = { nombre: 'Ana', estado: 'aprobado', es_admin: false };
   const SOLICITUD = { id: 7, nombre: 'Ana', correo: 'ana@ejemplo.es', creado_en: '2026-12-13T09:30:00Z' };
-  const MIEMBROS = [{ id: 1, nombre: 'Juan', correo: 'juan@ejemplo.es', es_admin: true }, { id: 3, nombre: 'Pedro', correo: 'pedro@ejemplo.es', es_admin: false }];
+  const MIEMBROS = [{ id: 1, nombre: 'Juan', nombre_google: 'Juan', correo: 'juan@ejemplo.es', es_admin: true, aprobado_en: '2026-12-13T08:00:00Z' }, { id: 3, nombre: 'Pedro', nombre_google: 'pedrito', correo: 'pedro@ejemplo.es', es_admin: false, aprobado_en: '2026-12-14T08:00:00Z' }];
   // Abre «Más» con La capilla activa y una sesión recordada en el móvil (sin pasar por La capilla).
   const abrirMas = async page => {
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
@@ -1863,7 +1865,8 @@ test.describe('La capilla', () => {
     await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
   };
   const conAdmin = (extra = {}) => ({ 'GET /api/yo': { estado: 200, datos: JUAN }, 'GET /api/admin/solicitudes': { estado: 200, datos: [SOLICITUD] },
-    'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS }, ...extra });
+    'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS.map(m => ({ ...m })) }, 'GET /api/admin/bajas': { estado: 200, datos: [] },
+    'GET /api/admin/resumen': { estado: 200, datos: { solicitudes: 1, bajas: 0 } }, ...extra });
 
   test('«Administrar La capilla» solo aparece al administrador', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
@@ -1885,18 +1888,85 @@ test.describe('La capilla', () => {
     await expect(page.locator('#darmeDeBaja')).toBeHidden();
   });
 
-  test('dar paso a una solicitud', async ({ page }) => {
+  test('dar paso a una solicitud, eligiendo el nombre con el que la verá la familia', async ({ page }) => {
     const recibido = await servidor(page, conAdmin({ 'POST /api/admin/solicitudes/7/aprobar': { estado: 204 } }));
     await abrirMas(page);
     await page.click('#abrirAdmin');
     await expect(page.locator('#adminT')).toBeFocused();   // el foco va al título, no a la ×
+    await expect(page.locator('#adminNovedades')).toContainText('Ana ha pedido entrar');
     const fila = page.locator('#adminSolicitudes li').first();
     await expect(fila).toContainText('Ana'); await expect(fila).toContainText('ana@ejemplo.es'); await expect(fila).toContainText('13 dic');
     await fila.getByRole('button', { name: 'Dar paso' }).click();
-    await expect(page.locator('#adminEstado')).toHaveText('Ana ya forma parte de La capilla.');
+    await expect(page.locator('#darPaso')).toBeVisible();
+    await expect(page.locator('#darPasoNombre')).toHaveValue('Ana');
+    await page.fill('#darPasoNombre', '  Ana   María ');
+    await page.click('#darPasoSi');
+    await expect(page.locator('#adminEstado')).toHaveText('Ana María ya forma parte de La capilla.');
     await expect(page.locator('#adminSolicitudes li:not(.adm-vacio)')).toHaveCount(0);
     await expect(page.locator('#adminSolicitudes')).toContainText('No hay solicitudes pendientes.');
-    expect(recibido.map(r => r.clave)).toContain('POST /api/admin/solicitudes/7/aprobar');
+    await expect(page.locator('#adminMiembros')).toContainText('Ana María');
+    const env = recibido.find(r => r.clave === 'POST /api/admin/solicitudes/7/aprobar');
+    expect(JSON.parse(env.cuerpo)).toEqual({ nombre: 'Ana María' });
+  });
+
+  test('«Dar paso» se puede cancelar sin admitir a nadie', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin());
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await page.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Dar paso' }).click();
+    await page.locator('#darPaso').getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.locator('#darPaso')).toBeHidden();
+    expect(recibido.map(r => r.clave)).not.toContain('POST /api/admin/solicitudes/7/aprobar');
+  });
+
+  test('cambiar el nombre de alguien desde su ficha, cuantas veces haga falta', async ({ page }) => {
+    let nombre = 'Pedro';
+    const recibido = await servidor(page, conAdmin({ 'PATCH /api/admin/miembros/3': () => {
+      nombre = JSON.parse(recibido.filter(r => r.clave === 'PATCH /api/admin/miembros/3').at(-1).cuerpo).nombre; return { estado: 200, datos: { nombre } }; } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+    await expect(page.locator('#ficha')).toBeVisible();
+    await expect(page.locator('#fichaDatos')).toContainText('pedro@ejemplo.es');
+    await expect(page.locator('#fichaDatos')).toContainText('pedrito');
+    await expect(page.locator('#fichaDatos')).toContainText('14 de diciembre de 2026');
+    await page.fill('#fichaNombre', 'Tío Pedro'); await page.click('#fichaGuardar');
+    await expect(page.locator('#fichaEstado')).toHaveText('Guardado. La familia verá a esta persona como «Tío Pedro».');
+    await page.fill('#fichaNombre', 'Pedro González'); await page.click('#fichaGuardar');
+    await expect(page.locator('#fichaT')).toHaveText('Pedro González');
+    await page.click('#fichaX');
+    await expect(page.locator('#adminMiembros')).toContainText('Pedro González');
+    expect(recibido.filter(r => r.clave === 'PATCH /api/admin/miembros/3').map(r => JSON.parse(r.cuerpo).nombre)).toEqual(['Tío Pedro', 'Pedro González']);
+  });
+
+  test('un nombre vacío no se guarda', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin());
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+    await page.fill('#fichaNombre', '   '); await page.click('#fichaGuardar');
+    await expect(page.locator('#fichaEstado')).toHaveText('Escribe un nombre de 1 a 60 letras.');
+    expect(recibido.map(r => r.clave)).not.toContain('PATCH /api/admin/miembros/3');
+  });
+
+  test('las bajas llegan a Novedades y el número de «Más» las cuenta', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': { estado: 200, datos: [] },
+      'GET /api/admin/resumen': { estado: 200, datos: { solicitudes: 0, bajas: 2 } },
+      'GET /api/admin/bajas': { estado: 200, datos: [{ id: 5, tipo: 'baja', nombre: 'Luisa', creado_en: '2026-12-14T09:00:00Z' }, { id: 4, tipo: 'retira', nombre: 'Rita', creado_en: '2026-12-13T09:00:00Z' }] },
+      'POST /api/admin/bajas/vistas': { estado: 204 } }));
+    await abrirMas(page);
+    await expect(page.locator('#adminNum')).toHaveText('2');
+    await expect(page.locator('#adminResumen')).toHaveText('2 novedades');
+    await page.click('#abrirAdmin');
+    await expect(page.locator('#adminNovedades')).toContainText('Luisa se ha dado de baja');
+    await expect(page.locator('#adminNovedades')).toContainText('Rita ha retirado su solicitud');
+    await expect.poll(() => recibido.find(r => r.clave === 'POST /api/admin/bajas/vistas')?.cuerpo).toBe(JSON.stringify({ hasta: 5 }));
+  });
+
+  test('sin novedades no hay número y lo dice con calma', async ({ page }) => {
+    await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': { estado: 200, datos: [] }, 'GET /api/admin/resumen': { estado: 200, datos: { solicitudes: 0, bajas: 0 } } }));
+    await abrirMas(page);
+    await expect(page.locator('#adminResumen')).toHaveText('Solicitudes y miembros');
+    await expect(page.locator('#adminNum')).toBeHidden();
+    await page.click('#abrirAdmin');
+    await expect(page.locator('#adminNovedades')).toHaveText('Nada nuevo.');
   });
 
   test('rechazar pide confirmación', async ({ page }) => {
@@ -1914,15 +1984,19 @@ test.describe('La capilla', () => {
     expect(recibido.map(r => r.clave)).toContain('POST /api/admin/solicitudes/7/rechazar');
   });
 
-  test('dar de baja a un miembro pide confirmación y dice qué se borra', async ({ page }) => {
+  test('dar de baja a un miembro, desde su ficha, pide confirmación y dice qué se borra', async ({ page }) => {
     const recibido = await servidor(page, conAdmin({ 'DELETE /api/admin/miembros/3': { estado: 204 } }));
     await abrirMas(page); await page.click('#abrirAdmin');
     const lista = page.locator('#adminMiembros li');
     await expect(lista).toHaveCount(2);
-    await expect(lista.nth(0).getByRole('button')).toHaveCount(0);   // a uno mismo no se le da de baja desde aquí
-    await lista.nth(1).getByRole('button', { name: 'Dar de baja' }).click();
+    await page.getByRole('button', { name: 'Juan: ver su ficha' }).click();
+    await expect(page.locator('#fichaBaja')).toBeHidden();   // a uno mismo no se le da de baja desde aquí
+    await page.click('#fichaX');
+    await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+    await page.click('#fichaBaja');
     await expect(page.locator('#capConfirma')).toContainText('Se borrará su nombre, su correo y todo lo que haya compartido.');
     await page.click('#capConfirmaSi');
+    await expect(page.locator('#ficha')).toBeHidden();
     await expect(page.locator('#adminEstado')).toHaveText('Pedro ya no forma parte de La capilla. Se ha borrado todo lo suyo.');
     await expect(lista).toHaveCount(1);
     expect(recibido.map(r => r.clave)).toContain('DELETE /api/admin/miembros/3');
@@ -1949,7 +2023,7 @@ test.describe('La capilla', () => {
       'DELETE /api/yo': { estado: 204 } });
     await abrirMas(page);
     await page.click('#darmeDeBaja');
-    await expect(page.locator('#capConfirma')).toContainText('Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca.');
+    await expect(page.locator('#capConfirma')).toContainText('Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido.');
     await page.click('#capConfirmaSi');
     await expect(page.locator('#capilla')).toBeVisible();
     await expect(page.locator('#capilla [role=status]')).toHaveText('Te has dado de baja. Se ha borrado todo lo tuyo.');
@@ -1976,6 +2050,24 @@ test.describe('La capilla', () => {
       await auditar(page, 'administración');
       await page.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Rechazar' }).click();
       await auditar(page, 'confirmación');
+      await page.click('#capConfirmaNo');
+      await page.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Dar paso' }).click();
+      await auditar(page, 'dar paso');
+      await page.locator('#darPaso').getByRole('button', { name: 'Cancelar' }).click();
+      await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+      await auditar(page, 'ficha');
+    });
+
+    test(`dentro de La capilla se resalta su pestaña, no «Hoy» (${esquema === 'light' ? 'claro' : 'noche'})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await servidor(page);
+      await abrir(page, { ruta: '/?capilla=1' });
+      const color = sel => page.locator(sel).evaluate(e => getComputedStyle(e).color);
+      const hoyFuera = await color('#navToday');
+      await abrirCapilla(page);
+      expect(await color('#navCapilla')).not.toBe(await color('#navToday'));
+      expect(await color('#navToday')).not.toBe(hoyFuera);
+      await expect(page.locator('#navCapilla')).toHaveAttribute('aria-current', 'page');
     });
   }
 });

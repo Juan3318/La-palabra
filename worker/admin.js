@@ -8,7 +8,16 @@ async function soloAdmin(request, env) {
   const usuario = await leerSesion(env, request);
   if (!usuario) return { respuesta: error('sin-sesion', 401) };
   if (usuario.es_admin !== 1 || usuario.estado !== 'aprobado') return { respuesta: error('no-admin', 403) };
+  // De paso, los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto.
+  await env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?').bind(new Date(Date.now() - 30 * 864e5).toISOString()).run();
   return { usuario };
+}
+
+// El nombre que ve la familia: sin espacios de sobra, entre 1 y 60 caracteres. null si no vale.
+function nombreValido(n) {
+  if (typeof n !== 'string') return null;
+  const limpio = n.replace(/\s+/g, ' ').trim();
+  return limpio && limpio.length <= 60 ? limpio : null;
 }
 
 // GET /api/admin/solicitudes
@@ -19,14 +28,20 @@ export async function solicitudes(request, env) {
   return json(results);
 }
 
-// POST /api/admin/solicitudes/:id/aprobar | /rechazar
+// POST /api/admin/solicitudes/:id/aprobar  { nombre? }  |  /rechazar
+// Al dar paso se puede poner ya el nombre con el que la verá la familia.
 export async function decidir(request, env, _jwks, [id, decision]) {
   const { respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
-  const sql = decision === 'aprobar'
-    ? "UPDATE usuarios SET estado = 'aprobado' WHERE id = ? AND estado = 'pendiente'"
-    : "DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'";
-  const { meta } = await env.DB.prepare(sql).bind(Number(id)).run();
+  if (decision === 'rechazar') {
+    const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id)).run();
+    return meta.changes ? json(null, 204) : error('no-existe', 404);
+  }
+  const cuerpo = await request.json().catch(() => ({})) || {};
+  const nombre = cuerpo.nombre === undefined ? undefined : nombreValido(cuerpo.nombre);
+  if (nombre === null) return error('nombre', 400);
+  const { meta } = await env.DB.prepare("UPDATE usuarios SET estado = 'aprobado', aprobado_en = ?, nombre = COALESCE(?, nombre) WHERE id = ? AND estado = 'pendiente'")
+    .bind(new Date().toISOString(), nombre ?? null, Number(id)).run();
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
 
@@ -34,7 +49,7 @@ export async function decidir(request, env, _jwks, [id, decision]) {
 export async function miembros(request, env) {
   const { respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
-  const { results } = await env.DB.prepare("SELECT id, nombre, correo, es_admin FROM usuarios WHERE estado = 'aprobado' ORDER BY nombre COLLATE NOCASE").all();
+  const { results } = await env.DB.prepare("SELECT id, nombre, nombre_google, correo, es_admin, aprobado_en FROM usuarios WHERE estado = 'aprobado' ORDER BY nombre COLLATE NOCASE").all();
   return json(results.map(m => ({ ...m, es_admin: m.es_admin === 1 })));
 }
 
@@ -45,4 +60,42 @@ export async function darDeBaja(request, env, _jwks, [id]) {
   if (Number(id) === usuario.id) return error('eres-tu', 400);
   const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).run();
   return meta.changes ? json(null, 204) : error('no-existe', 404);
+}
+
+// PATCH /api/admin/miembros/:id  { nombre }: el administrador cambia el nombre que ve la familia.
+export async function cambiarNombre(request, env, _jwks, [id]) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const cuerpo = await request.json().catch(() => null);
+  const nombre = nombreValido(cuerpo && cuerpo.nombre);
+  if (!nombre) return error('nombre', 400);
+  const { meta } = await env.DB.prepare("UPDATE usuarios SET nombre = ? WHERE id = ? AND estado = 'aprobado'").bind(nombre, Number(id)).run();
+  return meta.changes ? json({ nombre }) : error('no-existe', 404);
+}
+
+// GET /api/admin/resumen: cuántas solicitudes esperan y cuántos avisos de baja hay (el número de «Más»).
+export async function resumen(request, env) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const fila = await env.DB.prepare("SELECT (SELECT COUNT(*) FROM usuarios WHERE estado = 'pendiente') AS solicitudes, (SELECT COUNT(*) FROM avisos_admin) AS bajas").first();
+  return json({ solicitudes: fila.solicitudes, bajas: fila.bajas });
+}
+
+// GET /api/admin/bajas: los avisos de baja pendientes de ver.
+export async function bajas(request, env) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const { results } = await env.DB.prepare('SELECT id, tipo, nombre, creado_en FROM avisos_admin ORDER BY id DESC').all();
+  return json(results);
+}
+
+// POST /api/admin/bajas/vistas  { hasta }: el administrador ya los ha visto; se borran.
+export async function bajasVistas(request, env) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const cuerpo = await request.json().catch(() => null);
+  const hasta = Number(cuerpo && cuerpo.hasta);
+  if (!Number.isInteger(hasta) || hasta < 1) return error('hasta', 400);
+  await env.DB.prepare('DELETE FROM avisos_admin WHERE id <= ?').bind(hasta).run();
+  return json(null, 204);
 }

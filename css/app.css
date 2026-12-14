@@ -867,3 +867,35 @@ body.en-capilla{background:var(--cap)}
 body.en-capilla #install{display:none}
 /* Al abrir la administración o una confirmación, el foco va al título (para el lector de pantalla), sin recuadro */
 #adminT:focus,#capConfirmaT:focus{outline:none}
+
+/* Administración de La capilla a pantalla completa, ficha y «Dar paso» (14 dic) */
+dialog.sheet.pantalla{max-height:none;height:100dvh;margin:0 auto;border-radius:0}
+.pa-head{display:flex;align-items:center;gap:4px;padding-top:env(safe-area-inset-top);margin-bottom:4px}
+.pa-head h2{font:500 24px/1.15 Fraunces,Georgia,serif;margin:0;flex:1}
+.pa-head h2:focus,#fichaT:focus,#darPasoT:focus{outline:none}
+.pa-atras{width:44px;height:44px;flex:none;border:0;background:none;color:var(--mute);font-size:32px;line-height:1;cursor:pointer;margin-left:-10px}
+.adm-pista{color:var(--mute);font-size:14px;margin:2px 0 6px}
+.adm-nov{list-style:none;margin:0;padding:2px 12px;background:var(--card);border-radius:14px}
+.adm-nov li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.adm-nov li:first-child{border-top:0}
+.adm-nov .adm-vacio{color:var(--mute)}
+.adm-ico{width:32px;height:32px;flex:none;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:16px}
+.adm-lista li.adm-fila{padding:0}
+.adm-abrir{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.adm-flecha{color:var(--mute);font-size:24px}
+.num-nov{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--rub);color:#fff;font:600 13px Inter,sans-serif;margin-left:auto;margin-right:8px}
+:root[data-theme=dark] .num-nov{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .num-nov{color:#1b1511}}
+.adm-form label{display:block;font:600 15px Inter,sans-serif;margin:14px 0 6px}
+.adm-form input{width:100%;min-height:50px;border:2px solid var(--lit);border-radius:12px;padding:0 12px;font:500 18px Inter,sans-serif;background:var(--card);color:var(--ink)}
+#fichaGuardar{width:100%;margin-top:10px}
+.adm-datos{margin:18px 0 0}
+.adm-datos dt{color:var(--mute);font-size:13px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.adm-datos dd{margin:2px 0 0;overflow-wrap:anywhere}
+#fichaBaja{width:100%;margin-top:24px}
+#darPaso .copia-btns{margin-top:16px}
+.cap-nombre{text-align:center;margin:4px 0 6px}
+.cap-chip{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600}
+/* Dentro de La capilla, la barra resalta «La capilla» y no «Hoy» */
+body.en-capilla #navToday.on{color:var(--mute)}
+body.en-capilla #navCapilla[aria-current=page]{color:var(--cap-ink)}
