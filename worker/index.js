@@ -5,6 +5,7 @@ import { darmeDeBaja } from './baja.js';
 import { entrar, salir, yo } from './entrar.js';
 import { familia } from './familia.js';
 import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar } from './peticiones.js';
+import { paraTi, presente, visto } from './para-ti.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
@@ -36,6 +37,9 @@ const RUTAS = [
   ['DELETE', /^\/api\/peticiones\/(\d+)$/, retirar],
   ['POST', /^\/api\/peticiones\/(\d+)\/gracias$/, darGracias],
   ['POST', /^\/api\/peticiones\/(\d+)\/vela$/, encenderVela],
+  ['GET', /^\/api\/para-ti$/, paraTi],
+  ['POST', /^\/api\/para-ti\/visto$/, visto],
+  ['POST', /^\/api\/presente$/, presente],
 ];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.
