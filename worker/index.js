@@ -1,6 +1,6 @@
 // Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
 // en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
-import { darDeBaja, decidir, miembros, solicitudes } from './admin.js';
+import { bajas, bajasVistas, cambiarNombre, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, yo } from './entrar.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -17,6 +17,10 @@ const RUTAS = [
   ['POST', /^\/api\/admin\/solicitudes\/(\d+)\/(aprobar|rechazar)$/, decidir],
   ['GET', /^\/api\/admin\/miembros$/, miembros],
   ['DELETE', /^\/api\/admin\/miembros\/(\d+)$/, darDeBaja],
+  ['PATCH', /^\/api\/admin\/miembros\/(\d+)$/, cambiarNombre],
+  ['GET', /^\/api\/admin\/resumen$/, resumen],
+  ['GET', /^\/api\/admin\/bajas$/, bajas],
+  ['POST', /^\/api\/admin\/bajas\/vistas$/, bajasVistas],
 ];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.

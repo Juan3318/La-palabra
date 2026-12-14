@@ -7,7 +7,7 @@
 const CAPILLA_GOOGLE_ID = '261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com';   // público por diseño
 const CONSENTIMIENTO_VERSION = 'borrador-2';   // cambia cuando cambie el texto legal: se vuelve a pedir
 const CAP_TXT = {
-  espera: 'Juan revisará tu solicitud. Te avisaremos cuando te dé paso.',
+  espera: 'Juan revisará tu solicitud. Vuelve aquí más tarde o pulsa «Comprobar ahora».',   // «Te avisaremos» cuando haya avisos (Fase 1C)
   rechazo: 'No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.',
   sinRed: 'Sin conexión. La capilla necesita internet; lo demás de la app funciona.',
   errorEntrar: 'No se ha podido entrar. Inténtalo de nuevo.',
@@ -211,6 +211,8 @@ const CAP_VISTAS = {
     capCabecera('Deja aquí lo que llevas, o acompaña a quien lo necesita.'),
     capEl('h2', { clase: 'cap-h2', texto: 'Ya formas parte de La capilla' }),
     capEstado(`Hola, ${cap.persona ? cap.persona.nombre : ''}. Desde ahora puedes pedir oración, dar gracias y rezar con la familia.`),
+    capEl('p', { clase: 'cap-nombre' }, 'En La capilla te verán como ', capEl('strong', { clase: 'cap-chip', texto: cap.persona ? cap.persona.nombre : '' })),
+    cap.persona && cap.persona.es_admin ? null : capEl('p', { clase: 'cap-nota', texto: 'Si no es correcto, díselo a Juan.' }),
     capBoton('Entrar en La capilla', () => { capGuardar('pl-capilla-bienvenida', '1'); cap.vista = 'miembro'; pintarCapilla(); }, true, 'capBienvenidaOk'),
   ],
 
@@ -241,6 +243,14 @@ function pintarMasCapilla() {
   sec.hidden = !p;
   $('#abrirAdmin').hidden = !(p && p.es_admin);
   $('#darmeDeBaja').hidden = !p;
+  if (p && p.es_admin) pintarResumen();
+}
+// El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
+async function pintarResumen() {
+  let n = 0;
+  try { const r = await api('/api/admin/resumen'); if (r.estado === 200) n = r.datos.solicitudes + r.datos.bajas; } catch {}
+  const num = $('#adminNum'); num.textContent = n > 9 ? '9+' : String(n); num.hidden = !n;
+  $('#adminResumen').textContent = n ? (n === 1 ? '1 novedad' : `${n} novedades`) : 'Solicitudes y miembros';
 }
 // Al abrir «Más» sin haber pasado por La capilla, se pregunta al servidor quién eres (solo si este móvil ya entró alguna vez).
 function capMasAlAbrir() {
@@ -261,8 +271,9 @@ function capConfirmar(titulo, texto, accion) {
   });
 }
 
-const adm = { solicitudes: [], miembros: [] };
+const adm = { solicitudes: [], miembros: [], bajas: [] };
 const capFecha = iso => { const f = new Date(iso); return isNaN(f) ? '' : f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', ''); };
+const capFechaLarga = iso => { const f = new Date(iso); return isNaN(f) ? '' : f.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }); };
 function adminAviso(texto, reintentar = false) {
   const e = $('#adminEstado'); e.textContent = texto; e.hidden = !texto;
   $('#adminReintentar').hidden = !reintentar;
@@ -270,34 +281,60 @@ function adminAviso(texto, reintentar = false) {
 }
 async function cargarAdmin() {
   adminAviso('');
-  $('#adminSolicitudes').replaceChildren(capEl('li', { clase: 'adm-vacio', texto: 'Cargando…' }));
-  $('#adminMiembros').replaceChildren();
+  $('#adminNovedades').replaceChildren(capEl('li', { clase: 'adm-vacio', texto: 'Cargando…' }));
+  $('#adminSolicitudes').replaceChildren(); $('#adminMiembros').replaceChildren();
   try {
-    const [s, m] = await Promise.all([api('/api/admin/solicitudes'), api('/api/admin/miembros')]);
-    if (s.estado !== 200 || m.estado !== 200) { $('#adminSolicitudes').replaceChildren(); adminAviso('No tienes permiso para administrar La capilla.'); return; }
-    adm.solicitudes = s.datos || []; adm.miembros = m.datos || [];
+    const [s, m, b] = await Promise.all([api('/api/admin/solicitudes'), api('/api/admin/miembros'), api('/api/admin/bajas')]);
+    if (s.estado !== 200 || m.estado !== 200) { $('#adminNovedades').replaceChildren(); adminAviso('No tienes permiso para administrar La capilla.'); return; }
+    adm.solicitudes = s.datos || []; adm.miembros = m.datos || []; adm.bajas = b.estado === 200 ? b.datos || [] : [];
     pintarAdmin();
-  } catch { $('#adminSolicitudes').replaceChildren(); adminAviso(CAP_TXT.sinRed, true); }
+    // Los avisos de baja ya se han visto: se borran del servidor (siguen en pantalla hasta salir).
+    if (adm.bajas.length) api('/api/admin/bajas/vistas', { metodo: 'POST', cuerpo: { hasta: Math.max(...adm.bajas.map(x => x.id)) } }).then(pintarResumen).catch(() => {});
+  } catch { $('#adminNovedades').replaceChildren(); adminAviso(CAP_TXT.sinRed, true); }
 }
-async function adminAccion(metodo, ruta, hecho) {
+async function adminAccion(metodo, ruta, hecho, cuerpo) {
   try {
-    const r = await api(ruta, { metodo });
-    if (r.estado >= 200 && r.estado < 300) { hecho(); pintarAdmin(); return; }
-    adminAviso('No se ha podido hacer. Inténtalo de nuevo.');
+    const r = await api(ruta, { metodo, cuerpo });
+    if (r.estado >= 200 && r.estado < 300) { hecho(r.datos); pintarAdmin(); pintarResumen(); return true; }
+    adminAviso(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido hacer. Inténtalo de nuevo.');
   } catch { adminAviso(CAP_TXT.sinRed); }
+  return false;
+}
+// «Dar paso…»: primero se elige el nombre con el que la verá la familia (viene el de Google escrito).
+function darPaso(q) {
+  const d = $('#darPaso');
+  $('#darPasoT').textContent = `Dar paso a ${q.nombre}`;
+  $('#darPasoCorreo').textContent = q.correo;
+  $('#darPasoGoogle').textContent = `Google le llama «${q.nombre}». Puedes cambiarlo cuando quieras desde su ficha.`;
+  $('#darPasoNombre').value = q.nombre;
+  d.returnValue = ''; d.showModal(); $('#darPasoNombre').select();
+  d.addEventListener('close', () => {
+    if (d.returnValue !== 'si') return;
+    const nombre = $('#darPasoNombre').value.replace(/\s+/g, ' ').trim();
+    adminAccion('POST', `/api/admin/solicitudes/${q.id}/aprobar`, () => {
+      adm.solicitudes = adm.solicitudes.filter(x => x.id !== q.id);
+      adm.miembros.push({ id: q.id, nombre, nombre_google: q.nombre, correo: q.correo, es_admin: false, aprobado_en: new Date().toISOString() });
+      adm.miembros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+      adminAviso(`${nombre} ya forma parte de La capilla.`);
+    }, { nombre });
+  }, { once: true });
 }
 function pintarAdmin() {
   const fila = (nombre, detalle, ...botones) => capEl('li', {},
     capEl('div', { clase: 'adm-quien' }, capEl('b', { texto: nombre }), capEl('small', { texto: detalle })),
     botones.length ? capEl('div', { clase: 'adm-btns' }, ...botones) : null);
   const boton = (texto, etiqueta, on, primario) => capEl('button', { clase: 'btn' + (primario ? ' primary' : ''), type: 'button', texto, 'aria-label': etiqueta, on });
+  const novedad = (ico, texto, cuando) => capEl('li', {}, capEl('span', { clase: 'adm-ico', 'aria-hidden': 'true', texto: ico }),
+    capEl('div', { clase: 'adm-quien' }, capEl('b', { texto }), capEl('small', { texto: cuando })));
+
+  const nov = [
+    ...adm.solicitudes.map(q => novedad('👋', `${q.nombre} ha pedido entrar`, capFecha(q.creado_en))),
+    ...adm.bajas.map(b => novedad('🕊️', b.tipo === 'retira' ? `${b.nombre} ha retirado su solicitud` : `${b.nombre} se ha dado de baja`, `${capFecha(b.creado_en)} · se borró todo lo suyo`)),
+  ];
+  $('#adminNovedades').replaceChildren(...(nov.length ? nov : [capEl('li', { clase: 'adm-vacio', texto: 'Nada nuevo.' })]));
 
   $('#adminSolicitudes').replaceChildren(...(adm.solicitudes.length ? adm.solicitudes.map(q => fila(q.nombre, [q.correo, capFecha(q.creado_en)].filter(Boolean).join(' · '),
-    boton('Dar paso', `Dar paso a ${q.nombre}`, () => adminAccion('POST', `/api/admin/solicitudes/${q.id}/aprobar`, () => {
-      adm.solicitudes = adm.solicitudes.filter(x => x.id !== q.id);
-      adm.miembros.push({ id: q.id, nombre: q.nombre, correo: q.correo, es_admin: false });
-      adminAviso(`${q.nombre} ya forma parte de La capilla.`);
-    }), true),
+    boton('Dar paso…', `Dar paso a ${q.nombre}`, () => darPaso(q), true),
     boton('Rechazar', `Rechazar la solicitud de ${q.nombre}`, async () => {
       if (!await capConfirmar(`¿Rechazar la solicitud de ${q.nombre}?`, 'Se borrarán su nombre y su correo. Podrá volver a pedir entrar más adelante.', 'Rechazar')) return;
       adminAccion('POST', `/api/admin/solicitudes/${q.id}/rechazar`, () => {
@@ -306,14 +343,47 @@ function pintarAdmin() {
       });
     }))) : [capEl('li', { clase: 'adm-vacio', texto: 'No hay solicitudes pendientes.' })]));
 
-  $('#adminMiembros').replaceChildren(...adm.miembros.map(m => fila(m.nombre, m.es_admin ? `${m.correo} · administra` : m.correo,
-    ...(m.es_admin ? [] : [boton('Dar de baja', `Dar de baja a ${m.nombre}`, async () => {
-      if (!await capConfirmar(`¿Dar de baja a ${m.nombre}?`, 'Se borrará su nombre, su correo y todo lo que haya compartido. No se puede deshacer.', 'Dar de baja')) return;
-      adminAccion('DELETE', `/api/admin/miembros/${m.id}`, () => {
-        adm.miembros = adm.miembros.filter(x => x.id !== m.id);
-        adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`);
-      });
-    })]))));
+  $('#adminMiembros').replaceChildren(...adm.miembros.map(m => capEl('li', { clase: 'adm-fila' },
+    capEl('button', { type: 'button', clase: 'adm-abrir', 'aria-label': `${m.nombre}: ver su ficha`, on: () => abrirFicha(m) },
+      capEl('span', { clase: 'adm-quien' }, capEl('b', { texto: m.nombre }), capEl('small', { texto: m.es_admin ? 'administra' : (m.aprobado_en ? `desde el ${capFecha(m.aprobado_en)}` : m.correo) })),
+      capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' })))));
+}
+// Ficha de una persona: cambiar su nombre cuantas veces haga falta, ver sus datos y darla de baja.
+let fichaDe = null;
+function abrirFicha(m) {
+  fichaDe = m;
+  $('#fichaT').textContent = m.nombre;
+  $('#fichaNombre').value = m.nombre;
+  const e = $('#fichaEstado'); e.hidden = true; e.textContent = '';
+  const dato = (t, v) => [capEl('dt', { texto: t }), capEl('dd', { texto: v })];
+  $('#fichaDatos').replaceChildren(...dato('Correo', m.correo), ...dato('Nombre en Google', m.nombre_google || m.nombre),
+    ...(m.aprobado_en ? dato('En La capilla desde', capFechaLarga(m.aprobado_en)) : []));
+  const baja = $('#fichaBaja'); baja.hidden = !!m.es_admin; baja.textContent = `Dar de baja a ${m.nombre}`;
+  $('#ficha').showModal();
+}
+async function guardarFicha(ev) {
+  ev.preventDefault();
+  const m = fichaDe, nombre = $('#fichaNombre').value.replace(/\s+/g, ' ').trim();
+  const e = $('#fichaEstado');
+  const decir = t => { e.textContent = t; e.hidden = false; e.focus(); };
+  if (!nombre) return decir('Escribe un nombre de 1 a 60 letras.');
+  try {
+    const r = await api(`/api/admin/miembros/${m.id}`, { metodo: 'PATCH', cuerpo: { nombre } });
+    if (r.estado !== 200) return decir(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido guardar. Inténtalo de nuevo.');
+    m.nombre = r.datos.nombre;
+    if (cap.persona && cap.persona.es_admin && m.es_admin) cap.persona.nombre = m.nombre;
+    $('#fichaT').textContent = m.nombre; $('#fichaBaja').textContent = `Dar de baja a ${m.nombre}`;
+    adm.miembros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); pintarAdmin();
+    decir(`Guardado. La familia verá a esta persona como «${m.nombre}».`);
+  } catch { decir(CAP_TXT.sinRed); }
+}
+async function bajaDesdeFicha() {
+  const m = fichaDe;
+  if (!await capConfirmar(`¿Dar de baja a ${m.nombre}?`, 'Se borrará su nombre, su correo y todo lo que haya compartido. No se puede deshacer.', 'Dar de baja')) return;
+  const hecho = await adminAccion('DELETE', `/api/admin/miembros/${m.id}`, () => {
+    adm.miembros = adm.miembros.filter(x => x.id !== m.id);
+  });
+  if (hecho) { $('#ficha').close(); adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`); }
 }
 function abrirAdmin() {
   $('#more').close();
@@ -321,7 +391,7 @@ function abrirAdmin() {
   cargarAdmin();
 }
 async function darmeDeBaja() {
-  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca.', 'Darme de baja')) return;
+  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido.', 'Darme de baja')) return;
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
@@ -354,6 +424,7 @@ async function darmeDeBaja() {
 (() => {
   if (!capillaActiva()) return;
   document.body.classList.add('con-capilla');
+  const pl = $('#capPlantillas'); if (pl) pl.replaceWith(pl.content);   // las pantallas de administración solo existen con La capilla
   // El botón solo existe con el interruptor: sin él, la barra queda exactamente como siempre.
   const nc = document.createElement('button'); nc.id = 'navCapilla';
   nc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.5v4M10 3.2h4"/><path d="M4.5 11 12 6l7.5 5"/><path d="M6 10v11h12V10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg><span>La capilla</span>';
@@ -370,4 +441,8 @@ async function darmeDeBaja() {
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
   $('#adminX').addEventListener('click', () => $('#admin').close());
   $('#adminReintentar').addEventListener('click', cargarAdmin);
+  $('#fichaX').addEventListener('click', () => $('#ficha').close());
+  $('#fichaForm').addEventListener('submit', guardarFicha);
+  $('#fichaBaja').addEventListener('click', bajaDesdeFicha);
+  $('#ficha').addEventListener('close', () => { if ($('#admin').open) $('#adminT').focus(); });
 })();
