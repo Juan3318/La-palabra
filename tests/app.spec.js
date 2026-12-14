@@ -1695,6 +1695,17 @@ test.describe('La capilla', () => {
     await expect(page.locator('#navListen')).toBeVisible();
   });
 
+  test('con La capilla activa, la app instalada arranca ya con ella', async ({ page }) => {
+    await abrir(page);
+    await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', 'manifest.webmanifest');
+    await servidor(page);
+    await page.goto('/?capilla=1'); await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', 'manifest-capilla.webmanifest');
+    const m = await (await page.request.get('/manifest-capilla.webmanifest')).json();
+    expect(m.start_url).toBe('./?capilla=1');
+    expect(m.id).toBe('./');
+  });
+
   test('«Escuchar las lecturas» en Hoy abre el lector y empieza a leer', async ({ page }) => {
     await page.addInitScript(VOZ_IPHONE());
     await servidor(page);
@@ -1737,7 +1748,7 @@ test.describe('La capilla', () => {
     await servidor(page);
     await abrir(page, { ruta: '/?capilla=1' });
     await abrirCapilla(page);
-    await expect(page.locator('#capilla')).toContainText('Añádela a tu pantalla de inicio');
+    await expect(page.locator('#capilla')).toContainText('Primero, instala La Palabra de hoy');
     await expect(page.locator('#capEdad')).toHaveCount(0);
   });
 
