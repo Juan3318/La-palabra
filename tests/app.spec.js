@@ -1729,6 +1729,7 @@ test.describe('La capilla', () => {
     await servidor(page);
     await abrir(page, { ruta: '/?capilla=1' });
     await abrirCapilla(page);
+    await expect(page.locator('label[for=capEdad]')).toHaveText('Tengo 18 años o más.');
     await expect(page.locator('body')).toHaveClass(/en-capilla/);
     await expect(page.locator('#capilla h1')).toHaveText('La capilla');
     await expect(page.locator('#capilla')).toContainText('Nada es público ni aparece en internet.');
@@ -1758,7 +1759,7 @@ test.describe('La capilla', () => {
     await abrirCapilla(page); await aceptar(page);
     await page.evaluate(() => window.__gsiResponder('tok'));
     await expect(page.locator('#capilla [role=status]')).toHaveText(ESPERA);
-    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/entrar').cuerpo)).toEqual({ credential: 'tok', consentimiento: 'borrador-1' });
+    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/entrar').cuerpo)).toEqual({ credential: 'tok', consentimiento: 'borrador-2' });
     expect(await page.evaluate(() => localStorage.getItem('pl-capilla-estado'))).toBe('pendiente');
   });
 

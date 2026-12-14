@@ -5,7 +5,7 @@
 'use strict';
 
 const CAPILLA_GOOGLE_ID = '261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com';   // público por diseño
-const CONSENTIMIENTO_VERSION = 'borrador-1';   // cambia cuando cambie el texto legal: se vuelve a pedir
+const CONSENTIMIENTO_VERSION = 'borrador-2';   // cambia cuando cambie el texto legal: se vuelve a pedir
 const CAP_TXT = {
   espera: 'Juan revisará tu solicitud. Te avisaremos cuando te dé paso.',
   rechazo: 'No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.',
@@ -170,7 +170,7 @@ const CAP_VISTAS = {
         capEl('p', {}, capEl('strong', { texto: 'Tú decides. ' }), 'Puedes darte de baja cuando quieras desde «Más», y se borra todo lo tuyo.'),
         capEl('p', { clase: 'cap-resp', texto: 'Responsable: Juan, que administra la app para la familia.' }),
         capEl('button', { clase: 'link', type: 'button', id: 'capPriv', texto: 'Ver la información completa sobre privacidad ›', on: () => $('#privacidad').showModal() })),
-      capCasilla('capEdad', 'Tengo 14 años o más.', cap.edad, v => { cap.edad = v; alCambiar(); }),
+      capCasilla('capEdad', 'Tengo 18 años o más.', cap.edad, v => { cap.edad = v; alCambiar(); }),
       capCasilla('capConsiento', 'Doy mi consentimiento expreso para que se guarden y compartan, con las personas que yo elija, las peticiones, acciones de gracias y oraciones que publique, aunque muestren mis creencias religiosas.', cap.consiento, v => { cap.consiento = v; alCambiar(); }),
       hueco,
       cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : capEl('p', { clase: 'cap-nota', texto: 'Juan revisará tu solicitud. Hasta que te dé paso no se comparte nada tuyo.' }),

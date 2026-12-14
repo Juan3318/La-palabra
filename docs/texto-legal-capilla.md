@@ -1,6 +1,6 @@
 ---
 title: "La capilla: textos de privacidad y consentimiento"
-subtitle: "Borrador v0.1 (13 de diciembre de 2026), pendiente de revisión jurídica"
+subtitle: "Borrador v0.2 (14 de diciembre de 2026), pendiente de revisión jurídica"
 lang: es-ES
 ---
 
@@ -38,7 +38,7 @@ Se muestra antes de «Continuar con Google». Es corta a propósito: la usarán 
 >
 > [ver la información completa sobre privacidad ›]
 >
-> ☐ **Tengo 14 años o más.**
+> ☐ **Tengo 18 años o más.**
 >
 > ☐ **Doy mi consentimiento expreso** para que se guarden y compartan, con las personas que yo elija, las peticiones, acciones de gracias y oraciones que publique, aunque muestren mis creencias religiosas.
 >
@@ -103,7 +103,7 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 
 **Tus derechos.** Puedes pedir acceso a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o llevártelos, y retirar tu consentimiento. Escribe a [CORREO DE CONTACTO]; responderemos en el plazo de un mes. La forma más rápida de borrar todo es «Más» → «Darme de baja y borrar lo mío». Si crees que no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).
 
-**Menores.** Para unirse hay que tener 14 años o más. Los menores de esa edad pueden usar la parte personal de la app, que no envía datos a ningún sitio.
+**Menores.** Para unirse hay que ser mayor de edad (18 años o más). Los menores pueden usar la parte personal de la app, que no envía datos a ningún sitio.
 
 **Cambios.** Si esta información cambia de forma importante, la app te lo dirá y, si hace falta, te volverá a pedir el consentimiento.
 
@@ -136,7 +136,7 @@ Cada pregunta lleva el criterio del redactor, que no es un dictamen.
 3. **Responsable.** ¿Es correcto que el responsable sea una persona física, el administrador? ¿Debe figurar algún dato más, como el DNI o una dirección postal?
 4. **Transferencias internacionales.** La base de datos está en la UE (jurisdicción «eu» de Cloudflare D1), pero Cloudflare, Inc. es una empresa estadounidense. *Criterio:* Cloudflare está adherida al Marco de Privacidad de Datos UE-EE. UU. e incluye cláusulas contractuales tipo en su acuerdo de tratamiento. ¿Hay que mencionarlo en la segunda capa? Conviene verificarlo en la fuente.
 5. **Acceso del responsable.** Como administrador técnico, el responsable podría acceder a los datos guardados. El texto descifrado depende de una clave que él controla. ¿Hay que informar de ello de forma expresa, o basta con identificarle como responsable? El texto actual no lo dice expresamente.
-6. **Edad mínima.** Se propone 14 años (art. 7 de la LOPDGDD) y una casilla de declaración. ¿Es suficiente para un entorno familiar, o conviene prever el consentimiento de los padres para menores?
+6. **Edad mínima.** Juan decide (14 dic 2026) exigir 18 años, más prudente que el mínimo de 14 del art. 7 de la LOPDGDD, porque son datos sobre creencias y todos los participantes son mayores de edad. Se mantiene una casilla de declaración. ¿Es suficiente?
 7. **Registro de actividades (art. 30) y evaluación de impacto (art. 35).** *Criterio:* con datos de categoría especial no se aplica la exención del art. 30.5, así que conviene un registro sencillo. La evaluación de impacto probablemente no es obligatoria, porque no es un tratamiento a gran escala. ¿Coincide?
 8. **Avisos al móvil.** El contenido viaja cifrado de extremo a extremo (estándar Web Push). ¿Hay que nombrar a Apple, Google y Mozilla como destinatarios, o basta la mención genérica?
 9. **Copias de seguridad.** ¿Es suficiente informar de que los datos borrados pueden permanecer hasta 30 días en las copias del proveedor?
