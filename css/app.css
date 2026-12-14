@@ -899,3 +899,5 @@ dialog.sheet.pantalla{max-height:none;height:100dvh;margin:0 auto;border-radius:
 /* Dentro de La capilla, la barra resalta «La capilla» y no «Hoy» */
 body.en-capilla #navToday.on{color:var(--mute)}
 body.en-capilla #navCapilla[aria-current=page]{color:var(--cap-ink)}
+/* A− y A+ también en las hojas («Más», compartir, administración…), como en las lecturas y La capilla (14 dic) */
+dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
