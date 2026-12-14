@@ -814,7 +814,7 @@ html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 .go-escuchar{width:100%;margin-top:10px;border-radius:16px;min-height:54px}
 .go-escuchar svg{width:18px;height:18px}
 body.en-capilla{background:var(--cap)}
-.capilla{max-width:640px;margin:0 auto;padding:18px 18px 40px}
+.capilla{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}   /* sin la cabecera de Hoy, deja sitio a la barra de estado del iPhone */
 /* A− / A+ también agranda La capilla, como la oración */
 #capIn>*{zoom:var(--fsk,1)}
 .cap-cab{text-align:center;padding:14px 0 6px}
@@ -865,3 +865,5 @@ body.en-capilla{background:var(--cap)}
 .cap-confirma .copia-btns{margin:16px 0 4px}
 /* Dentro de La capilla no se repite el aviso general de instalar: la propia capilla lo explica */
 body.en-capilla #install{display:none}
+/* Al abrir la administración o una confirmación, el foco va al título (para el lector de pantalla), sin recuadro */
+#adminT:focus,#capConfirmaT:focus{outline:none}

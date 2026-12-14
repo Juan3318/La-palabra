@@ -1888,6 +1888,7 @@ test.describe('La capilla', () => {
     const recibido = await servidor(page, conAdmin({ 'POST /api/admin/solicitudes/7/aprobar': { estado: 204 } }));
     await abrirMas(page);
     await page.click('#abrirAdmin');
+    await expect(page.locator('#adminT')).toBeFocused();   // el foco va al título, no a la ×
     const fila = page.locator('#adminSolicitudes li').first();
     await expect(fila).toContainText('Ana'); await expect(fila).toContainText('ana@ejemplo.es'); await expect(fila).toContainText('13 dic');
     await fila.getByRole('button', { name: 'Dar paso' }).click();
