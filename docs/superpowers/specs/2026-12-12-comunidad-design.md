@@ -25,7 +25,7 @@ La app es un medio, no el fin. El fin es **ayudar a la familia de fe de Juan a m
 - Pedir oración y dar gracias dentro de la app, eligiendo quién lo ve y si aparece el nombre.
 - Que quien pide sepa que otros rezan por él, y que todos reciban la respuesta como acción de gracias.
 - Avisos en el móvil para lo que importa.
-- Rezar el Rosario en común: cada día entre todos (Rosario viviente) y a la vez en ocasiones (Rosario en directo).
+- Rezar juntos por una intención (Fase 2): Rosario viviente con plazo, novenas en comunidad y Rosario en directo en ocasiones. Ver sección 7.
 - Que Juan decida quién entra.
 
 **No objetivos**
@@ -68,7 +68,7 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 
 ### 6.1 Navegación
 - Barra inferior de cinco pestañas: **Hoy · Escuchar · Comunidad · Compartir · Más**. «Comunidad» es nueva. «Compartir» sigue siendo lo de hoy (compartir las lecturas); pedir oración y dar gracias se hace desde el botón «Compartir» de la pestaña Comunidad.
-- **Portada**: bloque nuevo «Nuestra comunidad» encima de «Orar», con el avance del Rosario viviente de hoy y tu misterio, la última petición y la última acción de gracias que puedes ver, y el próximo Rosario en directo. Sin registrarse, el bloque invita a unirse en una línea [propuesta].
+- **Portada**: bloque nuevo «Nuestra comunidad» encima de «Orar», con el avance de la oración compartida en curso (Rosario viviente o novena) y tu misterio si tienes uno, la última petición y la última acción de gracias que puedes ver, y el próximo Rosario en directo. Sin registrarse, el bloque invita a unirse en una línea [propuesta].
 
 ### 6.2 Unirse (registro)
 - «Únete a la comunidad»: explicación breve, tres pasos (entras con Google, Juan te da paso, te llega un aviso) y el botón «Continuar con Google».
@@ -169,23 +169,78 @@ Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus est
 
 **Validación con personas**: antes de programar la Fase 1, prueba con el prototipo navegable con tres familiares, uno de ellos mayor (guion en `docs/prueba-usuarios-comunidad.md`). Se cambia el diseño con lo que salga.
 
-## 7. Rosario en común
+### 6.11 La capilla (decisiones de Juan, 13 dic 2026)
+- El espacio compartido se llama **«La capilla»**: el lugar al que se acude a pedir, dar gracias o sumarse a lo de otros, y del que se vuelve a la vida. Donde este documento dice «Comunidad», léase «La capilla». El grupo se nombra en los textos como «la familia».
+- **Pestaña «La capilla», con icono de oratorio, en lugar de «Escuchar»**. La barra se queda en cuatro botones (Hoy · La capilla · Compartir · Más). «Escuchar» pasa a un botón grande «Escuchar las lecturas» en Hoy; cada lectura conserva su propio botón. Hay que dejar en el lector un botón para empezar a escuchar todo, porque hoy solo lo arranca la pestaña (`js/voz.js`). Se comprueba en la prueba con familiares (tarea 1). Escuchar solo existe para las lecturas (las de hoy y las de otro día abiertas desde el calendario); La capilla no lee en voz alta, y el lector de pantalla del móvil cubre la accesibilidad. «Orar» conserva su botón «Escuchar» de cada paso.
+- **Velas en lugar de «Rezo por»**: «Encender una vela» y, en cada petición, las velas encendidas. Quien pidió ve «5 velas encendidas por ti» y quiénes. Mismo funcionamiento que el contador.
+- La capilla tiene tres secciones: **Peticiones · Gracias · Rezar juntos** (Rosario viviente, novenas y Rosario en directo). El botón principal es «+ Pedir o dar gracias». Al entrar, bajo el título, la frase de bienvenida «Deja aquí lo que llevas, o acompaña a quien lo necesita» (aprobada por Juan; se quita si en la prueba estorba).
+- Boceto aprobado de la memoria de gracias (Navidad), en el lienzo.
+- **Hoy es lo personal; La capilla es lo compartido** (Juan, 13 dic 2026). Hoy: lecturas, Orar, mi Rosario, Mis intenciones y la novena rezada a solas. Nada de la familia aparece en Hoy; La capilla solo se asoma con el número de su icono. Puentes, siempre por decisión de cada uno: «+ Llevarla a mis intenciones» (de la capilla a lo personal) y, en Hoy, «Rezarla con la familia en La capilla».
+- **Prueba con la familia (13 dic):** la familia vio el prototipo y no pidió cambios. Se mantiene el diseño tal cual.
+- **Estructura de La capilla, validada por Juan el 13 dic a falta de la prueba con familiares** (prototipo del 13 dic; lo que salga de la prueba puede cambiarla): cada pantalla lleva «LA CAPILLA» arriba y su título; La capilla tiene un tono propio, cálido. Entrada con **tres puertas** (Para ti · Peticiones y gracias · Rezar juntos) y dos botones (Pedir oración · Dar gracias). Las listas muestran poco y una sola acción («Encender una vela»); el resto va en el detalle de cada petición. Pedir oración en **dos pasos** (qué pides; quién lo ve y con qué nombre, con una frase de resumen). La memoria de gracias llega a «Para ti». Lo que sigue sobre la portada de bloques queda sustituido por esto si Juan lo aprueba.
+- **Portada de La capilla para miembros** (sustituye a las tres secciones fijas, 13 dic 2026), de arriba abajo:
+  1. Título, frase de bienvenida y «+ Pedir o dar gracias».
+  2. **Para ti**: las últimas novedades dirigidas a ti (velas por lo tuyo, novedades y peticiones que te llegan, invitaciones a rezar juntos). Cada una lleva a su sitio. Lo no visto se marca con un punto.
+  3. **Rezando juntos**: todas las oraciones compartidas en marcha (cada Rosario viviente, cada novena, el Rosario en directo), una fila por oración con su avance y tu estado («Tu misterio: …», «Puedes unirte», «✓ Te has unido»), y «+ Proponer». Cada fila abre su detalle.
+  - **«Te tengo presente»** (propuesta de Claude, aprobada por Juan el 13 dic). Al guardar una intención en «Mis intenciones» (que sigue siendo personal y solo en el móvil), quien es miembro puede indicar, si quiere, que es por alguien de la familia y marcar «Decirle que le tengo presente» (desmarcado de serie). A esa persona solo le llega «[nombre] te tiene presente en su oración», en «Para ti» y en el número del icono; el motivo nunca sale del móvil. Un único aviso por intención; solo para personas concretas, nunca para grupos. Quien lo recibe puede darle las gracias por WhatsApp. El servidor solo guarda quién avisa a quién y cuándo, sin texto.
+  - **Proponer una oración** (decisión de Juan, 13 dic): arriba de «Rezar juntos», un solo botón «+ Proponer una oración» que abre una pantalla para elegir entre las tres formas (Rosario viviente, novena o Rosario en directo), cada una con una frase que la explica. El paso 1 pide lo propio de cada forma (Rosario: por qué y fecha límite; novena: cuál y cuándo empieza; directo: cuándo); el paso 2 es el mismo que en las peticiones (quién lo ve, con o sin nombre, resumen). Va arriba y no al final porque, al crecer la lista, un botón al final queda escondido.
+  4. **Peticiones**: las 3 más recientes y «Ver todas», con filtro Todas · Para mí · Mías. Una petición que también se reza en un Rosario o novena lo indica y enlaza.
+  5. **Gracias**: la más reciente y «Ver todas».
+- **Avisos dentro de la app**: número en el icono de La capilla (como mucho «9+»), con el lector de pantalla diciendo «La capilla, 4 novedades»; y en Hoy, «Hay 4 novedades para ti». Al entrar en La capilla se dan por vistas (la insignia se apaga) y «Para ti» las resalta esa vez. **Solo cuentan novedades, nunca tareas**: no se avisa de un misterio sin rezar ni de nada que «falte».
+- **Invitación a quien no se ha unido**: qué es La capilla (con la frase de bienvenida en otras palabras), «Lo que compartes, a salvo» (se guarda cifrado y no es público; solo lo ven las personas que eliges; puedes pedir sin tu nombre; te vas cuando quieras y se borra lo tuyo), cómo entrar en tres pasos, casilla de aceptación con enlace al texto legal, «Continuar con Google» y «Las lecturas, Orar y tu Rosario siguen igual aunque no entres». No se dice «inaccesible»: el texto legal tiene que contar que el responsable puede acceder técnicamente (RGPD art. 13).
 
-Juan quiere las dos formas. **La funcionalidad está muy por definir**: aquí va lo acordado, y en «Pendiente» lo que falta.
+## 7. Oración compartida (Fase 2)
 
-### 7.1 Rosario viviente (diario)
-Tradición de Pauline Jaricot (1826): cada persona reza **un misterio al día** y entre todos se completa el Rosario.
-- A cada miembro se le asigna un misterio; rota cada mes.
-- Lo reza cuando quiere, con la guía de Rosario que ya tiene la app (`js/rosario.js`).
-- Pantalla con los 20 misterios como cuentas: iluminadas las rezadas hoy, marcada la tuya, y la leyenda «Rezado · 14 / Aún no», sin nombres de quien falta.
-- Se ve quién ha rezado hoy; nunca quién no.
-- [propuesta] Cada día puede ir ofrecido por una petición de la comunidad.
+Decisiones de Juan del 13 dic 2026. Sustituyen al Rosario viviente diario y permanente del primer borrador. **Lo funcional sigue abierto en detalle**: lo que no está aquí se decide al planificar la Fase 2.
 
-### 7.2 Rosario en directo (ocasiones)
-- Alguien convoca: día, hora, misterios, intención y para quién (todos, grupo o personas). Les llega aviso.
-- «Me uno» y «Avísame unos minutos antes».
+### 7.1 Un único modelo: la oración compartida
+El Rosario viviente, la novena en comunidad y el Rosario en directo son tres formas de lo mismo: alguien propone una oración **por una intención** y otros se unen.
+- **Se lanza como una petición**: a toda la comunidad, a uno de mis grupos o a personas elegidas; con mi nombre o sin él. Puede nacer desde cero o desde una petición existente («Ofrecer un Rosario / una novena por esto»).
+- **Las intenciones se suman**: quien se une puede añadir la suya (con su nombre o sin él), y se reza por todas. Cada persona solo escribe y actualiza **su propia** intención.
+- Todos ven **cuántos la rezan** y la lista de intenciones. Nunca se muestra quién falta.
+
+### 7.2 Rosario viviente
+- Quien lo lanza pone la **fecha límite** para completar el Rosario entero (los 20 misterios).
+- Al unirse, a cada persona se le asigna un misterio. **Lo reza a su ritmo**, dentro del plazo; no hay obligación diaria. [propuesta] Plazo orientativo por misterio de 2 días, sin avisos de reproche.
+- [propuesta] «No voy a poder»: devuelve el misterio sin explicaciones, y queda libre para otro.
+- [propuesta] Si quedan misterios libres cerca del final, se ofrecen con calma a quien quiera rezar otro («Quedan 3 misterios por rezar, ¿te animas?»), sin nombres.
+- El rezo del misterio es **interactivo**: las 12 cuentas (Padrenuestro, diez Avemarías, Gloria), se avanza tocando la cuenta que brilla o con un botón grande, y solo se muestra el nombre de la oración que toca, no el texto (validado por Juan en el prototipo).
+- Al terminar el plazo: «Se rezaron 18 de 20 misterios», sin nombres de quien no pudo.
+
+### 7.3 Novenas
+- [propuesta] Lista de novenas del año litúrgico, con fecha calculada por el calendario que ya tiene la app (las que dependen de la Pascua salen solas). **Verificar la lista y las fechas con la diócesis** antes de construir, y añadir las locales si Juan quiere.
+- Se **anuncian en «Hoy»** unos días antes, con dos opciones:
+  - **Rezarla solo**: la app acompaña «Día 3 de 9». Si un día se salta, no pasa nada.
+  - **Rezarla en comunidad**: una oración compartida (7.1) de 9 días; otros se unen, añaden sus intenciones y se ve cuántos la rezan.
+- También se puede lanzar una novena **por una petición en cualquier fecha**.
+- **Textos**: las novenas publicadas suelen tener derechos de autor. Usar oraciones tradicionales de dominio público o textos breves propios, revisados por alguien de confianza (pendiente decidir quién).
+
+### 7.4 Rosario en directo (ocasiones)
+- Alguien convoca: día, hora, misterios, intención y para quién. Les llega aviso; «Me uno» y «Avísame unos minutos antes».
 - A esa hora, cada uno reza en su móvil y ve **quién está rezando con él ahora**.
-- [propuesta] Cada uno a su ritmo, sin nadie que dirija: más sencillo, y nadie se queda atrás si pierde la conexión. Al terminar, ve quién ha rezado con él.
+- [propuesta] Cada uno a su ritmo, sin nadie que dirija.
+
+### 7.5 Novedades y reacciones
+- Quien pidió (o quien añadió una intención) puede **contar cómo va**: «Mi padre ya está en planta». Solo actualiza lo suyo.
+- La novedad llega a quienes ven esa petición u oración, sin aviso a nadie más.
+- **Tres reacciones fijas**, solo en novedades y acciones de gracias: 🙏 *Sigo rezando*, 🤍 *Te acompaño*, 🙌 *¡Gracias a Dios!*. Quien escribió ve quién reaccionó; los demás no ven recuentos. Sin catálogo de emojis.
+
+### 7.6 Decirle por WhatsApp que rezas
+Botón junto a «Rezo por» que abre WhatsApp con un mensaje ya escrito, editable antes de enviar:
+- Petición: «🙏 María, te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande 🤍»
+- Novedad: «🤍 Gracias por contarnos, María. Seguimos rezando contigo 🙏»
+- Acción de gracias: «🙌 ¡Qué alegría, María! Damos gracias a Dios contigo ✨🙏»
+
+No aparece en peticiones sin nombre.
+
+### 7.7 Memoria de gracias
+- Personal: cada uno recibe **la suya**, con las acciones de gracias que ha podido ver.
+- Tres veces al año: **Navidad, Pascua de Resurrección y la Asunción (15 de agosto)**, unos cuatro meses entre cada una. Si en un periodo hay pocas (menos de 3), se junta con el siguiente: nunca una memoria casi vacía.
+- Dentro de la app: las acciones de gracias del periodo, tal como se publicaron, con la frase «Dad gracias en toda ocasión» (1 Tes 5, 18) y una ilustración de la fiesta.
+- **Imagen para compartir**: muy motivadora, con la ilustración, la frase bíblica y un recuento («Este tiempo hemos dado gracias a Dios 23 veces»). **Nunca lleva textos ni nombres de otros**, porque lo compartido en la comunidad no es público. Boceto de Navidad en el lienzo para que Juan lo valore.
+
+### 7.8 Ideas valoradas y descartadas por Juan (13 dic 2026)
+Hoja semanal, rezar por alguien sin la app (ya cubierto), domingo sin avisos, llevar a misa, recordar a los difuntos, oración con niños y «Lo que me ha tocado hoy». No se construyen salvo que la familia lo pida.
 
 ## 8. Cómo se construye (lo decidido)
 
@@ -215,7 +270,7 @@ Tradición de Pauline Jaricot (1826): cada persona reza **un misterio al día** 
 |---|---|---|
 | 0 | Prueba desechable de inicio de sesión con Google en un iPhone real con la app instalada. Aviso de mudanza en la antigua y fin de la publicación en GitHub Pages (`docs/plan-traslado.md`, por escribir) | 1 sesión |
 | 1. Estreno | Registro, aprobación y administración; peticiones y acciones de gracias con visibilidad y anonimato; «Rezo por» y contador; Mis grupos; avisos con preferencias y silencio nocturno; baja | 6–10 sesiones |
-| 2 | Rosario viviente, tras definir lo pendiente | 3–4 sesiones |
+| 2 | Oración compartida: Rosario viviente con plazo y novenas (solo y en comunidad), con intenciones que se suman, novedades con reacciones, WhatsApp y memoria de gracias | 6–8 sesiones |
 | 3 | Rosario en directo, tras definir lo pendiente | 3–4 sesiones |
 
 Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
@@ -235,8 +290,10 @@ Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 4. **Dónde guarda Cloudflare los datos**: verificado (12 dic 2026). D1 admite crear la base con jurisdicción UE (`--jurisdiction=eu`), solo al crearla; se hace así en la Fase 1A.
 5. **Cifrado y RGPD**: confirmar con el área jurídica si el cifrado del texto (art. 32) permite acogerse a la excepción de comunicación a los afectados en caso de fuga (art. 34.3.a).
 6. **Qué texto muestra el aviso en la pantalla de bloqueo** en peticiones privadas o sin nombre.
-7. **Rosario viviente**: qué pasa si hay menos o más de 20 miembros; cómo se asignan los misterios y quién lo decide; qué ocurre con un miembro nuevo a mitad de mes; desde cuándo y para quién se cuenta el día.
+7. **Rosario viviente**: qué pasa si se unen menos o más de 20 personas; cómo se asignan los misterios (orden, al azar o a elección); si el plazo por misterio de 2 días es fijo o lo elige quien lo lanza; qué ve quien se une cuando ya han empezado.
 8. **Rosario en directo**: quién puede convocar; si se reza siempre un misterio o el Rosario entero; si hay que guardar quién participó.
+9. **Novenas**: lista definitiva y fechas (verificar con la diócesis); quién revisa los textos; si una novena en comunidad admite unirse a mitad.
+10. **Memoria de gracias**: ilustraciones de cada fiesta; si la imagen enviable es la misma para todos o personal.
 
 ## 12. Lo que queda al constructor
 

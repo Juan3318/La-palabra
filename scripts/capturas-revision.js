@@ -57,6 +57,39 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.click('#ovSig'); await p.click('.rs-tap'); await p.click('.rs-tap'); await foto('13-rosario-misterio');
       await p.click('#ovX');
     });
+    // La capilla (oculta tras ?capilla=1): invitación, espera y bienvenida, con un servidor simulado.
+    await intenta('capilla', async () => {
+      let yo = { status: 401, body: '{"error":"sin-sesion"}' };
+      await p.route('**/api/**', r => r.fulfill({ status: yo.status, contentType: 'application/json', body: yo.body }));
+      await p.route('https://accounts.google.com/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(RAIZ, 'tests/stubs/gsi.js')) }));
+      await p.goto('http://app.local/?capilla=1');
+      await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
+      await foto('14-capilla-barra');
+      await p.click('#navCapilla'); await p.locator('#capEdad').waitFor(); await foto('15-capilla-invitacion', true);
+      yo = { status: 200, body: '{"nombre":"Ana","estado":"pendiente","es_admin":false}' };
+      await p.check('#capEdad'); await p.check('#capConsiento'); await p.locator('#gsiBtn').waitFor();
+      await p.evaluate(() => window.__gsiResponder('x')); await foto('16-capilla-espera');
+      yo = { status: 200, body: '{"nombre":"Ana","estado":"aprobado","es_admin":false}' };
+      await p.click('#navToday'); await p.click('#navCapilla'); await foto('17-capilla-bienvenida');
+    });
+    await intenta('administración', async () => {
+      await p.unroute('**/api/**');
+      await p.route('**/api/**', r => {
+        const u = new URL(r.request().url()).pathname, j = d => r.fulfill({ contentType: 'application/json', body: JSON.stringify(d) });
+        if (u === '/api/yo') return j({ nombre: 'Juan', estado: 'aprobado', es_admin: true });
+        if (u === '/api/admin/solicitudes') return j([{ id: 7, nombre: 'Ana María Pérez', correo: 'anamaria.perez@ejemplo.es', creado_en: '2026-12-13T09:30:00Z' }]);
+        if (u === '/api/admin/miembros') return j([{ id: 1, nombre: 'Juan', correo: 'juan@ejemplo.es', es_admin: true }, { id: 3, nombre: 'Pedro', correo: 'pedro@ejemplo.es', es_admin: false }]);
+        return r.fulfill({ status: 204, body: '' });
+      });
+      await p.goto('http://app.local/?capilla=1'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
+      await p.click('#moreBtn'); await p.locator('#abrirAdmin').waitFor();
+      await p.locator('#capMas').scrollIntoViewIfNeeded(); await foto('18-mas-capilla');
+      await p.click('#abrirAdmin'); await p.locator('#adminMiembros li').nth(1).waitFor(); await foto('19-administrar');
+      await p.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Rechazar' }).click(); await foto('20-confirmar-rechazo');
+      await p.click('#capConfirmaNo');
+      await p.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Dar paso' }).click(); await foto('21-dado-paso');
+      await p.click('#adminX');
+    });
     await ctx.close();
   }
   await b.close();

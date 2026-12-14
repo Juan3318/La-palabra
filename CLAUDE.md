@@ -17,6 +17,10 @@ Toda función nueva o cambio visible se diseña pensando en la experiencia (UX/U
 5. **Bocetos antes de programar** cuando cambia lo que se ve, y Juan los revisa. Cuando el cambio es grande, prueba con dos o tres familiares (uno mayor) antes de construir.
 6. **Revisión UX al cerrar cada fase** con la herramienta del proyecto `revisar-app` (`.claude/skills/revisar-app`).
 
+## Proponer, no solo ejecutar (regla de Juan, 13 dic 2026)
+
+En cada fase, Claude propone por iniciativa propia mejoras que sirvan al propósito de la app, sin esperar a que Juan las pida. Cada propuesta dice a qué parte del propósito sirve (fe e ilusión, descansar en Dios, orar, compartir), cuánto cuesta y si choca con algún criterio. Se proponen pocas y bien pensadas, y se marcan como propuesta hasta que Juan decide. Lo descartado se anota para no volver a proponerlo.
+
 ## Forma de trabajar
 
 - Cada versión publicada lleva su `?v=N` (`scripts/nueva-version.py`); ver «Publicar cambios» en el README.

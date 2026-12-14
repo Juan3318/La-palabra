@@ -190,6 +190,18 @@ test('la publicación prueba el servidor y aplica las migraciones antes de despl
   4. En Workers → la-palabra → Ajustes → Variables y secretos, crear el secreto `ADMIN_CORREO` con su correo de Google.
 - [ ] **Step 9:** Poner el identificador en `wrangler.jsonc` y comprobar con `npx wrangler deploy --dry-run` que el Worker se empaqueta. Commit «Identificador de la base de datos de la comunidad».
 
+## Revisión del 13 dic 2026 (antes de las Tareas 5 y 6)
+
+Tras la prueba con la familia (sin cambios) y las decisiones de diseño posteriores (spec 6.11), las Tareas 5 y 6 cambian así; donde choque con el texto de abajo, manda esta revisión:
+
+- **Nombre:** «La capilla», no «Comunidad». Interruptor oculto `?capilla=1` / `?capilla=0` (`localStorage['pl-capilla']`); claves `pl-capilla-estado` y `pl-capilla-bienvenida`.
+- **Barra:** con el interruptor, el botón `#navCapilla` (icono de oratorio) **sustituye** a «Escuchar» (`#navListen` se oculta); la barra sigue con cuatro botones. En Hoy aparece el botón «Escuchar las lecturas» (`#escucharHoy`) junto a «Leer las lecturas», que hace lo mismo que el antiguo «Escuchar». Sin interruptor, la app no cambia en nada.
+- **La capilla es una pantalla, no una hoja:** sección `#capilla` en `<main>`, hermana de `#home` y `#lector`, con su tono cálido (`body.en-capilla`), la barra visible y el botón «atrás» del móvil para volver (historial, como el lector).
+- **Invitación** (texto del prototipo y del borrador legal, `docs/texto-legal-capilla.md`): frase de bienvenida, qué es, tres pasos, «Qué se guarda / Quién lo ve / Tú decides», responsable, enlace a la información completa (hoja `#privacidad`) y **dos casillas**: «Tengo 14 años o más» y el consentimiento expreso. El botón de Google no se pinta hasta marcar las dos (antes, un botón desactivado con el mismo texto).
+- **Textos:** «La capilla» en lugar de «la comunidad» (espera, rechazo, sin conexión: «Sin conexión. La capilla necesita internet; lo demás de la app funciona.»).
+- **Miembro (1A):** cabecera de La capilla y un estado vacío tranquilo; las tres puertas llegan en la 1B.
+- **Administración y baja (Tarea 6):** en «Más», «Administrar La capilla» (solo administrador) y «Darme de baja y borrar lo mío» (solo con sesión).
+
 ### Task 5: Pestaña «Comunidad» oculta y recorrido de alta (app)
 
 *(Empieza después de la prueba con familiares.)*
