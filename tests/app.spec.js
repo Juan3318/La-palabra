@@ -1893,7 +1893,7 @@ test.describe('La capilla', () => {
     await abrirMas(page);
     await page.click('#abrirAdmin');
     await expect(page.locator('#adminT')).toBeFocused();   // el foco va al título, no a la ×
-    await expect(page.locator('#adminNovedades')).toContainText('Ana ha pedido entrar');
+    await expect(page.locator('#adminNovBloque')).toBeHidden();   // la solicitud no se repite en Novedades: ya está en «Quieren entrar»
     const fila = page.locator('#adminSolicitudes li').first();
     await expect(fila).toContainText('Ana'); await expect(fila).toContainText('ana@ejemplo.es'); await expect(fila).toContainText('13 dic');
     await fila.getByRole('button', { name: 'Dar paso' }).click();
@@ -1966,7 +1966,32 @@ test.describe('La capilla', () => {
     await expect(page.locator('#adminResumen')).toHaveText('Solicitudes y miembros');
     await expect(page.locator('#adminNum')).toBeHidden();
     await page.click('#abrirAdmin');
-    await expect(page.locator('#adminNovedades')).toHaveText('Nada nuevo.');
+    await expect(page.locator('#adminNovBloque')).toBeHidden();
+    await expect(page.locator('#adminSolicitudes')).toContainText('No hay solicitudes pendientes.');
+  });
+
+  test('el administrador se reconoce como «(tú)» y «Guardar el nombre» solo se destaca con un cambio', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await expect(page.locator('#adminMiembros')).toContainText('Juan (tú)');
+    await page.getByRole('button', { name: 'Juan (tú): ver su ficha' }).click();
+    await expect(page.locator('#fichaT')).toHaveText('Juan (tú)');
+    await expect(page.locator('#fichaNombre')).toHaveValue('Juan');
+    await expect(page.locator('#fichaGuardar')).not.toHaveClass(/primary/);
+    await page.fill('#fichaNombre', 'Juan T.');
+    await expect(page.locator('#fichaGuardar')).toHaveClass(/primary/);
+    await page.fill('#fichaNombre', 'Juan');
+    await expect(page.locator('#fichaGuardar')).not.toHaveClass(/primary/);
+  });
+
+  test('«Más» y la administración crecen con la letra grande', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrirMas(page);
+    const zoom = sel => page.locator(sel).evaluate(e => Number(getComputedStyle(e).zoom));
+    expect(await zoom('#more .sh-in > *:first-child')).toBeGreaterThan(1.15);
+    await page.click('#abrirAdmin');
+    expect(await zoom('#admin .sh-in > .pa-head')).toBeGreaterThan(1.15);
   });
 
   test('rechazar pide confirmación', async ({ page }) => {
@@ -1989,7 +2014,7 @@ test.describe('La capilla', () => {
     await abrirMas(page); await page.click('#abrirAdmin');
     const lista = page.locator('#adminMiembros li');
     await expect(lista).toHaveCount(2);
-    await page.getByRole('button', { name: 'Juan: ver su ficha' }).click();
+    await page.getByRole('button', { name: 'Juan (tú): ver su ficha' }).click();
     await expect(page.locator('#fichaBaja')).toBeHidden();   // a uno mismo no se le da de baja desde aquí
     await page.click('#fichaX');
     await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();

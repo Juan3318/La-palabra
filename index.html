@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=52">
+<link rel="stylesheet" href="css/app.css?v=53">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -187,8 +187,8 @@
   <div class="pa-head"><button class="pa-atras" id="adminX" aria-label="Volver">‹</button><h2 id="adminT" tabindex="-1" autofocus>Administrar La capilla</h2></div>
   <p class="adm-estado" id="adminEstado" role="status" tabindex="-1" hidden></p>
   <button class="btn" id="adminReintentar" hidden>Reintentar</button>
-  <h3 class="adm-h">Novedades</h3>
-  <ul class="adm-nov" id="adminNovedades"></ul>
+  <section id="adminNovBloque" aria-labelledby="adminNovT" hidden><h3 class="adm-h" id="adminNovT">Novedades</h3>
+  <ul class="adm-nov" id="adminNovedades"></ul></section>
   <h3 class="adm-h">Quieren entrar</h3>
   <ul class="adm-lista" id="adminSolicitudes"></ul>
   <h3 class="adm-h">Ya están dentro</h3>
@@ -201,7 +201,7 @@
   <form id="fichaForm" class="adm-form">
     <label for="fichaNombre">Nombre en La capilla</label>
     <input id="fichaNombre" maxlength="60" autocomplete="off" required>
-    <button class="btn primary" id="fichaGuardar">Guardar el nombre</button>
+    <button class="btn" id="fichaGuardar">Guardar el nombre</button>
     <p class="adm-pista">El nuevo nombre aparece en todo lo que ha compartido, también en lo anterior.</p>
   </form>
   <p class="adm-estado" id="fichaEstado" role="status" tabindex="-1" hidden></p>
@@ -306,31 +306,31 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=52"></script>
-<script defer src="js/base.js?v=52"></script>
-<script defer src="js/uso.js?v=52"></script>
-<script defer src="js/datos.js?v=52"></script>
-<script defer src="js/pantalla.js?v=52"></script>
-<script defer src="js/camino.js?v=52"></script>
-<script defer src="js/voz.js?v=52"></script>
-<script defer src="js/meses.js?v=52"></script>
-<script defer src="js/ilustraciones.js?v=52"></script>
-<script defer src="js/tarjetas-imagen.js?v=52"></script>
-<script defer src="js/compartir.js?v=52"></script>
-<script defer src="js/santoral.js?v=52"></script>
-<script defer src="js/recuerdos.js?v=52"></script>
-<script defer src="js/eventos.js?v=52"></script>
-<script defer src="js/tarjetas-lectura.js?v=52"></script>
-<script defer src="js/orar.js?v=52"></script>
-<script defer src="js/intenciones.js?v=52"></script>
-<script defer src="js/intenciones-ui.js?v=52"></script>
-<script defer src="js/rosario.js?v=52"></script>
-<script defer src="js/copia.js?v=52"></script>
-<script defer src="js/hoja-compartir.js?v=52"></script>
-<script defer src="js/mas.js?v=52"></script>
-<script defer src="js/eventos-ui.js?v=52"></script>
-<script defer src="js/guardadas.js?v=52"></script>
-<script defer src="js/capilla.js?v=52"></script>
-<script defer src="js/app.js?v=52"></script>
+<script defer src="js/lector-pdf.js?v=53"></script>
+<script defer src="js/base.js?v=53"></script>
+<script defer src="js/uso.js?v=53"></script>
+<script defer src="js/datos.js?v=53"></script>
+<script defer src="js/pantalla.js?v=53"></script>
+<script defer src="js/camino.js?v=53"></script>
+<script defer src="js/voz.js?v=53"></script>
+<script defer src="js/meses.js?v=53"></script>
+<script defer src="js/ilustraciones.js?v=53"></script>
+<script defer src="js/tarjetas-imagen.js?v=53"></script>
+<script defer src="js/compartir.js?v=53"></script>
+<script defer src="js/santoral.js?v=53"></script>
+<script defer src="js/recuerdos.js?v=53"></script>
+<script defer src="js/eventos.js?v=53"></script>
+<script defer src="js/tarjetas-lectura.js?v=53"></script>
+<script defer src="js/orar.js?v=53"></script>
+<script defer src="js/intenciones.js?v=53"></script>
+<script defer src="js/intenciones-ui.js?v=53"></script>
+<script defer src="js/rosario.js?v=53"></script>
+<script defer src="js/copia.js?v=53"></script>
+<script defer src="js/hoja-compartir.js?v=53"></script>
+<script defer src="js/mas.js?v=53"></script>
+<script defer src="js/eventos-ui.js?v=53"></script>
+<script defer src="js/guardadas.js?v=53"></script>
+<script defer src="js/capilla.js?v=53"></script>
+<script defer src="js/app.js?v=53"></script>
 </body>
 </html>

@@ -327,11 +327,12 @@ function pintarAdmin() {
   const novedad = (ico, texto, cuando) => capEl('li', {}, capEl('span', { clase: 'adm-ico', 'aria-hidden': 'true', texto: ico }),
     capEl('div', { clase: 'adm-quien' }, capEl('b', { texto }), capEl('small', { texto: cuando })));
 
+  // Las solicitudes ya tienen su bloque «Quieren entrar»: en Novedades solo van las bajas, para no repetir.
   const nov = [
-    ...adm.solicitudes.map(q => novedad('👋', `${q.nombre} ha pedido entrar`, capFecha(q.creado_en))),
     ...adm.bajas.map(b => novedad('🕊️', b.tipo === 'retira' ? `${b.nombre} ha retirado su solicitud` : `${b.nombre} se ha dado de baja`, `${capFecha(b.creado_en)} · se borró todo lo suyo`)),
   ];
-  $('#adminNovedades').replaceChildren(...(nov.length ? nov : [capEl('li', { clase: 'adm-vacio', texto: 'Nada nuevo.' })]));
+  $('#adminNovedades').replaceChildren(...nov);
+  $('#adminNovBloque').hidden = !nov.length;
 
   $('#adminSolicitudes').replaceChildren(...(adm.solicitudes.length ? adm.solicitudes.map(q => fila(q.nombre, [q.correo, capFecha(q.creado_en)].filter(Boolean).join(' · '),
     boton('Dar paso…', `Dar paso a ${q.nombre}`, () => darPaso(q), true),
@@ -344,22 +345,28 @@ function pintarAdmin() {
     }))) : [capEl('li', { clase: 'adm-vacio', texto: 'No hay solicitudes pendientes.' })]));
 
   $('#adminMiembros').replaceChildren(...adm.miembros.map(m => capEl('li', { clase: 'adm-fila' },
-    capEl('button', { type: 'button', clase: 'adm-abrir', 'aria-label': `${m.nombre}: ver su ficha`, on: () => abrirFicha(m) },
-      capEl('span', { clase: 'adm-quien' }, capEl('b', { texto: m.nombre }), capEl('small', { texto: m.es_admin ? 'administra' : (m.aprobado_en ? `desde el ${capFecha(m.aprobado_en)}` : m.correo) })),
+    capEl('button', { type: 'button', clase: 'adm-abrir', 'aria-label': `${m.nombre}${m.es_admin ? ' (tú)' : ''}: ver su ficha`, on: () => abrirFicha(m) },
+      capEl('span', { clase: 'adm-quien' }, capEl('b', { texto: m.es_admin ? `${m.nombre} (tú)` : m.nombre }), capEl('small', { texto: m.es_admin ? 'administras' : (m.aprobado_en ? `desde el ${capFecha(m.aprobado_en)}` : m.correo) })),
       capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' })))));
 }
 // Ficha de una persona: cambiar su nombre cuantas veces haga falta, ver sus datos y darla de baja.
 let fichaDe = null;
 function abrirFicha(m) {
   fichaDe = m;
-  $('#fichaT').textContent = m.nombre;
+  $('#fichaT').textContent = m.es_admin ? `${m.nombre} (tú)` : m.nombre;
   $('#fichaNombre').value = m.nombre;
+  fichaCambio();
   const e = $('#fichaEstado'); e.hidden = true; e.textContent = '';
   const dato = (t, v) => [capEl('dt', { texto: t }), capEl('dd', { texto: v })];
   $('#fichaDatos').replaceChildren(...dato('Correo', m.correo), ...dato('Nombre en Google', m.nombre_google || m.nombre),
     ...(m.aprobado_en ? dato('En La capilla desde', capFechaLarga(m.aprobado_en)) : []));
   const baja = $('#fichaBaja'); baja.hidden = !!m.es_admin; baja.textContent = `Dar de baja a ${m.nombre}`;
   $('#ficha').showModal();
+}
+// «Guardar el nombre» solo se destaca cuando hay un cambio que guardar.
+function fichaCambio() {
+  const cambiado = fichaDe && $('#fichaNombre').value.replace(/\s+/g, ' ').trim() !== fichaDe.nombre;
+  $('#fichaGuardar').classList.toggle('primary', !!cambiado);
 }
 async function guardarFicha(ev) {
   ev.preventDefault();
@@ -372,7 +379,7 @@ async function guardarFicha(ev) {
     if (r.estado !== 200) return decir(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido guardar. Inténtalo de nuevo.');
     m.nombre = r.datos.nombre;
     if (cap.persona && cap.persona.es_admin && m.es_admin) cap.persona.nombre = m.nombre;
-    $('#fichaT').textContent = m.nombre; $('#fichaBaja').textContent = `Dar de baja a ${m.nombre}`;
+    $('#fichaT').textContent = m.es_admin ? `${m.nombre} (tú)` : m.nombre; fichaCambio(); $('#fichaBaja').textContent = `Dar de baja a ${m.nombre}`;
     adm.miembros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); pintarAdmin();
     decir(`Guardado. La familia verá a esta persona como «${m.nombre}».`);
   } catch { decir(CAP_TXT.sinRed); }
@@ -443,6 +450,7 @@ async function darmeDeBaja() {
   $('#adminReintentar').addEventListener('click', cargarAdmin);
   $('#fichaX').addEventListener('click', () => $('#ficha').close());
   $('#fichaForm').addEventListener('submit', guardarFicha);
+  $('#fichaNombre').addEventListener('input', fichaCambio);
   $('#fichaBaja').addEventListener('click', bajaDesdeFicha);
   $('#ficha').addEventListener('close', () => { if ($('#admin').open) $('#adminT').focus(); });
 })();
