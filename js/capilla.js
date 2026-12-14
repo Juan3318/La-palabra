@@ -179,12 +179,12 @@ const CAP_VISTAS = {
 
   instalar: () => [
     capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
-    capEl('h2', { clase: 'cap-h2', texto: 'Añádela a tu pantalla de inicio' }),
-    capEl('p', { texto: 'Para entrar en La capilla y recibir sus avisos, en el iPhone la app tiene que estar instalada.' }),
+    capEl('h2', { clase: 'cap-h2', texto: 'Primero, instala La Palabra de hoy' }),
+    capEl('p', { texto: 'La capilla está dentro de la app. Para entrar y recibir sus avisos, en el iPhone la app tiene que estar en tu pantalla de inicio: lo que hagas aquí, en Safari, no pasaría a la app.' }),
     capEl('ol', { clase: 'cap-pasos' },
       capEl('li', { texto: 'En Safari, toca Compartir (el cuadrado con la flecha hacia arriba).' }),
       capEl('li', { texto: 'Elige «Añadir a pantalla de inicio» y toca «Añadir».' }),
-      capEl('li', { texto: 'Abre La Palabra de hoy desde su icono y vuelve a La capilla.' })),
+      capEl('li', { texto: 'Abre La Palabra de hoy desde su icono y toca «La capilla».' })),
   ],
 
   espera: () => [
@@ -336,6 +336,8 @@ async function darmeDeBaja() {
 (() => {
   if (!capillaActiva()) return;
   document.body.classList.add('con-capilla');
+  // Mientras La capilla esté oculta: la app instalada desde aquí arranca ya con ella (el iPhone no guarda el ?capilla=1).
+  const man = document.querySelector('link[rel=manifest]'); if (man) man.href = 'manifest-capilla.webmanifest';
   // El botón solo existe con el interruptor: sin él, la barra queda exactamente como siempre.
   const nc = document.createElement('button'); nc.id = 'navCapilla';
   nc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.5v4M10 3.2h4"/><path d="M4.5 11 12 6l7.5 5"/><path d="M6 10v11h12V10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg><span>La capilla</span>';

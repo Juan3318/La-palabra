@@ -863,3 +863,5 @@ body.en-capilla{background:var(--cap)}
 .cap-confirma h2{font:500 23px/1.2 Fraunces,Georgia,serif;margin:14px 0 8px}
 .cap-confirma p{margin:0 0 6px;line-height:1.5}
 .cap-confirma .copia-btns{margin:16px 0 4px}
+/* Dentro de La capilla no se repite el aviso general de instalar: la propia capilla lo explica */
+body.en-capilla #install{display:none}
