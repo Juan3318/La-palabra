@@ -938,3 +938,23 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-vela.brillo{animation:capBrillo .9s ease-out}
 @media (prefers-reduced-motion:reduce){.cap-vela.brillo{animation:none}}
 #capIn>.btn{width:100%;margin:10px 0}
+/* La capilla: pedir oración, dar gracias y Mis grupos (Fase 1B) */
+.cap-paso{margin:4px 0 12px;color:var(--mute);font:600 14px Inter,sans-serif;letter-spacing:.02em}
+.cap-etiqueta{font:600 18px Inter,sans-serif;color:var(--ink);line-height:1.35}
+.cap-contador{margin:0;text-align:right;color:var(--mute);font:500 14px Inter,sans-serif}
+.cap-contador.cap-error{color:var(--rub)}
+#capilla .campo textarea[aria-invalid=true]{border-color:var(--rub);box-shadow:0 0 0 1px var(--rub)}
+.cap-pie-btns{display:flex;flex-direction:column;gap:10px;margin:18px 0 8px}
+.cap-pie-btns .btn{width:100%;min-height:48px}
+.cap-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.cap-opciones{border:1px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:0 0 14px;background:var(--card)}
+.cap-opciones legend{padding:0 6px;font:600 17px Inter,sans-serif;color:var(--ink)}
+.cap-opciones .cap-casilla span{display:flex;flex-direction:column}
+.cap-opc-sub{display:block;color:var(--mute);font-size:14px;margin:2px 0 0}
+.cap-sub-opc{margin:0 0 6px 38px;padding-left:10px;border-left:2px solid var(--line)}
+.cap-sub-opc .btn.link{min-height:44px}
+.cap-aviso-anon{margin:4px 0 4px 38px;color:var(--rub);font-size:15px;line-height:1.45}
+.cap-resumen{margin:6px 0 0;font:600 17px/1.45 Inter,sans-serif;color:var(--ink)}
+.cap-intro{line-height:1.5}
+#capNuevoGrupo{width:100%;margin:4px 0 14px}
+#capilla .campo input[type=text]{min-height:48px}

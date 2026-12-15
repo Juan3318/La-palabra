@@ -2264,4 +2264,147 @@ test.describe('La capilla · peticiones', () => {
       await auditar(page, 'detalle');
     });
   }
+
+  // ---------- Tarea 8: pedir oración, dar gracias y Mis grupos ----------
+  const empezarPedir = async (page, texto = 'Por mi madre') => {
+    await page.getByRole('button', { name: 'Pedir oración' }).click();
+    await expect(page.locator('#capT')).toHaveText('Pedir oración');
+    if (texto !== null) await page.locator('#capTexto').fill(texto);
+  };
+  const siguiente = page => page.getByRole('button', { name: 'Siguiente' }).click();
+  const cuerpos = (recibido, clave) => recibido.filter(r => r.clave === clave).map(r => JSON.parse(r.cuerpo));
+
+  test('pedir: para un grupo y sin nombre envía justo eso y lo resume antes', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 20, avisados: 5 } } });
+    await entrarEnCapilla(page); await empezarPedir(page);
+    await siguiente(page);
+    await expect(page.locator('#capilla')).toContainText('Paso 2 de 2');
+    await expect(page.locator('.cap-cita')).toHaveText('Por mi madre');
+    await page.getByLabel('Uno de mis grupos').check();
+    await page.getByLabel(/^Hermanos/).check();
+    await page.getByLabel('Sin mi nombre').check();
+    await expect(page.locator('#capResumen')).toContainText('Lo verán los 5 de «Hermanos», sin tu nombre');
+    await page.click('#capEnviar');
+    await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    await expect(page.locator('#capMsg')).toHaveText('Compartido con «Hermanos».');
+    expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([{ estado: 'pide', texto: 'Por mi madre', para: { grupo: 2 }, anonima: true }]);
+  });
+
+  test('pedir: «Sin mi nombre» avisa de que en un grupo pequeño se puede adivinar', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+    const aviso = page.getByText('En un grupo pequeño, lo que escribes puede dar pistas de quién eres.');
+    await expect(aviso).toBeHidden();
+    await page.getByLabel('Sin mi nombre').check(); await expect(aviso).toBeVisible();
+    await page.getByLabel('Con mi nombre').check(); await expect(aviso).toBeHidden();
+    await expect(page.locator('#capResumen')).toContainText('Lo verá toda la familia, con tu nombre');
+  });
+
+  test('pedir: vacío o con más de 280 letras no se sigue, y se dice por qué', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page); await empezarPedir(page, null);
+    await siguiente(page);
+    await expect(page.locator('#capMsg')).toContainText('Escribe primero por qué quieres que recemos');
+    await expect(page.locator('#capilla')).toContainText('Paso 1 de 2');
+    await page.locator('#capTexto').fill('a'.repeat(281));
+    await expect(page.locator('#capCuenta')).toHaveText('281 de 280');
+    await siguiente(page);
+    await expect(page.locator('#capMsg')).toContainText('como mucho 280');
+    await expect(page.locator('#capilla')).toContainText('Paso 1 de 2');
+    await page.locator('#capTexto').fill('🙏'.repeat(280));   // un emoji cuenta como una
+    await siguiente(page);
+    await expect(page.locator('#capilla')).toContainText('Paso 2 de 2');
+  });
+
+  for (const [caso, resp, dice] of [['sin red', 'cortar', 'No se ha podido enviar. Inténtalo de nuevo.'],
+    ['error del servidor', { estado: 500, datos: { error: 'x' } }, 'No se ha podido enviar. Inténtalo de nuevo.'],
+    ['sesión caducada', { estado: 401, datos: { error: 'sin-sesion' } }, 'Tienes que volver a entrar']]) {
+    test(`pedir: si falla el envío (${caso}) lo escrito no se pierde`, async ({ page }) => {
+      await servidor(page, { 'POST /api/peticiones': resp });
+      await entrarEnCapilla(page); await empezarPedir(page, 'Por mi abuela'); await siguiente(page);
+      await page.click('#capEnviar');
+      await expect(page.locator('#capMsg')).toContainText(dice);
+      await expect(page.locator('.cap-cita')).toHaveText('Por mi abuela');
+      await page.getByRole('button', { name: 'Volver', exact: true }).click();
+      await expect(page.locator('#capTexto')).toHaveValue('Por mi abuela');
+    });
+  }
+
+  test('dar gracias usa su propia pregunta y envía estado «gracias»', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 3 } } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(page.getByLabel('¿Por qué das gracias?')).toBeVisible();
+    await page.locator('#capTexto').fill('Por el trabajo nuevo'); await siguiente(page);
+    await page.getByLabel('Elegir personas').check();
+    await page.getByLabel('Luis').check(); await page.getByLabel('Pedro').check();
+    await expect(page.locator('#capResumen')).toContainText('Lo verán 2 personas: Luis y Pedro, con tu nombre');
+    await page.click('#capEnviar');
+    await expect(page.locator('#capMsg')).toHaveText('Compartido con 2 personas.');
+    expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([{ estado: 'gracias', texto: 'Por el trabajo nuevo', para: { personas: [2, 4] }, anonima: false }]);
+  });
+
+  test('grupos: crear uno desde «Pedir» lo deja elegido', async ({ page }) => {
+    const grupos = [{ id: 2, nombre: 'Hermanos', miembros: [2, 3, 4, 5, 6] }];
+    const recibido = await servidor(page, {
+      'GET /api/grupos': () => ({ estado: 200, datos: grupos }),
+      'POST /api/grupos': () => { grupos.push({ id: 7, nombre: 'Primos', miembros: [2, 3] }); return { estado: 201, datos: { id: 7 } }; },
+    });
+    await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+    await page.getByLabel('Uno de mis grupos').check();
+    await page.getByRole('button', { name: '+ Crear un grupo' }).click();
+    await expect(page.locator('#capT')).toHaveText('Nuevo grupo');
+    await page.getByLabel('Nombre del grupo').fill('Primos');
+    await page.getByLabel('Luis').check(); await page.getByLabel('María').check();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capilla')).toContainText('Paso 2 de 2');
+    await expect(page.getByLabel(/^Primos/)).toBeChecked();
+    await expect(page.locator('#capResumen')).toContainText('Lo verán los 2 de «Primos»');
+    expect(cuerpos(recibido, 'POST /api/grupos')).toEqual([{ nombre: 'Primos', miembros: [2, 3] }]);
+  });
+
+  test('grupos: sin nombre o sin nadie no se guarda', async ({ page }) => {
+    const recibido = await servidor(page);
+    await entrarEnCapilla(page);
+    await page.click('#moreBtn'); await page.getByRole('button', { name: /Mis grupos/ }).click();
+    await page.getByRole('button', { name: '+ Nuevo grupo' }).click();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capMsg')).toContainText('Ponle un nombre al grupo.');
+    await page.getByLabel('Nombre del grupo').fill('Primos');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capMsg')).toContainText('Elige al menos una persona.');
+    expect(recibido.filter(r => r.clave === 'POST /api/grupos')).toHaveLength(0);
+  });
+
+  test('grupos: borrar uno pide confirmación', async ({ page }) => {
+    const recibido = await servidor(page, { 'DELETE /api/grupos/2': { estado: 204 } });
+    await entrarEnCapilla(page);
+    await page.click('#moreBtn'); await page.getByRole('button', { name: /Mis grupos/ }).click();
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await page.getByRole('button', { name: /Hermanos/ }).click();
+    await expect(page.getByLabel('Nombre del grupo')).toHaveValue('Hermanos');
+    await page.getByRole('button', { name: 'Borrar el grupo' }).click();
+    await expect(page.locator('#capConfirmaT')).toHaveText('¿Borrar el grupo «Hermanos»?');
+    await page.click('#capConfirmaNo');
+    expect(recibido.filter(r => r.clave === 'DELETE /api/grupos/2')).toHaveLength(0);
+    await page.getByRole('button', { name: 'Borrar el grupo' }).click();
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await expect(page.locator('#capMsg')).toHaveText('Grupo borrado.');
+    expect(recibido.filter(r => r.clave === 'DELETE /api/grupos/2')).toHaveLength(1);
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`pedir y grupos sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await servidor(page);
+      await entrarEnCapilla(page); await empezarPedir(page); await auditar(page, 'pedir, paso 1');
+      await siguiente(page);
+      await page.getByLabel('Uno de mis grupos').check(); await page.getByLabel('Sin mi nombre').check();
+      await auditar(page, 'pedir, paso 2');
+      await page.getByRole('button', { name: '+ Crear un grupo' }).click();
+      await expect(page.getByLabel('Luis')).toBeVisible();
+      await auditar(page, 'grupo');
+    });
+  }
 });

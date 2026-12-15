@@ -243,6 +243,7 @@ function pintarMasCapilla() {
   sec.hidden = !p;
   $('#abrirAdmin').hidden = !(p && p.es_admin);
   $('#darmeDeBaja').hidden = !p;
+  $('#misGrupos').hidden = !(p && p.estado === 'aprobado');
   if (p && p.es_admin) pintarResumen();
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
@@ -446,6 +447,7 @@ async function darmeDeBaja() {
   $('#moreBtn').addEventListener('click', capMasAlAbrir);
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
+  $('#misGrupos').addEventListener('click', () => abrirMisGrupos());   // está en capilla-compartir.js, que carga después
   $('#adminX').addEventListener('click', () => $('#admin').close());
   $('#adminReintentar').addEventListener('click', cargarAdmin);
   $('#fichaX').addEventListener('click', () => $('#ficha').close());

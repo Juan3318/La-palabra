@@ -129,11 +129,14 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('26-detalle');
       await p.goBack(); await p.locator('.cap-tarjeta').first().waitFor();
       await p.getByRole('button', { name: 'Gracias', exact: true }).click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('27-gracias');
-      if (await p.evaluate(() => typeof pintarPedir === 'function')) {
+      if (await p.evaluate(() => !!CAP_PANTALLAS.pedir)) {
+        await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor();
+        await p.getByRole('button', { name: 'Pedir oración' }).click(); await p.locator('#capTexto').waitFor();
+        await p.fill('#capTexto', 'Por mi entrevista de trabajo del jueves.'); await foto('28-pedir-paso1');
+        await p.getByRole('button', { name: 'Siguiente' }).click(); await p.getByLabel('Uno de mis grupos').check();
+        await p.getByLabel(/^Hermanos/).check(); await p.getByLabel('Sin mi nombre').check(); await foto('29-pedir-paso2', true);
+        await p.getByRole('button', { name: '+ Crear un grupo' }).click(); await p.getByLabel('Carmen').waitFor(); await foto('29b-grupo-nuevo', true);
         await p.goBack(); await p.goBack();
-        await p.getByRole('button', { name: 'Pedir oración' }).click(); await p.locator('textarea').waitFor();
-        await p.fill('textarea', 'Por mi entrevista de trabajo del jueves.'); await foto('28-pedir-paso1');
-        await p.getByRole('button', { name: 'Siguiente' }).click(); await foto('29-pedir-paso2', true);
       }
       if (await p.evaluate(() => typeof pintarParaTi === 'function')) {
         await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().click(); await p.locator('#capT').waitFor(); await foto('30-para-ti', true);

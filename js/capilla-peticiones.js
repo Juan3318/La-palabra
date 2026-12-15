@@ -43,9 +43,9 @@ function capParaTexto(p) {
 const capQuien = p => p.mia ? 'Tú' : (p.autor || 'Alguien de la familia');
 const capVelasTexto = n => capPlural(n, 'vela', 'velas');
 // Cabecera de las pantallas de dentro: «‹», «LA CAPILLA» y el título.
-function capSubCab(titulo) {
+function capSubCab(titulo, atras = capAtras) {
   return capEl('header', { clase: 'cap-sub' },
-    capEl('button', { clase: 'pa-atras', type: 'button', 'aria-label': 'Volver', texto: '‹', on: capAtras }),
+    capEl('button', { clase: 'pa-atras', type: 'button', 'aria-label': 'Volver', texto: '‹', on: atras }),
     capEl('div', {}, capEl('p', { clase: 'cap-sitio', texto: 'La capilla' }), capEl('h1', { id: 'capT', tabindex: '-1', texto: titulo })));
 }
 const capMsg = () => capEl('p', { clase: 'cap-msg', role: 'status', id: 'capMsg' });
@@ -72,6 +72,8 @@ const CAP_PANTALLAS = {};
 function vistaMiembro() {
   const f = CAP_PANTALLAS[capNav.pantalla] || CAP_PANTALLAS.portada;
   const nodos = f(capNav.datos);
+  // Un aviso que deja la pantalla anterior («Compartido con…», «Grupo guardado.») se dice aquí.
+  if (capNav.aviso) { const t = capNav.aviso; capNav.aviso = ''; requestAnimationFrame(() => capDecir(t)); }
   if (capNav.foco) { capNav.foco = false; requestAnimationFrame(() => { const t = $('#capT'); if (t) t.focus({ preventScroll: true }); }); }
   return nodos;
 }
