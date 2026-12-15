@@ -239,6 +239,11 @@
     <h3 class="in-h">Añadir una intención</h3>
     <label>Por quién o por qué<input id="inN" maxlength="40" autocomplete="off" placeholder="Mamá, el trabajo de Luis…"></label>
     <label>Motivo (opcional)<input id="inM" maxlength="60" autocomplete="off" placeholder="Por ejemplo: la operación"></label>
+    <div class="in-fam" id="inFam" hidden>
+      <label>¿Es por alguien de la familia?<select id="inFamQuien"><option value="">No, o prefiero no decirlo</option></select></label>
+      <div id="inPresenteFila" hidden><label class="cap-casilla in-presente" for="inPresente"><input type="checkbox" id="inPresente" aria-describedby="inPresenteAyuda"><span>Decirle que le tengo presente</span></label>
+      <p class="cap-opc-sub in-presente-ayuda" id="inPresenteAyuda">Le llegará: «<span id="inYo">Tu nombre</span> te tiene presente en su oración». El motivo no sale de tu móvil.</p></div>
+    </div>
     <button class="btn primary" type="submit">Añadir</button>
   </form>
   <p class="note">Solo en este móvil. Entran en la copia de seguridad.</p>

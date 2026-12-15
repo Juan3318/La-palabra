@@ -2407,4 +2407,137 @@ test.describe('La capilla · peticiones', () => {
       await auditar(page, 'grupo');
     });
   }
+
+  // ---------- Tarea 9: mi petición, «Para ti», número del icono y «Te tengo presente» ----------
+  const MIA = { ...LISTA[3], quienes: [{ nombre: 'Luis', cuando: HACE(10) }, { nombre: 'Carmen', cuando: HACE(90) }] };
+  const abrirMia = async page => {
+    await abrirLista(page);
+    await page.locator('.cap-tarjeta').nth(3).getByRole('button', { name: 'Ver la petición' }).click();
+    await expect(page.locator('#capT')).toHaveText('Tu petición');
+  };
+
+  test('mi petición: veo quién ha encendido vela; en la de otro no hay nombres', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'GET /api/peticiones/5': { estado: 200, datos: LISTA[0] } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await expect(page.getByRole('heading', { name: '2 velas encendidas por ti' })).toBeVisible();
+    await expect(page.locator('.cap-quienes')).toContainText('Luis'); await expect(page.locator('.cap-quienes')).toContainText('Carmen');
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click();
+    await expect(page.locator('#capT')).toHaveText('María pide oración');
+    await expect(page.locator('.cap-quienes')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /dar gracias/ })).toHaveCount(0);
+  });
+
+  test('mi petición: dar gracias envía la respuesta y la lleva a «Gracias»', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'POST /api/peticiones/8/gracias': { estado: 200, datos: { id: 8 } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await page.getByRole('button', { name: 'Ha llegado la respuesta: dar gracias' }).click();
+    await page.getByLabel(/¿Quieres contar qué ha pasado\?/).fill('¡Me han cogido!');
+    await page.click('#capGraciasOk');
+    await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(cuerpos(recibido, 'POST /api/peticiones/8/gracias')).toEqual([{ respuesta: '¡Me han cogido!' }]);
+  });
+
+  test('mi petición: cambiar el texto manda PATCH', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'PATCH /api/peticiones/8': { estado: 200, datos: { id: 8 } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await page.getByRole('button', { name: 'Cambiar el texto' }).click();
+    await page.getByLabel('El texto').fill('Por mi entrevista del viernes');
+    await page.click('#capCambiarOk');
+    await expect(page.locator('#capMsg')).toHaveText('Texto cambiado.');
+    expect(cuerpos(recibido, 'PATCH /api/peticiones/8')).toEqual([{ texto: 'Por mi entrevista del viernes' }]);
+  });
+
+  test('mi petición: retirarla pide confirmación y manda DELETE', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'DELETE /api/peticiones/8': { estado: 204 } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await page.getByRole('button', { name: 'Retirarla' }).click();
+    await expect(page.locator('#capConfirmaTxt')).toContainText('Se borrará para todos');
+    await page.click('#capConfirmaNo');
+    expect(recibido.filter(r => r.clave === 'DELETE /api/peticiones/8')).toHaveLength(0);
+    await page.getByRole('button', { name: 'Retirarla' }).click(); await page.click('#capConfirmaSi');
+    await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    await expect(page.locator('#capMsg')).toHaveText('Se ha retirado.');
+    expect(recibido.filter(r => r.clave === 'DELETE /api/peticiones/8')).toHaveLength(1);
+  });
+
+  const PARA_TI = { nuevas: 3, items: [
+    { tipo: 'vela', cuando: HACE(10), nueva: true, peticion_id: 8, quien: 'Luis', texto: 'Por mi entrevista' },
+    { tipo: 'presente', cuando: HACE(60), nueva: true, quien: 'Teresa' },
+    { tipo: 'peticion', estado: 'pide', cuando: HACE(300), nueva: true, peticion_id: 7, quien: 'Pedro', texto: 'Por mi hijo' },
+    { tipo: 'gracias', cuando: HACE(2000), nueva: false, peticion_id: 9, quien: null, texto: 'Por las pruebas' },
+  ] };
+  test('«Para ti» pinta los cuatro tipos, separa lo nuevo y avisa de que se ha visto', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/para-ti': { estado: 200, datos: PARA_TI } });
+    await entrarEnCapilla(page);
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('3');
+    await page.getByRole('button', { name: /Para ti/ }).click();
+    await expect(page.getByRole('heading', { name: 'Nuevo' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Antes' })).toBeVisible();
+    const c = page.locator('#capilla');
+    await expect(c).toContainText('Luis ha encendido una vela por «Por mi entrevista»');
+    await expect(c).toContainText('Teresa te tiene presente en su oración');
+    await expect(c).toContainText('Pedro pide oración: «Por mi hijo»');
+    await expect(c).toContainText('Alguien de la familia da gracias');
+    await expect.poll(() => recibido.filter(r => r.clave === 'POST /api/para-ti/visto').length).toBe(1);
+    await expect(page.locator('#navCapilla .nav-num')).toBeHidden();
+    await page.getByRole('button', { name: /Teresa te tiene presente/ }).click();
+    await expect(c).toContainText('No sabes el motivo');
+  });
+
+  for (const [n, ve] of [[4, '4'], [12, '9+']]) {
+    test(`el icono de La capilla dice ${ve} con ${n} novedades`, async ({ page }) => {
+      await servidor(page, { 'GET /api/para-ti': { estado: 200, datos: { nuevas: n, items: [] } } });
+      await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+      await abrir(page, { ruta: '/?capilla=1' });
+      await expect(page.locator('#navCapilla .nav-num')).toHaveText(ve);
+      await expect(page.locator('#navCapilla')).toHaveAccessibleName(`La capilla, ${n} novedades`);
+    });
+  }
+
+  test('sin ser miembro, «Mis intenciones» no pregunta por la familia', async ({ page }) => {
+    const recibido = await servidor(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.evaluate(() => abrirIntenciones());
+    await expect(page.locator('#intenciones')).toBeVisible();
+    await expect(page.getByText('¿Es por alguien de la familia?')).toBeHidden();
+    expect(recibido.filter(r => r.clave === 'GET /api/familia')).toHaveLength(0);
+  });
+
+  test('«Te tengo presente» manda solo a quién, una vez, sin el motivo', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/presente': { estado: 204 } });
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.evaluate(() => abrirIntenciones());
+    await page.getByLabel('¿Es por alguien de la familia?').selectOption({ label: 'María' });
+    const casilla = page.getByLabel(/Decirle que le tengo presente/);
+    await expect(casilla).not.toBeChecked();
+    await expect(page.locator('#inN')).toHaveValue('María');
+    await page.fill('#inM', 'la operación de corazón');
+    await casilla.check();
+    await page.locator('#inForm').getByRole('button', { name: 'Añadir' }).click();
+    await expect(page.locator('#inPido')).toContainText('la operación de corazón');
+    await expect.poll(() => recibido.filter(r => r.clave === 'POST /api/presente').length).toBe(1);
+    const enviados = recibido.filter(r => r.clave === 'POST /api/presente');
+    expect(JSON.parse(enviados[0].cuerpo)).toEqual({ a: 3 });
+    expect(enviados[0].cuerpo).not.toContain('operación');
+    const rezo = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')));
+    expect(rezo).toEqual([{ n: 'María', m: 'la operación de corazón', p: 3 }]);
+    await page.fill('#inN', 'Luis'); await page.locator('#inForm').getByRole('button', { name: 'Añadir' }).click();
+    await page.waitForTimeout(300);
+    expect(recibido.filter(r => r.clave === 'POST /api/presente')).toHaveLength(1);
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`mi petición y «Para ti» sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'GET /api/para-ti': { estado: 200, datos: PARA_TI } });
+      await entrarEnCapilla(page); await abrirMia(page); await auditar(page, 'mi petición');
+      await page.getByRole('button', { name: 'Ha llegado la respuesta: dar gracias' }).click(); await auditar(page, 'dar gracias');
+      await page.goBack(); await page.goBack();
+      await page.getByRole('button', { name: /Para ti/ }).click(); await expect(page.getByRole('heading', { name: 'Nuevo' })).toBeVisible();
+      await auditar(page, 'para ti');
+    });
+  }
 });

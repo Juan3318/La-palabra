@@ -115,7 +115,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.route('**/api/**', r => {
         const u = new URL(r.request().url()).pathname, m = r.request().method(), j = d => r.fulfill({ contentType: 'application/json', body: JSON.stringify(d) });
         if (u === '/api/yo') return j({ nombre: 'Ana', estado: 'aprobado', es_admin: false });
-        if (u === '/api/peticiones' && m === 'GET') return j(PET);
+        if (u === '/api/peticiones' && m === 'GET') return j(new URL(r.request().url()).searchParams.get('filtro') === 'mias' ? PET.filter(x => x.mia) : PET);
         const d = u.match(/^\/api\/peticiones\/(\d+)$/); if (d && m === 'GET') return j(PET.find(x => x.id === +d[1]));
         if (u === '/api/para-ti') return j(PARA_TI);
         if (u === '/api/familia') return j([{ id: 2, nombre: 'Carmen' }, { id: 3, nombre: 'Jorge' }, { id: 4, nombre: 'Luis' }, { id: 5, nombre: 'María' }, { id: 6, nombre: 'Pedro' }]);
@@ -138,7 +138,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
         await p.getByRole('button', { name: '+ Crear un grupo' }).click(); await p.getByLabel('Carmen').waitFor(); await foto('29b-grupo-nuevo', true);
         await p.goBack(); await p.goBack();
       }
-      if (await p.evaluate(() => typeof pintarParaTi === 'function')) {
+      if (await p.evaluate(() => !!CAP_PANTALLAS['para-ti'])) {
         await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().click(); await p.locator('#capT').waitFor(); await foto('30-para-ti', true);
         await p.goBack(); await p.locator('.cap-puerta').nth(1).click(); await p.getByRole('button', { name: 'Mías' }).click();
         await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('31-mi-peticion', true);
