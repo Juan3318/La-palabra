@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=block" rel="stylesheet">
+<style>
+html,body{margin:0;background:#000}
+#f{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Inter,sans-serif;color:#2a2420;
+  background:radial-gradient(ellipse at 50% 30%,#f7efe2 0%,#efe4d2 60%,#e6d8c2 100%)}
+.ab{position:absolute}
+#marca{left:0;right:0;top:70px;text-align:center;font-weight:700;letter-spacing:.16em;font-size:26px;color:#8e2f2a}
+#tit{left:60px;right:60px;top:112px;text-align:center;font-family:Fraunces,Georgia,serif;font-weight:500;font-size:76px;line-height:1.08;color:#2a2420}
+#tel{left:240px;top:262px;width:600px;height:1298px;border-radius:64px;overflow:hidden;background:#fff;
+  box-shadow:0 0 0 14px #1d1915,0 0 0 16px #3a332c,0 40px 80px rgba(60,40,20,.35)}
+#tel img{position:absolute;left:0;top:0;width:600px;display:block}
+#dedo{width:118px;height:118px;margin:-59px 0 0 -59px;border-radius:50%;border:7px solid rgba(142,47,42,.9);background:rgba(142,47,42,.18);pointer-events:none}
+#sub{left:70px;right:70px;top:1620px;height:250px;display:flex;align-items:center;justify-content:center;text-align:center;
+  font-size:46px;line-height:1.3;font-weight:500;color:#2a2420}
+#fin{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;text-align:center;
+  background:radial-gradient(ellipse at 50% 40%,#3b2f26 0%,#221b16 70%);color:#f6ecdc}
+#fin .t{font-family:Fraunces,Georgia,serif;font-size:96px;font-weight:500}
+#fin .u{font-size:54px;font-weight:600;color:#f0c98a;letter-spacing:.02em}
+#fin .s{font-size:40px;color:#d8cbb6;font-family:Fraunces,Georgia,serif;font-style:italic}
+</style></head><body>
+<div id="f">
+  <div class="ab" id="marca">LA PALABRA DE HOY</div>
+  <div class="ab" id="tit"></div>
+  <div class="ab" id="tel"><img id="a"><img id="b"></div>
+  <div class="ab" id="dedo"></div>
+  <div class="ab" id="sub"></div>
+  <div class="ab" id="fin">
+    <svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="#f0c98a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.5v4M10 3.2h4"/><path d="M4.5 11 12 6l7.5 5"/><path d="M6 10v11h12V10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg>
+    <div class="t">La Palabra de hoy</div>
+    <div class="u">lapalabradehoy.org</div>
+    <div class="s">Te esperamos en La capilla</div>
+  </div>
+</div>
+<script>
+const TL = __TL__, MAN = __MAN__;
+const ESC = 600 / 390;             // css del móvil → px del vídeo
+const VISTA = 844 * ESC;           // alto visible del móvil
+const $ = s => document.querySelector(s);
+const segs = []; TL.escenas.forEach(e => e.segs.forEach(s => segs.push({ ...s, titulo: e.titulo })));
+// Cada captura con su tiempo de inicio y fin dentro del vídeo.
+const tramos = [];
+segs.forEach((s, i) => {
+  const fin = i + 1 < segs.length ? segs[i + 1].start : TL.total;
+  const ini = i ? s.start - 0.25 : 0, dur = (fin - ini) / s.caps.length;
+  s.caps.forEach((c, k) => {
+    const ult = tramos[tramos.length - 1];
+    // La misma captura en frases seguidas es un solo tramo: no se reinicia ni parpadea.
+    if (k === 0 && ult && ult.cap === c) { ult.fin = ini + dur; ult.seg2 = s; ult.ultimo = s.caps.length === 1; return; }
+    tramos.push({ cap: c, ini: ini + k * dur, fin: ini + (k + 1) * dur, seg: s, ultimo: k === s.caps.length - 1 });
+  });
+});
+const imgs = {};
+const pre = n => { if (n !== 'FIN' && !imgs[n]) { const im = new Image(); im.src = 'cap/' + n + '.png'; imgs[n] = im; } };
+tramos.forEach(t => pre(t.cap));
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+function pinta(img, tr, t) {
+  if (!tr || tr.cap === 'FIN') { img.style.opacity = 0; return; }
+  img.src = 'cap/' + tr.cap + '.png';
+  const m = MAN[tr.cap] || {}, alto = (imgs[tr.cap].naturalHeight / imgs[tr.cap].naturalWidth) * 600;
+  let y = 0;
+  if (m.completa && alto > VISTA) {     // las capturas largas bajan despacio
+    const p = ease((t - tr.ini - 0.8) / Math.max(1, tr.fin - tr.ini - 1.8));
+    y = -(alto - VISTA) * p;
+  }
+  img.style.transform = `translateY(${y}px)`;
+  return y;
+}
+window.render = t => {
+  let i = tramos.findIndex(x => t >= x.ini && t < x.fin); if (i < 0) i = tramos.length - 1;
+  const tr = tramos[i], prev = tramos[i - 1];
+  const fade = prev && prev.cap !== tr.cap ? ease((t - tr.ini) / 0.4) : 1;
+  pinta($('#b'), prev && fade < 1 ? prev : null, t); $('#b').style.opacity = fade < 1 ? 1 : 0;
+  pinta($('#a'), tr, t); $('#a').style.opacity = tr.cap === 'FIN' ? 0 : fade;
+  // Final
+  const finO = tr.cap === 'FIN' ? ease((t - tr.ini) / 0.8) : 0;
+  $('#fin').style.opacity = finO; $('#fin').style.display = finO > 0 ? 'flex' : 'none';
+  // Título de la escena
+  const s = tr.seg2 && t >= tr.seg2.start - 0.25 ? tr.seg2 : tr.seg; $('#tit').textContent = s.titulo;
+  const esc = TL.escenas.find(e => e.titulo === s.titulo);
+  $('#tit').style.opacity = ease((t - esc.start) / 0.6);
+  // Subtítulo de la frase que suena
+  const so = t >= s.start - 0.2 && t <= s.end + 0.35 ? Math.min(ease((t - s.start + 0.2) / 0.3), ease((s.end + 0.35 - t) / 0.3)) : 0;
+  $('#sub').textContent = s.text; $('#sub').style.opacity = so;
+  // Dedo: en el último tramo de la frase, sobre lo que se toca a continuación
+  const m = MAN[tr.cap] || {};
+  const dIni = Math.max(tr.ini + 0.6, tr.fin - 1.7);
+  if (m.tap && !m.completa && tr.ultimo && t > dIni) {
+    const k = t - dIni, pul = 1 + 0.12 * Math.sin(k * 7);
+    $('#dedo').style.left = (240 + m.tap.x * ESC) + 'px'; $('#dedo').style.top = (262 + m.tap.y * ESC) + 'px';
+    $('#dedo').style.opacity = Math.min(1, k / 0.3); $('#dedo').style.transform = `scale(${pul})`;
+  } else $('#dedo').style.opacity = 0;
+};
+render(0);
+</script></body></html>

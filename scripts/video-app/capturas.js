@@ -60,7 +60,7 @@ const HORA = '2026-12-13T10:00';
   const shot = async (n, tap, { completa = false, espera = 700 } = {}) => {
     await p.waitForTimeout(espera);
     let caja = null;
-    if (tap) { const l = typeof tap === 'string' ? p.locator(tap).first() : tap; await l.scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(250); caja = await l.boundingBox(); }
+    if (tap) { const l = typeof tap === 'string' ? p.locator(tap).first() : tap; await l.evaluate(e => { const r = e.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 110) e.scrollIntoView({ block: 'center' }); }).catch(() => {}); await p.waitForTimeout(350); caja = await l.boundingBox(); }
     await p.screenshot({ path: path.join(SALIDA, n + '.png'), fullPage: completa });
     man[n] = { tap: caja && { x: caja.x + caja.width / 2, y: caja.y + caja.height / 2, w: caja.width, h: caja.height }, completa };
     console.log('ok', n);
@@ -166,7 +166,7 @@ const HORA = '2026-12-13T10:00';
     await pedir.click(); await p.locator('#capTexto').waitFor();
     await p.fill('#capTexto', 'Por mi entrevista de trabajo del jueves.'); await shot('47-pedir-paso1', p.getByRole('button', { name: 'Siguiente' }));
     await p.getByRole('button', { name: 'Siguiente' }).click(); await p.getByLabel('Uno de mis grupos').check();
-    await p.getByLabel(/^Hermanos/).check(); await p.getByLabel('Sin mi nombre').check(); await shot('48-pedir-paso2', '#capEnviar', { completa: true });
+    await p.getByLabel(/^Hermanos/).check(); await p.getByLabel('Sin mi nombre').check(); await p.locator('#capResumen').evaluate(e => e.scrollIntoView({ block: 'end' })); await p.evaluate(() => scrollBy(0, 90)); await shot('48-pedir-paso2');
     await p.getByRole('button', { name: '+ Crear un grupo' }).click(); await p.getByLabel('Carmen').waitFor(); await shot('49-grupo-nuevo');
     await p.goBack(); await p.goBack(); await p.waitForTimeout(300);
     await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor();
