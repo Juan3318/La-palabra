@@ -94,6 +94,53 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.getByRole('button', { name: 'Ángela García: ver su ficha' }).click(); await foto('23-ficha');
       await p.click('#fichaX'); await p.click('#adminX');
     });
+    // La capilla por dentro (Fase 1B): portada, lista, detalle, pedir, grupos, mi petición y «Para ti».
+    await intenta('peticiones', async () => {
+      const hace = m => new Date(Date.now() - m * 60000).toISOString();
+      const PET = [
+        { id: 5, estado: 'pide', texto: 'Por mi padre, que está ingresado en el hospital. Que tenga fuerzas.', respuesta: null, autor: 'María', mia: false, para: { todos: true }, velas: 7, vela_hoy: false, creada_en: hace(120), gracias_en: null },
+        { id: 6, estado: 'pide', texto: 'Por una situación difícil en mi familia. Paz y luz para saber qué hacer.', respuesta: null, autor: null, mia: false, para: { todos: true }, velas: 4, vela_hoy: true, creada_en: hace(300), gracias_en: null },
+        { id: 7, estado: 'pide', texto: 'Por mi hijo, que empieza en un colegio nuevo.', respuesta: null, autor: 'Pedro', mia: false, para: { tu: true, otros: 4 }, velas: 3, vela_hoy: false, creada_en: hace(1500), gracias_en: null },
+        { id: 8, estado: 'pide', texto: 'Por mi entrevista de trabajo del jueves.', respuesta: null, autor: 'Ana', mia: true, para: { n: 5, grupo: 'Hermanos' }, velas: 5, vela_hoy: false, creada_en: hace(2900), gracias_en: null,
+          quienes: [{ nombre: 'Luis', cuando: hace(10) }, { nombre: 'María', cuando: hace(90) }, { nombre: 'Carmen', cuando: hace(400) }] },
+        { id: 9, estado: 'gracias', texto: 'Por las pruebas de mi madre.', respuesta: '¡Han salido bien! Gracias por vuestras velas.', autor: 'Lucía', mia: false, para: { todos: true }, velas: 9, vela_hoy: false, creada_en: hace(6000), gracias_en: hace(240) },
+      ];
+      const PARA_TI = { nuevas: 3, items: [
+        { tipo: 'vela', cuando: hace(10), nueva: true, peticion_id: 8, quien: 'Luis', texto: 'Por mi entrevista de trabajo del jueves.' },
+        { tipo: 'presente', cuando: hace(60), nueva: true, quien: 'Teresa' },
+        { tipo: 'peticion', estado: 'pide', cuando: hace(1500), nueva: true, peticion_id: 7, quien: 'Pedro', texto: 'Por mi hijo, que empieza en un colegio nuevo.' },
+        { tipo: 'gracias', cuando: hace(2000), nueva: false, peticion_id: 9, quien: 'Lucía', texto: 'Por las pruebas de mi madre.' },
+      ] };
+      await p.unroute('**/api/**');
+      await p.route('**/api/**', r => {
+        const u = new URL(r.request().url()).pathname, m = r.request().method(), j = d => r.fulfill({ contentType: 'application/json', body: JSON.stringify(d) });
+        if (u === '/api/yo') return j({ nombre: 'Ana', estado: 'aprobado', es_admin: false });
+        if (u === '/api/peticiones' && m === 'GET') return j(PET);
+        const d = u.match(/^\/api\/peticiones\/(\d+)$/); if (d && m === 'GET') return j(PET.find(x => x.id === +d[1]));
+        if (u === '/api/para-ti') return j(PARA_TI);
+        if (u === '/api/familia') return j([{ id: 2, nombre: 'Carmen' }, { id: 3, nombre: 'Jorge' }, { id: 4, nombre: 'Luis' }, { id: 5, nombre: 'María' }, { id: 6, nombre: 'Pedro' }]);
+        if (u === '/api/grupos') return j([{ id: 2, nombre: 'Hermanos', miembros: [2, 3, 4, 5, 6] }]);
+        return r.fulfill({ status: 204, body: '' });
+      });
+      await p.goto('http://app.local/?capilla=1'); await p.evaluate(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+      await p.goto('http://app.local/?capilla=1'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
+      await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await foto('24-capilla-portada');
+      await p.locator('.cap-puerta').nth(1).click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('25-peticiones', true);
+      await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('26-detalle');
+      await p.goBack(); await p.locator('.cap-tarjeta').first().waitFor();
+      await p.getByRole('button', { name: 'Gracias', exact: true }).click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('27-gracias');
+      if (await p.evaluate(() => typeof pintarPedir === 'function')) {
+        await p.goBack(); await p.goBack();
+        await p.getByRole('button', { name: 'Pedir oración' }).click(); await p.locator('textarea').waitFor();
+        await p.fill('textarea', 'Por mi entrevista de trabajo del jueves.'); await foto('28-pedir-paso1');
+        await p.getByRole('button', { name: 'Siguiente' }).click(); await foto('29-pedir-paso2', true);
+      }
+      if (await p.evaluate(() => typeof pintarParaTi === 'function')) {
+        await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().click(); await p.locator('#capT').waitFor(); await foto('30-para-ti', true);
+        await p.goBack(); await p.locator('.cap-puerta').nth(1).click(); await p.getByRole('button', { name: 'Mías' }).click();
+        await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('31-mi-peticion', true);
+      }
+    });
     await ctx.close();
   }
   await b.close();
