@@ -532,6 +532,26 @@ test.describe('App instalable', () => {
     expect(respondió('https://lapalabradehoy.org/js/app.js', 'no-cors')).toBe(true);
   });
 
+  test('la página de privacidad está publicada aparte y el service worker no la toca', () => {
+    const vm = require('vm');
+    let alPedir;
+    const self = { addEventListener: (tipo, f) => { if (tipo === 'fetch') alPedir = f; }, registration: { scope: 'https://lapalabradehoy.org/' } };
+    vm.runInNewContext(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), { self, location: { origin: 'https://lapalabradehoy.org' }, URL, caches: { open: () => new Promise(() => {}) }, fetch: () => new Promise(() => {}), Response: {}, Request: function () {} });
+    let r = false; alPedir({ request: { method: 'GET', mode: 'navigate', url: 'https://lapalabradehoy.org/privacidad/' }, respondWith: () => { r = true; } });
+    expect(r).toBe(false);
+    const pag = fs.readFileSync(path.join(RAIZ, 'privacidad', 'index.html'), 'utf8');
+    expect(pag).toContain('Privacidad en La capilla');
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad _site/g)).toHaveLength(2);
+  });
+
+  test('la página de privacidad pasa la revisión de accesibilidad', async ({ page }) => {
+    const { AxeBuilder } = require('@axe-core/playwright');
+    await page.goto('/privacidad/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacidad en La capilla');
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(r.violations.map(v => v.id)).toEqual([]);
+  });
+
   test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
     expect(fs.existsSync(path.join(RAIZ, 'data', 'familia'))).toBe(false);
   });

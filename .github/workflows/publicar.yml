@@ -54,7 +54,7 @@ jobs:
       - name: Reunir solo los ficheros de la app
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data _site/
+          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data privacidad _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -83,7 +83,7 @@ jobs:
       - name: Reunir solo los ficheros de la app
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data _site/
+          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data privacidad _site/
       # El servidor (worker/) usa la biblioteca jose: wrangler la empaqueta desde node_modules
       - uses: actions/setup-node@v4
         with:
