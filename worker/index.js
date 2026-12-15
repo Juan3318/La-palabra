@@ -3,6 +3,10 @@
 import { bajas, bajasVistas, cambiarNombre, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, yo } from './entrar.js';
+import { familia } from './familia.js';
+import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar } from './peticiones.js';
+import { paraTi, presente, visto } from './para-ti.js';
+import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
 import { comprobarOrigen } from './sesion.js';
@@ -21,6 +25,21 @@ const RUTAS = [
   ['GET', /^\/api\/admin\/resumen$/, resumen],
   ['GET', /^\/api\/admin\/bajas$/, bajas],
   ['POST', /^\/api\/admin\/bajas\/vistas$/, bajasVistas],
+  ['GET', /^\/api\/familia$/, familia],
+  ['GET', /^\/api\/grupos$/, misGrupos],
+  ['POST', /^\/api\/grupos$/, crearGrupo],
+  ['PATCH', /^\/api\/grupos\/(\d+)$/, cambiarGrupo],
+  ['DELETE', /^\/api\/grupos\/(\d+)$/, borrarGrupo],
+  ['GET', /^\/api\/peticiones$/, listar],
+  ['POST', /^\/api\/peticiones$/, publicar],
+  ['GET', /^\/api\/peticiones\/(\d+)$/, detalle],
+  ['PATCH', /^\/api\/peticiones\/(\d+)$/, cambiar],
+  ['DELETE', /^\/api\/peticiones\/(\d+)$/, retirar],
+  ['POST', /^\/api\/peticiones\/(\d+)\/gracias$/, darGracias],
+  ['POST', /^\/api\/peticiones\/(\d+)\/vela$/, encenderVela],
+  ['GET', /^\/api\/para-ti$/, paraTi],
+  ['POST', /^\/api\/para-ti\/visto$/, visto],
+  ['POST', /^\/api\/presente$/, presente],
 ];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.

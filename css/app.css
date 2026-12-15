@@ -901,3 +901,85 @@ body.en-capilla #navToday.on{color:var(--mute)}
 body.en-capilla #navCapilla[aria-current=page]{color:var(--cap-ink)}
 /* A− y A+ también en las hojas («Más», compartir, administración…), como en las lecturas y La capilla (14 dic) */
 dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
+
+/* La capilla por dentro (Fase 1B): puertas, listas, tarjetas y velas */
+.cap-sub{display:flex;align-items:flex-start;gap:4px;margin:2px 0 10px}
+.cap-sub h1{font:500 26px/1.15 Fraunces,Georgia,serif;margin:0}
+.cap-sub h1:focus,#capT:focus{outline:none}
+.cap-sitio{margin:10px 0 2px;font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cap-ink)}
+.cap-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
+.cap-acciones .btn{min-height:52px}
+.cap-puertas{display:grid;gap:12px;margin:14px 0 24px}
+.cap-puerta{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cap-puerta-txt{flex:1;display:grid;gap:4px}
+.cap-puerta-txt b{font:500 22px/1.2 Fraunces,Georgia,serif}
+.cap-puerta-sub{color:var(--mute);font-size:15px}
+.cap-puerta .num-nov{margin:0}
+.cap-pests,.cap-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.cap-toggle{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.cap-pests .cap-toggle{flex:1;font-size:16px}
+.cap-toggle[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cap-msg:empty{display:none}
+.cap-msg{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card);font-weight:500}
+.cap-lista{display:grid;gap:12px;margin:12px 0 30px}
+.cap-tarjeta{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.cap-tarjeta.gracias{border-color:var(--cap-ink)}
+.cap-quien{margin:0;font-size:15px;color:var(--mute)}
+.cap-quien strong{color:var(--ink)}
+.cap-para{margin:2px 0 8px;font-size:14px;color:var(--cap-ink);font-weight:600}
+.cap-texto{margin:0 0 8px;font:400 19px/1.45 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.cap-respuesta{margin:6px 0 8px;padding:10px 12px;border-left:3px solid var(--cap-ink);font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.cap-velas{display:block;font-size:15px;color:var(--mute);margin:0 0 8px}
+.cap-tarjeta-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cap-tarjeta-btns .btn{min-height:44px}
+.cap-tarjeta-btns .link{border:0;background:none;color:var(--cap-ink);text-decoration:underline;padding:0 6px}
+.cap-vela.on{opacity:1;background:var(--soft);color:var(--ink)}
+@keyframes capBrillo{0%{box-shadow:0 0 0 0 rgba(233,170,80,.7)}100%{box-shadow:0 0 0 14px rgba(233,170,80,0)}}
+.cap-vela.brillo{animation:capBrillo .9s ease-out}
+@media (prefers-reduced-motion:reduce){.cap-vela.brillo{animation:none}}
+#capIn>.btn{width:100%;margin:10px 0}
+/* La capilla: pedir oración, dar gracias y Mis grupos (Fase 1B) */
+.cap-paso{margin:4px 0 12px;color:var(--mute);font:600 14px Inter,sans-serif;letter-spacing:.02em}
+.cap-etiqueta{font:600 18px Inter,sans-serif;color:var(--ink);line-height:1.35}
+.cap-contador{margin:0;text-align:right;color:var(--mute);font:500 14px Inter,sans-serif}
+.cap-contador.cap-error{color:var(--rub)}
+#capilla .campo textarea[aria-invalid=true]{border-color:var(--rub);box-shadow:0 0 0 1px var(--rub)}
+.cap-pie-btns{display:flex;flex-direction:column;gap:10px;margin:18px 0 8px}
+.cap-pie-btns .btn{width:100%;min-height:48px}
+.cap-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.cap-opciones{border:1px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:0 0 14px;background:var(--card)}
+.cap-opciones legend{padding:0 6px;font:600 17px Inter,sans-serif;color:var(--ink)}
+.cap-opciones .cap-casilla span{display:flex;flex-direction:column}
+.cap-opc-sub{display:block;color:var(--mute);font-size:14px;margin:2px 0 0}
+.cap-sub-opc{margin:0 0 6px 38px;padding-left:10px;border-left:2px solid var(--line)}
+.cap-sub-opc .btn.link{min-height:44px}
+.cap-aviso-anon{margin:4px 0 4px 38px;color:var(--rub);font-size:15px;line-height:1.45}
+.cap-resumen{margin:6px 0 0;font:600 17px/1.45 Inter,sans-serif;color:var(--ink)}
+.cap-intro{line-height:1.5}
+#capNuevoGrupo{width:100%;margin:4px 0 14px}
+#capilla .campo input[type=text]{min-height:48px}
+/* La capilla: mi petición, «Para ti», número del icono y «Te tengo presente» (Fase 1B) */
+.cap-h2{font:600 20px/1.3 Fraunces,Georgia,serif;margin:20px 0 8px;color:var(--ink);text-align:left}
+.cap-quienes{list-style:none;margin:0;padding:0}
+.cap-quienes li{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.cap-cuando{color:var(--mute)}
+.cap-mias-acc{display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.cap-mias-acc>.btn{width:100%;min-height:48px}
+.cap-avisos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cap-aviso{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;font:400 16px/1.4 Inter,sans-serif;cursor:pointer}
+.cap-aviso-ico{font-size:22px;flex:none}
+.cap-aviso-txt{flex:1;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.cap-aviso-txt small{color:var(--mute);font-size:14px}
+.cap-presente{text-align:center;padding:20px 8px;font-size:18px;line-height:1.55}
+.cap-presente-ico{font-size:44px;margin:0}
+.cap-presente-txt{font:500 22px/1.4 Fraunces,Georgia,serif}
+#navCapilla{position:relative}
+.nav-num{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--rub);color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center}
+:root[data-theme=dark] .nav-num{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .nav-num{color:#1b1511}}
+.in-fam{display:flex;flex-direction:column;gap:6px}
+.in-fam select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card)}
+.in-presente{color:var(--ink)}
+.in-presente span{display:flex;flex-direction:column}
+.in-add .in-presente{flex-direction:row;font-size:16px}
+.in-presente-ayuda{margin:0 0 4px 38px}

@@ -19,6 +19,8 @@
   },
   // Secreto (no está aquí): ADMIN_CORREO, el correo de Google de Juan. Se pone en el panel de Cloudflare
   // con tipo «Secreto»: si fuera «Texto», cada publicación lo borraría al aplicar estos «vars».
+  // Secreto (no está aquí): TEXTO_CLAVE, la clave del cifrado del texto (32 caracteres o más, tipo «Secreto»).
+  // Juan guarda la única copia en su gestor de contraseñas. Ver README, «Clave del cifrado».
   "d1_databases": [
     {
       "binding": "DB",

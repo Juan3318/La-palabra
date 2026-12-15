@@ -72,7 +72,8 @@ function abrirCapilla() {
     $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#capilla').classList.remove('hidden');
     document.body.classList.add('en-capilla');
     $('#navCapilla').setAttribute('aria-current', 'page');
-    try { history.pushState({ capilla: 1 }, ''); } catch {}
+    capNav.pantalla = 'portada'; capNav.datos = {}; capNav.n = 0;
+    try { history.pushState({ capilla: 1, n: 0 }, ''); } catch {}
   }
   scrollTo(0, 0);
   return comprobarCapilla();
@@ -84,8 +85,12 @@ function ocultarCapilla() {
   document.body.classList.remove('en-capilla');
   $('#navCapilla').removeAttribute('aria-current');
 }
-function cerrarCapilla() { if (history.state && history.state.capilla) history.back(); else ocultarCapilla(); }
-addEventListener('popstate', () => { if (!(history.state && history.state.capilla)) ocultarCapilla(); });
+// Salir de La capilla vuelve atrás tantas pantallas como se haya entrado (portada incluida).
+function cerrarCapilla() { const s = history.state; if (s && s.capilla) history.go(-((s.n || 0) + 1)); else ocultarCapilla(); }
+addEventListener('popstate', () => {
+  const s = history.state;
+  if (!(s && s.capilla)) ocultarCapilla(); else if (cap.abierta) capVolverA(s);
+});
 
 /* ---------- qué toca mostrar ---------- */
 function segunPersona(p) {
@@ -216,12 +221,7 @@ const CAP_VISTAS = {
     capBoton('Entrar en La capilla', () => { capGuardar('pl-capilla-bienvenida', '1'); cap.vista = 'miembro'; pintarCapilla(); }, true, 'capBienvenidaOk'),
   ],
 
-  miembro: () => [
-    capCabecera('Deja aquí lo que llevas, o acompaña a quien lo necesita.'),
-    capEl('div', { clase: 'cap-vacio' },
-      capEl('p', { texto: 'Aún no hay nada aquí.' }),
-      capEl('p', { texto: 'Muy pronto podrás pedir oración, dar gracias y rezar con la familia desde este lugar.' })),
-  ],
+  miembro: () => vistaMiembro(),   // capilla-peticiones.js
 
   'sin-conexion': () => [
     capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
@@ -243,6 +243,7 @@ function pintarMasCapilla() {
   sec.hidden = !p;
   $('#abrirAdmin').hidden = !(p && p.es_admin);
   $('#darmeDeBaja').hidden = !p;
+  $('#misGrupos').hidden = !(p && p.estado === 'aprobado');
   if (p && p.es_admin) pintarResumen();
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
@@ -446,6 +447,7 @@ async function darmeDeBaja() {
   $('#moreBtn').addEventListener('click', capMasAlAbrir);
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
+  $('#misGrupos').addEventListener('click', () => abrirMisGrupos());   // está en capilla-compartir.js, que carga después
   $('#adminX').addEventListener('click', () => $('#admin').close());
   $('#adminReintentar').addEventListener('click', cargarAdmin);
   $('#fichaX').addEventListener('click', () => $('#ficha').close());
