@@ -178,6 +178,32 @@ test.describe('Lectura', () => {
   });
 });
 
+test.describe('Firma', () => {
+  test('dentro de La capilla no se repite el pie', async ({ page }) => {
+    await page.route('**/api/**', r => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"sin-sesion"}' }));
+    await page.route('https://accounts.google.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+    await abrir(page);
+    await expect(page.locator('footer .credit')).toBeVisible();
+    await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('footer .credit')).toBeHidden();
+  });
+
+  test('el pie firma «jtrifón» en letra de caligrafía antigua', async ({ page }) => {
+    await abrir(page);
+    const f = page.locator('footer .credit .firma');
+    await expect(f).toHaveText('jtrifón');
+    expect(await f.evaluate(e => getComputedStyle(e).fontFamily)).toContain('Pinyon Script');
+    await expect(page.locator('footer')).not.toContainText('jTrifón');
+  });
+
+  test('el texto para WhatsApp firma «jtrifón» en cursiva', async ({ page }) => {
+    await abrir(page);
+    const t = await page.evaluate(() => whatsappText());
+    expect(t).toContain('Preparado por _jtrifón_ para PSVP');
+    expect(t).not.toContain('jTrifón');
+  });
+});
+
 test.describe('Voz', () => {
   test('«Escuchar» lee todo y avanza las tarjetas (con los fallos del iPhone simulados)', async ({ page }) => {
     await page.addInitScript(VOZ_IPHONE(false));
@@ -504,6 +530,26 @@ test.describe('App instalable', () => {
     expect(respondió('https://lapalabradehoy.org/api/peticiones', 'cors')).toBe(false);
     expect(respondió('https://lapalabradehoy.org/', 'navigate')).toBe(true);
     expect(respondió('https://lapalabradehoy.org/js/app.js', 'no-cors')).toBe(true);
+  });
+
+  test('la página de privacidad está publicada aparte y el service worker no la toca', () => {
+    const vm = require('vm');
+    let alPedir;
+    const self = { addEventListener: (tipo, f) => { if (tipo === 'fetch') alPedir = f; }, registration: { scope: 'https://lapalabradehoy.org/' } };
+    vm.runInNewContext(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), { self, location: { origin: 'https://lapalabradehoy.org' }, URL, caches: { open: () => new Promise(() => {}) }, fetch: () => new Promise(() => {}), Response: {}, Request: function () {} });
+    let r = false; alPedir({ request: { method: 'GET', mode: 'navigate', url: 'https://lapalabradehoy.org/privacidad/' }, respondWith: () => { r = true; } });
+    expect(r).toBe(false);
+    const pag = fs.readFileSync(path.join(RAIZ, 'privacidad', 'index.html'), 'utf8');
+    expect(pag).toContain('Privacidad en La capilla');
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad _site/g)).toHaveLength(2);
+  });
+
+  test('la página de privacidad pasa la revisión de accesibilidad', async ({ page }) => {
+    const { AxeBuilder } = require('@axe-core/playwright');
+    await page.goto('/privacidad/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacidad en La capilla');
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(r.violations.map(v => v.id)).toEqual([]);
   });
 
   test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
