@@ -152,7 +152,7 @@ test.describe('Lectura', () => {
 
   test('barra inferior y calendario: hoy, próximo domingo y un día cualquiera', async ({ page }) => {
     await abrir(page);
-    await expect(page.locator('.tabbar > *')).toHaveText(['Hoy', 'Escuchar', 'Compartir', 'Más']);
+    await expect(page.locator('.tabbar > :visible')).toHaveText(['Hoy', 'La capilla', 'Compartir', 'Más']);
     await page.click('#moreBtn');
     await expect(page.locator('#calTitle')).toHaveText('Diciembre 2026');
     await expect(page.locator('#goSunday')).toHaveText('Domingo 6');
@@ -182,13 +182,13 @@ test.describe('Voz', () => {
   test('«Escuchar» lee todo y avanza las tarjetas (con los fallos del iPhone simulados)', async ({ page }) => {
     await page.addInitScript(VOZ_IPHONE(false));
     await abrir(page);
-    await page.click('#navListen');
+    await page.click('#escucharHoy');   // desde el estreno de La capilla, «Escuchar» está en Hoy
     await expect(page.locator('#navListen span')).toHaveText('Pausa');
     await expect(page.locator('#player')).toBeVisible();
     await expect.poll(() => page.evaluate(() => reader.idx), { timeout: 10_000 }).toBe(2);
     await expect.poll(() => page.evaluate(() => audio.state), { timeout: 10_000 }).toBe('idle');
     // Pulsar «Escuchar» en una tarjeta mientras ya está leyendo: el iPhone no debe quedarse mudo
-    await page.click('#navListen');
+    await page.evaluate(() => $('#navListen').click());   // lo que hace «Escuchar las lecturas» por dentro
     await page.evaluate(() => goCard(2, false));
     await page.locator('#rtrack .rcard').nth(2).locator('.splay').click();
     await expect.poll(() => page.evaluate(() => audio.state), { timeout: 3_000 }).toBe('speaking');
@@ -197,7 +197,7 @@ test.describe('Voz', () => {
   test('si la voz no arranca, la app lo dice en vez de quedarse callada', async ({ page }) => {
     await page.addInitScript(VOZ_IPHONE(true));
     await abrir(page);
-    await page.click('#navListen');
+    await page.click('#escucharHoy');
     await expect(page.locator('#toast')).toContainText('La voz no ha arrancado', { timeout: 8_000 });
     await expect.poll(() => page.evaluate(() => audio.state)).toBe('idle');
   });
@@ -1448,7 +1448,7 @@ test.describe('Lo de hoy y lo de ayer', () => {
     for (let k = 0; k < 5; k++) await page.click('#ovSig');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
     await expect(page.locator('.ov-lista li')).toContainText('Luis');
-    await page.getByLabel('Nombre').fill('luis'); await page.locator('.ov-add button').click();
+    await page.locator('.ov-add').getByLabel('Nombre').fill('luis'); await page.locator('.ov-add button').click();
     await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
   });
@@ -1650,7 +1650,7 @@ test.describe('Camino de Adviento y Cuaresma', () => {
   });
 });
 
-// La capilla (Fase 1A): oculta tras ?capilla=1 hasta el estreno. El servidor (/api/*) y Google se simulan.
+// La capilla (estrenada el 15 dic). El servidor (/api/*) y Google se simulan.
 test.describe('La capilla', () => {
   const GSI = fs.readFileSync(path.join(__dirname, 'stubs', 'gsi.js'), 'utf8');
   const ESPERA = 'Juan revisará tu solicitud. Vuelve aquí más tarde o pulsa «Comprobar ahora».';   // sin prometer avisos hasta la Fase 1C
@@ -1674,36 +1674,22 @@ test.describe('La capilla', () => {
   const abrirCapilla = async page => { await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); };
   const aceptar = async page => { await page.check('#capEdad'); await page.check('#capConsiento'); await expect(page.locator('#gsiBtn')).toBeVisible(); };
 
-  test('sin interruptor la app no cambia: sigue «Escuchar» y no hay La capilla', async ({ page }) => {
-    await abrir(page);
-    await expect(page.locator('#navListen')).toBeVisible();
-    await expect(page.locator('#navCapilla')).toBeHidden();
-    await expect(page.locator('#escucharHoy')).toBeHidden();
-  });
-
-  test('con ?capilla=1 La capilla sustituye a «Escuchar», y se recuerda; con ?capilla=0 se quita', async ({ page }) => {
+  test('La capilla está para todos: sustituye a «Escuchar» sin ningún interruptor', async ({ page }) => {
     await servidor(page);
-    await abrir(page, { ruta: '/?capilla=1' });
+    await abrir(page);
     await expect(page.locator('#navCapilla')).toBeVisible();
     await expect(page.locator('#navListen')).toBeHidden();
     await expect(page.locator('.tabbar > :visible')).toHaveCount(4);
     await expect(page.locator('#escucharHoy')).toBeVisible();
-    await page.goto('/'); await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('#navCapilla')).toBeVisible();
-    await page.goto('/?capilla=0'); await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('#navCapilla')).toBeHidden();
-    await expect(page.locator('#navListen')).toBeVisible();
   });
 
-  test('cinco toques en el pie encienden y apagan La capilla (para la app instalada)', async ({ page }) => {
-    page.on('dialog', d => d.accept());
+  test('el pie ya no esconde La capilla con cinco toques', async ({ page }) => {
+    page.on('dialog', d => { throw new Error('no debería salir ningún aviso: ' + d.message()); });
+    await servidor(page);
     await abrir(page);
-    await expect(page.locator('#navCapilla')).toHaveCount(0);
     for (let i = 0; i < 5; i++) await page.click('footer .credit');
-    await expect(page.locator('#navCapilla')).toBeVisible({ timeout: 20_000 });
-    for (let i = 0; i < 5; i++) await page.click('footer .credit');
-    await expect(page.locator('#navListen')).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('#navCapilla')).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(page.locator('#navCapilla')).toBeVisible();
   });
 
   test('«Escuchar las lecturas» en Hoy abre el lector y empieza a leer', async ({ page }) => {
@@ -1723,6 +1709,14 @@ test.describe('La capilla', () => {
     expect(google).toEqual([]);
     await abrirCapilla(page);
     await expect.poll(() => google.length).toBeGreaterThan(0);
+  });
+
+  test('la invitación no promete avisos que todavía no existen', async ({ page }) => {
+    await servidor(page);
+    await abrir(page);
+    await abrirCapilla(page);
+    await expect(page.locator('#capilla')).not.toContainText('Te llega un aviso');
+    await expect(page.locator('#capilla')).toContainText('Vuelves a La capilla y ya puedes entrar.');
   });
 
   test('sin cuenta invita a unirse; el botón de Google espera a las dos casillas', async ({ page }) => {
@@ -2595,6 +2589,7 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-presente-ico')).toHaveText('❤️');
     const texto = await page.locator('#capilla').innerText();
     expect(texto.match(/te tiene presente/g)).toHaveLength(1);
+    await expect(page.locator('.cap-presente-txt')).toHaveText('Te lleva en su oración.');   // frase completa, no un trozo suelto
   });
 
   test('pedir: el paso 1 avisa de que luego se elige quién lo ve', async ({ page }) => {
