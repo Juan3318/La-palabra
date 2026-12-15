@@ -155,12 +155,7 @@ async function capEnviar(estado, grupos, boton) {
     pintarCapilla(); scrollTo(0, 0);
     return;
   }
-  if (r && r.estado === 401) {
-    capDecir('Tienes que volver a entrar. Lo que has escrito no se pierde: estará aquí al volver.', true);
-    const m = $('#capMsg');
-    if (m && !m.querySelector('button')) m.append(' ', capEl('button', { type: 'button', clase: 'btn link', texto: 'Volver a entrar', on: () => { cap.vista = 'volver'; pintarCapilla(); } }));
-    return;
-  }
+  if (r && r.estado === 401) { capSesionCaducada(); return; }
   if (r && r.estado === 429) { capDecir('Por hoy ya has compartido bastante. Podrás hacerlo de nuevo mañana; lo escrito sigue aquí.', true); return; }
   capDecir('No se ha podido enviar. Inténtalo de nuevo.', true);
 }

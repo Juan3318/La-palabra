@@ -21,16 +21,21 @@ const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
-// La petición tal como la ve esta persona.
+// Descifra; si una fila no se puede leer (dañada o con otra clave), da null y esa fila se omite.
+export async function leerTexto(env, t) { try { return await descifrar(env, t); } catch { return null; } }
+
+// La petición tal como la ve esta persona, o null si su texto no se puede leer.
 async function ficha(env, f, yo) {
+  const texto = await leerTexto(env, f.texto);
+  if (texto === null) return null;
   const mia = f.autor_id === yo;
   const para = f.para_todos ? { todos: true }
     : mia ? { n: f.n_dest, ...(f.grupo_nombre ? { grupo: f.grupo_nombre } : {}) }
     : { tu: true, otros: f.n_dest - 1 };
   return {
     id: f.id, estado: f.estado,
-    texto: await descifrar(env, f.texto),
-    respuesta: f.respuesta ? await descifrar(env, f.respuesta) : null,
+    texto,
+    respuesta: f.respuesta ? await leerTexto(env, f.respuesta) : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
     mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
     creada_en: f.creada_en, gracias_en: f.gracias_en,
@@ -69,6 +74,8 @@ export async function publicar(request, env) {
   if (!hayClave(env)) return error('sin-clave', 503);
   const c = await request.json().catch(() => null) || {};
   if (c.estado !== 'pide' && c.estado !== 'gracias') return error('estado', 400);
+  // El anonimato no admite dudas: solo true o false. Otra cosa nunca se toma como «con mi nombre».
+  if (c.anonima !== undefined && typeof c.anonima !== 'boolean') return error('anonima', 400);
   const texto = textoValido(c.texto);
   if (!texto) return error('texto', 400);
   const para = await leerPara(env, c.para, usuario.id);
@@ -91,6 +98,7 @@ export async function publicar(request, env) {
 export async function listar(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
+  if (!hayClave(env)) return error('sin-clave', 503);
   const filtro = new URL(request.url).searchParams.get('filtro') || 'todas';
   const yo = usuario.id;
   const [extra, mas] = filtro === 'mias' ? [' AND p.autor_id = ?', [yo]]
@@ -99,7 +107,7 @@ export async function listar(request, env) {
   const sql = `${SELECCION} WHERE ${VISIBLE}${extra}`;
   const binds = [yo, hoyMadrid(), yo, yo, ...mas];
   const { results } = await env.DB.prepare(`${sql} ORDER BY COALESCE(p.gracias_en, p.creada_en) DESC, p.id DESC LIMIT 100`).bind(...binds).all();
-  return json(await Promise.all(results.map(f => ficha(env, f, yo))));
+  return json((await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean));
 }
 
 // GET /api/peticiones/:id  (el autor recibe además quiénes han encendido vela)
@@ -108,7 +116,9 @@ export async function detalle(request, env, _jwks, [id]) {
   if (respuesta) return respuesta;
   const f = await puedeVer(env, Number(id), usuario.id);
   if (!f) return error('no-existe', 404);
+  if (!hayClave(env)) return error('sin-clave', 503);
   const datos = await ficha(env, f, usuario.id);
+  if (!datos) return error('no-existe', 404);
   if (datos.mia) {
     const { results } = await env.DB.prepare(`SELECT u.nombre, MAX(v.creada_en) AS cuando FROM velas v JOIN usuarios u ON u.id = v.usuario_id
       WHERE v.peticion_id = ? GROUP BY v.usuario_id ORDER BY cuando DESC`).bind(f.id).all();

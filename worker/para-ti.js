@@ -2,8 +2,8 @@
 // Solo cuentan novedades, nunca tareas: no se avisa de nada que «falte».
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
-import { descifrar } from './cifrado.js';
-import { VISIBLE } from './peticiones.js';
+import { hayClave } from './cifrado.js';
+import { VISIBLE, leerTexto } from './peticiones.js';
 
 const DIAS = 30, MAX = 30;
 const corto = t => { const c = [...t]; return c.length > 60 ? c.slice(0, 60).join('') + '…' : t; };
@@ -12,6 +12,7 @@ const corto = t => { const c = [...t]; return c.length > 60 ? c.slice(0, 60).joi
 export async function paraTi(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
+  if (!hayClave(env)) return error('sin-clave', 503);
   const yo = usuario.id, desde = new Date(Date.now() - DIAS * 864e5).toISOString();
   const [velas, peticiones, gracias, presentes] = (await env.DB.batch([
     // Velas que otros encienden en lo mío: la más reciente de cada persona en cada petición.
@@ -31,11 +32,11 @@ export async function paraTi(request, env) {
 
   const quien = f => f.anonima ? null : f.autor;
   const items = [
-    ...await Promise.all(velas.map(async f => ({ tipo: 'vela', cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, texto: corto(await descifrar(env, f.texto)) }))),
-    ...await Promise.all(peticiones.map(async f => ({ tipo: 'peticion', estado: f.estado, cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: corto(await descifrar(env, f.texto)) }))),
-    ...await Promise.all(gracias.map(async f => ({ tipo: 'gracias', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: corto(await descifrar(env, f.texto)) }))),
+    ...await Promise.all(velas.map(async f => ({ tipo: 'vela', cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, texto: await leerTexto(env, f.texto) }))),
+    ...await Promise.all(peticiones.map(async f => ({ tipo: 'peticion', estado: f.estado, cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto) }))),
+    ...await Promise.all(gracias.map(async f => ({ tipo: 'gracias', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto) }))),
     ...presentes.map(f => ({ tipo: 'presente', cuando: f.cuando, quien: f.quien })),
-  ].sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, MAX)
+  ].filter(i => i.tipo === 'presente' || i.texto !== null).map(i => i.texto ? { ...i, texto: corto(i.texto) } : i).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, MAX)
     .map(i => ({ ...i, nueva: !usuario.visto_en || i.cuando > usuario.visto_en }));
   return json({ nuevas: items.filter(i => i.nueva).length, items });
 }

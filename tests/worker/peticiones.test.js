@@ -132,3 +132,33 @@ describe('peticiones y acciones de gracias', () => {
     await env.DB.prepare('DELETE FROM peticiones WHERE autor_id = ?').bind(a.id).run();
   });
 });
+
+describe('revisión final: anonimato estricto y textos ilegibles', () => {
+  it('«anonima» que no es true ni false se rechaza (nunca se publica con nombre por error)', async () => {
+    const a = await miembro('g-rf-a1', 'Ana');
+    for (const v of ['true', 1, '1', null]) {
+      const r = await publicar(a.cookie, { texto: 'Prueba', anonima: v });
+      expect(r).toMatchObject({ estado: 400, datos: { error: 'anonima' } });
+    }
+    expect((await publicar(a.cookie, { texto: 'Sin campo', anonima: undefined })).estado).toBe(201);
+  });
+
+  it('una fila que no se puede descifrar no tumba la lista ni «Para ti»', async () => {
+    const a = await miembro('g-rf-b1', 'Ana'), b = await miembro('g-rf-b2', 'Bea');
+    const buena = (await publicar(a.cookie, { texto: 'Se lee bien' })).datos.id;
+    const mala = (await publicar(a.cookie, { texto: 'Se romperá' })).datos.id;
+    await env.DB.prepare('UPDATE peticiones SET texto = ? WHERE id = ?').bind('v1.AAAA.BBBB', mala).run();
+    const r = await pedir('/api/peticiones', b.cookie);
+    expect(r.estado).toBe(200);
+    expect(ids(r.datos)).toContain(buena); expect(ids(r.datos)).not.toContain(mala);
+    expect((await pedir('/api/para-ti', b.cookie)).estado).toBe(200);
+    expect((await pedir(`/api/peticiones/${mala}`, b.cookie)).estado).toBe(404);
+  });
+
+  it('sin clave, leer responde 503 sin-clave y no un fallo del servidor', async () => {
+    const a = await miembro('g-rf-c1', 'Ana');
+    await publicar(a.cookie, { texto: 'Algo' });
+    const r = await llamar('/api/peticiones', { cookie: a.cookie, entorno: { ...env, TEXTO_CLAVE: undefined } });
+    expect(r).toMatchObject({ estado: 503, datos: { error: 'sin-clave' } });
+  });
+});

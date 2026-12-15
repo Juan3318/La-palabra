@@ -2540,4 +2540,37 @@ test.describe('La capilla · peticiones', () => {
       await auditar(page, 'para ti');
     });
   }
+
+  // ---------- Revisión final ----------
+  test('si el servidor falla al leer, no dice «sin conexión» y deja reintentar', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones': { estado: 503, datos: { error: 'sin-clave' } } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: /Peticiones y gracias/ }).click();
+    await expect(page.locator('#capilla')).toContainText('No se ha podido cargar');
+    await expect(page.locator('#capilla')).not.toContainText('Sin conexión');
+    await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+  });
+
+  for (const [que, boton, campo, ok] of [['cambiar el texto', 'Cambiar el texto', '#capNuevoTexto', '#capCambiarOk'],
+    ['dar gracias', 'Ha llegado la respuesta: dar gracias', '#capRespuesta', '#capGraciasOk']]) {
+    test(`mi petición: ${que} con la sesión caducada no pierde lo escrito`, async ({ page }) => {
+      await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'PATCH /api/peticiones/8': { estado: 401, datos: { error: 'sin-sesion' } },
+        'POST /api/peticiones/8/gracias': { estado: 401, datos: { error: 'sin-sesion' } } });
+      await entrarEnCapilla(page); await abrirMia(page);
+      await page.getByRole('button', { name: boton }).click();
+      await page.locator(campo).fill('Lo que acabo de escribir');
+      await page.click(ok);
+      await expect(page.locator('#capMsg')).toContainText('Tienes que volver a entrar');
+      await expect(page.locator(campo)).toHaveValue('Lo que acabo de escribir');
+    });
+  }
+
+  test('al encender una vela el foco no se pierde', async ({ page }) => {
+    await servidor(page, { 'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 3, vela_hoy: true } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const b = page.locator('.cap-tarjeta').first().locator('.cap-vela');
+    await b.focus(); await page.keyboard.press('Enter');
+    await expect(b).toHaveText('Vela encendida');
+    expect(await page.evaluate(() => document.activeElement.classList.contains('cap-vela'))).toBe(true);
+  });
 });

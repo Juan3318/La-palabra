@@ -61,10 +61,20 @@ async function capTraer(ruta, hueco, reintentar) {
     if (r.estado === 200) return r.datos;
     if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return null; }
     if (r.estado === 404) { hueco.replaceChildren(capEl('p', { clase: 'cap-vacio', texto: 'Esto ya no está en La capilla.' })); return null; }
+    // Hay red, pero el servidor no ha podido: no se dice «sin conexión», que confundiría.
+    hueco.replaceChildren(capEl('p', { clase: 'cap-estado', role: 'status', texto: 'No se ha podido cargar ahora. Inténtalo de nuevo en un rato.' }),
+      capBoton('Reintentar', reintentar, false));
+    return null;
   } catch {}
   hueco.replaceChildren(capEl('p', { clase: 'cap-estado', role: 'status', texto: CAP_TXT.sinRed }),
     capBoton('Reintentar', reintentar, false));
   return null;
+}
+// Sesión caducada mientras se escribía: se avisa sin tocar el formulario, para no perder nada.
+function capSesionCaducada() {
+  capDecir('Tienes que volver a entrar. Lo que has escrito no se pierde: estará aquí al volver.', true);
+  const m = $('#capMsg');
+  if (m && !m.querySelector('button')) m.append(' ', capEl('button', { type: 'button', clase: 'btn link', texto: 'Volver a entrar', on: () => { cap.vista = 'volver'; pintarCapilla(); } }));
 }
 
 /* ---------- vista de miembro: elige la pantalla ---------- */
@@ -129,10 +139,12 @@ function capTarjeta(p, { detalle = false } = {}) {
 }
 function capBotonVela(p, contador) {
   const b = capEl('button', { type: 'button', clase: 'btn cap-vela' });
-  const poner = encendida => { b.textContent = encendida ? 'Vela encendida' : 'Encender una vela'; b.disabled = encendida; b.classList.toggle('on', encendida); };
+  // aria-disabled y no disabled: así el foco se queda en el botón y nadie pierde el sitio.
+  const poner = encendida => { b.textContent = encendida ? 'Vela encendida' : 'Encender una vela'; b.setAttribute('aria-disabled', String(encendida)); b.classList.toggle('on', encendida); };
   poner(p.vela_hoy);
   b.addEventListener('click', async () => {
-    b.disabled = true;
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    b.setAttribute('aria-disabled', 'true');
     try {
       const r = await api(`/api/peticiones/${p.id}/vela`, { metodo: 'POST', cuerpo: {} });
       if (r.estado === 200) {
@@ -229,7 +241,7 @@ function capFormGracias(p, hueco, volver) {
       try { history.replaceState({ capilla: 1, pantalla: capNav.pantalla, datos: capNav.datos, n: capNav.n }, ''); } catch {}
       pintarCapilla(); scrollTo(0, 0); return;
     }
-    if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
   }, true, 'capGraciasOk');
   hueco.replaceChildren(capCampo('capRespuesta', '¿Quieres contar qué ha pasado? (si quieres)', area),
@@ -247,7 +259,7 @@ function capFormCambiar(p, hueco, volver) {
     try { r = await api(`/api/peticiones/${p.id}`, { metodo: 'PATCH', cuerpo: { texto: t } }); } catch {}
     ok.disabled = false;
     if (r && r.estado === 200) { capNav.aviso = 'Texto cambiado.'; capNav.foco = true; pintarCapilla(); return; }
-    if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
   }, true, 'capCambiarOk');
   hueco.replaceChildren(capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
