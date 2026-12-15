@@ -28,7 +28,7 @@ ESCENAS = [
   ("Primero, respira despacio. Estás en presencia de Dios.", None, "11-orar-respira"),
   ("Luego dices qué llevas hoy en el corazón.", None, "12-orar-temas"),
   ("Escuchas la Palabra del día,", None, "13-orar-palabra"),
-  ("y lees una breve meditación, preparada con ayuda de inteligencia artificial a partir del Evangelio.", None, "14-orar-meditar"),
+  ("y lees una breve meditación sobre el Evangelio.", None, "14-orar-meditar"),
   ("Te llevas una pregunta para tu día,", None, "15-orar-hoy"),
   ("y terminas poniendo en sus manos lo que llevas, y a quienes llevas contigo.", None, "16-orar-rezo-por"),
  ]),
