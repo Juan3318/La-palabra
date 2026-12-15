@@ -1,6 +1,6 @@
 # Vídeo de presentación de la app (pantallas reales)
 
-Vídeo vertical (1080×1920, unos 4 min 25 s) que recorre toda la app con capturas reales, un círculo que marca dónde tocar y subtítulos, con la voz de Piper `es_ES-davefx-medium`. Los vídeos no se guardan en el repositorio; se regeneran con estos ficheros.
+Vídeo vertical (1080×1920, unos 4 min 25 s) que recorre toda la app con capturas reales, un círculo que marca dónde tocar, sin subtítulos (decisión de Juan), con la voz de Piper `es_ES-davefx-medium`. Los vídeos no se guardan en el repositorio; se regeneran con estos ficheros.
 
 1. `node scripts/video-app/capturas.js <trabajo>/cap`: abre la app con un servidor simulado y guarda las pantallas y `manifiesto.json` (dónde se toca en cada una).
 2. En `<trabajo>`: la voz en `voz/` (ver `scripts/video-capilla/LEEME.md`), copiar `guion.py` y ejecutar `python3 scripts/video-app/voz.py` → `narracion.wav` y `timeline.json`.
