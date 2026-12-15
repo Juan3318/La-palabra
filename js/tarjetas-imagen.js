@@ -5,14 +5,14 @@
 /* ---------- tarjetas en canvas ---------- */
 const W = 1080, PAD = 92, BAND = 176, TOP = 250, BOT = 150, MINH = 1350, MAXH = 1920;
 const F = {
-  label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif',
+  label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif', firma: '400 34px "Pinyon Script", cursive',
   title: 'italic 500 50px "EB Garamond", Georgia, serif', body: '400 35px "Source Serif 4", Georgia, serif',
   bodyB: '600 35px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
   cele: '600 50px "EB Garamond", Georgia, serif', quote: 'italic 500 58px "EB Garamond", Georgia, serif', ref: '400 31px "Source Serif 4", Georgia, serif',
   drop: '600 120px "EB Garamond", Georgia, serif'
 };
 const INK = '#1b1a17', MUTE = '#6b675e';
-const AUTOR = 'jTrifón', PARROQUIA = 'PSVP';
+const AUTOR = 'jtrifón', PARROQUIA = 'PSVP';   // la firma, en caligrafía antigua (Pinyon Script) en el pie
 /* Insignia «para PSVP» dibujada en las imágenes (borde y texto blancos, sobre fondo oscuro) */
 function badge(x, right, y, size) {
   const t1 = 'para ', t2 = PARROQUIA;
@@ -95,7 +95,10 @@ function footer(ctx, h, i, n) {
   ctx.textAlign = 'left';
   ctx.font = F.footB; ctx.fillStyle = INK; const t1 = 'La Palabra de hoy';
   ctx.fillText(t1, PAD, h - 74); const w1 = ctx.measureText(t1 + ' ').width;
-  ctx.font = F.foot; ctx.fillStyle = MUTE; ctx.fillText(`· por ${AUTOR} para ${PARROQUIA}`, PAD + w1, h - 74);
+  ctx.font = F.foot; ctx.fillStyle = MUTE; let x = PAD + w1;
+  ctx.fillText('· por ', x, h - 74); x += ctx.measureText('· por ').width;
+  ctx.font = F.firma; ctx.fillStyle = INK; ctx.fillText(AUTOR, x, h - 74); x += ctx.measureText(AUTOR + ' ').width;
+  ctx.font = F.foot; ctx.fillStyle = MUTE; ctx.fillText(`para ${PARROQUIA}`, x, h - 74);
   ctx.fillText('Lecturas: Archidiócesis de Madrid · archimadrid.org', PAD, h - 40);
   ctx.textAlign = 'right'; ctx.fillText(`${i} / ${n}`, W - PAD, h - 74); ctx.textAlign = 'left';
 }

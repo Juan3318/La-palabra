@@ -178,6 +178,32 @@ test.describe('Lectura', () => {
   });
 });
 
+test.describe('Firma', () => {
+  test('dentro de La capilla no se repite el pie', async ({ page }) => {
+    await page.route('**/api/**', r => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"sin-sesion"}' }));
+    await page.route('https://accounts.google.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+    await abrir(page);
+    await expect(page.locator('footer .credit')).toBeVisible();
+    await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('footer .credit')).toBeHidden();
+  });
+
+  test('el pie firma «jtrifón» en letra de caligrafía antigua', async ({ page }) => {
+    await abrir(page);
+    const f = page.locator('footer .credit .firma');
+    await expect(f).toHaveText('jtrifón');
+    expect(await f.evaluate(e => getComputedStyle(e).fontFamily)).toContain('Pinyon Script');
+    await expect(page.locator('footer')).not.toContainText('jTrifón');
+  });
+
+  test('el texto para WhatsApp firma «jtrifón» en cursiva', async ({ page }) => {
+    await abrir(page);
+    const t = await page.evaluate(() => whatsappText());
+    expect(t).toContain('Preparado por _jtrifón_ para PSVP');
+    expect(t).not.toContain('jTrifón');
+  });
+});
+
 test.describe('Voz', () => {
   test('«Escuchar» lee todo y avanza las tarjetas (con los fallos del iPhone simulados)', async ({ page }) => {
     await page.addInitScript(VOZ_IPHONE(false));
