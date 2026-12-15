@@ -54,6 +54,7 @@ function capPedirPaso1(estado) {
     capSubCab(capTituloPedir(estado)),
     capEl('p', { clase: 'cap-paso', texto: 'Paso 1 de 2' }),
     capCampo('capTexto', estado === 'gracias' ? '¿Por qué das gracias?' : '¿Por qué quieres que recemos?', area, contador),
+    capEl('p', { clase: 'cap-opc-sub cap-tranquilo', texto: 'En el siguiente paso eliges quién lo ve y si va con tu nombre.' }),
     capMsg(),
     capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', seguir, true, 'capSeguir')),
   ];
@@ -65,7 +66,7 @@ function capResumen(b, grupos, familia) {
   if (b.para.todos) return { ok: true, texto: `Lo verá toda la familia, ${como}.` };
   if ('grupo' in b.para) {
     const g = grupos.find(x => x.id === b.para.grupo);
-    if (!g) return { ok: false, texto: 'Elige uno de tus grupos.' };
+    if (!g) return { ok: false, texto: grupos.length ? 'Elige uno de tus grupos.' : 'Crea un grupo o elige otra opción.' };
     const n = g.miembros.length;
     return { ok: true, texto: n === 1 ? `Lo verá la persona de «${g.nombre}», ${como}.` : `Lo verán los ${n} de «${g.nombre}», ${como}.` };
   }
@@ -97,7 +98,7 @@ function capPedirPaso2(estado) {
       ...(grupos.length ? grupos.map(g => capOpcion('radio', 'capGrupo', `capG${g.id}`, g.nombre, b.para.grupo === g.id,
         () => { b.para = { grupo: g.id }; actualizar(); }, capPlural(g.miembros.length, 'persona', 'personas')))
         : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no tienes grupos.' })]),
-      capEl('button', { type: 'button', clase: 'btn link', texto: '+ Crear un grupo', on: () => capIr('grupo', { volver: 'pedir' }) }));
+      capEl('button', { type: 'button', clase: grupos.length ? 'btn link' : 'btn primary cap-crear', texto: '+ Crear un grupo', on: () => capIr('grupo', { volver: 'pedir' }) }));
   };
   const pintarPersonas = () => {
     subPersonas.removeAttribute('aria-busy');

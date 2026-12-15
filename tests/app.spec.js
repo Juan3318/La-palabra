@@ -2175,7 +2175,7 @@ test.describe('La capilla · peticiones', () => {
   test('los filtros piden al servidor lo que toca', async ({ page }) => {
     const recibido = await servidor(page);
     await entrarEnCapilla(page); await abrirLista(page);
-    await page.getByRole('button', { name: 'Para mí' }).click();
+    await page.getByRole('button', { name: 'Me las piden a mí' }).click();
     await page.getByRole('button', { name: 'Mías' }).click();
     await expect.poll(() => recibido.filter(r => r.clave === 'GET /api/peticiones').map(r => r.busqueda)).toEqual(expect.arrayContaining(['?filtro=para-mi', '?filtro=mias']));
     await expect(page.getByRole('button', { name: 'Mías' })).toHaveAttribute('aria-pressed', 'true');
@@ -2572,5 +2572,42 @@ test.describe('La capilla · peticiones', () => {
     await b.focus(); await page.keyboard.press('Enter');
     await expect(b).toHaveText('Vela encendida');
     expect(await page.evaluate(() => document.activeElement.classList.contains('cap-vela'))).toBe(true);
+  });
+
+  // ---------- Auditoría UX: animaciones y arreglos 1–5 ----------
+  test('encender una vela: el emoji sube y el número salta, también con «reducir movimiento»', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await servidor(page, { 'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 3, vela_hoy: true } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const t = page.locator('.cap-tarjeta').first();
+    await t.getByRole('button', { name: 'Encender una vela' }).click();
+    await expect(t.locator('.cap-vuela')).toHaveText('🕯️');
+    expect(await t.locator('.cap-vuela').evaluate(e => getComputedStyle(e).animationName)).toBe('capSube');
+    expect(await t.locator('.cap-velas').evaluate(e => e.classList.contains('salta'))).toBe(true);
+  });
+
+  test('«presente»: corazón rojo y sin repetir la frase', async ({ page }) => {
+    await servidor(page, { 'GET /api/para-ti': { estado: 200, datos: { nuevas: 1, items: [{ tipo: 'presente', cuando: HACE(5), nueva: true, quien: 'Teresa' }] } } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: /Para ti/ }).click();
+    await expect(page.locator('.cap-aviso-ico')).toHaveText('❤️');
+    await page.getByRole('button', { name: /Teresa/ }).click();
+    await expect(page.locator('.cap-presente-ico')).toHaveText('❤️');
+    const texto = await page.locator('#capilla').innerText();
+    expect(texto.match(/te tiene presente/g)).toHaveLength(1);
+  });
+
+  test('pedir: el paso 1 avisa de que luego se elige quién lo ve', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page); await empezarPedir(page);
+    await expect(page.locator('#capilla')).toContainText('En el siguiente paso eliges quién lo ve y si va con tu nombre.');
+  });
+
+  test('pedir: sin grupos, el paso 2 lo dice claro y ofrece crearlo', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [] } });
+    await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+    await page.getByLabel('Uno de mis grupos').check();
+    await expect(page.locator('#capResumen')).toHaveText('Crea un grupo o elige otra opción.');
+    await expect(page.getByRole('button', { name: '+ Crear un grupo' })).toHaveClass(/primary/);
   });
 });

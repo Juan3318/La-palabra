@@ -936,7 +936,7 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-vela.on{opacity:1;background:var(--soft);color:var(--ink)}
 @keyframes capBrillo{0%{box-shadow:0 0 0 0 rgba(233,170,80,.7)}100%{box-shadow:0 0 0 14px rgba(233,170,80,0)}}
 .cap-vela.brillo{animation:capBrillo .9s ease-out}
-@media (prefers-reduced-motion:reduce){.cap-vela.brillo{animation:none}}
+
 #capIn>.btn{width:100%;margin:10px 0}
 /* La capilla: pedir oración, dar gracias y Mis grupos (Fase 1B) */
 .cap-paso{margin:4px 0 12px;color:var(--mute);font:600 14px Inter,sans-serif;letter-spacing:.02em}
@@ -983,3 +983,14 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .in-presente span{display:flex;flex-direction:column}
 .in-add .in-presente{flex-direction:row;font-size:16px}
 .in-presente-ayuda{margin:0 0 4px 38px}
+/* Reacciones (decisión de Juan, 15 dic): «como WhatsApp» para todo y «sube y se va» para la vela.
+   Se ven también con «reducir movimiento»: son cortas y solo ocurren al tocar. */
+.salta{animation:capSalta .45s cubic-bezier(.3,1.7,.5,1)!important}
+@keyframes capSalta{0%{transform:scale(1)}40%{transform:scale(1.35) translateY(-3px)}100%{transform:scale(1)}}
+.cap-velas.salta{transform-origin:left center}
+.cap-vela{position:relative;overflow:visible}
+.cap-vuela{position:absolute;left:14px;top:4px;font-size:28px;pointer-events:none;z-index:5;animation:capSube 1.3s ease-out forwards!important}
+@keyframes capSube{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:translateY(-10px) scale(1.2)}100%{opacity:0;transform:translateY(-90px) scale(1)}}
+.cap-presente-ico.salta{display:inline-block}
+.cap-tranquilo{margin:-2px 0 6px}
+.cap-crear{width:100%;margin-top:6px}
