@@ -129,6 +129,13 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 - Desde «Más», cualquiera puede darse de baja.
 - [decisión de Claude, para guardar lo mínimo] **Toda baja, voluntaria o hecha por Juan, borra todo lo de esa persona**: peticiones, oraciones registradas (desaparece de los contadores y de los historiales de otros), grupos y suscripciones a avisos. No hay baja que conserve datos.
 
+### Iconos y animaciones de las reacciones (decisión de Juan, 15 dic)
+
+- **Iconos**: los emojis del propio móvil (🕯️ ❤️ 🙏 🙌). En iPhone son los mismos que en WhatsApp. La app no incluye dibujos de WhatsApp ni de Apple: no se pueden copiar. El corazón es rojo ❤️, no blanco.
+- **Animaciones**: «como WhatsApp» para todas las reacciones (el emoji o el número da un salto y vuelve, menos de medio segundo) y «sube y se va» para encender una vela (la 🕯️ sale del botón, sube y se desvanece en algo más de un segundo).
+- Se ven también con «Reducir movimiento» activado en el móvil. Juan acepta ese coste: son cortas, solo ocurren al tocar y no parpadean.
+- Descartados: los iconos Fluent 3D y las animaciones con halos, confeti y corazones por la tarjeta.
+
 ### 6.10 Experiencia: recorridos, estados y accesibilidad
 
 Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus estados, no solo las pantallas. Bocetos de esta sección en la fila «Recorridos y estados» del lienzo.

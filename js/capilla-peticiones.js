@@ -21,7 +21,7 @@ function capVolverA(s) {
 const capAtras = () => history.back();
 
 /* ---------- pequeñas piezas ---------- */
-const CAP_FILTROS = [['todas', 'Todas'], ['para-mi', 'Para mí'], ['mias', 'Mías']];
+const CAP_FILTROS = [['todas', 'Todas'], ['para-mi', 'Me las piden a mí'], ['mias', 'Mías']];
 const capPlural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 function capHace(iso) {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -137,6 +137,8 @@ function capTarjeta(p, { detalle = false } = {}) {
     p.estado === 'pide' ? velas : null,
     acciones.children.length ? acciones : null);
 }
+// Reinicia una animación CSS aunque ya se hubiera hecho antes.
+function capAnimar(el, clase) { el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); }
 function capBotonVela(p, contador) {
   const b = capEl('button', { type: 'button', clase: 'btn cap-vela' });
   // aria-disabled y no disabled: así el foco se queda en el botón y nadie pierde el sitio.
@@ -150,7 +152,10 @@ function capBotonVela(p, contador) {
       if (r.estado === 200) {
         p.velas = r.datos.velas; p.vela_hoy = true; poner(true);
         contador.textContent = `🕯️ ${capVelasTexto(p.velas)}`;
-        b.classList.add('brillo');
+        capAnimar(contador, 'salta');
+        // La vela «sube y se va» desde el botón (decisión de Juan: se ve aunque el móvil pida menos movimiento).
+        const v = capEl('span', { clase: 'cap-vuela', 'aria-hidden': 'true', texto: '🕯️' });
+        b.append(v); setTimeout(() => v.remove(), 1500);
         capDecir('Has encendido una vela.');
         return;
       }
@@ -283,7 +288,7 @@ function capLlevarAIntenciones(p) {
 }
 
 /* ---------- «Para ti» ---------- */
-const CAP_ICO_AVISO = { vela: '🕯️', peticion: '🙏', gracias: '🙌', presente: '🤍' };
+const CAP_ICO_AVISO = { vela: '🕯️', peticion: '🙏', gracias: '🙌', presente: '❤️' };
 function capFraseAviso(it) {
   const quien = it.quien || 'Alguien de la familia';
   if (it.tipo === 'vela') return `${quien} ha encendido una vela por «${it.texto}»`;
@@ -317,8 +322,8 @@ CAP_PANTALLAS['para-ti'] = () => {
 CAP_PANTALLAS.presente = d => [
   capSubCab(`${d.quien || 'Alguien'} te tiene presente`),
   capEl('div', { clase: 'cap-presente' },
-    capEl('p', { clase: 'cap-presente-ico', 'aria-hidden': 'true', texto: '🤍' }),
-    capEl('p', { clase: 'cap-presente-txt', texto: `${d.quien || 'Alguien de la familia'} te tiene presente en su oración.` }),
+    capEl('p', { clase: 'cap-presente-ico salta', 'aria-hidden': 'true', texto: '❤️' }),
+    capEl('p', { clase: 'cap-presente-txt', texto: 'en su oración.' }),
     capEl('p', { texto: 'No sabes el motivo: queda entre quien reza y Dios. Basta con saber que te acompaña.' })),
 ];
 
