@@ -130,7 +130,7 @@ La comunidad de oración (diseño en `docs/superpowers/specs/2026-12-12-comunida
 - **Secretos:** `ADMIN_CORREO` (el correo de Google del administrador) se pone en el panel de Cloudflare (Workers → la-palabra → Ajustes → Variables y secretos), nunca en el repositorio. **Debe ser de tipo «Secreto», no «Texto»**: cada publicación sustituye las variables de texto por las de `wrangler.jsonc` y borraría el correo; sin él, nadie podría aprobar solicitudes. El identificador de Google de `wrangler.jsonc` es público.
 - **Clave del cifrado:** `TEXTO_CLAVE`, también de tipo «Secreto» en Cloudflare. Es una contraseña de 32 caracteres o más (se recomiendan 48) creada con el generador del gestor de contraseñas del administrador y **guardada allí**: es la única copia. Con ella se cifra el texto de peticiones y acciones de gracias antes de guardarlo. Si se pierde, esos textos no se pueden recuperar; si falta, La capilla no guarda nada nuevo (responde «sin-clave»). Nunca se escribe en el repositorio ni en un chat.
 - **Pruebas:** `npm run test:worker` (Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
-- **Visible solo con interruptor (en construcción):** la pestaña «Comunidad» no aparecerá hasta el estreno. Para probarla se abrirá la app con `?comunidad=1` (y `?comunidad=0` para ocultarla).
+- **Estreno (15 dic 2026):** La capilla está visible para todos y ocupa el sitio de «Escuchar» en la barra; «Escuchar las lecturas» está en Hoy. Ya no hay interruptor oculto.
 - **La base de datos se creó una vez** con el flujo manual «Crear base de datos» (`.github/workflows/crear-base-datos.yml`).
 
 ## Instalarla en el móvil

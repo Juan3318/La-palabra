@@ -1,5 +1,5 @@
 /* capilla.js — La capilla: el espacio compartido de la familia (Fase 1A: entrar y esperar a que Juan dé paso).
-   Está oculta hasta el estreno: solo aparece al abrir la app con ?capilla=1 (y se quita con ?capilla=0).
+   Estrenada el 15 de diciembre de 2026: está para todos y ocupa el sitio de «Escuchar» en la barra.
    Lo personal (Hoy) no cambia: La capilla es lo único que habla con el servidor (/api/*).
    Todo nombre que llega del servidor se pinta con textContent, nunca como HTML. */
 'use strict';
@@ -13,15 +13,9 @@ const CAP_TXT = {
   errorEntrar: 'No se ha podido entrar. Inténtalo de nuevo.',
 };
 
-/* ---------- interruptor oculto ---------- */
-function capillaActiva() {
-  const q = new URLSearchParams(location.search).get('capilla');
-  try {
-    if (q === '1') localStorage.setItem('pl-capilla', '1');
-    if (q === '0') localStorage.removeItem('pl-capilla');
-    return localStorage.getItem('pl-capilla') === '1';
-  } catch { return q === '1'; }
-}
+/* ---------- La capilla está para todos desde el estreno ---------- */
+// Se mantiene la función porque otras partes preguntan por ella (p. ej. Mis intenciones).
+function capillaActiva() { return true; }
 const capLeer = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const capGuardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 
@@ -168,7 +162,7 @@ const CAP_VISTAS = {
       capEl('ol', { clase: 'cap-pasos' },
         capEl('li', { texto: 'Entras con tu cuenta de Google.' }),
         capEl('li', { texto: 'Juan te da paso.' }),
-        capEl('li', { texto: 'Te llega un aviso y ya puedes entrar.' })),
+        capEl('li', { texto: 'Vuelves a La capilla y ya puedes entrar.' })),   // sin prometer avisos hasta la Fase 1C
       capEl('div', { clase: 'cap-datos' },
         capEl('p', {}, capEl('strong', { texto: 'Qué se guarda. ' }), 'Tu nombre y tu correo de Google, y lo que tú decidas compartir.'),
         capEl('p', {}, capEl('strong', { texto: 'Quién lo ve. ' }), 'Lo que compartes llega solo a las personas que elijas. Nada es público ni aparece en internet. Se guarda cifrado en un servidor de la Unión Europea.'),
@@ -410,30 +404,10 @@ async function darmeDeBaja() {
   cap.aviso = 'Te has dado de baja. Se ha borrado todo lo tuyo.'; cap.avisoBien = true; pintarCapilla();
 }
 
-/* ---------- interruptor de prueba dentro de la app instalada ----------
-   La app instalada no tiene barra de direcciones para escribir ?capilla=1. Mientras dure la prueba,
-   cinco toques seguidos en el pie («Hecha por jTrifón…») encienden o apagan La capilla.
-   Es solo para quien prueba; se quita el día del estreno, cuando La capilla será visible para todos. */
-(() => {
-  const pie = document.querySelector('footer .credit'); if (!pie) return;
-  let toques = 0, reloj;
-  pie.addEventListener('click', () => {
-    toques++; clearTimeout(reloj); reloj = setTimeout(() => { toques = 0; }, 2500);
-    if (toques < 5) return;
-    toques = 0;
-    const activa = capLeer('pl-capilla') === '1';
-    capGuardar('pl-capilla', activa ? null : '1');
-    alert(activa ? 'La capilla queda oculta en este móvil.' : 'La capilla queda activada en este móvil (prueba).');
-    location.replace(location.pathname);
-  });
-})();
-
 /* ---------- puesta en marcha ---------- */
 (() => {
-  if (!capillaActiva()) return;
   document.body.classList.add('con-capilla');
   const pl = $('#capPlantillas'); if (pl) pl.replaceWith(pl.content);   // las pantallas de administración solo existen con La capilla
-  // El botón solo existe con el interruptor: sin él, la barra queda exactamente como siempre.
   const nc = document.createElement('button'); nc.id = 'navCapilla';
   nc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.5v4M10 3.2h4"/><path d="M4.5 11 12 6l7.5 5"/><path d="M6 10v11h12V10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg><span>La capilla</span>';
   $('#navToday').after(nc);

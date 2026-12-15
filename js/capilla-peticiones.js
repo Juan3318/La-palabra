@@ -323,7 +323,7 @@ CAP_PANTALLAS.presente = d => [
   capSubCab(`${d.quien || 'Alguien'} te tiene presente`),
   capEl('div', { clase: 'cap-presente' },
     capEl('p', { clase: 'cap-presente-ico salta', 'aria-hidden': 'true', texto: '❤️' }),
-    capEl('p', { clase: 'cap-presente-txt', texto: 'en su oración.' }),
+    capEl('p', { clase: 'cap-presente-txt', texto: 'Te lleva en su oración.' }),
     capEl('p', { texto: 'No sabes el motivo: queda entre quien reza y Dios. Basta con saber que te acompaña.' })),
 ];
 
