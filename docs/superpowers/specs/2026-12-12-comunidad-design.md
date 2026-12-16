@@ -104,6 +104,8 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 ### 6.6 Mis grupos
 - Cada persona crea **sus propios grupos** con usuarios registrados (decisión de Juan). Solo ella los ve.
 - Crear, renombrar, cambiar miembros y borrar.
+- **Quien entra en un grupo solo ve lo que se envía a partir de entonces** (decisión de Juan, 16 dic 2026). Lo enviado antes sigue llegando a las mismas personas de entonces, como dice el punto 6.2.
+- **Cambiar un grupo debe estar a mano** (Juan, 16 dic 2026): hoy solo se llega desde «Más» → «Mis grupos». Pendiente: «Cambiar» junto a cada grupo en «¿Quién lo ve?», «Mis grupos» dentro de La capilla y una pantalla del grupo que explique cómo añadir y quitar.
 - Si un miembro se da de baja, sale de todos los grupos y de los destinatarios de las peticiones activas.
 
 ### 6.7 Avisos
