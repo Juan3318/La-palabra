@@ -192,29 +192,88 @@ function panelTabla() {
     return fila;
   });
 }
-function exportarPdf() {
-  if (!panel.datos) return;
+// El PDF lo crea la propia app (jsPDF, en vendor/): en el iPhone, una app instalada no puede imprimir.
+// La biblioteca (420 KB) y el icono se cargan al abrir el panel, para que al pulsar el botón todo esté listo
+// y el menú de compartir se abra en el mismo toque (si no, Safari lo bloquea).
+let pdfListo = null;
+function prepararPdf() {
+  if (!pdfListo) pdfListo = Promise.all([
+    window.jspdf ? null : new Promise((ok, mal) => {
+      const s = document.createElement('script'); s.src = 'vendor/jspdf/jspdf.umd.min.js';
+      s.onload = ok; s.onerror = () => { pdfListo = null; mal(new Error('sin-conexion')); }; document.head.append(s);
+    }),
+    new Promise(ok => {   // el icono, como JPEG (el formato que el PDF entiende sin más)
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 192, 192); x.drawImage(img, 0, 0, 192, 192); ok(c.toDataURL('image/jpeg', 0.92)); };
+      img.onerror = () => ok(null); img.src = 'icons/icon-192.png';
+    }),
+  ]).then(([, logo]) => ({ logo }));
+  return pdfListo;
+}
+// El PDF usa la tipografía Helvetica, que no tiene el signo «−»: se cambia por el guion.
+const pPdfTxt = t => String(t).replace(/−/g, '-');
+function crearPdf({ logo }) {
   const el = panel.eleccion, conAntes = !!el.antes;
-  document.querySelector('#informe')?.remove();
-  const cab = conAntes ? ['Cifra', el.nombre, el.nombreAntes, 'Diferencia'] : ['Cifra', el.nombre];
-  const tabla = capEl('table', {},
-    capEl('thead', {}, capEl('tr', {}, ...cab.map(t => capEl('th', { texto: t, scope: 'col' })))),
-    capEl('tbody', {}, ...panelTabla().map(f => capEl('tr', {}, capEl('th', { texto: f[0], scope: 'row' }), ...f.slice(1).map(v => capEl('td', { texto: v }))))));
-  const logo = capEl('img', { alt: '', width: '44', height: '44' }); logo.src = 'icons/icon-192.png';
+  const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  const R = [142, 47, 42], GRIS = [85, 85, 85], ANCHO = 210, M = 16;
+  doc.setProperties({ title: `La capilla · Informe del panel · ${el.nombre}`, creator: 'La Palabra de hoy' });
+  // Cabecera de la app
+  doc.setFillColor(243, 238, 229); doc.rect(0, 0, ANCHO, 26, 'F');
+  doc.setFillColor(...R); doc.rect(0, 26, ANCHO, 1, 'F');
+  if (logo) doc.addImage(logo, 'JPEG', M, 6, 14, 14);
+  doc.setTextColor(34, 34, 34); doc.setFont('times', 'bold'); doc.setFontSize(15); doc.text('La Palabra de hoy', M + 18, 12.5);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRIS); doc.text('LA CAPILLA · INFORME DEL PANEL', M + 18, 17.5);
+  doc.text('lapalabradehoy.org', ANCHO - M, 14.5, { align: 'right' });
+  // Título y qué se compara
+  let y = 40;
+  doc.setTextColor(34, 34, 34); doc.setFont('times', 'bold'); doc.setFontSize(18);
+  doc.text(`Cómo ha ido: ${el.nombre.replace(/ \(.*\)$/, '').replace(/^./, c => c.toLowerCase())}`, M, y);
+  y += 7; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS);
   const hoy = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-  const inf = capEl('div', { id: 'informe' },
-    capEl('header', { clase: 'inf-cab' }, logo,
-      capEl('div', {}, capEl('b', { texto: 'La Palabra de hoy' }), capEl('span', { texto: 'LA CAPILLA · INFORME DEL PANEL' })),
-      capEl('span', { clase: 'inf-web', texto: 'lapalabradehoy.org' })),
-    capEl('h1', { texto: `Cómo ha ido: ${el.nombre.replace(/ \(.*\)$/, '').replace(/^./, c => c.toLowerCase())}` }),
-    capEl('p', { clase: 'inf-meta', texto: `${el.frase.replace(/\.$/, '')} · Exportado el ${hoy}` }),
-    tabla,
-    $('#panelDatos .panel-barras').closest('section').cloneNode(true),
-    capEl('footer', { clase: 'inf-pie', texto: `Totales de la familia, sin nombres ni textos · Uso interno · ${$('#panelNota').textContent}` }));
-  document.body.append(inf);
-  document.body.classList.add('imprimiendo');
-  addEventListener('afterprint', () => { document.body.classList.remove('imprimiendo'); inf.remove(); }, { once: true });
-  window.print();
+  doc.text(el.frase, M, y);
+  y += 4.5; doc.text(`Exportado el ${hoy}`, M, y);
+  // Tabla de cifras
+  y += 10;
+  const cols = conAntes ? [ANCHO - M - 72, ANCHO - M - 40, ANCHO - M] : [ANCHO - M];
+  const cab = conAntes ? [el.nombre, el.nombreAntes, 'Diferencia'] : [el.nombre];
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(34, 34, 34);
+  doc.text('Cifra', M, y); cab.forEach((t, k) => doc.text(doc.splitTextToSize(t, 34), cols[k], y, { align: 'right' }));
+  y += conAntes && cab.some(t => doc.getTextWidth(t) > 34) ? 6 : 2.5;
+  doc.setDrawColor(200, 200, 200); doc.line(M, y, ANCHO - M, y);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
+  for (const f of panelTabla()) {
+    y += 6.2; doc.text(f[0], M, y); f.slice(1).forEach((v, k) => doc.text(pPdfTxt(v), cols[k], y, { align: 'right' }));
+    y += 2.3; doc.setDrawColor(225, 225, 225); doc.line(M, y, ANCHO - M, y);
+  }
+  // Peticiones por semana
+  y += 11; doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('Peticiones por semana', M, y);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+  const sem = panel.datos.semanas, max = Math.max(1, ...sem.map(s => s.peticiones)), x0 = M + 20, ancho = ANCHO - M - 10 - x0;
+  for (const s of sem) {
+    y += 6; doc.setTextColor(34, 34, 34);
+    doc.text(pDia(s.inicio, false).replace(/ de (\w{3})\w*/, ' $1'), M, y);
+    doc.setFillColor(236, 228, 214); doc.rect(x0, y - 2.8, ancho, 3.2, 'F');
+    if (s.peticiones) { doc.setFillColor(...R); doc.rect(x0, y - 2.8, ancho * s.peticiones / max, 3.2, 'F'); }
+    doc.text(String(s.peticiones), ANCHO - M, y, { align: 'right' });
+  }
+  // Pie
+  doc.setDrawColor(200, 200, 200); doc.line(M, 280, ANCHO - M, 280);
+  doc.setFontSize(7.5); doc.setTextColor(...GRIS);
+  doc.text(doc.splitTextToSize(`Totales de la familia, sin nombres ni textos · Uso interno · ${$('#panelNota').textContent}`, ANCHO - 2 * M), M, 285);
+  return new File([doc.output('blob')], `la-capilla-informe-${el.actual.desde}.pdf`, { type: 'application/pdf' });
+}
+async function exportarPdf() {
+  if (!panel.datos) return;
+  let pdf;
+  try { pdf = crearPdf(await prepararPdf()); } catch { panelAviso('No se ha podido crear el PDF. Comprueba la conexión e inténtalo de nuevo.'); return; }
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [pdf] })) { await navigator.share({ files: [pdf], title: 'Informe del panel de La capilla' }); return; }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;   // ha cerrado el menú de compartir
+    if (e && e.name === 'NotAllowedError') { panelAviso('El PDF está listo. Toca otra vez «Exportar a PDF» para guardarlo o enviarlo.'); return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(pdf); a.download = pdf.name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 function descargarCsv() {
   if (!panel.datos) return;
@@ -243,6 +302,7 @@ function abrirPanel() {
   $('#panelTipo').value = 'mes'; $('#panelComparar').value = 'anterior';
   pintarCual(); $('#panelOtro').hidden = true;
   $('#panel').showModal();
+  prepararPdf().catch(() => {});
   cargarPanel();
 }
 (() => {
