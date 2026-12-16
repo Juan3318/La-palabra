@@ -541,7 +541,7 @@ test.describe('App instalable', () => {
     expect(r).toBe(false);
     const pag = fs.readFileSync(path.join(RAIZ, 'privacidad', 'index.html'), 'utf8');
     expect(pag).toContain('Privacidad en La capilla');
-    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad _site/g)).toHaveLength(2);
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad( _headers)? _site/g)).toHaveLength(2);
   });
 
   test('la página de privacidad pasa la revisión de accesibilidad', async ({ page }) => {
@@ -2353,7 +2353,11 @@ test.describe('La capilla · peticiones', () => {
     await entrarEnCapilla(page);
     await page.getByRole('button', { name: /Peticiones y gracias/ }).click();
     await expect(page.locator('#capilla')).toContainText('Aún no hay peticiones. Puedes ser el primero en pedir oración.');
+    await page.locator('.cap-vacio-box').getByRole('button', { name: 'Pedir oración' }).click();
+    await expect(page.getByLabel(/¿Por qué quieres que recemos\?/)).toBeVisible();
+    await page.goBack();
     await page.getByRole('button', { name: 'Gracias', exact: true }).click();
+    await expect(page.locator('.cap-vacio-box').getByRole('button', { name: 'Dar gracias' })).toBeVisible();
     await expect(page.locator('#capilla')).toContainText('Cuando una petición tenga respuesta, aparecerá aquí.');
   });
 
@@ -2561,6 +2565,30 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
     await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(cuerpos(recibido, 'POST /api/peticiones/8/gracias')).toEqual([{ respuesta: '¡Me han cogido!' }]);
+  });
+
+  test('mi petición: tras dar gracias, «atrás» lleva a la portada sin pasos de más', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'POST /api/peticiones/8/gracias': { estado: 200, datos: { id: 8 } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await page.getByRole('button', { name: 'Ha llegado la respuesta: dar gracias' }).click();
+    await page.click('#capGraciasOk');
+    await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#capMsg')).toContainText('¡Gracias a Dios!');
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Peticiones y gracias/ })).toBeVisible();   // la portada, a la primera
+  });
+
+  test('mi petición: «Retirarla» se distingue de lo demás (en rojo, al final y aparte)', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    const ret = page.locator('#capRetirar');
+    await expect(ret).toHaveClass(/cap-peligro/);
+    const [c, cambiar] = await Promise.all([ret.evaluate(b => getComputedStyle(b).color), page.locator('#capCambiar').evaluate(b => getComputedStyle(b).color)]);
+    expect(c).not.toBe(cambiar);
+    expect(await ret.evaluate(b => b === b.parentElement.lastElementChild)).toBe(true);
+    const [a, b] = await Promise.all([page.locator('#capCambiar').boundingBox(), ret.boundingBox()]);
+    expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(20);
+    expect(b.height).toBeGreaterThanOrEqual(44);
   });
 
   test('mi petición: cambiar el texto manda PATCH', async ({ page }) => {
