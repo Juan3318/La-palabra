@@ -289,6 +289,24 @@ Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 - **Después del estreno**: preferencias de avisos por tipo, aviso de «alguien reza por ti», caducidad automática de peticiones, deshacer «Rezo por» y segundo administrador.
 - Antes de programar: prueba con tres familiares (6.10) y revisión jurídica del texto legal (Pendiente 1).
 
+**Estado (16 dic 2026).** La capilla se estrenó el 15 de diciembre con la Fase 1A y la 1B: entrar con Google y aprobación, administración, peticiones y acciones de gracias, velas, Mis grupos, «Para ti», «Te tengo presente» y baja. La app está publicada en Google (en producción) con su página de privacidad. Los avisos al móvil (Fase 1C) siguen pendientes.
+
+**Mejoras pendientes de la auditoría del 15 dic** (`docs/auditoria-2026-12-15.md`), para la Fase 1C o un bloque de mantenimiento. Ninguna es urgente:
+
+| Clave | Mejora | Esfuerzo |
+|---|---|---|
+| S1 | Verificación en dos pasos en las cuentas de Google, Cloudflare y GitHub (la hace Juan) | — |
+| S6 | Cifrar también el nombre del grupo que se guarda en cada petición | S |
+| S7 | Atar cada texto cifrado a su fila («datos asociados»), para que no se puedan cambiar de sitio | S |
+| S8 | Topes diarios para crear grupos, cambiar textos y «te tengo presente», como el de publicar | S |
+| S9 | Repositorio privado (Fase 0, tarea 5) y acciones de GitHub fijadas por versión | S |
+| — | Aplicar la política de contenido completa (hoy en modo informe) tras comprobar en un móvil que Google no la incumple | S |
+| U5 | «+ Llevarla a mis intenciones» solo en peticiones, no en acciones de gracias | S |
+| U6 | Filtros de la lista en una sola fila a 360 px | S |
+| U7 | En Mis intenciones, la pregunta «¿Es por alguien de la familia?» más arriba, y rastro de que se le avisó | S |
+| U8 | Un borrador por cada tipo al cambiar entre «Pedir oración» y «Dar gracias» | S |
+| A1 | Que el lector de pantalla no lea los emojis decorativos | S |
+
 ## 11. Pendiente
 
 1. **Texto legal y consentimiento** (RGPD arts. 9 y 13: responsable, finalidad, quién accede, derechos y consentimiento explícito). Lo revisa alguien del área jurídica antes del estreno.

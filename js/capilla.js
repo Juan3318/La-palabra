@@ -62,7 +62,7 @@ function pintarBotonGoogle(hueco) {
 function abrirCapilla() {
   if (!cap.abierta) {
     if (state.screen === 'leer') { state.screen = 'hoy'; document.body.classList.remove('leyendo'); $('#lector').classList.add('hidden'); }
-    cap.abierta = true;
+    cap.abierta = true; contar('capilla');
     $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#capilla').classList.remove('hidden');
     document.body.classList.add('en-capilla');
     $('#navCapilla').setAttribute('aria-current', 'page');
@@ -113,7 +113,7 @@ async function capEntrar(credential) {
   cap.vista = 'entrando'; cap.aviso = ''; pintarCapilla();
   try {
     const r = await api('/api/entrar', { metodo: 'POST', cuerpo: { credential, consentimiento: CONSENTIMIENTO_VERSION } });
-    if (r.estado === 200 && r.datos) { segunPersona(r.datos); pintarCapilla(); return; }
+    if (r.estado === 200 && r.datos) { if (r.datos.estado === 'pendiente') contar('capilla-solicitud'); segunPersona(r.datos); pintarCapilla(); return; }
   } catch {}
   cap.vista = vuelta; cap.aviso = CAP_TXT.errorEntrar; pintarCapilla();
 }

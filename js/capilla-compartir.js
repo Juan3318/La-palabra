@@ -148,6 +148,7 @@ async function capEnviar(estado, grupos, boton) {
   try { r = await api('/api/peticiones', { metodo: 'POST', cuerpo: { estado, texto: b.texto, para: b.para, anonima: b.anonima } }); } catch {}
   boton.disabled = false;
   if (r && r.estado === 201) {
+    contar(estado === 'gracias' ? 'capilla-dar-gracias' : 'capilla-pedir');
     const aviso = capCompartidoCon(b, grupos);
     capBorrador = null;
     // Esta entrada pasa a ser la lista: «atrás» vuelve a la portada, no a un formulario vacío.
