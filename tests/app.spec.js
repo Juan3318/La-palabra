@@ -1762,9 +1762,9 @@ test.describe('La capilla', () => {
     await page.route('https://accounts.google.com/gsi/client', r => r.fulfill({ body: GSI, contentType: 'text/javascript' }));
     await page.route('**/api/**', async r => {
       const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname;
-      recibido.push({ clave, cuerpo: r.request().postData() });
+      recibido.push({ clave, cuerpo: r.request().postData(), busqueda: url.search });
       let resp = respuestas[clave];
-      if (typeof resp === 'function') resp = resp();
+      if (typeof resp === 'function') resp = resp(r.request());
       if (resp === 'cortar') return r.abort('internetdisconnected');
       if (!resp) resp = { estado: 401, datos: { error: 'sin-sesion' } };
       return r.fulfill({ status: resp.estado, contentType: 'application/json', body: resp.datos === undefined ? '' : JSON.stringify(resp.datos) });
@@ -2197,10 +2197,105 @@ test.describe('La capilla', () => {
     await expect(page.locator('#adminSolicitudes img')).toHaveCount(0);
   });
 
+  // ---------- Panel: totales de la familia, por periodo y con comparación ----------
+  const TOT = (extra = {}) => ({ peticiones: 22, gracias: 6, respuestas: 4, velas: 147, presentes: 9, solicitudes: 'menos-de-3', altas: 3, bajas: 'menos-de-3',
+    activos: 14, miembros: 18, peticiones_vistas: 22, peticiones_con_vela: 21, horas_primera_vela: 2, ...extra });
+  const PANEL = q => ({ estado: 200, datos: {
+    actual: { desde: q.get('desde'), hasta: q.get('hasta'), ...TOT(q.get('tipo') ? {} : { activos: null }) },
+    antes: q.get('cdesde') ? { desde: q.get('cdesde'), hasta: q.get('chasta'), ...TOT({ peticiones: 18, gracias: 3, velas: 121, activos: q.get('tipo') ? 11 : null, peticiones_vistas: 18, peticiones_con_vela: 17, horas_primera_vela: 3, miembros: 15 }) } : null,
+    semanas: Array.from({ length: 12 }, (_, k) => ({ inicio: '2026-09-' + String(7 + k).padStart(2, '0'), peticiones: k })),
+    datos_desde: '2026-11-20' } });
+  const conPanel = (extra = {}) => conAdmin({ 'GET /api/admin/panel': r => PANEL(new URL(r.url()).searchParams), ...extra });
+  const abrirPanel = async page => { await abrirMas(page); await page.click('#abrirAdmin'); await page.click('#abrirPanel'); await expect(page.locator('#panel')).toBeVisible(); };
+  const consultas = recibido => recibido.filter(r => r.clave === 'GET /api/admin/panel').map(r => Object.fromEntries(new URLSearchParams(r.busqueda)));
+
+  test('panel: por defecto, este mes comparado con el anterior', async ({ page }) => {
+    const recibido = await servidor(page, conPanel());
+    await abrirPanel(page);
+    await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso), comparado con noviembre de 2026.');
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'mes', desde: '2026-12-01', hasta: '2027-01-01', cdesde: '2026-11-01', chasta: '2026-12-01' });
+    const cifra = n => page.locator('.panel-cifra').nth(n);
+    await expect(cifra(0)).toContainText('22'); await expect(cifra(0)).toContainText('peticiones'); await expect(cifra(0)).toContainText('Antes: 18 · +4 (+22 %)');
+    await expect(cifra(1)).toContainText('Antes: 3 · +3');
+    await expect(cifra(1)).not.toContainText('%');                       // con menos de 10 antes, sin porcentaje
+    await expect(cifra(3)).toContainText('personas han acompañado');
+    await expect(page.locator('#panel')).toContainText('21 de 22 peticiones tuvieron al menos una vela');
+    await expect(page.locator('#panel')).toContainText('Bajas');
+    await expect(page.locator('#panel')).toContainText('menos de 3');
+    await expect(page.locator('#panel')).not.toContainText('menos-de-3');
+  });
+
+  test('panel: elegir año y compararlo con el año anterior', async ({ page }) => {
+    const recibido = await servidor(page, conPanel());
+    await abrirPanel(page);
+    await page.selectOption('#panelTipo', 'año');
+    await page.selectOption('#panelComparar', 'año');
+    await expect(page.locator('#panelResumen')).toHaveText('2026 (en curso), comparado con 2025.');
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'año', desde: '2026-01-01', hasta: '2027-01-01', cdesde: '2025-01-01', chasta: '2026-01-01' });
+    await page.selectOption('#panelTipo', 'trimestre');
+    await page.selectOption('#panelCual', { index: 1 });
+    await expect(page.locator('#panelResumen')).toHaveText('3.er trimestre de 2026, comparado con 3.er trimestre de 2025.');
+    await page.selectOption('#panelComparar', 'nada');
+    await expect(page.locator('#panelResumen')).toHaveText('3.er trimestre de 2026.');
+    await expect(page.locator('.panel-cifra').first()).not.toContainText('Antes');
+  });
+
+  test('panel: fechas concretas, al menos 7 días y sin «personas que han acompañado»', async ({ page }) => {
+    const recibido = await servidor(page, conPanel());
+    await abrirPanel(page);
+    await page.selectOption('#panelTipo', 'medida');
+    await page.fill('#panelDesde', '2026-11-03'); await page.fill('#panelHasta', '2026-11-05');
+    await expect(page.locator('#panelEstado')).toHaveText('Elige al menos 7 días: con menos, una cifra podría delatar quién ha hecho algo.');
+    await page.fill('#panelHasta', '2026-11-16');
+    await expect(page.locator('#panelResumen')).toHaveText('Del 3 de noviembre al 16 de noviembre de 2026 (14 días), comparado con los 14 días anteriores.');
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ desde: '2026-11-03', hasta: '2026-11-17', cdesde: '2026-10-20', chasta: '2026-11-03' });
+    await expect(page.locator('.panel-cifra').nth(3)).toContainText('Solo en semanas, meses, trimestres y años completos');
+  });
+
+  test('panel: antes de que hubiera datos lo dice, en vez de mostrar ceros', async ({ page }) => {
+    await servidor(page, conPanel());
+    await abrirPanel(page);
+    await page.selectOption('#panelComparar', 'año');
+    await expect(page.locator('.panel-cifra').first()).toContainText('sin datos de entonces');
+    await expect(page.locator('#panel')).toContainText('Hay datos desde el 20 de noviembre de 2026');
+  });
+
+  test('panel: exportar a PDF con la cabecera de la app', async ({ page }) => {
+    await servidor(page, conPanel());
+    await page.addInitScript(() => { window.__impreso = []; window.print = () => window.__impreso.push(document.querySelector('#informe')?.innerText || ''); });
+    await abrirPanel(page);
+    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await page.click('#panelPdf');
+    const [txt] = await page.evaluate(() => window.__impreso);
+    for (const t of ['La Palabra de hoy', 'INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 (en curso), comparado con noviembre de 2026', 'Peticiones', '+4 (+22 %)', 'sin nombres ni textos']) expect(txt).toContain(t);
+    expect(await page.locator('#informe img').getAttribute('src')).toContain('icons/icon-192.png');
+  });
+
+  test('panel: descargar en una hoja de cálculo', async ({ page }) => {
+    await servidor(page, conPanel());
+    await abrirPanel(page);
+    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
+    expect(descarga.suggestedFilename()).toBe('la-capilla-panel-2026-12-01.csv');
+    const csv = fs.readFileSync(await descarga.path(), 'utf8');
+    expect(csv).toContain('Cifra;Diciembre de 2026 (en curso);Noviembre de 2026;Diferencia');
+    expect(csv).toContain('Peticiones;22;18;4');
+    expect(csv).toContain('Bajas;menos de 3;menos de 3;');
+  });
+
+  test('panel: sin conexión lo dice y deja reintentar', async ({ page }) => {
+    let corte = true;
+    await servidor(page, conPanel({ 'GET /api/admin/panel': r => corte ? 'cortar' : PANEL(new URL(r.url()).searchParams) }));
+    await abrirPanel(page);
+    await expect(page.locator('#panelEstado')).toHaveText(SIN_RED);
+    corte = false; await page.click('#panelReintentar');
+    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+  });
+
   for (const esquema of ['light', 'dark']) {
     test(`administración sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: esquema });
-      await servidor(page, conAdmin());
+      await servidor(page, conPanel());
       await abrirMas(page); await auditar(page, '«Más» con La capilla');
       await page.click('#abrirAdmin'); await expect(page.locator('#adminMiembros li')).toHaveCount(2);
       await auditar(page, 'administración');
@@ -2212,6 +2307,9 @@ test.describe('La capilla', () => {
       await page.locator('#darPaso').getByRole('button', { name: 'Cancelar' }).click();
       await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
       await auditar(page, 'ficha');
+      await page.click('#fichaX'); await page.click('#abrirPanel');
+      await expect(page.locator('.panel-cifra').first()).toContainText('22');
+      await auditar(page, 'panel');
     });
 
     test(`dentro de La capilla se resalta su pestaña, no «Hoy» (${esquema === 'light' ? 'claro' : 'noche'})`, async ({ page }) => {

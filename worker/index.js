@@ -1,6 +1,6 @@
 // Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
 // en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
-import { bajas, bajasVistas, cambiarNombre, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
+import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
@@ -9,6 +9,7 @@ import { paraTi, presente, visto } from './para-ti.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
+import { cerrarPeriodos } from './resumen.js';
 import { comprobarOrigen } from './sesion.js';
 
 // Cada ruta: método y dirección → función (request, env, jwks, parámetros).
@@ -25,6 +26,7 @@ const RUTAS = [
   ['PATCH', /^\/api\/admin\/miembros\/(\d+)$/, cambiarNombre],
   ['POST', /^\/api\/admin\/miembros\/(\d+)\/cerrar-sesiones$/, cerrarSesionesDe],
   ['GET', /^\/api\/admin\/resumen$/, resumen],
+  ['GET', /^\/api\/admin\/panel$/, panel],
   ['GET', /^\/api\/admin\/bajas$/, bajas],
   ['POST', /^\/api\/admin\/bajas\/vistas$/, bajasVistas],
   ['GET', /^\/api\/familia$/, familia],
@@ -55,6 +57,10 @@ export function crearApp({ jwks }) {
         if (m && request.method === metodo) return comprobarOrigen(request) || accion(request, env, jwks, m.slice(1));
       }
       return error('no-existe', 404);
+    },
+    // Tarea programada (wrangler.jsonc → triggers): cada madrugada cierra los periodos terminados.
+    async scheduled(_evento, env, ctx) {
+      ctx.waitUntil(cerrarPeriodos(env, new Date()));
     },
   };
 }

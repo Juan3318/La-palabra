@@ -1,4 +1,5 @@
 // Entrar, ver quién soy y salir.
+import { sumar } from './resumen.js';
 import { verificarTokenGoogle } from './google.js';
 import { json, error } from './respuestas.js';
 import { abrirSesion, cerrarSesion, leerSesion, cerrarTodas, cookieCaducada } from './sesion.js';
@@ -36,6 +37,7 @@ export async function entrar(request, env, jwks) {
       aprobado_en = COALESCE(usuarios.aprobado_en, CASE WHEN excluded.es_admin = 1 THEN excluded.aprobado_en END)
     RETURNING *`)
     .bind(google.sub, google.correo, google.nombre, google.nombre, admin ? 'aprobado' : 'pendiente', admin ? 1 : 0, cuerpo.consentimiento, ahora, ahora, admin ? ahora : null).first();
+  if (usuario.creado_en === ahora && usuario.estado === 'pendiente') await sumar(env, 'solicitudes');   // solo la primera vez
   return json(publico(usuario), 200, { 'Set-Cookie': await abrirSesion(env, usuario.id) });
 }
 

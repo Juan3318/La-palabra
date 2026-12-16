@@ -1,6 +1,7 @@
 // Peticiones y acciones de gracias de La capilla, y sus velas.
 // La visibilidad se decide aquí, nunca solo en la pantalla: quien no puede ver una petición recibe 404,
 // para no revelar ni que existe. «Sin mi nombre»: el autor se guarda, pero nunca se envía a otro móvil.
+import { sumar } from './resumen.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
@@ -91,6 +92,7 @@ export async function publicar(request, env) {
   const avisados = para.todos
     ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM usuarios WHERE estado = 'aprobado' AND id != ?").bind(usuario.id).first()).n
     : para.ids.length;
+  await sumar(env, c.estado === 'gracias' ? 'gracias' : 'peticiones');
   return json({ id: fila.id, avisados }, 201);
 }
 
@@ -166,6 +168,7 @@ export async function darGracias(request, env, _jwks, [id]) {
   }
   await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ?")
     .bind(new Date().toISOString(), texto ? await cifrar(env, texto) : null, p.id).run();
+  await sumar(env, 'respuestas');
   return json({ id: p.id });
 }
 
@@ -177,8 +180,9 @@ export async function encenderVela(request, env, _jwks, [id]) {
   if (!f) return error('no-existe', 404);
   if (f.autor_id === usuario.id) return error('propia', 400);
   if (f.estado === 'gracias') return error('gracias', 400);
-  await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
+  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
     .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
+  if (meta.changes) await sumar(env, 'velas');   // la segunda del mismo día no se guarda ni se cuenta
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT usuario_id) AS n FROM velas WHERE peticion_id = ?').bind(f.id).first();
   return json({ velas: n, vela_hoy: true });
 }

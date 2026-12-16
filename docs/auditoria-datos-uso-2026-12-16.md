@@ -80,8 +80,20 @@ La regla que lo ordena todo: **el panel mide si la app cumple su propósito, nun
 - **Cifras pequeñas.** Con 20 personas, los cambios de una semana a otra son ruido; el panel mira tendencias de varias semanas.
 - **GoatCounter cuenta visitas, no personas.** Sin cookies no se puede saber cuántas personas distintas usan la app, y es una renuncia deliberada.
 
-## 9. Decisiones para Juan
+## 9. Decisiones de Juan (16 dic 2026)
 
-1. ¿Te vale la regla de **nunca datos por persona** y el umbral de «menos de 3»?
-2. ¿Empezamos ya el resumen semanal y los contadores, para no perder más histórico?
-3. ¿Añadimos la frase sobre los totales al texto legal antes de enviarlo al jurista?
+1. **Aprobado:** nunca datos por persona y umbral de «menos de 3».
+2. **Comparaciones** con el periodo anterior, con el mismo periodo del año anterior o con otro que elija. Sustituye a lo dicho en el apartado 8 sobre no comparar. Se presentan de forma neutra: la cifra de antes y la diferencia, sin colores de «bien» o «mal» ni flechas de alarma; el porcentaje solo cuando la cifra de antes es 10 o más (con números pequeños, pasar de 1 a 2 sería «+100 %» y no diría nada).
+3. **Periodos a elegir:** semana, mes, trimestre, año o unas fechas concretas.
+4. **Exportar a PDF** el panel tal como se está viendo, con el periodo y la comparación elegidos.
+
+## 10. Cómo cambia el diseño con esas decisiones
+
+- **Se guardan totales por día**, no por semana, para que cualquier mes, trimestre o rango de fechas se pueda sumar exacto. Siguen sin llevar ningún identificador. **El panel nunca muestra menos de 7 días**: un rango más corto no se puede elegir, porque una cifra de un día podría delatar quién hizo algo.
+- **«Personas que han acompañado»** no se puede sumar día a día (la misma persona contaría varias veces). Se calcula al cerrar cada semana, mes, trimestre y año naturales y se guarda solo el número. En un rango de fechas a medida esa cifra no aparece.
+- **Lo que depende del periodo entero** (peticiones con al menos una vela, horas hasta la primera vela, miembros) también se calcula al cerrar cada periodo natural, con una tarea programada del servidor cada madrugada.
+- **El histórico empieza el día que se construya.** Las comparaciones con el año anterior solo tendrán datos a partir del mismo mes de 2027; hasta entonces el panel dice «sin datos de entonces».
+- **Exportar a PDF** usa la impresión del móvil («Guardar como PDF» en iPhone y Android), con una versión para papel de la pantalla: cabecera con periodo y comparación, fecha de la exportación y sin botones. No necesita bibliotecas nuevas. Hay que probarlo en un iPhone real con la app instalada.
+- **El uso de la app** (leer, Orar, Rosario) está en GoatCounter. Para traerlo al panel con los mismos periodos y comparaciones hace falta su clave de acceso, guardada como secreto en Cloudflare. Primera versión: enlace al panel de GoatCounter; segunda: integrado.
+
+**Coste revisado:** captura de totales diarios y cierres de periodo, 1 sesión (lo urgente); panel con periodos, comparaciones y PDF, 2 sesiones; uso de GoatCounter integrado, 1 sesión.
