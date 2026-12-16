@@ -104,6 +104,7 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 ### 6.6 Mis grupos
 - Cada persona crea **sus propios grupos** con usuarios registrados (decisión de Juan). Solo ella los ve.
 - Crear, renombrar, cambiar miembros y borrar.
+- **Los grupos siguen siendo privados y no se pueden abandonar** (decisión de Juan, 16 dic 2026). Quien está en un grupo no lo sabe, así que no se le enseña el nombre que puso otro, y nadie rechaza las peticiones de una persona concreta ni se señala quién falta. Para no sentirse agobiado, cada uno elige sus avisos (6.7).
 - **Quien entra en un grupo solo ve lo que se envía a partir de entonces** (decisión de Juan, 16 dic 2026). Lo enviado antes sigue llegando a las mismas personas de entonces, como dice el punto 6.2.
 - **Cambiar un grupo debe estar a mano** (Juan, 16 dic 2026): hoy solo se llega desde «Más» → «Mis grupos». Pendiente: «Cambiar» junto a cada grupo en «¿Quién lo ve?», «Mis grupos» dentro de La capilla y una pantalla del grupo que explique cómo añadir y quitar.
 - Si un miembro se da de baja, sale de todos los grupos y de los destinatarios de las peticiones activas.
@@ -114,7 +115,7 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
   - Dirigida a **personas o a un grupo** → solo a esas personas.
   - **Nueva solicitud de registro** → a Juan.
   - [propuesta] A quien pidió, cuando alguien reza por lo suyo (agrupado, como mucho un aviso cada pocas horas); a quien solicitó entrar, cuando Juan le da paso; convocatoria de Rosario en directo.
-- Preferencias por persona: activar o desactivar cada tipo [propuesta].
+- **Cada persona elige qué avisos le llegan, y entra en la Fase 1C** (decisión de Juan, 16 dic 2026): «Todo lo de la familia», «Solo lo que me piden a mí» o «Nada; ya entro yo». Esto sustituye la idea de poder abandonar un grupo.
 - **Silencio de 22:00 a 8:00** activado de serie: los avisos de esa franja se envían a las 8:00 [propuesta]. El aviso de registro a Juan sigue la misma regla.
 - Quien no autoriza avisos o no tiene la app instalada (iPhone) lo ve todo igualmente al abrir la app. La app guía para instalarla y activar los avisos.
 - Nunca se envía a quien no puede ver la petición. Nunca se avisa a alguien de su propia petición.
@@ -288,7 +289,7 @@ Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 
 **Alcance del estreno (Fase 1), decidido por Juan el 12 dic 2026**
 - **Entra**: registro con Google y aprobación de Juan; administración; recorrido de alta con la guía de instalación en iPhone y la petición de avisos en el momento oportuno (6.10); peticiones y acciones de gracias con «quién lo ve» y «sin mi nombre»; «Rezo por» con contador; Mis grupos; avisos básicos (petición o acción de gracias nueva, solicitud de registro a Juan, alta aprobada); silencio nocturno de 22:00 a 8:00; baja con borrado; estados vacío, sin conexión y error.
-- **Después del estreno**: preferencias de avisos por tipo, aviso de «alguien reza por ti», caducidad automática de peticiones, deshacer «Rezo por» y segundo administrador.
+- **Después del estreno**: aviso de «alguien reza por ti», caducidad automática de peticiones, deshacer «Rezo por» y segundo administrador.
 - Antes de programar: prueba con tres familiares (6.10) y revisión jurídica del texto legal (Pendiente 1).
 
 **Estado (16 dic 2026).** La capilla se estrenó el 15 de diciembre con la Fase 1A y la 1B: entrar con Google y aprobación, administración, peticiones y acciones de gracias, velas, Mis grupos, «Para ti», «Te tengo presente» y baja. La app está publicada en Google (en producción) con su página de privacidad. Los avisos al móvil (Fase 1C) siguen pendientes.
