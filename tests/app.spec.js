@@ -2647,6 +2647,27 @@ test.describe('La capilla · peticiones', () => {
     expect(recibido.filter(r => r.clave === 'POST /api/grupos')).toHaveLength(0);
   });
 
+  test('grupos: quien lo creó puede cambiar el nombre, añadir y quitar personas', async ({ page }) => {
+    const recibido = await servidor(page, {
+      'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] },
+      'PATCH /api/grupos/2': { estado: 200, datos: { id: 2 } },
+    });
+    await entrarEnCapilla(page);
+    await page.click('#moreBtn'); await page.getByRole('button', { name: /Mis grupos/ }).click();
+    await page.getByRole('button', { name: /Hermanos/ }).click();
+    await expect(page.getByLabel('Luis')).toBeChecked();
+    await expect(page.getByLabel('María')).toBeChecked();
+    await expect(page.getByLabel('Pedro')).not.toBeChecked();
+    await page.getByLabel('Nombre del grupo').fill('Mis hermanos');
+    await page.getByLabel('Luis').uncheck();
+    await page.getByLabel('Pedro').check();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await expect(page.locator('#capMsg')).toHaveText('Grupo guardado.');
+    const [cuerpo] = recibido.filter(r => r.clave === 'PATCH /api/grupos/2').map(r => JSON.parse(r.cuerpo));
+    expect({ ...cuerpo, miembros: [...cuerpo.miembros].sort() }).toEqual({ nombre: 'Mis hermanos', miembros: [3, 4] });
+  });
+
   test('grupos: borrar uno pide confirmación', async ({ page }) => {
     const recibido = await servidor(page, { 'DELETE /api/grupos/2': { estado: 204 } });
     await entrarEnCapilla(page);
