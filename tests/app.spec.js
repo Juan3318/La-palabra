@@ -2637,7 +2637,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: sin nombre o sin nadie no se guarda', async ({ page }) => {
     const recibido = await servidor(page);
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.getByRole('button', { name: /Mis grupos/ }).click();
+    await page.click('#moreBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: '+ Nuevo grupo' }).click();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.locator('#capMsg')).toContainText('Ponle un nombre al grupo.');
@@ -2647,10 +2647,69 @@ test.describe('La capilla · peticiones', () => {
     expect(recibido.filter(r => r.clave === 'POST /api/grupos')).toHaveLength(0);
   });
 
+  test('grupos: quien lo creó puede cambiar el nombre, añadir y quitar personas', async ({ page }) => {
+    const recibido = await servidor(page, {
+      'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] },
+      'PATCH /api/grupos/2': { estado: 200, datos: { id: 2 } },
+    });
+    await entrarEnCapilla(page);
+    await page.click('#moreBtn'); await page.click('#misGrupos');
+    await page.getByRole('button', { name: /Hermanos/ }).click();
+    await expect(page.getByLabel('Luis')).toBeChecked();
+    await expect(page.getByLabel('María')).toBeChecked();
+    await expect(page.getByLabel('Pedro')).not.toBeChecked();
+    await page.getByLabel('Nombre del grupo').fill('Mis hermanos');
+    await page.getByLabel('Luis').uncheck();
+    await page.getByLabel('Pedro').check();
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await expect(page.locator('#capMsg')).toHaveText('Grupo guardado.');
+    const [cuerpo] = recibido.filter(r => r.clave === 'PATCH /api/grupos/2').map(r => JSON.parse(r.cuerpo));
+    expect({ ...cuerpo, miembros: [...cuerpo.miembros].sort() }).toEqual({ nombre: 'Mis hermanos', miembros: [3, 4] });
+  });
+
+  test('grupos: «Cambiar» desde «Pedir» y al guardar se vuelve con lo escrito y el grupo elegido', async ({ page }) => {
+    const grupos = [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }, { id: 7, nombre: 'Primos', miembros: [4] }];
+    const recibido = await servidor(page, {
+      'GET /api/grupos': () => ({ estado: 200, datos: grupos }),
+      'PATCH /api/grupos/7': () => { grupos[1].miembros = [3, 4]; return { estado: 200, datos: { id: 7 } }; },
+    });
+    await entrarEnCapilla(page); await empezarPedir(page, 'Por la operación de mi tía'); await siguiente(page);
+    await page.getByLabel('Uno de mis grupos').check();
+    await page.getByRole('button', { name: 'Cambiar el grupo «Primos»' }).click();
+    await expect(page.locator('#capT')).toHaveText('Primos');
+    await page.getByLabel('María').check();
+    await page.getByRole('button', { name: 'Guardar los cambios' }).click();
+    await expect(page.locator('#capilla')).toContainText('Paso 2 de 2');
+    await expect(page.getByLabel(/^Primos/)).toBeChecked();
+    await expect(page.locator('#capResumen')).toContainText('Lo verán los 2 de «Primos»');
+    expect(cuerpos(recibido, 'PATCH /api/grupos/7')).toEqual([{ nombre: 'Primos', miembros: [4, 3] }]);
+    await page.locator('#capilla').getByRole('button', { name: 'Volver' }).click();   // al paso 1: lo escrito sigue ahí
+    await expect(page.locator('#capTexto')).toHaveValue('Por la operación de mi tía');
+  });
+
+  test('grupos: la pantalla del grupo explica cómo añadir y quitar, y que es privado', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page);
+    await page.click('#moreBtn'); await page.click('#misGrupos');
+    await page.getByRole('button', { name: /Hermanos/ }).click();
+    await expect(page.locator('#capilla')).toContainText('Marca para añadir a alguien y desmarca para quitarle.');
+    await expect(page.locator('#capilla')).toContainText('Solo lo ves tú: nadie sabe que está en este grupo. Los cambios valen para lo que compartas a partir de ahora; lo ya enviado sigue llegando a las mismas personas.');
+    await expect(page.getByRole('button', { name: 'Guardar los cambios' })).toBeVisible();
+  });
+
+  test('grupos: «Mis grupos» también se abre desde La capilla', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Mis grupos' }).click();
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await expect(page.getByRole('button', { name: /Hermanos/ })).toBeVisible();
+  });
+
   test('grupos: borrar uno pide confirmación', async ({ page }) => {
     const recibido = await servidor(page, { 'DELETE /api/grupos/2': { estado: 204 } });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.getByRole('button', { name: /Mis grupos/ }).click();
+    await page.click('#moreBtn'); await page.click('#misGrupos');
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.getByLabel('Nombre del grupo')).toHaveValue('Hermanos');

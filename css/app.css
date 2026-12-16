@@ -1029,3 +1029,13 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .panel-acciones{display:grid;gap:10px;margin:18px 0 8px}
 .panel-acciones[hidden]{display:none}
 .panel-acciones .link{min-height:44px;display:flex;align-items:center}
+
+/* La capilla · grupos: «Cambiar» junto a cada grupo, pista y nota de la pantalla del grupo */
+.cap-grupo-fila{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+/* Si el nombre y «Cambiar» no caben en una línea (letra grande), el botón baja a la siguiente. */
+.cap-grupo-fila>.cap-casilla{flex:1 1 10em;min-width:0}
+.cap-grupo-fila>.cap-casilla span{overflow-wrap:break-word}
+.cap-cambiar{flex:none;min-height:44px;padding:0 16px;border-radius:999px;font-size:.9em;margin-left:auto}
+.cap-pista-grupo{margin:0 0 6px}
+.cap-nota-grupo{margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:.92em}
+.cap-mis-grupos{display:flex;justify-content:center;width:100%;min-height:44px;margin-top:6px}
