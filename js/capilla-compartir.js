@@ -95,8 +95,11 @@ function capPedirPaso2(estado) {
   const pintarGruposDe = () => {
     subGrupos.removeAttribute('aria-busy');
     subGrupos.replaceChildren(
-      ...(grupos.length ? grupos.map(g => capOpcion('radio', 'capGrupo', `capG${g.id}`, g.nombre, b.para.grupo === g.id,
-        () => { b.para = { grupo: g.id }; actualizar(); }, capPlural(g.miembros.length, 'persona', 'personas')))
+      // «Cambiar» es un botón aparte: tocar el grupo lo elige, no lo abre para editar.
+      ...(grupos.length ? grupos.map(g => capEl('div', { clase: 'cap-grupo-fila' },
+        capOpcion('radio', 'capGrupo', `capG${g.id}`, g.nombre, b.para.grupo === g.id,
+          () => { b.para = { grupo: g.id }; actualizar(); }, capPlural(g.miembros.length, 'persona', 'personas')),
+        capEl('button', { type: 'button', clase: 'btn cap-cambiar', texto: 'Cambiar', 'aria-label': `Cambiar el grupo «${g.nombre}»`, on: () => capIr('grupo', { id: g.id, volver: 'pedir' }) })))
         : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no tienes grupos.' })]),
       capEl('button', { type: 'button', clase: grupos.length ? 'btn link' : 'btn primary cap-crear', texto: '+ Crear un grupo', on: () => capIr('grupo', { volver: 'pedir' }) }));
   };
@@ -190,7 +193,7 @@ CAP_PANTALLAS.grupo = d => {
   const nombre = capEl('input', { id: 'capGrupoNombre', type: 'text', autocomplete: 'off', placeholder: 'Por ejemplo, Hermanos' });
   const personas = capEl('fieldset', { clase: 'cap-opciones', 'aria-busy': 'true' }, capEl('legend', { texto: 'Quiénes están' }), capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
   const elegidas = new Set();
-  const guardar = capBoton('Guardar', () => capGuardarGrupo(d, nombre, elegidas, guardar), true, 'capGuardarGrupo');
+  const guardar = capBoton(nuevo ? 'Guardar' : 'Guardar los cambios', () => capGuardarGrupo(d, nombre, elegidas, guardar), true, 'capGuardarGrupo');
   const borrar = nuevo ? null : capBoton('Borrar el grupo', () => capBorrarGrupo(d, nombre.value), false, 'capBorrarGrupo');
   const cargar = async () => {
     const familia = await capTraer('/api/familia', personas, cargar);
@@ -205,11 +208,15 @@ CAP_PANTALLAS.grupo = d => {
     }
     personas.removeAttribute('aria-busy');
     personas.replaceChildren(capEl('legend', { texto: 'Quiénes están' }),
+      familia.length ? capEl('p', { clase: 'cap-opc-sub cap-pista-grupo', texto: 'Marca para añadir a alguien y desmarca para quitarle.' }) : null,
       ...(familia.length ? familia.map(f => capOpcion('checkbox', 'capMiembro', `capM${f.id}`, f.nombre, elegidas.has(f.id), si => { si ? elegidas.add(f.id) : elegidas.delete(f.id); }))
         : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no hay nadie más en La capilla.' })]));
   };
   cargar();
-  return [cab, capCampo('capGrupoNombre', 'Nombre del grupo', nombre), personas, capMsg(),
+  const nota = capEl('p', { clase: 'cap-nota-grupo', texto: nuevo
+    ? 'Solo lo ves tú: nadie sabe que está en este grupo.'
+    : 'Solo lo ves tú: nadie sabe que está en este grupo. Los cambios valen para lo que compartas a partir de ahora; lo ya enviado sigue llegando a las mismas personas.' });
+  return [cab, capCampo('capGrupoNombre', 'Nombre del grupo', nombre), personas, nota, capMsg(),
     capEl('div', { clase: 'cap-pie-btns' }, guardar, borrar)];
 };
 
