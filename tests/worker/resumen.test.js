@@ -1,0 +1,92 @@
+import { env } from 'cloudflare:workers';
+import { describe, expect, it } from 'vitest';
+import { app, entrar, llamar, miembro } from './ayuda.js';
+import { cerrarPeriodos, periodoAnterior, madridAUtc } from '../../worker/resumen.js';
+import { hoyMadrid } from '../../worker/peticiones.js';
+
+const hoy = async () => (await env.DB.prepare('SELECT * FROM resumen_dia WHERE dia = ?').bind(hoyMadrid()).first()) || {};
+const post = (ruta, cookie, cuerpo = {}) => llamar(ruta, { metodo: 'POST', cookie, cuerpo });
+const pedir = (cookie, estado = 'pide') => post('/api/peticiones', cookie, { estado, texto: 'Por mi tío', para: { todos: true }, anonima: false });
+
+describe('totales del día (sin nombres)', () => {
+  it('las tablas de resumen no tienen ninguna columna que identifique a nadie', async () => {
+    for (const t of ['resumen_dia', 'resumen_periodo']) {
+      const { results } = await env.DB.prepare(`PRAGMA table_info(${t})`).all();
+      for (const c of results.map(r => r.name)) expect(c, t).not.toMatch(/id|nombre|correo|texto|sub/);
+    }
+  });
+
+  it('pedir, dar gracias, contar la respuesta, encender una vela y avisar suman cada uno lo suyo', async () => {
+    const a = await miembro('g-res-1', 'Ana'), b = await miembro('g-res-2', 'Blas');
+    const antes = await hoy();
+    const p = await pedir(a.cookie);
+    await pedir(a.cookie, 'gracias');
+    await post(`/api/peticiones/${p.datos.id}/vela`, b.cookie);
+    await post(`/api/peticiones/${p.datos.id}/vela`, b.cookie);          // la segunda del mismo día no cuenta
+    await post('/api/presente', b.cookie, { a: a.id });
+    await post(`/api/peticiones/${p.datos.id}/gracias`, a.cookie);
+    const d = await hoy();
+    expect(d.peticiones - (antes.peticiones || 0)).toBe(1);
+    expect(d.gracias - (antes.gracias || 0)).toBe(1);
+    expect(d.velas - (antes.velas || 0)).toBe(1);
+    expect(d.presentes - (antes.presentes || 0)).toBe(1);
+    expect(d.respuestas - (antes.respuestas || 0)).toBe(1);
+  });
+
+  it('pedir entrar, dar paso y darse de baja también se cuentan, y la baja no borra los totales', async () => {
+    const adm = await entrar({ sub: 'g-res-adm', email: 'admin@ejemplo.es', given_name: 'Juan' });
+    const antes = await hoy();
+    await entrar({ sub: 'g-res-3' });
+    await entrar({ sub: 'g-res-3' });                                     // volver a entrar no es otra solicitud
+    const { id } = await env.DB.prepare('SELECT id FROM usuarios WHERE google_sub = ?').bind('g-res-3').first();
+    await post(`/api/admin/solicitudes/${id}/aprobar`, adm.cookie);
+    const m = await miembro('g-res-4');
+    await pedir(m.cookie);
+    const conPeticion = await hoy();
+    await llamar('/api/yo', { metodo: 'DELETE', cookie: m.cookie });
+    const d = await hoy();
+    expect(d.solicitudes - (antes.solicitudes || 0)).toBe(2);           // g-res-3 y g-res-4
+    expect(d.altas - (antes.altas || 0)).toBe(1);                        // solo la que se aprobó desde administración
+    expect(d.bajas - (antes.bajas || 0)).toBe(1);
+    expect(d.peticiones).toBe(conPeticion.peticiones);                   // su petición se borró, el total no
+  });
+});
+
+describe('cierre de periodos', () => {
+  it('la hora de Madrid se convierte bien, también en verano', () => {
+    expect(madridAUtc('2027-01-15')).toBe('2027-01-14T23:00:00.000Z');
+    expect(madridAUtc('2027-07-15')).toBe('2027-07-14T22:00:00.000Z');
+  });
+
+  it('el periodo anterior: semana de lunes a lunes, mes, trimestre y año', () => {
+    const ahora = new Date('2027-04-14T10:00:00Z');   // miércoles 14 de abril de 2027
+    expect(periodoAnterior('semana', ahora)).toEqual({ inicio: '2027-04-05', fin: '2027-04-12' });
+    expect(periodoAnterior('mes', ahora)).toEqual({ inicio: '2027-03-01', fin: '2027-04-01' });
+    expect(periodoAnterior('trimestre', ahora)).toEqual({ inicio: '2027-01-01', fin: '2027-04-01' });
+    expect(periodoAnterior('año', ahora)).toEqual({ inicio: '2026-01-01', fin: '2027-01-01' });
+  });
+
+  it('calcula personas activas, peticiones con vela y la mediana hasta la primera vela, y no repite', async () => {
+    const a = await miembro('g-res-5'), b = await miembro('g-res-6'), c = await miembro('g-res-7');
+    await env.DB.prepare("UPDATE usuarios SET aprobado_en = '2027-01-01T00:00:00.000Z' WHERE id IN (?, ?, ?)").bind(a.id, b.id, c.id).run();
+    const mete = (autor, creada) => env.DB.prepare("INSERT INTO peticiones (autor_id, estado, texto, para_todos, anonima, creada_en) VALUES (?, 'pide', 'x', 1, 0, ?) RETURNING id").bind(autor, creada).first();
+    const p1 = await mete(a.id, '2027-04-06T08:00:00.000Z'), p2 = await mete(a.id, '2027-04-07T08:00:00.000Z'), p3 = await mete(c.id, '2027-04-08T08:00:00.000Z');
+    const vela = (p, u, creada) => env.DB.prepare('INSERT INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)').bind(p, u, creada.slice(0, 10), creada).run();
+    await vela(p1.id, b.id, '2027-04-06T10:00:00.000Z');   // 2 h
+    await vela(p2.id, b.id, '2027-04-07T12:00:00.000Z');   // 4 h
+    await vela(p2.id, c.id, '2027-04-07T09:00:00.000Z');   // 1 h: la primera de p2
+    await vela(p1.id, c.id, '2027-04-20T09:00:00.000Z');   // fuera de la semana: no cuenta como actividad
+    await cerrarPeriodos(env, new Date('2027-04-14T03:00:00Z'));
+    const s = await env.DB.prepare("SELECT * FROM resumen_periodo WHERE tipo = 'semana' AND inicio = '2027-04-05'").first();
+    expect(s).toMatchObject({ fin: '2027-04-12', activos: 3, peticiones_vistas: 3, peticiones_con_vela: 2, horas_primera_vela: 1.5 });
+    expect(s.miembros).toBeGreaterThanOrEqual(3);
+    await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(p3.id).run();
+    await cerrarPeriodos(env, new Date('2027-04-14T03:00:00Z'));          // una segunda vez no cambia lo cerrado
+    expect(await env.DB.prepare("SELECT COUNT(*) n, MAX(peticiones_vistas) v FROM resumen_periodo WHERE tipo = 'semana' AND inicio = '2027-04-05'").first()).toEqual({ n: 1, v: 3 });
+    expect(await env.DB.prepare("SELECT tipo FROM resumen_periodo WHERE inicio = '2027-03-01' AND tipo = 'mes'").first()).toEqual({ tipo: 'mes' });
+  });
+
+  it('el servidor tiene una tarea programada que cierra los periodos', async () => {
+    expect(typeof app.scheduled).toBe('function');
+  });
+});

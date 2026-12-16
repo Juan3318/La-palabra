@@ -13,6 +13,9 @@
     // Solo /api/ pasa por el código; lo demás se sirve directamente.
     "run_worker_first": ["/api/*"]
   },
+  // Tarea programada: cada madrugada (03:17 UTC, las 4:17 o 5:17 en Madrid) se cierran los periodos
+  // terminados del panel de La capilla (worker/resumen.js).
+  "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     // Identificador público de «Continuar con Google» (no es un secreto).
     "GOOGLE_CLIENT_ID": "261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com"

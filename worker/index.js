@@ -9,6 +9,7 @@ import { paraTi, presente, visto } from './para-ti.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
 import { error } from './respuestas.js';
+import { cerrarPeriodos } from './resumen.js';
 import { comprobarOrigen } from './sesion.js';
 
 // Cada ruta: método y dirección → función (request, env, jwks, parámetros).
@@ -55,6 +56,10 @@ export function crearApp({ jwks }) {
         if (m && request.method === metodo) return comprobarOrigen(request) || accion(request, env, jwks, m.slice(1));
       }
       return error('no-existe', 404);
+    },
+    // Tarea programada (wrangler.jsonc → triggers): cada madrugada cierra los periodos terminados.
+    async scheduled(_evento, env, ctx) {
+      ctx.waitUntil(cerrarPeriodos(env, new Date()));
     },
   };
 }

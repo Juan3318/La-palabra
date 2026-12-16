@@ -1,5 +1,6 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
+import { sumarSql } from './resumen.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
 
@@ -42,6 +43,7 @@ export async function decidir(request, env, _jwks, [id, decision]) {
   if (nombre === null) return error('nombre', 400);
   const { meta } = await env.DB.prepare("UPDATE usuarios SET estado = 'aprobado', aprobado_en = ?, nombre = COALESCE(?, nombre) WHERE id = ? AND estado = 'pendiente'")
     .bind(new Date().toISOString(), nombre ?? null, Number(id)).run();
+  if (meta.changes) await sumarSql(env, 'altas').run().catch(() => {});
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
 
@@ -61,6 +63,7 @@ export async function darDeBaja(request, env, _jwks, [id]) {
   if (respuesta) return respuesta;
   if (Number(id) === usuario.id) return error('eres-tu', 400);
   const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).run();
+  if (meta.changes) await sumarSql(env, 'bajas').run().catch(() => {});
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
 

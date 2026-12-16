@@ -1,5 +1,6 @@
 // «Para ti»: lo que llega a cada persona en La capilla, y «Te tengo presente».
 // Solo cuentan novedades, nunca tareas: no se avisa de nada que «falte».
+import { sumar } from './resumen.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
@@ -60,6 +61,9 @@ export async function presente(request, env) {
   const ahora = new Date();
   const reciente = await env.DB.prepare('SELECT 1 FROM presentes WHERE de_id = ? AND a_id = ? AND creado_en > ?')
     .bind(usuario.id, a, new Date(ahora - 864e5).toISOString()).first();
-  if (!reciente) await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(usuario.id, a, ahora.toISOString()).run();
+  if (!reciente) {
+    await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(usuario.id, a, ahora.toISOString()).run();
+    await sumar(env, 'presentes');
+  }
   return json(null, 204);
 }
