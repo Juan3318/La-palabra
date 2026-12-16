@@ -2260,15 +2260,35 @@ test.describe('La capilla', () => {
     await expect(page.locator('#panel')).toContainText('Hay datos desde el 20 de noviembre de 2026');
   });
 
-  test('panel: exportar a PDF con la cabecera de la app', async ({ page }) => {
+  test('panel: exportar a PDF crea el fichero y lo abre en el menú de compartir del móvil', async ({ page }) => {
     await servidor(page, conPanel());
-    await page.addInitScript(() => { window.__impreso = []; window.print = () => window.__impreso.push(document.querySelector('#informe')?.innerText || ''); });
+    // Como en el iPhone: hay menú de compartir con ficheros (y no hay impresora).
+    await page.addInitScript(() => {
+      window.__compartido = [];
+      navigator.canShare = d => !!(d && d.files);
+      navigator.share = async d => { const f = d.files[0]; window.__compartido.push({ nombre: f.name, tipo: f.type, texto: new TextDecoder('latin1').decode(await f.arrayBuffer()) }); };
+      window.print = () => { throw new Error('no se debe imprimir'); };
+    });
     await abrirPanel(page);
     await expect(page.locator('.panel-cifra').first()).toContainText('22');
     await page.click('#panelPdf');
-    const [txt] = await page.evaluate(() => window.__impreso);
-    for (const t of ['La Palabra de hoy', 'INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 (en curso), comparado con noviembre de 2026', 'Peticiones', '+4 (+22 %)', 'sin nombres ni textos']) expect(txt).toContain(t);
-    expect(await page.locator('#informe img').getAttribute('src')).toContain('icons/icon-192.png');
+    await expect.poll(() => page.evaluate(() => window.__compartido.length)).toBe(1);
+    const [pdf] = await page.evaluate(() => window.__compartido);
+    expect(pdf.nombre).toBe('la-capilla-informe-2026-12-01.pdf');
+    expect(pdf.tipo).toBe('application/pdf');
+    expect(pdf.texto.startsWith('%PDF-')).toBe(true);
+    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\), comparado con noviembre de 2026.', 'Exportado el 2 de diciembre de 2026',
+      'Peticiones', '+4 \\(+22 %\\)', 'Totales de la familia, sin nombres ni textos', '/DCTDecode']) expect(pdf.texto).toContain(t);
+  });
+
+  test('panel: sin menú de compartir, el PDF se descarga', async ({ page }) => {
+    await servidor(page, conPanel());
+    await page.addInitScript(() => { navigator.canShare = () => false; });
+    await abrirPanel(page);
+    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelPdf')]);
+    expect(descarga.suggestedFilename()).toBe('la-capilla-informe-2026-12-01.pdf');
+    expect(fs.readFileSync(await descarga.path(), 'latin1').startsWith('%PDF-')).toBe(true);
   });
 
   test('panel: descargar en una hoja de cálculo', async ({ page }) => {

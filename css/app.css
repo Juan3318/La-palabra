@@ -1029,21 +1029,3 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .panel-acciones{display:grid;gap:10px;margin:18px 0 8px}
 .panel-acciones[hidden]{display:none}
 .panel-acciones .link{min-height:44px;display:flex;align-items:center}
-#informe{display:none}
-@media print{
-  @page{margin:14mm}
-  body.imprimiendo>*:not(#informe){display:none!important}
-  body.imprimiendo #informe{display:block;color:#222;background:#fff;font:11pt Inter,sans-serif}
-  #informe .inf-cab{display:flex;align-items:center;gap:12px;padding:10px 14px;background:#f3eee5;border-bottom:3px solid #8e2f2a;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #informe .inf-cab b{display:block;font:600 15pt Fraunces,serif}
-  #informe .inf-cab span{font-size:8.5pt;letter-spacing:.08em}
-  #informe .inf-web{margin-left:auto}
-  #informe h1{font:600 18pt Fraunces,serif;margin:18px 0 4px}
-  #informe .inf-meta{color:#555;margin:0 0 14px}
-  #informe table{width:100%;border-collapse:collapse;margin-bottom:16px}
-  #informe th,#informe td{border-bottom:1px solid #ddd;padding:5px 6px;text-align:right}
-  #informe th:first-child{text-align:left}
-  #informe .panel-tarjeta{border:1px solid #ddd;background:#fff;break-inside:avoid}
-  #informe .pb-barra{--rub:#8e2f2a;--soft:#ece4d6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #informe .inf-pie{margin-top:18px;padding-top:6px;border-top:1px solid #ccc;font-size:8.5pt;color:#555}
-}
