@@ -60,7 +60,7 @@ describe('administración', () => {
     const ids = r.datos.map(m => m.id);
     expect(ids).toContain(await idDe('g-lista'));
     expect(ids).not.toContain(await idDe('g-espera'));
-    expect(r.datos.every(m => Object.keys(m).sort().join() === 'aprobado_en,correo,es_admin,id,nombre,nombre_google')).toBe(true);
+    expect(r.datos.every(m => Object.keys(m).sort().join() === 'aprobado_en,correo,es_admin,id,nombre,nombre_google,sesiones')).toBe(true);
   });
 
   it('dar de baja a un miembro lo borra con sus sesiones', async () => {

@@ -541,7 +541,7 @@ test.describe('App instalable', () => {
     expect(r).toBe(false);
     const pag = fs.readFileSync(path.join(RAIZ, 'privacidad', 'index.html'), 'utf8');
     expect(pag).toContain('Privacidad en La capilla');
-    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad _site/g)).toHaveLength(2);
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad( _headers)? _site/g)).toHaveLength(2);
   });
 
   test('la página de privacidad pasa la revisión de accesibilidad', async ({ page }) => {
@@ -550,6 +550,53 @@ test.describe('App instalable', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacidad en La capilla');
     const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(r.violations.map(v => v.id)).toEqual([]);
+  });
+
+  test('ningún código ni fuente se carga de otros servidores salvo Google al entrar en La capilla', () => {
+    const html = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(html).toContain('vendor/fuentes/fuentes.css');
+    for (const f of fs.readdirSync(path.join(RAIZ, 'js'))) expect(fs.readFileSync(path.join(RAIZ, 'js', f), 'utf8'), f).not.toContain('cdnjs');
+    const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
+    expect(sw).not.toMatch(/fonts\.(googleapis|gstatic)/);
+    expect(sw).toContain("'vendor/fuentes/fuentes.css'");
+  });
+
+  test('las fuentes propias cargan (Fraunces, Inter y la firma)', async ({ page }) => {
+    const fuera = [];
+    page.on('request', r => { if (!r.url().startsWith('http://localhost') && !r.url().startsWith('http://127.0.0.1')) fuera.push(r.url()); });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const ok = await page.evaluate(async () => {
+      await Promise.all(['16px Fraunces', 'italic 16px Fraunces', '16px Inter', '16px "Pinyon Script"'].map(f => document.fonts.load(f)));
+      return ['16px Fraunces', 'italic 16px Fraunces', '16px Inter', '16px "Pinyon Script"'].map(f => document.fonts.check(f));
+    });
+    expect(ok).toEqual([true, true, true, true]);
+    expect(fuera.filter(u => /fonts\.g/.test(u))).toEqual([]);
+  });
+
+  test('las cabeceras de seguridad están en _headers y se publican en Cloudflare', () => {
+    const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
+    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', 'Content-Security-Policy-Report-Only:']) expect(h).toContain(c);
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8')).toMatch(/privacidad _headers _site\//);
+  });
+
+  test('con la política de contenido completa, los recorridos no tienen bloqueos', async ({ page }) => {
+    const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
+    const csp = h.match(/Content-Security-Policy-Report-Only: (.+)/)[1].trim();
+    await page.route('**/*', async route => {
+      const r = await route.fetch();
+      const cab = { ...r.headers() };
+      if ((cab['content-type'] || '').includes('text/html')) cab['content-security-policy'] = csp;
+      await route.fulfill({ response: r, headers: cab });
+    });
+    const fallos = [];
+    page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) fallos.push(m.text()); });
+    await abrir(page);   // lee el PDF con pdf.js y su worker
+    await page.locator('#rindex button').first().click();
+    await page.waitForTimeout(500);
+    await page.goto('/privacidad/');
+    expect(fallos).toEqual([]);
   });
 
   test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
@@ -2097,6 +2144,43 @@ test.describe('La capilla', () => {
     expect(await page.evaluate(() => [localStorage.getItem('pl-capilla-estado'), localStorage.getItem('pl-capilla-bienvenida')])).toEqual([null, null]);
   });
 
+  test('cerrar la sesión en todos mis móviles pide confirmación y no borra nada', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/yo': () => recibido.some(r => r.clave === 'POST /api/salir-todos') ? { estado: 401, datos: { error: 'sin-sesion' } } : { estado: 200, datos: ANA },
+      'POST /api/salir-todos': { estado: 204 } });
+    await abrirMas(page);
+    await page.click('#salirTodos');
+    await expect(page.locator('#capConfirma')).toContainText('Tendrás que volver a entrar con Google en cada móvil. No se borra nada de lo que has compartido.');
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('#capilla [role=status]')).toHaveText('Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.');
+    expect(recibido.map(r => r.clave)).toContain('POST /api/salir-todos');
+    expect(recibido.map(r => r.clave)).not.toContain('DELETE /api/yo');
+  });
+
+  test('sin sesión no se ofrece cerrar sesiones', async ({ page }) => {
+    await servidor(page);
+    await abrirMas(page);
+    await expect(page.locator('#salirTodos')).toBeHidden();
+  });
+
+  test('desde la ficha, el administrador cierra las sesiones de otra persona (móvil perdido)', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin({ 'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS.map(m => ({ ...m, sesiones: m.es_admin ? 1 : 2 })) },
+      'POST /api/admin/miembros/3/cerrar-sesiones': { estado: 204 } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await page.getByRole('button', { name: 'Juan (tú): ver su ficha' }).click();
+    await expect(page.locator('#fichaSalir')).toBeHidden();   // las suyas, desde «Más»
+    await page.click('#fichaX');
+    await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+    await expect(page.locator('#fichaDatos')).toContainText('Sesión abierta en2 móviles');
+    await page.click('#fichaSalir');
+    await expect(page.locator('#capConfirma')).toContainText('Tendrá que volver a entrar con Google. No se borra nada.');
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#fichaEstado')).toHaveText('Sesiones cerradas. Pedro tendrá que volver a entrar con Google.');
+    await expect(page.locator('#fichaDatos')).toContainText('Sesión abierta enningún móvil');
+    await expect(page.locator('#fichaSalir')).toBeHidden();
+    expect(recibido.map(r => r.clave)).toContain('POST /api/admin/miembros/3/cerrar-sesiones');
+  });
+
   test('un nombre con HTML en administración se muestra como texto', async ({ page }) => {
     const malo = '<img src=x onerror="window.__xss=1">';
     await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': { estado: 200, datos: [{ ...SOLICITUD, nombre: malo }] } }));
@@ -2269,7 +2353,11 @@ test.describe('La capilla · peticiones', () => {
     await entrarEnCapilla(page);
     await page.getByRole('button', { name: /Peticiones y gracias/ }).click();
     await expect(page.locator('#capilla')).toContainText('Aún no hay peticiones. Puedes ser el primero en pedir oración.');
+    await page.locator('.cap-vacio-box').getByRole('button', { name: 'Pedir oración' }).click();
+    await expect(page.getByLabel(/¿Por qué quieres que recemos\?/)).toBeVisible();
+    await page.goBack();
     await page.getByRole('button', { name: 'Gracias', exact: true }).click();
+    await expect(page.locator('.cap-vacio-box').getByRole('button', { name: 'Dar gracias' })).toBeVisible();
     await expect(page.locator('#capilla')).toContainText('Cuando una petición tenga respuesta, aparecerá aquí.');
   });
 
@@ -2477,6 +2565,30 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
     await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect(cuerpos(recibido, 'POST /api/peticiones/8/gracias')).toEqual([{ respuesta: '¡Me han cogido!' }]);
+  });
+
+  test('mi petición: tras dar gracias, «atrás» lleva a la portada sin pasos de más', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'POST /api/peticiones/8/gracias': { estado: 200, datos: { id: 8 } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await page.getByRole('button', { name: 'Ha llegado la respuesta: dar gracias' }).click();
+    await page.click('#capGraciasOk');
+    await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#capMsg')).toContainText('¡Gracias a Dios!');
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(page.getByRole('button', { name: /Peticiones y gracias/ })).toBeVisible();   // la portada, a la primera
+  });
+
+  test('mi petición: «Retirarla» se distingue de lo demás (en rojo, al final y aparte)', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    const ret = page.locator('#capRetirar');
+    await expect(ret).toHaveClass(/cap-peligro/);
+    const [c, cambiar] = await Promise.all([ret.evaluate(b => getComputedStyle(b).color), page.locator('#capCambiar').evaluate(b => getComputedStyle(b).color)]);
+    expect(c).not.toBe(cambiar);
+    expect(await ret.evaluate(b => b === b.parentElement.lastElementChild)).toBe(true);
+    const [a, b] = await Promise.all([page.locator('#capCambiar').boundingBox(), ret.boundingBox()]);
+    expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(20);
+    expect(b.height).toBeGreaterThanOrEqual(44);
   });
 
   test('mi petición: cambiar el texto manda PATCH', async ({ page }) => {

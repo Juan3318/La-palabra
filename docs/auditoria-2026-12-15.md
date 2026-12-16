@@ -2,6 +2,9 @@
 
 15 de diciembre de 2026. Revisión hecha con las capturas de `scripts/capturas-revision.js` (390 y 360 px, claro, noche y letra al máximo), las 172 pruebas de la app (con axe, WCAG 2.2 AA), las 73 del servidor, la lectura del código del servidor, las cabeceras del sitio publicado y `npm audit`.
 
+
+**Estado (16 dic 2026):** hechos U1, U2, U3, U4, S2 (cabeceras; la política de contenido completa, en modo informe), S3 (fuentes dentro de la app y sin cdnjs), S4 (cerrar sesiones a distancia y borrar las caducadas) y S5 (app publicada en Google, con página de privacidad). Pendientes: S1 (verificación en dos pasos, Juan), S6–S9, U5–U8 y A1.
+
 ## Resumen
 
 No hay nada grave en ninguna de las tres partes. La seguridad del servidor está bien resuelta y la accesibilidad cumple AA. Lo que más valor daría:

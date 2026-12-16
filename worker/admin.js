@@ -1,7 +1,7 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
 import { json, error } from './respuestas.js';
-import { leerSesion } from './sesion.js';
+import { leerSesion, cerrarTodas } from './sesion.js';
 
 // Devuelve la persona administradora, o la respuesta de error que corresponda.
 async function soloAdmin(request, env) {
@@ -49,7 +49,9 @@ export async function decidir(request, env, _jwks, [id, decision]) {
 export async function miembros(request, env) {
   const { respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
-  const { results } = await env.DB.prepare("SELECT id, nombre, nombre_google, correo, es_admin, aprobado_en FROM usuarios WHERE estado = 'aprobado' ORDER BY nombre COLLATE NOCASE").all();
+  const { results } = await env.DB.prepare(`SELECT id, nombre, nombre_google, correo, es_admin, aprobado_en,
+      (SELECT COUNT(*) FROM sesiones s WHERE s.usuario_id = usuarios.id AND s.caduca_en > ?) AS sesiones
+    FROM usuarios WHERE estado = 'aprobado' ORDER BY nombre COLLATE NOCASE`).bind(new Date().toISOString()).all();
   return json(results.map(m => ({ ...m, es_admin: m.es_admin === 1 })));
 }
 
@@ -60,6 +62,17 @@ export async function darDeBaja(request, env, _jwks, [id]) {
   if (Number(id) === usuario.id) return error('eres-tu', 400);
   const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).run();
   return meta.changes ? json(null, 204) : error('no-existe', 404);
+}
+
+// POST /api/admin/miembros/:id/cerrar-sesiones: cierra sus sesiones sin borrarla (móvil perdido).
+export async function cerrarSesionesDe(request, env, _jwks, [id]) {
+  const { usuario, respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  if (Number(id) === usuario.id) return error('eres-tu', 400);
+  const m = await env.DB.prepare("SELECT id FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).first();
+  if (!m) return error('no-existe', 404);
+  await cerrarTodas(env, m.id);
+  return json(null, 204);
 }
 
 // PATCH /api/admin/miembros/:id  { nombre }: el administrador cambia el nombre que ve la familia.

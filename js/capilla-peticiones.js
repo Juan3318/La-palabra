@@ -13,8 +13,19 @@ function capIr(pantalla, datos = {}) {
   capNav.foco = true;
   pintarCapilla(); scrollTo(0, 0);
 }
+// Vuelve atrás y deja en ese sitio otra pantalla (sin apilar una entrada nueva en el historial).
+function capVolverY(pantalla, datos, aviso) {
+  capNav.siguiente = { pantalla, datos, aviso };
+  capAtras();
+}
 // Llamada desde el popstate de capilla.js con el estado al que se ha vuelto.
 function capVolverA(s) {
+  if (capNav.siguiente && s && s.capilla) {
+    const { pantalla, datos, aviso } = capNav.siguiente; capNav.siguiente = null;
+    s = { ...s, pantalla, datos };
+    try { history.replaceState(s, ''); } catch {}
+    capNav.aviso = aviso;
+  }
   capNav.pantalla = s.pantalla || 'portada'; capNav.datos = s.datos || {}; capNav.n = s.n || 0; capNav.foco = true;
   if (cap.vista === 'miembro') { pintarCapilla(); scrollTo(0, 0); }
 }
@@ -178,7 +189,9 @@ CAP_PANTALLAS.peticiones = d => {
     const estas = lista.filter(p => p.estado === pest);
     hueco.removeAttribute('aria-busy');
     hueco.replaceChildren(...(estas.length ? estas.map(p => capTarjeta(p))
-      : [capEl('p', { clase: 'cap-vacio', texto: pest === 'pide' ? 'Aún no hay peticiones. Puedes ser el primero en pedir oración.' : 'Cuando una petición tenga respuesta, aparecerá aquí.' })]));
+      : [capEl('div', { clase: 'cap-vacio-box' },
+          capEl('p', { clase: 'cap-vacio', texto: pest === 'pide' ? 'Aún no hay peticiones. Puedes ser el primero en pedir oración.' : 'Cuando una petición tenga respuesta, aparecerá aquí.' }),
+          pest === 'pide' ? capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true) : capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false))]));
   };
   cargar();
   return [
@@ -226,7 +239,7 @@ function capMiPeticion(p) {
   const botones = () => hueco.replaceChildren(
     p.estado === 'pide' ? capBoton('Ha llegado la respuesta: dar gracias', () => capFormGracias(p, hueco, botones), true, 'capDarGracias') : null,
     capBoton('Cambiar el texto', () => capFormCambiar(p, hueco, botones), false, 'capCambiar'),
-    capBoton('Retirarla', () => capRetirar(p), false, 'capRetirar'));
+    capEl('button', { clase: 'btn cap-peligro', type: 'button', id: 'capRetirar', texto: 'Retirarla', on: () => capRetirar(p) }));
   botones();
   nodos.push(hueco);
   return nodos;
@@ -241,10 +254,9 @@ function capFormGracias(p, hueco, volver) {
     try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: t ? { respuesta: t } : {} }); } catch {}
     ok.disabled = false;
     if (r && (r.estado === 200 || r.estado === 409)) {
-      capNav.pantalla = 'peticiones'; capNav.datos = { pest: 'gracias', filtro: 'todas' }; capNav.foco = true;
-      capNav.aviso = '¡Gracias a Dios! Ya está en «Gracias» para que la familia lo celebre contigo.';
-      try { history.replaceState({ capilla: 1, pantalla: capNav.pantalla, datos: capNav.datos, n: capNav.n }, ''); } catch {}
-      pintarCapilla(); scrollTo(0, 0); return;
+      // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
+      capVolverY('peticiones', { pest: 'gracias', filtro: 'todas' }, '¡Gracias a Dios! Ya está en «Gracias» para que la familia lo celebre contigo.');
+      return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);

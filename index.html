@@ -13,10 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=57">
+<link href="vendor/fuentes/fuentes.css" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css?v=58">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -171,6 +169,7 @@
     <h3 id="capMasT">La capilla</h3>
     <button class="fila-guard" id="abrirAdmin" hidden><span><b>Administrar La capilla</b><small id="adminResumen">Solicitudes y miembros</small></span><span class="num-nov" id="adminNum" hidden></span><span aria-hidden="true">›</span></button>
     <button class="fila-guard" id="misGrupos" hidden><span><b>Mis grupos</b><small>Para elegir rápido a quién va lo que compartes</small></span><span aria-hidden="true">›</span></button>
+    <button class="btn" id="salirTodos" hidden>Cerrar La capilla en todos mis móviles</button>
     <button class="btn" id="darmeDeBaja" hidden>Darme de baja y borrar lo mío</button>
   </section>
   <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>
@@ -207,6 +206,7 @@
   </form>
   <p class="adm-estado" id="fichaEstado" role="status" tabindex="-1" hidden></p>
   <dl class="adm-datos" id="fichaDatos"></dl>
+  <button class="btn" id="fichaSalir" hidden>Cerrar sus sesiones</button>
   <button class="btn" id="fichaBaja"></button>
 </div></dialog>
 <!-- La capilla: dar paso, eligiendo el nombre con el que la verá la familia -->
@@ -312,33 +312,33 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=57"></script>
-<script defer src="js/base.js?v=57"></script>
-<script defer src="js/uso.js?v=57"></script>
-<script defer src="js/datos.js?v=57"></script>
-<script defer src="js/pantalla.js?v=57"></script>
-<script defer src="js/camino.js?v=57"></script>
-<script defer src="js/voz.js?v=57"></script>
-<script defer src="js/meses.js?v=57"></script>
-<script defer src="js/ilustraciones.js?v=57"></script>
-<script defer src="js/tarjetas-imagen.js?v=57"></script>
-<script defer src="js/compartir.js?v=57"></script>
-<script defer src="js/santoral.js?v=57"></script>
-<script defer src="js/recuerdos.js?v=57"></script>
-<script defer src="js/eventos.js?v=57"></script>
-<script defer src="js/tarjetas-lectura.js?v=57"></script>
-<script defer src="js/orar.js?v=57"></script>
-<script defer src="js/intenciones.js?v=57"></script>
-<script defer src="js/intenciones-ui.js?v=57"></script>
-<script defer src="js/rosario.js?v=57"></script>
-<script defer src="js/copia.js?v=57"></script>
-<script defer src="js/hoja-compartir.js?v=57"></script>
-<script defer src="js/mas.js?v=57"></script>
-<script defer src="js/eventos-ui.js?v=57"></script>
-<script defer src="js/guardadas.js?v=57"></script>
-<script defer src="js/capilla.js?v=57"></script>
-<script defer src="js/capilla-peticiones.js?v=57"></script>
-<script defer src="js/capilla-compartir.js?v=57"></script>
-<script defer src="js/app.js?v=57"></script>
+<script defer src="js/lector-pdf.js?v=58"></script>
+<script defer src="js/base.js?v=58"></script>
+<script defer src="js/uso.js?v=58"></script>
+<script defer src="js/datos.js?v=58"></script>
+<script defer src="js/pantalla.js?v=58"></script>
+<script defer src="js/camino.js?v=58"></script>
+<script defer src="js/voz.js?v=58"></script>
+<script defer src="js/meses.js?v=58"></script>
+<script defer src="js/ilustraciones.js?v=58"></script>
+<script defer src="js/tarjetas-imagen.js?v=58"></script>
+<script defer src="js/compartir.js?v=58"></script>
+<script defer src="js/santoral.js?v=58"></script>
+<script defer src="js/recuerdos.js?v=58"></script>
+<script defer src="js/eventos.js?v=58"></script>
+<script defer src="js/tarjetas-lectura.js?v=58"></script>
+<script defer src="js/orar.js?v=58"></script>
+<script defer src="js/intenciones.js?v=58"></script>
+<script defer src="js/intenciones-ui.js?v=58"></script>
+<script defer src="js/rosario.js?v=58"></script>
+<script defer src="js/copia.js?v=58"></script>
+<script defer src="js/hoja-compartir.js?v=58"></script>
+<script defer src="js/mas.js?v=58"></script>
+<script defer src="js/eventos-ui.js?v=58"></script>
+<script defer src="js/guardadas.js?v=58"></script>
+<script defer src="js/capilla.js?v=58"></script>
+<script defer src="js/capilla-peticiones.js?v=58"></script>
+<script defer src="js/capilla-compartir.js?v=58"></script>
+<script defer src="js/app.js?v=58"></script>
 </body>
 </html>

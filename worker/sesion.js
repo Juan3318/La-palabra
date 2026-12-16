@@ -25,9 +25,13 @@ function tokenDe(request) {
 // Abre una sesión para la persona y devuelve la cabecera Set-Cookie.
 export async function abrirSesion(env, usuarioId) {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
-  const caduca = new Date(Date.now() + DURACION * 1000).toISOString();
-  await env.DB.prepare('INSERT INTO sesiones (token_hash, usuario_id, caduca_en) VALUES (?, ?, ?)')
-    .bind(await huella(token), usuarioId, caduca).run();
+  const ahora = new Date();
+  const caduca = new Date(ahora.getTime() + DURACION * 1000).toISOString();
+  await env.DB.batch([
+    // De paso se borran las sesiones caducadas de todos: no sirven y no hay por qué guardarlas.
+    env.DB.prepare('DELETE FROM sesiones WHERE caduca_en <= ?').bind(ahora.toISOString()),
+    env.DB.prepare('INSERT INTO sesiones (token_hash, usuario_id, caduca_en) VALUES (?, ?, ?)').bind(await huella(token), usuarioId, caduca),
+  ]);
   return `${NOMBRE}=${token}; ${ATRIBUTOS}; Max-Age=${DURACION}`;
 }
 
@@ -44,6 +48,11 @@ export async function cerrarSesion(env, request) {
   const token = tokenDe(request);
   if (token) await env.DB.prepare('DELETE FROM sesiones WHERE token_hash = ?').bind(await huella(token)).run();
   return cookieCaducada();
+}
+
+// Cierra todas las sesiones de una persona (móvil perdido, por ejemplo).
+export async function cerrarTodas(env, usuarioId) {
+  await env.DB.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(usuarioId).run();
 }
 
 export const cookieCaducada = () => `${NOMBRE}=; ${ATRIBUTOS}; Max-Age=0`;

@@ -237,6 +237,7 @@ function pintarMasCapilla() {
   sec.hidden = !p;
   $('#abrirAdmin').hidden = !(p && p.es_admin);
   $('#darmeDeBaja').hidden = !p;
+  $('#salirTodos').hidden = !p;
   $('#misGrupos').hidden = !(p && p.estado === 'aprobado');
   if (p && p.es_admin) pintarResumen();
 }
@@ -354,7 +355,9 @@ function abrirFicha(m) {
   const e = $('#fichaEstado'); e.hidden = true; e.textContent = '';
   const dato = (t, v) => [capEl('dt', { texto: t }), capEl('dd', { texto: v })];
   $('#fichaDatos').replaceChildren(...dato('Correo', m.correo), ...dato('Nombre en Google', m.nombre_google || m.nombre),
-    ...(m.aprobado_en ? dato('En La capilla desde', capFechaLarga(m.aprobado_en)) : []));
+    ...(m.aprobado_en ? dato('En La capilla desde', capFechaLarga(m.aprobado_en)) : []),
+    ...(typeof m.sesiones === 'number' && !m.es_admin ? dato('Sesión abierta en', m.sesiones === 0 ? 'ningún móvil' : m.sesiones === 1 ? '1 móvil' : `${m.sesiones} móviles`) : []));
+  $('#fichaSalir').hidden = !!m.es_admin || m.sesiones === 0;
   const baja = $('#fichaBaja'); baja.hidden = !!m.es_admin; baja.textContent = `Dar de baja a ${m.nombre}`;
   $('#ficha').showModal();
 }
@@ -377,6 +380,19 @@ async function guardarFicha(ev) {
     $('#fichaT').textContent = m.es_admin ? `${m.nombre} (tú)` : m.nombre; fichaCambio(); $('#fichaBaja').textContent = `Dar de baja a ${m.nombre}`;
     adm.miembros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')); pintarAdmin();
     decir(`Guardado. La familia verá a esta persona como «${m.nombre}».`);
+  } catch { decir(CAP_TXT.sinRed); }
+}
+// Móvil perdido o prestado: cierra sus sesiones sin borrar a la persona ni lo que ha compartido.
+async function cerrarSesionesFicha() {
+  const m = fichaDe;
+  if (!await capConfirmar(`¿Cerrar las sesiones de ${m.nombre}?`, 'Tendrá que volver a entrar con Google. No se borra nada.', 'Cerrar sus sesiones')) return;
+  const e = $('#fichaEstado');
+  const decir = t => { e.textContent = t; e.hidden = false; e.focus(); };
+  try {
+    const r = await api(`/api/admin/miembros/${m.id}/cerrar-sesiones`, { metodo: 'POST', cuerpo: {} });
+    if (r.estado !== 204) return decir('No se han podido cerrar. Inténtalo de nuevo.');
+    m.sesiones = 0; abrirFicha(m);
+    decir(`Sesiones cerradas. ${m.nombre} tendrá que volver a entrar con Google.`);
   } catch { decir(CAP_TXT.sinRed); }
 }
 async function bajaDesdeFicha() {
@@ -404,6 +420,18 @@ async function darmeDeBaja() {
   cap.aviso = 'Te has dado de baja. Se ha borrado todo lo tuyo.'; cap.avisoBien = true; pintarCapilla();
 }
 
+// Cierra La capilla en todos los móviles de la persona (también en este). No borra nada.
+async function salirTodos() {
+  if (!await capConfirmar('¿Cerrar La capilla en todos tus móviles?', 'Tendrás que volver a entrar con Google en cada móvil. No se borra nada de lo que has compartido.', 'Cerrar en todos')) return;
+  let r;
+  try { r = await api('/api/salir-todos', { metodo: 'POST', cuerpo: {} }); } catch { alert(CAP_TXT.sinRed); return; }
+  if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
+  cap.persona = null; pintarMasCapilla();
+  $('#more').close();
+  await abrirCapilla();
+  cap.aviso = 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
+}
+
 /* ---------- puesta en marcha ---------- */
 (() => {
   document.body.classList.add('con-capilla');
@@ -421,6 +449,7 @@ async function darmeDeBaja() {
   $('#moreBtn').addEventListener('click', capMasAlAbrir);
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
+  $('#salirTodos').addEventListener('click', salirTodos);
   $('#misGrupos').addEventListener('click', () => abrirMisGrupos());   // está en capilla-compartir.js, que carga después
   $('#adminX').addEventListener('click', () => $('#admin').close());
   $('#adminReintentar').addEventListener('click', cargarAdmin);
@@ -428,5 +457,6 @@ async function darmeDeBaja() {
   $('#fichaForm').addEventListener('submit', guardarFicha);
   $('#fichaNombre').addEventListener('input', fichaCambio);
   $('#fichaBaja').addEventListener('click', bajaDesdeFicha);
+  $('#fichaSalir').addEventListener('click', cerrarSesionesFicha);
   $('#ficha').addEventListener('close', () => { if ($('#admin').open) $('#adminT').focus(); });
 })();
