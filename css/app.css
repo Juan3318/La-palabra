@@ -1039,3 +1039,11 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-pista-grupo{margin:0 0 6px}
 .cap-nota-grupo{margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:.92em}
 .cap-mis-grupos{display:flex;justify-content:center;width:100%;min-height:44px;margin-top:6px}
+
+/* iPhone con iOS 26, app instalada: si la página es más corta que la pantalla, iOS la cree más baja
+   de lo que es (justo la altura de la barra de estado) y la barra de abajo queda flotando
+   (fallo de WebKit 301108). Con la página al menos tan alta como la pantalla, iOS usa la altura real.
+   El tope de 100lvh evita que sobre espacio cuando el fallo no está o Apple lo arregla. */
+@media (display-mode: standalone){
+  html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+}
