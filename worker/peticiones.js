@@ -96,7 +96,10 @@ export async function publicar(request, env) {
   return json({ id: fila.id, avisados }, 201);
 }
 
-// GET /api/peticiones?filtro=todas|para-mi|mias
+// GET /api/peticiones?filtro=familia|mias|todas
+// «familia»: todo lo de los demás que me llega (a toda la familia, a un grupo donde estoy o a mí).
+// «para-mi» lo piden las versiones anteriores de la app: recibe lo mismo que «familia».
+// «todas»: lo de los demás y lo mío (para los números de la portada).
 export async function listar(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
@@ -104,7 +107,7 @@ export async function listar(request, env) {
   const filtro = new URL(request.url).searchParams.get('filtro') || 'todas';
   const yo = usuario.id;
   const [extra, mas] = filtro === 'mias' ? [' AND p.autor_id = ?', [yo]]
-    : filtro === 'para-mi' ? [' AND p.autor_id != ? AND EXISTS (SELECT 1 FROM destinatarios d2 WHERE d2.peticion_id = p.id AND d2.usuario_id = ?)', [yo, yo]]
+    : filtro === 'familia' || filtro === 'para-mi' ? [' AND p.autor_id != ?', [yo]]
     : ['', []];
   const sql = `${SELECCION} WHERE ${VISIBLE}${extra}`;
   const binds = [yo, hoyMadrid(), yo, yo, ...mas];

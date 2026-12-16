@@ -155,7 +155,7 @@ async function capEnviar(estado, grupos, boton) {
     const aviso = capCompartidoCon(b, grupos);
     capBorrador = null;
     // Esta entrada pasa a ser la lista: «atrás» vuelve a la portada, no a un formulario vacío.
-    capNav.pantalla = 'peticiones'; capNav.datos = { pest: estado, filtro: 'todas' }; capNav.foco = true; capNav.aviso = aviso;
+    capNav.pantalla = 'peticiones'; capNav.datos = { pest: estado, filtro: 'mias' }; capNav.foco = true; capNav.aviso = aviso;   // «Mías»: para ver lo que acabas de compartir
     try { history.replaceState({ capilla: 1, pantalla: capNav.pantalla, datos: capNav.datos, n: capNav.n }, ''); } catch {}
     pintarCapilla(); scrollTo(0, 0);
     return;

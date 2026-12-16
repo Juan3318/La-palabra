@@ -76,16 +76,19 @@ describe('peticiones y acciones de gracias', () => {
     expect((await pedir(`/api/peticiones/${id}`, nuevo.cookie)).datos.para).toEqual({ todos: true });
   });
 
-  it('filtros: mías y para mí', async () => {
-    const a = await miembro('g-pe-f1'), b = await miembro('g-pe-f2');
+  it('filtros: «de la familia» es todo lo de los demás que me llega; «mías», lo mío', async () => {
+    const a = await miembro('g-pe-f1'), b = await miembro('g-pe-f2'), c = await miembro('g-pe-f3');
     const mia = (await publicar(b.cookie, { texto: 'Mía' })).datos.id;
     const paraMi = (await publicar(a.cookie, { texto: 'Para B', para: { personas: [b.id] } })).datos.id;
+    const paraOtro = (await publicar(a.cookie, { texto: 'Para C', para: { personas: [c.id] } })).datos.id;
     const todos = (await publicar(a.cookie, { texto: 'Para todos' })).datos.id;
     expect(ids(await lista(b.cookie, 'mias'))).toEqual([mia]);
-    const pm = ids(await lista(b.cookie, 'para-mi'));
-    expect(pm).toContain(paraMi); expect(pm).not.toContain(todos); expect(pm).not.toContain(mia);
-    const todas = ids(await lista(b.cookie));
-    expect(todas.indexOf(todos)).toBeLessThan(todas.indexOf(paraMi));   // lo más reciente primero
+    const fam = ids(await lista(b.cookie, 'familia'));
+    expect(fam).toContain(paraMi); expect(fam).toContain(todos);
+    expect(fam).not.toContain(mia); expect(fam).not.toContain(paraOtro);
+    expect(fam.indexOf(todos)).toBeLessThan(fam.indexOf(paraMi));   // lo más reciente primero
+    // Las versiones anteriores de la app piden «para-mi»: reciben lo mismo que «familia».
+    expect(ids(await lista(b.cookie, 'para-mi'))).toEqual(fam);
   });
 
   it('solo el autor cambia, retira y da gracias', async () => {
