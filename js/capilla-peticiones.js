@@ -161,6 +161,7 @@ function capBotonVela(p, contador) {
     try {
       const r = await api(`/api/peticiones/${p.id}/vela`, { metodo: 'POST', cuerpo: {} });
       if (r.estado === 200) {
+        contar('capilla-vela');
         p.velas = r.datos.velas; p.vela_hoy = true; poner(true);
         contador.textContent = `🕯️ ${capVelasTexto(p.velas)}`;
         capAnimar(contador, 'salta');
@@ -254,6 +255,7 @@ function capFormGracias(p, hueco, volver) {
     try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: t ? { respuesta: t } : {} }); } catch {}
     ok.disabled = false;
     if (r && (r.estado === 200 || r.estado === 409)) {
+      if (r.estado === 200) contar('capilla-respuesta');
       // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
       capVolverY('peticiones', { pest: 'gracias', filtro: 'todas' }, '¡Gracias a Dios! Ya está en «Gracias» para que la familia lo celebre contigo.');
       return;

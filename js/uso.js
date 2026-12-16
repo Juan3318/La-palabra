@@ -11,12 +11,16 @@ const USO_ACCIONES = new Set([
   'leer', 'escuchar', 'orar-2', 'orar-5', 'orar-10', 'orar-noche', 'orar-terminada',
   'rosario', 'rosario-terminado', 'letanias', 'compartir', 'compartir-whatsapp', 'guardar', 'copia',
   'evento-nuevo', 'evento-editado', 'evento-compartido', 'evento-recibido', 'intencion-nueva', 'intencion-gracias',
+  // La capilla: solo que la acción ocurrió, nunca qué se pidió, por quién ni quién lo hizo.
+  'capilla', 'capilla-solicitud', 'capilla-pedir', 'capilla-dar-gracias', 'capilla-respuesta', 'capilla-vela', 'capilla-presente',
 ]);
+// Dónde se cuenta: la dirección nueva y la antigua (mientras siga abierta). En local y en las pruebas, nada.
+const USO_SITIOS = new Set(['lapalabradehoy.org', 'juan3318.github.io']);
 const usoHecho = new Set();
 
 function usoActivo() {
   if (navigator.onLine === false) return false;
-  if (location.hostname === 'juan3318.github.io') return true;
+  if (USO_SITIOS.has(location.hostname)) return true;
   try { return localStorage.getItem('pl-uso-prueba') === '1'; } catch { return false; }   // solo para las pruebas
 }
 function usoEnviar(params) {

@@ -94,6 +94,7 @@ $('#inForm').addEventListener('submit', e => {
   if (avisar) {
     // Solo viaja a quién: ni el nombre que escribiste ni el motivo.
     api('/api/presente', { metodo: 'POST', cuerpo: { a: quien } })
+      .then(r => { if (r.estado === 204) contar('capilla-presente'); return r; })
       .then(r => msg(r.estado === 204 ? 'Le llegará que le tienes presente.' : 'Guardada. No se ha podido avisar ahora.', r.estado !== 204))
       .catch(() => msg('Guardada. No se ha podido avisar ahora.', true));
   }

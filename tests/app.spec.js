@@ -541,6 +541,8 @@ test.describe('App instalable', () => {
     expect(r).toBe(false);
     const pag = fs.readFileSync(path.join(RAIZ, 'privacidad', 'index.html'), 'utf8');
     expect(pag).toContain('Privacidad en La capilla');
+    expect(pag).toContain('GoatCounter cuenta de forma anónima');
+    expect(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8')).toContain('GoatCounter cuenta de forma anónima');
     expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad( _headers)? _site/g)).toHaveLength(2);
   });
 
@@ -927,6 +929,11 @@ test.describe('Recuento de uso', () => {
       expect([...new URL(u).searchParams.keys()].every(k => ['p', 't', 'e', 'rnd'].includes(k))).toBe(true);
     }
     expect(errores).toEqual([]);
+  });
+
+  test('cuenta en la dirección nueva (lapalabradehoy.org), no solo en la antigua', async ({ page }) => {
+    await abrir(page);
+    expect(await page.evaluate(() => [...USO_SITIOS])).toEqual(expect.arrayContaining(['lapalabradehoy.org', 'juan3318.github.io']));
   });
 
   test('en local, sin el permiso de prueba, no se envía nada', async ({ page }) => {
@@ -2314,6 +2321,24 @@ test.describe('La capilla · peticiones', () => {
     await expect(t).toContainText('3 velas');
     await expect(page.locator('#capilla [role=status]').first()).toContainText('Has encendido una vela');
     expect(recibido.map(r => r.clave)).toContain('POST /api/peticiones/5/vela');
+  });
+
+  test('recuento anónimo: cuenta abrir La capilla, la vela y pedir, sin textos ni nombres', async ({ page }) => {
+    const enviados = [];
+    await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
+    await page.addInitScript(() => localStorage.setItem('pl-uso-prueba', '1'));
+    await servidor(page, { 'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 3, vela_hoy: true } }, 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 3 } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Encender una vela' }).click();
+    await expect(page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Vela encendida' })).toBeVisible();
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await page.getByRole('button', { name: 'Pedir oración' }).click();
+    await page.locator('#capTexto').fill('TEXTO-PRIVADO por mi tío');
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.click('#capEnviar');
+    await expect(page.locator('#capMsg')).toBeVisible();
+    await expect.poll(() => enviados.map(u => new URL(u).searchParams.get('p'))).toEqual(expect.arrayContaining(['capilla', 'capilla-vela', 'capilla-pedir']));
+    for (const u of enviados) { expect(u).not.toMatch(/PRIVADO|Mar%C3%ADa|María|Ana/); }
   });
 
   test('el detalle permite llevarla a mis intenciones, sin duplicar', async ({ page }) => {
