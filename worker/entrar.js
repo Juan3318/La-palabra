@@ -1,7 +1,7 @@
 // Entrar, ver quién soy y salir.
 import { verificarTokenGoogle } from './google.js';
 import { json, error } from './respuestas.js';
-import { abrirSesion, cerrarSesion, leerSesion } from './sesion.js';
+import { abrirSesion, cerrarSesion, leerSesion, cerrarTodas, cookieCaducada } from './sesion.js';
 
 // Lo único que la app ve de sí misma: nunca el identificador de Google ni el correo.
 export const publico = u => ({ nombre: u.nombre, estado: u.estado, es_admin: u.es_admin === 1 });
@@ -43,6 +43,14 @@ export async function entrar(request, env, jwks) {
 export async function yo(request, env) {
   const usuario = await leerSesion(env, request);
   return usuario ? json(publico(usuario)) : error('sin-sesion', 401);
+}
+
+// POST /api/salir-todos: cierra la sesión en todos los móviles de la persona, también en este.
+export async function salirTodos(request, env) {
+  const usuario = await leerSesion(env, request);
+  if (!usuario) return error('sin-sesion', 401);
+  await cerrarTodas(env, usuario.id);
+  return json(null, 204, { 'Set-Cookie': cookieCaducada() });
 }
 
 // POST /api/salir

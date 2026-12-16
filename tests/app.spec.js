@@ -2144,6 +2144,43 @@ test.describe('La capilla', () => {
     expect(await page.evaluate(() => [localStorage.getItem('pl-capilla-estado'), localStorage.getItem('pl-capilla-bienvenida')])).toEqual([null, null]);
   });
 
+  test('cerrar la sesión en todos mis móviles pide confirmación y no borra nada', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/yo': () => recibido.some(r => r.clave === 'POST /api/salir-todos') ? { estado: 401, datos: { error: 'sin-sesion' } } : { estado: 200, datos: ANA },
+      'POST /api/salir-todos': { estado: 204 } });
+    await abrirMas(page);
+    await page.click('#salirTodos');
+    await expect(page.locator('#capConfirma')).toContainText('Tendrás que volver a entrar con Google en cada móvil. No se borra nada de lo que has compartido.');
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('#capilla [role=status]')).toHaveText('Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.');
+    expect(recibido.map(r => r.clave)).toContain('POST /api/salir-todos');
+    expect(recibido.map(r => r.clave)).not.toContain('DELETE /api/yo');
+  });
+
+  test('sin sesión no se ofrece cerrar sesiones', async ({ page }) => {
+    await servidor(page);
+    await abrirMas(page);
+    await expect(page.locator('#salirTodos')).toBeHidden();
+  });
+
+  test('desde la ficha, el administrador cierra las sesiones de otra persona (móvil perdido)', async ({ page }) => {
+    const recibido = await servidor(page, conAdmin({ 'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS.map(m => ({ ...m, sesiones: m.es_admin ? 1 : 2 })) },
+      'POST /api/admin/miembros/3/cerrar-sesiones': { estado: 204 } }));
+    await abrirMas(page); await page.click('#abrirAdmin');
+    await page.getByRole('button', { name: 'Juan (tú): ver su ficha' }).click();
+    await expect(page.locator('#fichaSalir')).toBeHidden();   // las suyas, desde «Más»
+    await page.click('#fichaX');
+    await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+    await expect(page.locator('#fichaDatos')).toContainText('Sesión abierta en2 móviles');
+    await page.click('#fichaSalir');
+    await expect(page.locator('#capConfirma')).toContainText('Tendrá que volver a entrar con Google. No se borra nada.');
+    await page.click('#capConfirmaSi');
+    await expect(page.locator('#fichaEstado')).toHaveText('Sesiones cerradas. Pedro tendrá que volver a entrar con Google.');
+    await expect(page.locator('#fichaDatos')).toContainText('Sesión abierta enningún móvil');
+    await expect(page.locator('#fichaSalir')).toBeHidden();
+    expect(recibido.map(r => r.clave)).toContain('POST /api/admin/miembros/3/cerrar-sesiones');
+  });
+
   test('un nombre con HTML en administración se muestra como texto', async ({ page }) => {
     const malo = '<img src=x onerror="window.__xss=1">';
     await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': { estado: 200, datos: [{ ...SOLICITUD, nombre: malo }] } }));

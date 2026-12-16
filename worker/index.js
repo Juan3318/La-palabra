@@ -1,8 +1,8 @@
 // Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
 // en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
-import { bajas, bajasVistas, cambiarNombre, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
+import { bajas, bajasVistas, cambiarNombre, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
 import { darmeDeBaja } from './baja.js';
-import { entrar, salir, yo } from './entrar.js';
+import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
 import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar } from './peticiones.js';
 import { paraTi, presente, visto } from './para-ti.js';
@@ -16,12 +16,14 @@ const RUTAS = [
   ['POST', /^\/api\/entrar$/, (req, env, jwks) => entrar(req, env, jwks)],
   ['GET', /^\/api\/yo$/, yo],
   ['POST', /^\/api\/salir$/, salir],
+  ['POST', /^\/api\/salir-todos$/, salirTodos],
   ['DELETE', /^\/api\/yo$/, darmeDeBaja],
   ['GET', /^\/api\/admin\/solicitudes$/, solicitudes],
   ['POST', /^\/api\/admin\/solicitudes\/(\d+)\/(aprobar|rechazar)$/, decidir],
   ['GET', /^\/api\/admin\/miembros$/, miembros],
   ['DELETE', /^\/api\/admin\/miembros\/(\d+)$/, darDeBaja],
   ['PATCH', /^\/api\/admin\/miembros\/(\d+)$/, cambiarNombre],
+  ['POST', /^\/api\/admin\/miembros\/(\d+)\/cerrar-sesiones$/, cerrarSesionesDe],
   ['GET', /^\/api\/admin\/resumen$/, resumen],
   ['GET', /^\/api\/admin\/bajas$/, bajas],
   ['POST', /^\/api\/admin\/bajas\/vistas$/, bajasVistas],
