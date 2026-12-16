@@ -3,11 +3,10 @@
 'use strict';
 
 /* pdf.js va dentro de la app (carpeta vendor) para que funcione sin conexión.
-   Se prueba primero la versión moderna, luego la "legacy" (móviles antiguos) y, por último, la CDN. */
+   Se prueba primero la versión moderna y luego la "legacy" (móviles antiguos). Nada se carga de otros servidores. */
 const PDFJS_SOURCES = [
   new URL('vendor/pdfjs/pdf.min.mjs', location.href).href,
-  new URL('vendor/pdfjs/legacy/pdf.min.mjs', location.href).href,
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs'
+  new URL('vendor/pdfjs/legacy/pdf.min.mjs', location.href).href
 ];
 const $ = s => document.querySelector(s);
 // Colores litúrgicos en tonos serenos, todos con contraste suficiente para texto blanco encima (WCAG AA)
@@ -43,11 +42,6 @@ async function loadPdfjs() {
       pdfjsLib = lib; return lib;
     } catch (e) { console.warn('pdf.js', base, e); }
   }
-  try {
-    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = res; s.onerror = rej; document.head.append(s); });
-    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    pdfjsLib = lib; return lib;
-  } catch (e) { console.warn('pdf.js 3', e); }
   throw new Error('No se pudo cargar el lector de PDF. Comprueba la conexión y vuelve a intentarlo.');
 }
 async function parseBuffer(buf) {

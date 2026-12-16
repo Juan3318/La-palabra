@@ -552,6 +552,53 @@ test.describe('App instalable', () => {
     expect(r.violations.map(v => v.id)).toEqual([]);
   });
 
+  test('ningún código ni fuente se carga de otros servidores salvo Google al entrar en La capilla', () => {
+    const html = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+    expect(html).toContain('vendor/fuentes/fuentes.css');
+    for (const f of fs.readdirSync(path.join(RAIZ, 'js'))) expect(fs.readFileSync(path.join(RAIZ, 'js', f), 'utf8'), f).not.toContain('cdnjs');
+    const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
+    expect(sw).not.toMatch(/fonts\.(googleapis|gstatic)/);
+    expect(sw).toContain("'vendor/fuentes/fuentes.css'");
+  });
+
+  test('las fuentes propias cargan (Fraunces, Inter y la firma)', async ({ page }) => {
+    const fuera = [];
+    page.on('request', r => { if (!r.url().startsWith('http://localhost') && !r.url().startsWith('http://127.0.0.1')) fuera.push(r.url()); });
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const ok = await page.evaluate(async () => {
+      await Promise.all(['16px Fraunces', 'italic 16px Fraunces', '16px Inter', '16px "Pinyon Script"'].map(f => document.fonts.load(f)));
+      return ['16px Fraunces', 'italic 16px Fraunces', '16px Inter', '16px "Pinyon Script"'].map(f => document.fonts.check(f));
+    });
+    expect(ok).toEqual([true, true, true, true]);
+    expect(fuera.filter(u => /fonts\.g/.test(u))).toEqual([]);
+  });
+
+  test('las cabeceras de seguridad están en _headers y se publican en Cloudflare', () => {
+    const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
+    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', 'Content-Security-Policy-Report-Only:']) expect(h).toContain(c);
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8')).toMatch(/privacidad _headers _site\//);
+  });
+
+  test('con la política de contenido completa, los recorridos no tienen bloqueos', async ({ page }) => {
+    const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
+    const csp = h.match(/Content-Security-Policy-Report-Only: (.+)/)[1].trim();
+    await page.route('**/*', async route => {
+      const r = await route.fetch();
+      const cab = { ...r.headers() };
+      if ((cab['content-type'] || '').includes('text/html')) cab['content-security-policy'] = csp;
+      await route.fulfill({ response: r, headers: cab });
+    });
+    const fallos = [];
+    page.on('console', m => { if (/Content Security Policy|Refused to/i.test(m.text())) fallos.push(m.text()); });
+    await abrir(page);   // lee el PDF con pdf.js y su worker
+    await page.locator('#rindex button').first().click();
+    await page.waitForTimeout(500);
+    await page.goto('/privacidad/');
+    expect(fallos).toEqual([]);
+  });
+
   test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
     expect(fs.existsSync(path.join(RAIZ, 'data', 'familia'))).toBe(false);
   });

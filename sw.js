@@ -5,15 +5,13 @@
    Estrategias:
    - El código de la app (index.html, css/, js/, manifiesto): primero la red, para coger
      siempre la última versión; si no hay conexión, la copia guardada.
-   - pdf.js e iconos (vendor/, icons/): primero la copia guardada (no cambian).
-   - Tipografías de Google: la copia guardada al instante y se refresca por detrás.
+   - pdf.js, fuentes e iconos (vendor/, icons/): primero la copia guardada (no cambian).
 
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
 const VERSION = 'v57';
 const CACHE = `palabra-${VERSION}`;
-const FONTS = 'palabra-fuentes';
 
 const PRECACHE = [
   './',
@@ -24,6 +22,8 @@ const PRECACHE = [
       'uso', 'camino', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-compartir', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
+  'vendor/fuentes/fuentes.css',
+  ...['fraunces-normal', 'fraunces-italic', 'inter-normal', 'pinyon-script-normal'].map(f => `vendor/fuentes/${f}-latin.woff2`),
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png'
@@ -35,7 +35,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== CACHE && key !== FONTS) await caches.delete(key);
+    for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key);   // también la antigua copia de las fuentes de Google
     await self.clients.claim();
   })());
 });
@@ -55,10 +55,8 @@ self.addEventListener('fetch', event => {
     event.respondWith(cacheFirst(req));
   } else if (url.origin === location.origin) {
     event.respondWith(networkFirst(req));
-  } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(staleWhileRevalidate(req));
   }
-  // El resto (enlaces a archimadrid, CDN de reserva) va directo a la red.
+  // El resto (Google al entrar en La capilla, el recuento de uso) va directo a la red.
 });
 
 async function networkFirst(req, key = req) {
@@ -83,9 +81,3 @@ async function cacheFirst(req) {
   return res;
 }
 
-async function staleWhileRevalidate(req) {
-  const cache = await caches.open(FONTS);
-  const hit = await cache.match(req);
-  const fresh = fetch(req).then(res => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; }).catch(() => null);
-  return hit || (await fresh) || Response.error();
-}
