@@ -1,6 +1,6 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
-import { sumarSql } from './resumen.js';
+import { sumarSql, datosPanel } from './resumen.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
 
@@ -114,4 +114,12 @@ export async function bajasVistas(request, env) {
   if (!Number.isInteger(hasta) || hasta < 1) return error('hasta', 400);
   await env.DB.prepare('DELETE FROM avisos_admin WHERE id <= ?').bind(hasta).run();
   return json(null, 204);
+}
+
+// GET /api/admin/panel?desde&hasta[&cdesde&chasta][&tipo]: totales del panel, sin nombres ni textos.
+export async function panel(request, env) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const d = await datosPanel(env, Object.fromEntries(new URL(request.url).searchParams));
+  return d.error ? error(d.error, 400) : json(d);
 }

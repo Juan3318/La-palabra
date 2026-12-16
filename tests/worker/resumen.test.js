@@ -90,3 +90,57 @@ describe('cierre de periodos', () => {
     expect(typeof app.scheduled).toBe('function');
   });
 });
+
+describe('datos del panel (solo el administrador, solo totales)', () => {
+  const adm = () => entrar({ sub: 'g-pan-adm', email: 'admin@ejemplo.es', given_name: 'Juan' });
+  const dia = (d, campos) => env.DB.prepare(`INSERT OR REPLACE INTO resumen_dia (dia, ${Object.keys(campos).join(', ')}) VALUES (?, ${Object.keys(campos).map(() => '?').join(', ')})`).bind(d, ...Object.values(campos)).run();
+  const panel = (cookie, q) => llamar('/api/admin/panel?' + new URLSearchParams(q), { cookie });
+
+  it('nadie más que el administrador lo ve', async () => {
+    const m = await miembro('g-pan-1');
+    expect((await panel(m.cookie, { desde: '2026-03-01', hasta: '2026-04-01' })).estado).toBe(403);
+    expect((await panel(undefined, { desde: '2026-03-01', hasta: '2026-04-01' })).estado).toBe(401);
+  });
+
+  it('suma los días del periodo y del periodo con el que se compara', async () => {
+    const a = await adm();
+    await dia('2026-03-02', { peticiones: 4, velas: 10, gracias: 1, altas: 1, bajas: 0 });
+    await dia('2026-03-20', { peticiones: 3, velas: 5, respuestas: 2, altas: 3 });
+    await dia('2026-04-01', { peticiones: 9 });                             // fuera: el fin no se incluye
+    await dia('2026-02-10', { peticiones: 2, velas: 4 });
+    const r = await panel(a.cookie, { desde: '2026-03-01', hasta: '2026-04-01', cdesde: '2026-02-01', chasta: '2026-03-01' });
+    expect(r.estado).toBe(200);
+    expect(r.datos.actual).toMatchObject({ peticiones: 7, velas: 15, gracias: 1, respuestas: 2, altas: 4 });
+    expect(r.datos.antes).toMatchObject({ peticiones: 2, velas: 4 });
+  });
+
+  it('las cifras de personas por debajo de 3 se dan como «menos de 3», nunca la cifra', async () => {
+    const a = await adm();
+    await dia('2025-05-05', { altas: 2, bajas: 1, peticiones: 1 });
+    await env.DB.prepare("INSERT OR REPLACE INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, calculado_en) VALUES ('mes', '2025-05-01', '2025-06-01', 2, 9, 1, 1, 3, 'x')").run();
+    const r = await panel(a.cookie, { desde: '2025-05-01', hasta: '2025-06-01', tipo: 'mes' });
+    expect(r.datos.actual).toMatchObject({ altas: 'menos-de-3', bajas: 'menos-de-3', activos: 'menos-de-3', miembros: 9, peticiones: 1 });
+    expect(JSON.stringify(r.datos)).not.toMatch(/"(altas|bajas|activos)":[12]\b/);
+  });
+
+  it('en unas fechas a medida no hay «personas que han acompañado»', async () => {
+    const a = await adm();
+    const r = await panel(a.cookie, { desde: '2026-03-03', hasta: '2026-03-20' });
+    expect(r.datos.actual.activos).toBeNull();
+  });
+
+  it('no deja pedir menos de 7 días ni fechas mal escritas', async () => {
+    const a = await adm();
+    expect((await panel(a.cookie, { desde: '2026-03-01', hasta: '2026-03-05' })).datos).toEqual({ error: 'periodo' });
+    expect((await panel(a.cookie, { desde: 'ayer', hasta: '2026-03-05' })).estado).toBe(400);
+    expect((await panel(a.cookie, { desde: '2026-03-01', hasta: '2026-04-01', cdesde: '2026-02-27', chasta: '2026-03-01' })).estado).toBe(400);
+  });
+
+  it('dice desde cuándo hay datos y trae las peticiones de las últimas 12 semanas', async () => {
+    const a = await adm();
+    const r = await panel(a.cookie, { desde: '2026-03-01', hasta: '2026-04-01' });
+    expect(r.datos.datos_desde).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(r.datos.semanas).toHaveLength(12);
+    expect(r.datos.semanas.every(s => /^\d{4}-\d{2}-\d{2}$/.test(s.inicio) && Number.isInteger(s.peticiones))).toBe(true);
+  });
+});
