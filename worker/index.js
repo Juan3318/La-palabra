@@ -8,13 +8,14 @@ import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, 
 import { paraTi, presente, visto } from './para-ti.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
+import { clave, desuscribir, enviarPendientes, preferencia, prueba, suscribir } from './avisos.js';
 import { error } from './respuestas.js';
 import { cerrarPeriodos } from './resumen.js';
 import { comprobarOrigen } from './sesion.js';
 
-// Cada ruta: método y dirección → función (request, env, jwks, parámetros).
+// Cada ruta: método y dirección → función (request, env, jwks, parámetros, ctx).
 const RUTAS = [
-  ['POST', /^\/api\/entrar$/, (req, env, jwks) => entrar(req, env, jwks)],
+  ['POST', /^\/api\/entrar$/, (req, env, jwks, _p, ctx) => entrar(req, env, jwks, ctx)],
   ['GET', /^\/api\/yo$/, yo],
   ['POST', /^\/api\/salir$/, salir],
   ['POST', /^\/api\/salir-todos$/, salirTodos],
@@ -45,23 +46,31 @@ const RUTAS = [
   ['GET', /^\/api\/para-ti$/, paraTi],
   ['POST', /^\/api\/para-ti\/visto$/, visto],
   ['POST', /^\/api\/presente$/, presente],
+  ['GET', /^\/api\/avisos\/clave$/, clave],
+  ['POST', /^\/api\/avisos\/suscripcion$/, suscribir],
+  ['DELETE', /^\/api\/avisos\/suscripcion$/, desuscribir],
+  ['GET', /^\/api\/avisos\/preferencia$/, preferencia],
+  ['PUT', /^\/api\/avisos\/preferencia$/, preferencia],
+  ['POST', /^\/api\/avisos\/prueba$/, prueba],
 ];
 
 // jwks se recibe como parámetro para que las pruebas puedan usar claves propias.
 export function crearApp({ jwks }) {
   return {
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
       for (const [metodo, patron, accion] of RUTAS) {
         const m = url.pathname.match(patron);
-        if (m && request.method === metodo) return comprobarOrigen(request) || accion(request, env, jwks, m.slice(1));
+        if (m && request.method === metodo) return comprobarOrigen(request) || accion(request, env, jwks, m.slice(1), ctx);
       }
       return error('no-existe', 404);
     },
-    // Tarea programada (wrangler.jsonc → triggers): cada madrugada cierra los periodos terminados.
-    async scheduled(_evento, env, ctx) {
-      ctx.waitUntil(cerrarPeriodos(env, new Date()));
+    // Tareas programadas (wrangler.jsonc → triggers): cada madrugada se cierran los periodos terminados;
+    // cada hora sale lo que esperaba del silencio nocturno (solo a partir de las 8:00 de Madrid).
+    async scheduled(evento, env, ctx) {
+      if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
+      else ctx.waitUntil(enviarPendientes(env));
     },
   };
 }

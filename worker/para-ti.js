@@ -1,6 +1,7 @@
 // «Para ti»: lo que llega a cada persona en La capilla, y «Te tengo presente».
 // Solo cuentan novedades, nunca tareas: no se avisa de nada que «falte».
 import { sumar } from './resumen.js';
+import { avisarPresente, despues } from './avisos.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
@@ -63,7 +64,7 @@ export async function visto(request, env) {
 }
 
 // POST /api/presente { a }: «[tu nombre] te tiene presente en su oración». Sin texto; una vez cada 24 h por persona.
-export async function presente(request, env) {
+export async function presente(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const a = (await request.json().catch(() => null) || {}).a;
@@ -76,6 +77,7 @@ export async function presente(request, env) {
   if (!reciente) {
     await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(usuario.id, a, ahora.toISOString()).run();
     await sumar(env, 'presentes');
+    await despues(ctx, avisarPresente(env, a, usuario.nombre));   // como mucho uno al día por persona
   }
   return json(null, 204);
 }

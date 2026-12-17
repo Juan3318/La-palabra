@@ -6,6 +6,7 @@ import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
 import { cifrar, descifrar, hayClave } from './cifrado.js';
+import { avisarPublicacion, avisarRespuesta, avisarVela, despues } from './avisos.js';
 
 const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o errores
 
@@ -69,7 +70,7 @@ async function leerPara(env, para, yo) {
 }
 
 // POST /api/peticiones { estado, texto, para, anonima }
-export async function publicar(request, env) {
+export async function publicar(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   if (!hayClave(env)) return error('sin-clave', 503);
@@ -95,6 +96,7 @@ export async function publicar(request, env) {
   await sumar(env, c.estado === 'gracias' ? 'gracias' : 'peticiones');
   await sumar(env, para.todos ? 'a_familia' : para.grupo ? 'a_grupo' : 'a_personas');
   if (c.anonima === true) await sumar(env, 'anonimas');
+  await despues(ctx, avisarPublicacion(env, { id: fila.id, estado: c.estado, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: para.todos, ids: para.ids }));
   return json({ id: fila.id, avisados }, 201);
 }
 
@@ -169,7 +171,7 @@ export async function velasVistas(request, env, _jwks, [id]) {
 }
 
 // POST /api/peticiones/:id/gracias { respuesta? }: la petición pasa a acción de gracias.
-export async function darGracias(request, env, _jwks, [id]) {
+export async function darGracias(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const p = await mia(env, id, usuario.id);
@@ -185,11 +187,12 @@ export async function darGracias(request, env, _jwks, [id]) {
   await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ?")
     .bind(new Date().toISOString(), texto ? await cifrar(env, texto) : null, p.id).run();
   await sumar(env, 'respuestas');
+  await despues(ctx, avisarRespuesta(env, p.id));
   return json({ id: p.id });
 }
 
 // POST /api/peticiones/:id/vela: una por persona y día; cuenta una vez por persona.
-export async function encenderVela(request, env, _jwks, [id]) {
+export async function encenderVela(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const f = await puedeVer(env, Number(id), usuario.id);
@@ -198,7 +201,10 @@ export async function encenderVela(request, env, _jwks, [id]) {
   if (f.estado === 'gracias') return error('gracias', 400);
   const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
     .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
-  if (meta.changes) await sumar(env, 'velas');   // la segunda del mismo día no se guarda ni se cuenta
+  if (meta.changes) {   // la segunda del mismo día no se guarda, no se cuenta ni se avisa
+    await sumar(env, 'velas');
+    await despues(ctx, avisarVela(env, f.id, usuario.nombre));
+  }
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT usuario_id) AS n FROM velas WHERE peticion_id = ?').bind(f.id).first();
   return json({ velas: n, vela_hoy: true });
 }

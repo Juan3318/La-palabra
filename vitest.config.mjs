@@ -8,7 +8,9 @@ export default defineConfig(async () => {
   return {
     plugins: [cloudflareTest({
       wrangler: { configPath: './wrangler.jsonc' },
-      miniflare: { bindings: { TEST_MIGRATIONS: migraciones, ADMIN_CORREO: 'admin@ejemplo.es', TEXTO_CLAVE: 'prueba-9fK2mQ7xL4vR8tW1zY6bN3cH5jD0gS7aE2uP9iO4' } },
+      miniflare: { bindings: { TEST_MIGRATIONS: migraciones, ADMIN_CORREO: 'admin@ejemplo.es', TEXTO_CLAVE: 'prueba-9fK2mQ7xL4vR8tW1zY6bN3cH5jD0gS7aE2uP9iO4',
+        // Clave de avisos solo para las pruebas (la real es el secreto AVISOS_CLAVE de Cloudflare).
+        AVISOS_CLAVE: '{"kty":"EC","crv":"P-256","x":"XrcarO_uznH2AIugaomtaFUJ3BWhwawhCpz7SOerO-w","y":"9a4NiLRmszH6E8oQzm4qOLcPEkciSg78QjVLuO_0EOw","d":"7QamtEtfto6f8RtXZoXO9K5NkOvvx7OQLIwtikwMQYI"}' } },
     })],
     test: {
       include: ['tests/worker/**/*.test.js'],

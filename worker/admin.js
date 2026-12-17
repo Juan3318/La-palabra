@@ -3,6 +3,7 @@
 import { sumarSql, datosPanel } from './resumen.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
+import { avisarPaso, despues } from './avisos.js';
 
 // Devuelve la persona administradora, o la respuesta de error que corresponda.
 async function soloAdmin(request, env) {
@@ -31,8 +32,8 @@ export async function solicitudes(request, env) {
 
 // POST /api/admin/solicitudes/:id/aprobar  { nombre? }  |  /rechazar
 // Al dar paso se puede poner ya el nombre con el que la verá la familia.
-export async function decidir(request, env, _jwks, [id, decision]) {
-  const { respuesta } = await soloAdmin(request, env);
+export async function decidir(request, env, _jwks, [id, decision], ctx) {
+  const { usuario: admin, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (decision === 'rechazar') {
     const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id)).run();
@@ -43,7 +44,10 @@ export async function decidir(request, env, _jwks, [id, decision]) {
   if (nombre === null) return error('nombre', 400);
   const { meta } = await env.DB.prepare("UPDATE usuarios SET estado = 'aprobado', aprobado_en = ?, nombre = COALESCE(?, nombre) WHERE id = ? AND estado = 'pendiente'")
     .bind(new Date().toISOString(), nombre ?? null, Number(id)).run();
-  if (meta.changes) await sumarSql(env, 'altas').run().catch(() => {});
+  if (meta.changes) {
+    await sumarSql(env, 'altas').run().catch(() => {});
+    await despues(ctx, avisarPaso(env, Number(id), admin.nombre));
+  }
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
 

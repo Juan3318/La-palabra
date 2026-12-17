@@ -1,0 +1,47 @@
+# Crea las claves de los avisos al móvil (Web Push, «VAPID») y guarda la privada como secreto
+# AVISOS_CLAVE del servidor de Cloudflare, sin que nadie la vea: no se escribe en el registro ni en el repositorio.
+# Se ejecuta UNA VEZ, a mano: pestaña «Actions» → «Crear claves de avisos» → «Run workflow».
+# Si la clave ya existe, no hace nada. Para cambiarla (por ejemplo, si se filtrara), escribe «cambiar»:
+# entonces cada móvil tendrá que volver a activar los avisos.
+name: Crear claves de avisos
+
+on:
+  workflow_dispatch:
+    inputs:
+      cambiar:
+        description: 'Escribe «cambiar» solo para sustituir una clave que ya existe'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  crear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Crear y guardar la clave
+        env:
+          CAMBIAR: ${{ inputs.cambiar }}
+        run: |
+          set -euo pipefail
+          npm install --silent --no-save wrangler@4 > /dev/null
+          if npx wrangler secret list --name la-palabra | grep -q '"AVISOS_CLAVE"' && [ "$CAMBIAR" != "cambiar" ]; then
+            echo "La clave AVISOS_CLAVE ya existe. No se ha cambiado nada."
+            exit 0
+          fi
+          # Par de claves P-256 en formato JWK; la privada va directa al secreto por la entrada estándar.
+          node -e "
+            const { generateKeyPairSync } = require('crypto');
+            const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+            const jwk = privateKey.export({ format: 'jwk' });
+            process.stdout.write(JSON.stringify({ kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d }));
+          " | npx wrangler secret put AVISOS_CLAVE --name la-palabra
+          echo "Clave de avisos guardada en Cloudflare."
