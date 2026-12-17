@@ -39,6 +39,7 @@ function pintarIntenciones(recien) {
   const pido = $('#inPido'), gr = $('#inGracias'); pido.innerHTML = ''; gr.innerHTML = '';
   pidoPor().forEach(i => {
     const li = elx('li'), tx = elx('div', 'in-tx'); tx.append(elx('b', null, i.n)); if (i.m) tx.append(elx('small', null, i.m));
+    if (i.av) tx.append(elx('small', 'in-avisado', 'Sabe que le tienes presente'));   // se le avisó con «Te tengo presente»
     const g = elx('button', 'in-dar', 'Dar gracias'); g.type = 'button'; g.setAttribute('aria-label', 'Dar gracias por ' + i.n);
     g.addEventListener('click', () => { const c = claveIntencion(i); if (agradecerIntencion(c)) { contar('intencion-gracias'); pintarIntenciones(c); } });
     li.append(tx, g, botonQuitar(i, false)); pido.append(li);
@@ -94,7 +95,14 @@ $('#inForm').addEventListener('submit', e => {
   if (avisar) {
     // Solo viaja a quién: ni el nombre que escribiste ni el motivo.
     api('/api/presente', { metodo: 'POST', cuerpo: { a: quien } })
-      .then(r => { if (r.estado === 204) contar('capilla-presente'); return r; })
+      .then(r => {
+        if (r.estado === 204) {
+          contar('capilla-presente');
+          const l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave);
+          if (i) { i.av = 1; guardarIntenciones(l); pintarIntenciones(); }
+        }
+        return r;
+      })
       .then(r => msg(r.estado === 204 ? 'Le llegará que le tienes presente.' : 'Guardada. No se ha podido avisar ahora.', r.estado !== 204))
       .catch(() => msg('Guardada. No se ha podido avisar ahora.', true));
   }

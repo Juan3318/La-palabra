@@ -129,6 +129,8 @@ function pintarResumenAvisos() {
   avisosEstado().then(e => { s.textContent = AVISOS_RESUMEN[e]; });
 }
 
+const avisosNoche = () => capEl('p', { clase: 'cap-nota' }, capEl('span', { 'aria-hidden': 'true', texto: '🌙 ' }), 'De 22:00 a 8:00 no suena nada: lo de la noche te llega a las 8:00.');
+
 /* ---------- «Más» → «Avisos» ---------- */
 async function abrirAvisos() {
   $('#more').close();
@@ -178,7 +180,7 @@ const AVISOS_VISTAS = {
       capEl('h3', { clase: 'adm-h', texto: 'Los avisos están apagados en este móvil' }),
       capEl('p', { texto: 'Actívalos para saber al momento cuándo alguien pide oración, enciende una vela por ti o te tiene presente. Nunca se ve en la pantalla de bloqueo lo que alguien ha escrito.' }),
       activar,
-      capEl('p', { clase: 'cap-nota', texto: '🌙 De 22:00 a 8:00 no suena nada: lo de la noche te llega a las 8:00.' }),
+      avisosNoche(),
     ];
   },
   activado: async () => {
@@ -197,7 +199,7 @@ const AVISOS_VISTAS = {
       espera ? capEl('p', { texto: 'Te llegará un aviso cuando Juan te dé paso. Después podrás elegir qué más quieres que te avise.' })
         : capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Qué quieres que te avise?' }),
           ...AVISOS_OPCIONES.map(([v, t, sub]) => capOpcion('radio', 'avisosQue', `avisos-${v}`, t, actual === v, () => elegir(v), sub))),
-      capEl('p', { clase: 'cap-nota', texto: '🌙 De 22:00 a 8:00 no suena nada: lo de la noche te llega a las 8:00.' }),
+      avisosNoche(),
       capBoton('Enviarme un aviso de prueba', async () => {
         try {
           const r = await api('/api/avisos/prueba', { metodo: 'POST', cuerpo: {} });

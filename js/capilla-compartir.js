@@ -5,7 +5,8 @@
 
 const CAP_MAX = 280;
 const capLargo = t => [...t.trim()].length;
-let capBorrador = null;   // { estado, texto, para: {todos}|{grupo}|{personas}, anonima }
+let capBorrador = null;   // { estado, texto, para: {todos}|{grupo}|{personas}, anonima }: el que se está escribiendo
+const capBorradores = {};   // uno por tipo: cambiar entre «Pedir oración» y «Dar gracias» no borra lo escrito
 
 // Una casilla o un botón de radio con su texto, del tamaño de un dedo.
 function capOpcion(tipo, nombre, id, texto, marcada, alCambiar, sub) {
@@ -20,7 +21,7 @@ const capCampo = (id, etiqueta, control, ayuda) => capEl('div', { clase: 'campo'
 /* ---------- pedir oración / dar gracias ---------- */
 CAP_PANTALLAS.pedir = d => {
   const estado = d.estado === 'gracias' ? 'gracias' : 'pide';
-  if (!capBorrador || capBorrador.estado !== estado) capBorrador = { estado, texto: '', para: { todos: true }, anonima: false };
+  capBorrador = capBorradores[estado] || (capBorradores[estado] = { estado, texto: '', para: { todos: true }, anonima: false });
   return d.paso === 2 ? capPedirPaso2(estado) : capPedirPaso1(estado);
 };
 const capTituloPedir = estado => estado === 'gracias' ? 'Dar gracias' : 'Pedir oración';
@@ -153,7 +154,7 @@ async function capEnviar(estado, grupos, boton) {
   if (r && r.estado === 201) {
     contar(estado === 'gracias' ? 'capilla-dar-gracias' : 'capilla-pedir');
     const aviso = capCompartidoCon(b, grupos);
-    capBorrador = null;
+    capBorrador = capBorradores[estado] = null;
     // Esta entrada pasa a ser la lista: «atrás» vuelve a la portada, no a un formulario vacío.
     capNav.pantalla = 'peticiones'; capNav.datos = { pest: estado, filtro: 'mias' }; capNav.foco = true; capNav.aviso = aviso; capNav.ofrecerAvisos = estado === 'pide';   // «Mías»: para ver lo que acabas de compartir
     try { history.replaceState({ capilla: 1, pantalla: capNav.pantalla, datos: capNav.datos, n: capNav.n }, ''); } catch {}
