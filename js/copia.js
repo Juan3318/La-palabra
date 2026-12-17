@@ -38,7 +38,7 @@ function pintarCopia() {
     : 'Cuando ores o añadas personas a «Rezo por», se guardará solo en este móvil. Aquí podrás hacer una copia.';
   const est = $('#copiaEstado');
   const dias = ult ? Math.round((parseISO(todayISO()) - parseISO(ult)) / 864e5) : null;
-  est.textContent = ult ? `Última copia: ${longDate(ult)}.` : (r.hay ? 'Aún no has guardado ninguna copia.' : '');
+  est.textContent = ult ? `Última copia: ${longDate(ult)}.` : (r.hay ? 'Te recomendamos guardar una copia de vez en cuando.' : '');
   est.classList.toggle('aviso', r.hay && (dias === null || dias > 30));   // un recordatorio discreto, sin agobiar
   $('#copiaGuardar').disabled = !r.hay;
 }
