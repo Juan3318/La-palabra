@@ -1,10 +1,11 @@
 // Baja voluntaria: «Darme de baja y borrar lo mío». Borra a la persona y todas sus sesiones.
 import { sumarSql } from './resumen.js';
+import { avisarBaja, despues } from './avisos.js';
 import { json, error } from './respuestas.js';
 import { cookieCaducada, leerSesion } from './sesion.js';
 
 // DELETE /api/yo
-export async function darmeDeBaja(request, env) {
+export async function darmeDeBaja(request, env, _jwks, _p, ctx) {
   const usuario = await leerSesion(env, request);
   if (!usuario) return error('sin-sesion', 401);
   // Juan se entera: solo queda su nombre y la fecha, y se borra al verlo (o a los 30 días).
@@ -13,5 +14,6 @@ export async function darmeDeBaja(request, env) {
   // Solo cuenta como baja quien ya era miembro; retirar una solicitud no es una baja.
   const total = usuario.estado === 'aprobado' ? [sumarSql(env, 'bajas')] : [];
   await env.DB.batch([env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(usuario.id), ...avisos, ...total]);
+  if (usuario.estado === 'aprobado' && usuario.es_admin !== 1) await despues(ctx, avisarBaja(env, usuario.nombre));
   return json(null, 204, { 'Set-Cookie': cookieCaducada() });
 }

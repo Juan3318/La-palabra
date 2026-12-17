@@ -1,5 +1,6 @@
 // Entrar, ver quién soy y salir.
 import { sumar } from './resumen.js';
+import { avisarSolicitud, despues } from './avisos.js';
 import { verificarTokenGoogle } from './google.js';
 import { json, error } from './respuestas.js';
 import { abrirSesion, cerrarSesion, leerSesion, cerrarTodas, cookieCaducada } from './sesion.js';
@@ -13,7 +14,7 @@ const esAdmin = (env, correo) => {
 };
 
 // POST /api/entrar  { credential, consentimiento }
-export async function entrar(request, env, jwks) {
+export async function entrar(request, env, jwks, ctx) {
   const cuerpo = await request.json().catch(() => null);
   if (!cuerpo || typeof cuerpo.credential !== 'string') return error('cuerpo', 400);
   if (typeof cuerpo.consentimiento !== 'string' || !cuerpo.consentimiento) return error('consentimiento', 400);
@@ -37,7 +38,10 @@ export async function entrar(request, env, jwks) {
       aprobado_en = COALESCE(usuarios.aprobado_en, CASE WHEN excluded.es_admin = 1 THEN excluded.aprobado_en END)
     RETURNING *`)
     .bind(google.sub, google.correo, google.nombre, google.nombre, admin ? 'aprobado' : 'pendiente', admin ? 1 : 0, cuerpo.consentimiento, ahora, ahora, admin ? ahora : null).first();
-  if (usuario.creado_en === ahora && usuario.estado === 'pendiente') await sumar(env, 'solicitudes');   // solo la primera vez
+  if (usuario.creado_en === ahora && usuario.estado === 'pendiente') {   // solo la primera vez
+    await sumar(env, 'solicitudes');
+    await despues(ctx, avisarSolicitud(env, usuario.nombre));
+  }
   return json(publico(usuario), 200, { 'Set-Cookie': await abrirSesion(env, usuario.id) });
 }
 

@@ -532,6 +532,59 @@ test.describe('App instalable', () => {
     expect(respondió('https://lapalabradehoy.org/js/app.js', 'no-cors')).toBe(true);
   });
 
+  // Carga sw.js con un navegador simulado que guarda los avisos mostrados y las ventanas abiertas.
+  function swSimulado({ ventanas = [] } = {}) {
+    const vm = require('vm');
+    const oyentes = {}, mostrados = [], abiertas = [], numeros = [];
+    const self = {
+      addEventListener: (tipo, f) => { oyentes[tipo] = f; },
+      registration: {
+        scope: 'https://lapalabradehoy.org/',
+        showNotification: (titulo, op) => { mostrados.push({ titulo, ...op }); return Promise.resolve(); },
+      },
+      clients: {
+        matchAll: () => Promise.resolve(ventanas),
+        openWindow: url => { abiertas.push(url); return Promise.resolve(null); },
+      },
+    };
+    const navigator = { setAppBadge: n => { numeros.push(n); return Promise.resolve(); } };
+    vm.runInNewContext(fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8'), { self, navigator, location: { origin: 'https://lapalabradehoy.org' }, URL, caches: { open: () => new Promise(() => {}) }, fetch: () => new Promise(() => {}), Response: {}, Request: function () {} });
+    const esperar = f => new Promise(ok => f({ waitUntil: p => p.then(ok, ok) }));
+    return {
+      mostrados, abiertas, numeros,
+      push: datos => esperar(ev => oyentes.push({ ...ev, data: datos === undefined ? null : { json: () => JSON.parse(datos) } })),
+      tocar: datosAviso => esperar(ev => oyentes.notificationclick({ ...ev, notification: { data: datosAviso, close() {} } })),
+    };
+  }
+
+  test('el service worker muestra el aviso con el icono, sin texto de nadie, y pone número al icono', async () => {
+    const sw = swSimulado();
+    await sw.push(JSON.stringify({ titulo: 'La capilla', cuerpo: 'María pide oración.', destino: 'detalle:7' }));
+    expect(sw.mostrados).toHaveLength(1);
+    expect(sw.mostrados[0]).toMatchObject({ titulo: 'La capilla', body: 'María pide oración.', icon: 'icons/icon-192.png', data: { destino: 'detalle:7' } });
+    expect(sw.numeros.length).toBe(1);
+    // Un aviso vacío o roto no se queda sin mostrar (los móviles lo exigen), con un texto genérico
+    await sw.push(undefined);
+    await sw.push('no es json');
+    expect(sw.mostrados.slice(1).map(m => m.body)).toEqual(['Hay novedades en La capilla.', 'Hay novedades en La capilla.']);
+    expect(sw.mostrados[2].data.destino).toBe('para-ti');
+  });
+
+  test('al tocar el aviso se abre la app en su sitio, o se avisa a la que ya está abierta', async () => {
+    const sw = swSimulado();
+    await sw.tocar({ destino: 'detalle:7' });
+    expect(sw.abiertas).toEqual(['https://lapalabradehoy.org/?aviso=detalle%3A7']);
+    // Un destino desconocido lleva a la portada de La capilla, nunca a otra web
+    await sw.tocar({ destino: 'https://malo.example' });
+    expect(sw.abiertas[1]).toBe('https://lapalabradehoy.org/?aviso=capilla');
+    const mensajes = [];
+    const abierta = { url: 'https://lapalabradehoy.org/', focus: () => Promise.resolve(), postMessage: m => mensajes.push(m) };
+    const sw2 = swSimulado({ ventanas: [abierta] });
+    await sw2.tocar({ destino: 'para-ti' });
+    expect(sw2.abiertas).toEqual([]);
+    expect(mensajes).toEqual([{ tipo: 'aviso', destino: 'para-ti' }]);
+  });
+
   test('la página de privacidad está publicada aparte y el service worker no la toca', () => {
     const vm = require('vm');
     let alPedir;
@@ -3057,5 +3110,204 @@ test.describe('La capilla · peticiones', () => {
     await page.getByLabel('Uno de mis grupos').check();
     await expect(page.locator('#capResumen')).toHaveText('Crea un grupo o elige otra opción.');
     await expect(page.getByRole('button', { name: '+ Crear un grupo' })).toHaveClass(/primary/);
+  });
+});
+
+test.describe('La capilla · avisos al móvil', () => {
+  const ANA = { nombre: 'Ana', estado: 'aprobado', es_admin: false };
+  const CLAVE = Buffer.alloc(65, 4).toString('base64url');
+  async function servidor(page, extra = {}) {
+    const recibido = [];
+    const rutas = {
+      'GET /api/yo': { estado: 200, datos: ANA },
+      'GET /api/peticiones': { estado: 200, datos: [] },
+      'GET /api/para-ti': { estado: 200, datos: { nuevas: 0, items: [] } },
+      'POST /api/para-ti/visto': { estado: 204 },
+      'GET /api/familia': { estado: 200, datos: [] },
+      'GET /api/grupos': { estado: 200, datos: [] },
+      'GET /api/avisos/clave': { estado: 200, datos: { clave: CLAVE } },
+      'POST /api/avisos/suscripcion': { estado: 204 },
+      'DELETE /api/avisos/suscripcion': { estado: 204 },
+      'GET /api/avisos/preferencia': { estado: 200, datos: { avisos: 'todo' } },
+      'PUT /api/avisos/preferencia': { estado: 204 },
+      'POST /api/avisos/prueba': { estado: 204 },
+      ...extra,
+    };
+    await page.route('**/api/**', async r => {
+      const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname;
+      recibido.push({ clave, cuerpo: r.request().postData() });
+      let resp = rutas[clave];
+      if (typeof resp === 'function') resp = resp(r.request());
+      if (!resp) resp = { estado: 404, datos: { error: 'no-existe' } };
+      return r.fulfill({ status: resp.estado, contentType: 'application/json', body: resp.datos === undefined ? '' : JSON.stringify(resp.datos) });
+    });
+    return recibido;
+  }
+  // Un móvil simulado: permiso de avisos, suscripción y número en el icono.
+  async function movil(page, { permiso = 'default', suscrito = false, responde = 'granted', soporta = true } = {}) {
+    await page.addInitScript(({ permiso, suscrito, responde, soporta }) => {
+      window.__m = { pedidos: 0, badge: null, desuscrito: false, oyentes: {} };
+      if (!soporta) { delete window.PushManager; return; }
+      let p = permiso;
+      const nueva = () => ({ endpoint: 'https://push.ejemplo.es/abc', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'P256', auth: 'AUTH' } }; },
+        unsubscribe() { sub = null; window.__m.desuscrito = true; return Promise.resolve(true); } });
+      let sub = suscrito ? nueva() : null;
+      window.Notification = function () {};
+      Object.defineProperty(window.Notification, 'permission', { get: () => p });
+      window.Notification.requestPermission = () => { window.__m.pedidos++; p = responde; return Promise.resolve(p); };
+      window.PushManager = function () {};
+      const reg = { pushManager: { getSubscription: () => Promise.resolve(sub),
+        subscribe: op => { window.__m.clave = op.applicationServerKey && op.applicationServerKey.length; sub = nueva(); return Promise.resolve(sub); } } };
+      Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {
+        ready: Promise.resolve(reg), register: () => Promise.resolve(reg),
+        addEventListener: (t, f) => { window.__m.oyentes[t] = f; } } });
+      navigator.setAppBadge = n => { window.__m.badge = n; return Promise.resolve(); };
+      navigator.clearAppBadge = () => { window.__m.badge = 0; return Promise.resolve(); };
+    }, { permiso, suscrito, responde, soporta });
+  }
+  const recordar = (page, estado = 'miembro') => page.addInitScript(e => { localStorage.setItem('pl-capilla-estado', e); localStorage.setItem('pl-capilla-bienvenida', '1'); }, estado);
+  const entrar = async (page, ruta = '/') => { await abrir(page, { ruta }); await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); };
+  const abrirAvisos = async page => {
+    await abrir(page); await page.click('#moreBtn');
+    await page.getByRole('button', { name: /^Avisos/ }).click();
+    await expect(page.locator('#avisos')).toBeVisible();
+  };
+  const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+  const auditar = async (page, donde) => {
+    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
+      .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
+    expect(fallos, donde).toEqual([]);
+  };
+
+  test('nunca se pide el permiso al abrir la app ni al entrar en La capilla', async ({ page }) => {
+    await servidor(page); await movil(page); await recordar(page);
+    await entrar(page);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.__m.pedidos)).toBe(0);
+    await expect(page.locator('.cap-avisos-oferta')).toHaveCount(0);
+  });
+
+  test('en la espera se ofrecen los avisos; «Sí, avisadme» pide el permiso y guarda este móvil', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Ana', estado: 'pendiente', es_admin: false } } });
+    await movil(page); await recordar(page, 'pendiente');
+    await entrar(page);
+    const oferta = page.locator('.cap-avisos-oferta');
+    await expect(oferta).toContainText('¿Te avisamos cuando Juan te dé paso?');
+    await oferta.getByRole('button', { name: 'Sí, avisadme' }).click();
+    await expect(oferta).toContainText('Listo: te avisaremos en este móvil.');
+    expect(await page.evaluate(() => window.__m.pedidos)).toBe(1);
+    expect(await page.evaluate(() => window.__m.clave)).toBe(65);
+    const s = recibido.find(x => x.clave === 'POST /api/avisos/suscripcion');
+    expect(JSON.parse(s.cuerpo)).toEqual({ endpoint: 'https://push.ejemplo.es/abc', keys: { p256dh: 'P256', auth: 'AUTH' } });
+  });
+
+  test('«Ahora no» no pide nada y la tarjeta no vuelve a la espera', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Ana', estado: 'pendiente', es_admin: false } } });
+    await movil(page); await recordar(page, 'pendiente');
+    await entrar(page);
+    await page.locator('.cap-avisos-oferta').getByRole('button', { name: 'Ahora no' }).click();
+    await expect(page.locator('.cap-avisos-oferta')).toHaveCount(0);
+    await page.reload(); await page.click('#navCapilla');
+    await expect(page.locator('#capilla')).toContainText('Juan revisará tu solicitud');
+    await expect(page.locator('.cap-avisos-oferta')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__m.pedidos)).toBe(0);
+  });
+
+  test('tras la primera petición se ofrecen una sola vez', async ({ page }) => {
+    await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 30 } } });
+    await movil(page); await recordar(page);
+    await entrar(page);
+    const pedir = async () => {
+      await page.getByRole('button', { name: 'Pedir oración' }).first().click();
+      await page.fill('#capTexto', 'Por mi madre'); await page.click('#capSeguir');
+      await page.click('#capEnviar');
+      await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    };
+    await pedir();
+    await expect(page.locator('.cap-avisos-oferta')).toContainText('¿Quieres saber cuándo rezan por ti?');
+    await page.locator('.cap-avisos-oferta').getByRole('button', { name: 'Ahora no' }).click();
+    await page.click('.cap-sub .pa-atras');
+    await pedir();
+    await expect(page.locator('.cap-avisos-oferta')).toHaveCount(0);
+  });
+
+  test('«Más» → «Avisos»: activar, elegir, probar y desactivar', async ({ page }) => {
+    const recibido = await servidor(page); await movil(page); await recordar(page);
+    await abrirAvisos(page);
+    await expect(page.locator('#avisos')).toContainText('Los avisos están apagados en este móvil');
+    await page.getByRole('button', { name: 'Activar los avisos' }).click();
+    await expect(page.locator('#avisos')).toContainText('Activados en este móvil');
+    await expect(page.getByRole('radio', { name: /Todo lo de la familia/ })).toBeChecked();
+    await expect(page.locator('#avisos')).toContainText('De 22:00 a 8:00 no suena nada');
+    await page.getByRole('radio', { name: /Solo lo que me piden a mí/ }).check();
+    await expect(page.locator('#avisosEstado')).toHaveText('Guardado. Vale para todos tus móviles.');
+    expect(JSON.parse(recibido.find(x => x.clave === 'PUT /api/avisos/preferencia').cuerpo)).toEqual({ avisos: 'mio' });
+    await page.getByRole('button', { name: 'Enviarme un aviso de prueba' }).click();
+    await expect(page.locator('#avisosEstado')).toContainText('Te hemos enviado un aviso de prueba');
+    expect(recibido.some(x => x.clave === 'POST /api/avisos/prueba')).toBe(true);
+    await page.getByRole('button', { name: 'Desactivar en este móvil' }).click();
+    await expect(page.locator('#avisos')).toContainText('Los avisos están apagados en este móvil');
+    expect(await page.evaluate(() => window.__m.desuscrito)).toBe(true);
+    expect(JSON.parse(recibido.find(x => x.clave === 'DELETE /api/avisos/suscripcion').cuerpo)).toEqual({ endpoint: 'https://push.ejemplo.es/abc' });
+  });
+
+  test('si el móvil los bloqueó, se explica cómo activarlos en los ajustes, sin volver a pedir', async ({ page }) => {
+    await servidor(page); await movil(page, { permiso: 'denied' }); await recordar(page);
+    await abrirAvisos(page);
+    await expect(page.locator('#avisos')).toContainText('Este móvil tiene los avisos bloqueados');
+    await expect(page.getByRole('button', { name: 'Activar los avisos' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Ya los he activado' }).click();
+    expect(await page.evaluate(() => window.__m.pedidos)).toBe(0);
+  });
+
+  test('si el móvil no puede recibir avisos, se dice sin más', async ({ page }) => {
+    await servidor(page); await movil(page, { soporta: false }); await recordar(page);
+    await abrirAvisos(page);
+    await expect(page.locator('#avisos')).toContainText('Este móvil no puede recibir avisos de la app');
+  });
+
+  test('al abrir desde un aviso, la app va a su sitio', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: { id: 5, estado: 'pide', texto: 'Por mi padre', respuesta: null, autor: 'María', mia: false, para: { todos: true }, velas: 0, vela_hoy: false, quienes: [], creada_en: '2026-12-13T08:00:00Z', gracias_en: null } } });
+    await movil(page); await recordar(page);
+    await abrir(page, { ruta: '/?aviso=detalle%3A5', esperar: false });   // La capilla tapa la portada
+    await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('#capT')).toHaveText('María pide oración');
+    expect(recibido.some(x => x.clave === 'GET /api/peticiones/5')).toBe(true);
+    expect(new URL(page.url()).search).toBe('');
+    // Con la app ya abierta, el aviso llega como mensaje del service worker
+    await page.evaluate(() => window.__m.oyentes.message({ data: { tipo: 'aviso', destino: 'para-ti' } }));
+    await expect(page.locator('#capT')).toHaveText('Para ti');
+  });
+
+  test('el número de novedades se pone también en el icono de la app', async ({ page }) => {
+    await servidor(page, { 'GET /api/para-ti': { estado: 200, datos: { nuevas: 3, items: [] } } });
+    await movil(page); await recordar(page);
+    await abrir(page);
+    await expect.poll(() => page.evaluate(() => window.__m.badge)).toBe(3);
+    await page.evaluate(() => capNumero(0));
+    expect(await page.evaluate(() => window.__m.badge)).toBe(0);
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`avisos sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await servidor(page); await movil(page, { permiso: 'granted', suscrito: true }); await recordar(page);
+      await abrirAvisos(page);
+      await expect(page.locator('#avisos')).toContainText('Activados en este móvil');
+      await auditar(page, 'avisos activados');
+    });
+  }
+});
+
+test.describe('La capilla · avisos en iPhone sin instalar', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1' });
+  test('en Safari se explica cómo instalar la app en vez de pedir el permiso', async ({ page }) => {
+    await page.route('**/api/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nombre: 'Ana', estado: 'aprobado', es_admin: false }) }));
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); window.Notification = function () {}; window.Notification.requestPermission = () => { window.__pedido = true; }; });
+    await abrir(page); await page.click('#moreBtn');
+    await page.getByRole('button', { name: /^Avisos/ }).click();
+    await expect(page.locator('#avisos')).toContainText('Primero, instala La Palabra de hoy');
+    expect(await page.evaluate(() => window.__pedido)).toBeUndefined();
   });
 });

@@ -1053,3 +1053,15 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 @media (display-mode: standalone){
   html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 }
+
+/* ---------- Avisos al móvil (Fase 1C) ---------- */
+.cap-avisos-oferta{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:18px 0}
+.cap-avisos-oferta p{margin:6px 0 0;line-height:1.5}
+.cap-oferta-t{font-family:'Fraunces',serif;font-size:19px;margin:0}
+.cap-oferta-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.cap-oferta-btns .btn{min-height:48px;flex:1 1 140px}
+.cap-oferta-msg:empty{display:none}
+#avisosIn .btn{min-height:48px;width:100%;margin-top:12px}
+#avisosIn .btn.link{width:auto}
+#avisosIn .cap-opciones{margin-top:8px}
+.adm-estado:empty{display:none}

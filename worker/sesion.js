@@ -52,7 +52,11 @@ export async function cerrarSesion(env, request) {
 
 // Cierra todas las sesiones de una persona (móvil perdido, por ejemplo).
 export async function cerrarTodas(env, usuarioId) {
-  await env.DB.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(usuarioId).run();
+  // También sus avisos: un móvil perdido no debe seguir enseñando novedades de la familia.
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM sesiones WHERE usuario_id = ?').bind(usuarioId),
+    env.DB.prepare('DELETE FROM suscripciones WHERE usuario_id = ?').bind(usuarioId),
+  ]);
 }
 
 export const cookieCaducada = () => `${NOMBRE}=; ${ATRIBUTOS}; Max-Age=0`;
