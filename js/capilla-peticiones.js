@@ -220,6 +220,7 @@ CAP_PANTALLAS.peticiones = d => {
     capEl('div', { clase: 'cap-filtros', role: 'group', 'aria-label': 'De quién' },
       ...CAP_FILTROS.map(([v, t]) => toggle(t, filtro === v, () => cambiar({ filtro: v })))),
     capMsg(),
+    capNav.ofrecerAvisos && typeof avisosOfertaPeticion === 'function' ? (capNav.ofrecerAvisos = false, avisosOfertaPeticion()) : null,   // tras tu primera petición
     hueco,
   ];
 };
@@ -371,6 +372,8 @@ function capNumero(n) {
   let num = b.querySelector('.nav-num');
   if (!num) { num = capEl('span', { clase: 'nav-num', 'aria-hidden': 'true', hidden: '' }); b.append(num); }
   num.hidden = !n; num.textContent = n > 9 ? '9+' : String(n || '');
+  // El mismo número sobre el icono de la app, donde el móvil lo permite.
+  try { if (n && navigator.setAppBadge) navigator.setAppBadge(n).catch(() => {}); else if (!n && navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch {}
   if (n) b.setAttribute('aria-label', `La capilla, ${capPlural(n, 'novedad', 'novedades')}`); else b.removeAttribute('aria-label');
 }
 // Al abrir la app (y al volver a ella), un miembro ve si hay algo nuevo. Sin red, nada.
