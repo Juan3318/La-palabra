@@ -1,6 +1,11 @@
 // Mis grupos: listas de personas que cada miembro crea para sí. Solo las ve su dueño.
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
+import { cifrar, leerCampo, hayClave } from './cifrado.js';
+import { pasaTope } from './topes.js';
+
+// El nombre del grupo («Por la quimio de mamá») puede decir mucho: se guarda cifrado y atado al grupo.
+const atadoGrupo = id => `grupo:${id}:nombre`;
 
 const MAX_MIEMBROS = 50;
 
@@ -34,21 +39,24 @@ export async function misGrupos(request, env) {
     LEFT JOIN grupo_miembros gm ON gm.grupo_id = g.id WHERE g.dueno_id = ? ORDER BY g.id, gm.usuario_id`).bind(usuario.id).all();
   const grupos = new Map();
   for (const f of results) {
-    if (!grupos.has(f.id)) grupos.set(f.id, { id: f.id, nombre: f.nombre, miembros: [] });
+    if (!grupos.has(f.id)) grupos.set(f.id, { id: f.id, nombre: await leerCampo(env, f.nombre, atadoGrupo(f.id)), miembros: [] });
     if (f.usuario_id != null) grupos.get(f.id).miembros.push(f.usuario_id);
   }
-  return json([...grupos.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })));
+  return json([...grupos.values()].filter(g => g.nombre !== null).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' })));
 }
 
 // POST /api/grupos { nombre, miembros }
 export async function crearGrupo(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
+  if (!hayClave(env)) return error('sin-clave', 503);
   const c = await leerCuerpo(request, env, usuario);
   if (c.respuesta) return c.respuesta;
-  const g = await env.DB.prepare('INSERT INTO grupos (dueno_id, nombre, creado_en) VALUES (?, ?, ?) RETURNING id')
-    .bind(usuario.id, c.nombre, new Date().toISOString()).first();
-  await env.DB.batch(insertarMiembros(env, g.id, c.miembros));
+  if (!await pasaTope(env, usuario.id, 'grupo-crear')) return error('muchos', 429);
+  const g = await env.DB.prepare("INSERT INTO grupos (dueno_id, nombre, creado_en) VALUES (?, '', ?) RETURNING id")
+    .bind(usuario.id, new Date().toISOString()).first();
+  await env.DB.batch([env.DB.prepare('UPDATE grupos SET nombre = ? WHERE id = ?').bind(await cifrar(env, c.nombre, atadoGrupo(g.id)), g.id),
+    ...insertarMiembros(env, g.id, c.miembros)]);
   return json({ id: g.id }, 201);
 }
 
@@ -58,10 +66,12 @@ export async function cambiarGrupo(request, env, _jwks, [id]) {
   if (respuesta) return respuesta;
   const g = await env.DB.prepare('SELECT id FROM grupos WHERE id = ? AND dueno_id = ?').bind(Number(id), usuario.id).first();
   if (!g) return error('no-existe', 404);
+  if (!hayClave(env)) return error('sin-clave', 503);
   const c = await leerCuerpo(request, env, usuario);
   if (c.respuesta) return c.respuesta;
+  if (!await pasaTope(env, usuario.id, 'grupo-cambiar')) return error('muchos', 429);
   await env.DB.batch([
-    env.DB.prepare('UPDATE grupos SET nombre = ? WHERE id = ?').bind(c.nombre, g.id),
+    env.DB.prepare('UPDATE grupos SET nombre = ? WHERE id = ?').bind(await cifrar(env, c.nombre, atadoGrupo(g.id)), g.id),
     env.DB.prepare('DELETE FROM grupo_miembros WHERE grupo_id = ?').bind(g.id),
     ...insertarMiembros(env, g.id, c.miembros),
   ]);

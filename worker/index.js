@@ -4,8 +4,9 @@ import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, 
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
-import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, velasVistas } from './peticiones.js';
+import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, velasVistas, recifrar } from './peticiones.js';
 import { paraTi, presente, visto } from './para-ti.js';
+import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
 import { clave, desuscribir, enviarPendientes, preferencia, prueba, suscribir } from './avisos.js';
@@ -70,7 +71,7 @@ export function crearApp({ jwks }) {
     // cada hora sale lo que esperaba del silencio nocturno (solo a partir de las 8:00 de Madrid).
     async scheduled(evento, env, ctx) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
-      else ctx.waitUntil(enviarPendientes(env));
+      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env)]));
     },
   };
 }
