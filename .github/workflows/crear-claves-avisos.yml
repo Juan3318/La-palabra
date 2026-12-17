@@ -32,8 +32,13 @@ jobs:
           CAMBIAR: ${{ inputs.cambiar }}
         run: |
           set -euo pipefail
-          npm install --silent --no-save wrangler@4 > /dev/null
-          if npx wrangler secret list --name la-palabra | grep -q '"AVISOS_CLAVE"' && [ "$CAMBIAR" != "cambiar" ]; then
+          npm install --silent --no-save wrangler@4.173.1 > /dev/null
+          # Primero se mira si ya existe. Si la consulta falla, el flujo se para: nunca se sustituye
+          # una clave buena por un fallo de red (cada móvil tendría que volver a activar los avisos).
+          npx wrangler secret list --name la-palabra --format json > lista.json
+          EXISTE=$(node -e "const l = JSON.parse(require('fs').readFileSync('lista.json', 'utf8')); if (!Array.isArray(l)) process.exit(1); console.log(l.some(s => s.name === 'AVISOS_CLAVE') ? 'si' : 'no')")
+          rm -f lista.json
+          if [ "$EXISTE" = "si" ] && [ "$CAMBIAR" != "cambiar" ]; then
             echo "La clave AVISOS_CLAVE ya existe. No se ha cambiado nada."
             exit 0
           fi
