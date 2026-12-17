@@ -1065,3 +1065,6 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 #avisosIn .btn.link{width:auto}
 #avisosIn .cap-opciones{margin-top:8px}
 .adm-estado:empty{display:none}
+.avisos-ok{font-weight:600;font-size:18px;margin:14px 0 4px}
+.cap-enlaces .cap-mis-grupos{width:auto}
+.cap-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}

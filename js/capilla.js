@@ -201,8 +201,8 @@ const CAP_VISTAS = {
     capCabecera(CAP_LEMA),
     capEstado(CAP_TXT.espera),
     capEl('p', { clase: 'cap-nota', texto: 'Mientras tanto, todo lo demás de la app funciona como siempre.' }),
+    typeof avisosOfertaEspera === 'function' ? (avisosRevisarEspera(), avisosOfertaEspera()) : null,   // capilla-avisos.js
     capBoton('Comprobar ahora', comprobarCapilla, false, 'capComprobar'),
-    typeof avisosOfertaEspera === 'function' ? avisosOfertaEspera() : null,   // capilla-avisos.js
   ],
 
   rechazado: () => [
@@ -252,6 +252,7 @@ function pintarMasCapilla() {
   $('#salirTodos').hidden = !p;
   $('#misGrupos').hidden = !(p && p.estado === 'aprobado');
   $('#abrirAvisos').hidden = !p;
+  if (typeof pintarResumenAvisos === 'function') pintarResumenAvisos();
   if (p && p.es_admin) pintarResumen();
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
