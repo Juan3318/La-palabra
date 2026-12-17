@@ -235,6 +235,15 @@ El Rosario viviente, la novena en comunidad y el Rosario en directo son tres for
 - La novedad llega a quienes ven esa petición u oración, sin aviso a nadie más.
 - **Tres reacciones fijas**, solo en novedades y acciones de gracias: 🙏 *Sigo rezando*, 🤍 *Te acompaño*, 🙌 *¡Gracias a Dios!*. Quien escribió ve quién reaccionó; los demás no ven recuentos. Sin catálogo de emojis.
 
+**Fase 2, parte 1: novedades y reacciones (decidido con Juan el 17 dic 2026).** Orden de la Fase 2: 1) novedades y reacciones, 2) Rosario viviente, 3) novenas. No habrá memoria de gracias esta Navidad (La capilla se estrenó el 15 y no hay acciones de gracias suficientes); la primera será en Pascua.
+- **«Contar cómo va»** en la propia petición, junto a «Cambiar el texto» (que sigue sustituyendo el texto sin avisar). Cada novedad se añade debajo con su fecha, sin borrar las anteriores; se puede contar varias veces. Solo su autor. Si la petición va sin nombre, la novedad también.
+- **Aviso al móvil (decisión de Juan): a todas las personas que ven la petición**, hayan encendido vela o no, respetando la preferencia de cada uno («Solo lo que me piden a mí» cuenta si la petición iba a esa persona) y el silencio nocturno. Texto: «María cuenta cómo va 🙏» o «Alguien de la familia cuenta cómo va»; nunca el texto de la novedad en la pantalla de bloqueo. [propuesta de Claude] También entra en «Para ti» y en el número del icono.
+- Quien ve la petición lee las novedades dentro, de la más reciente a la más antigua. En la lista, solo «Hay novedades · 17 dic».
+- **Reacciones** (🙏 Sigo rezando · 🤍 Te acompaño · 🙌 ¡Gracias a Dios!) en cada novedad y en cada acción de gracias: una por persona, que se puede cambiar o quitar. [propuesta de Claude] Al autor le llegan en «Para ti», **sin aviso al móvil**. Quien escribió ve quién reaccionó; los demás solo su propia reacción, sin recuentos.
+- **«Decírselo por WhatsApp»** (7.6) en petición, novedad y acción de gracias: abre WhatsApp con el texto escrito y cada uno elige a quién mandarlo; la app no necesita teléfonos. No aparece si va sin nombre.
+- Panel: totales de novedades y reacciones.
+- **Enfoque**: dos tablas nuevas (novedades, reacciones) colgadas de la petición; ven y reciben exactamente quienes ven la petición (sin otra lista que mantener). Texto cifrado y atado a su novedad. Alternativa descartada: un módulo aparte con su propia visibilidad, porque duplicaría la regla de quién ve qué, que es donde un error expone datos. Estimación: 2 sesiones.
+
 ### 7.6 Decirle por WhatsApp que rezas
 Botón junto a «Rezo por» que abre WhatsApp con un mensaje ya escrito, editable antes de enviar:
 - Petición: «🙏 María, te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande 🤍»
