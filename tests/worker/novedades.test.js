@@ -87,3 +87,78 @@ describe('contar cómo va', () => {
     expect(await total('novedades')).toBe(antes + 1);
   });
 });
+
+const reaccionar = (m, objeto, r) => pedir('/api/reacciones', m.cookie, 'PUT', { ...objeto, r });
+const filas = novedad => env.DB.prepare('SELECT r FROM reacciones WHERE novedad_id = ?').bind(novedad).all().then(x => x.results.map(f => f.r));
+
+describe('reacciones', () => {
+  it('reaccionar, cambiar y quitar: una sola fila por persona', async () => {
+    const a = await miembro('rx-a1', 'Ana'), b = await miembro('rx-b1', 'Bea');
+    const id = await publicar(a, { todos: true });
+    const n = (await contar(a, id, 'Ya está en planta')).datos.id;
+    expect(await reaccionar(b, { novedad: n }, 'rezo')).toMatchObject({ estado: 200, datos: { r: 'rezo' } });
+    expect((await pedir(`/api/peticiones/${id}`, b.cookie)).datos.novedades[0].mi_reaccion).toBe('rezo');
+    await reaccionar(b, { novedad: n }, 'acompano');
+    expect(await filas(n)).toEqual(['acompano']);
+    expect(await reaccionar(b, { novedad: n }, null)).toMatchObject({ estado: 200, datos: { r: null } });
+    expect(await filas(n)).toEqual([]);
+  });
+
+  it('el autor ve quién; los demás no ven recuentos', async () => {
+    const a = await miembro('rx-a2', 'Ana'), b = await miembro('rx-b2', 'Bea'), c = await miembro('rx-c2', 'Carlos');
+    const id = await publicar(a, { todos: true });
+    const n = (await contar(a, id, 'Algo')).datos.id;
+    await reaccionar(b, { novedad: n }, 'acompano');
+    expect((await pedir(`/api/peticiones/${id}`, a.cookie)).datos.novedades[0].reacciones).toEqual([{ nombre: 'Bea', r: 'acompano' }]);
+    const deC = (await pedir(`/api/peticiones/${id}`, c.cookie)).datos.novedades[0];
+    expect(deC).not.toHaveProperty('reacciones');
+    expect(deC.mi_reaccion).toBeNull();
+  });
+
+  it('no se reacciona a lo propio ni a lo que no se ve', async () => {
+    const a = await miembro('rx-a3', 'Ana'), b = await miembro('rx-b3'), c = await miembro('rx-c3');
+    const id = await publicar(a, { personas: [b.id] });
+    const n = (await contar(a, id, 'Algo')).datos.id;
+    expect((await reaccionar(a, { novedad: n }, 'rezo')).estado).toBe(404);
+    expect((await reaccionar(c, { novedad: n }, 'rezo')).estado).toBe(404);
+    expect((await reaccionar(c, { novedad: 999999 }, 'rezo')).estado).toBe(404);
+  });
+
+  it('en una acción de gracias sí; en una petición que aún pide, no', async () => {
+    const a = await miembro('rx-a4', 'Ana'), b = await miembro('rx-b4', 'Bea');
+    const id = await publicar(a, { todos: true });
+    expect((await reaccionar(b, { gracias: id }, 'gracias')).estado).toBe(404);
+    await pedir(`/api/peticiones/${id}/gracias`, a.cookie, 'POST', {});
+    expect((await reaccionar(b, { gracias: id }, 'gracias')).estado).toBe(200);
+    expect((await pedir(`/api/peticiones/${id}`, b.cookie)).datos.mi_reaccion).toBe('gracias');
+    expect((await pedir(`/api/peticiones/${id}`, a.cookie)).datos.reacciones).toEqual([{ nombre: 'Bea', r: 'gracias' }]);
+  });
+
+  it('una reacción desconocida o un objeto mal formado no vale', async () => {
+    const a = await miembro('rx-a5', 'Ana'), b = await miembro('rx-b5');
+    const id = await publicar(a, { todos: true });
+    const n = (await contar(a, id, 'Algo')).datos.id;
+    expect((await reaccionar(b, { novedad: n }, 'risa')).datos.error).toBe('r');
+    expect((await pedir('/api/reacciones', b.cookie, 'PUT', { novedad: n, gracias: id, r: 'rezo' })).estado).toBe(400);
+    expect((await pedir('/api/reacciones', b.cookie, 'PUT', { r: 'rezo' })).estado).toBe(400);
+  });
+
+  it('el panel solo cuenta al crear, no al cambiar', async () => {
+    const a = await miembro('rx-a6', 'Ana'), b = await miembro('rx-b6');
+    const id = await publicar(a, { todos: true });
+    const n = (await contar(a, id, 'Algo')).datos.id;
+    const antes = await total('reacciones');
+    await reaccionar(b, { novedad: n }, 'rezo');
+    await reaccionar(b, { novedad: n }, 'acompano');
+    expect(await total('reacciones')).toBe(antes + 1);
+  });
+
+  it('darse de baja borra mis reacciones', async () => {
+    const a = await miembro('rx-a7', 'Ana'), b = await miembro('rx-b7');
+    const id = await publicar(a, { todos: true });
+    const n = (await contar(a, id, 'Algo')).datos.id;
+    await reaccionar(b, { novedad: n }, 'rezo');
+    expect((await pedir('/api/yo', b.cookie, 'DELETE')).estado).toBe(204);
+    expect(await filas(n)).toEqual([]);
+  });
+});

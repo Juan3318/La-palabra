@@ -111,4 +111,23 @@ describe('para ti', () => {
     for (const a2 of [a.id, 999999, 'x'])
       expect(await pedir('/api/presente', a.cookie, 'POST', { a: a2 })).toMatchObject({ estado: 400, datos: { error: 'miembros' } });
   });
+
+  it('novedades de lo que veo y reacciones a lo mío; abrir mi petición apaga sus reacciones', async () => {
+    const a = await miembro('g-pt-nv1', 'Ana'), b = await miembro('g-pt-nv2', 'Bea');
+    const id = (await publicar(a.cookie, { texto: 'Por mi padre, que está ingresado' })).datos.id;
+    const anon = (await publicar(a.cookie, { texto: 'Algo mío', anonima: true })).datos.id;
+    const n = (await pedir(`/api/peticiones/${id}/novedades`, a.cookie, 'POST', { texto: 'Ya está en planta' })).datos.id;
+    await pedir(`/api/peticiones/${anon}/novedades`, a.cookie, 'POST', { texto: 'Mejor' });
+    const deB = (await paraTi(b.cookie)).items.filter(i => i.tipo === 'novedad');
+    expect(deB.find(i => i.peticion_id === id)).toMatchObject({ quien: 'Ana', texto: 'Por mi padre, que está ingresado', nueva: true });
+    expect(deB.find(i => i.peticion_id === anon).quien).toBeNull();
+    expect(JSON.stringify(deB)).not.toContain('planta');
+    expect((await paraTi(a.cookie)).items.filter(i => i.tipo === 'novedad')).toEqual([]);
+
+    await pedir('/api/reacciones', b.cookie, 'PUT', { novedad: n, r: 'rezo' });
+    const reac = (await paraTi(a.cookie)).items.find(i => i.tipo === 'reaccion');
+    expect(reac).toMatchObject({ quien: 'Bea', r: 'rezo', sobre: 'novedad', peticion_id: id, nueva: true });
+    expect((await pedir(`/api/peticiones/${id}/visto`, a.cookie, 'POST', {})).estado).toBe(204);
+    expect((await paraTi(a.cookie)).items.find(i => i.tipo === 'reaccion').nueva).toBe(false);
+  });
 });

@@ -17,7 +17,7 @@ export async function paraTi(request, env) {
   if (respuesta) return respuesta;
   if (!hayClave(env)) return error('sin-clave', 503);
   const yo = usuario.id, desde = new Date(Date.now() - DIAS * 864e5).toISOString();
-  const [velas, peticiones, gracias, presentes] = (await env.DB.batch([
+  const [velas, peticiones, gracias, presentes, novedades, reacciones] = (await env.DB.batch([
     // Velas que otros encienden en lo mío: la más reciente de cada persona en cada petición.
     env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, p.velas_vistas_en AS vista, u.nombre AS quien, MAX(v.creada_en) AS cuando FROM velas v
       JOIN peticiones p ON p.id = v.peticion_id JOIN usuarios u ON u.id = v.usuario_id
@@ -31,6 +31,15 @@ export async function paraTi(request, env) {
       AND p.autor_id != ? AND EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?) AND ${VISIBLE}`).bind(desde, yo, yo, yo, yo),
     env.DB.prepare(`SELECT u.nombre AS quien, pr.creado_en AS cuando FROM presentes pr JOIN usuarios u ON u.id = pr.de_id
       WHERE pr.a_id = ? AND pr.creado_en > ?`).bind(yo, desde),
+    // Novedades («cuenta cómo va») de lo que veo y no es mío. Se muestra el texto de la petición, no el de la novedad.
+    env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, p.anonima, u.nombre AS autor, n.creada_en AS cuando FROM novedades n
+      JOIN peticiones p ON p.id = n.peticion_id JOIN usuarios u ON u.id = p.autor_id
+      WHERE p.autor_id != ? AND n.creada_en > ? AND ${VISIBLE}`).bind(yo, desde, yo, yo),
+    // Reacciones de otros a mis novedades y a mis acciones de gracias.
+    env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, p.velas_vistas_en AS vista, u.nombre AS quien, x.r,
+        CASE WHEN x.novedad_id IS NULL THEN 'gracias' ELSE 'novedad' END AS sobre, x.creada_en AS cuando FROM reacciones x
+      LEFT JOIN novedades n ON n.id = x.novedad_id JOIN peticiones p ON p.id = COALESCE(n.peticion_id, x.peticion_id)
+      JOIN usuarios u ON u.id = x.usuario_id WHERE p.autor_id = ? AND x.usuario_id != ? AND x.creada_en > ?`).bind(yo, yo, desde),
   ])).map(r => r.results);
 
   const quien = f => f.anonima ? null : f.autor;
@@ -39,6 +48,8 @@ export async function paraTi(request, env) {
     ...await Promise.all(peticiones.map(async f => ({ tipo: 'peticion', estado: f.estado, cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto, f.peticion_id) }))),
     ...await Promise.all(gracias.map(async f => ({ tipo: 'gracias', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto, f.peticion_id) }))),
     ...presentes.map(f => ({ tipo: 'presente', cuando: f.cuando, quien: f.quien })),
+    ...await Promise.all(novedades.map(async f => ({ tipo: 'novedad', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto, f.peticion_id) }))),
+    ...await Promise.all(reacciones.map(async f => ({ tipo: 'reaccion', vista: f.vista, cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, r: f.r, sobre: f.sobre, texto: await leerTexto(env, f.texto, f.peticion_id) }))),
   ].filter(i => i.tipo === 'presente' || i.texto !== null).map(i => i.texto ? { ...i, texto: corto(i.texto) } : i).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, MAX)
     .map(({ vista, ...i }) => ({ ...i, nueva: i.cuando > ultimaVista(usuario, i, vista) }));
   return json({ nuevas: items.filter(i => i.nueva).length, items });
@@ -49,8 +60,8 @@ export async function paraTi(request, env) {
 function ultimaVista(usuario, item, velasVistas) {
   const fechas = [usuario.visto_en];
   if (item.tipo === 'gracias' || (item.tipo === 'peticion' && item.estado === 'gracias')) fechas.push(usuario.gracias_vistas_en);
-  else if (item.tipo === 'peticion') fechas.push(usuario.peticiones_vistas_en);
-  if (item.tipo === 'vela') fechas.push(velasVistas);
+  else if (item.tipo === 'peticion' || item.tipo === 'novedad') fechas.push(usuario.peticiones_vistas_en);
+  if (item.tipo === 'vela' || item.tipo === 'reaccion') fechas.push(velasVistas);
   return fechas.filter(Boolean).sort().pop() || '';
 }
 

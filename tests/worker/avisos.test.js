@@ -132,6 +132,37 @@ describe('quién recibe qué (de día)', () => {
     expect(JSON.stringify(llegados)).not.toContain('Carmen');
   });
 
+  it('una novedad avisa a todos los que ven la petición, sin su texto; reaccionar no avisa', async () => {
+    const a = await miembro('g-av-nv1', 'Ana'), b = await miembro('g-av-nv2', 'Bea'), c = await miembro('g-av-nv3'), d = await miembro('g-av-nv4');
+    const [ea, eb, ec, ed] = [await conMovil(a), await conMovil(b), await conMovil(c), await conMovil(d)];
+    await llamar('/api/avisos/preferencia', { metodo: 'PUT', cookie: c.cookie, cuerpo: { avisos: 'mio' } });
+    await llamar('/api/avisos/preferencia', { metodo: 'PUT', cookie: d.cookie, cuerpo: { avisos: 'mio' } });
+    const todos = (await pub(a, {})).datos.id, aD = (await pub(a, { para: { personas: [d.id] } })).datos.id;
+    llegados.length = 0;
+    const contar = id => llamar(`/api/peticiones/${id}/novedades`, { metodo: 'POST', cookie: a.cookie, entorno: dia, cuerpo: { texto: 'Ya está en planta' } });
+    const n = (await contar(todos)).datos.id;
+    expect(para(eb)).toEqual(['Ana cuenta cómo va 🙏']);
+    expect(llegados.find(l => l.a === eb).destino).toBe(`detalle:${todos}`);
+    expect(para(ec)).toEqual([]);           // «solo lo mío»: lo de toda la familia no le suena
+    expect(para(ea)).toEqual([]);
+    await contar(aD);
+    expect(para(ed)).toEqual(['Ana cuenta cómo va 🙏']);   // a ella se la piden
+    expect(JSON.stringify(llegados)).not.toContain('planta');
+    const antes = llegados.length;
+    await llamar('/api/reacciones', { metodo: 'PUT', cookie: b.cookie, entorno: dia, cuerpo: { novedad: n, r: 'rezo' } });
+    expect(llegados.length).toBe(antes);
+  });
+
+  it('la novedad de una petición sin nombre no revela al autor', async () => {
+    const a = await miembro('g-av-nv5', 'Carmen'), b = await miembro('g-av-nv6');
+    const eb = await conMovil(b);
+    const id = (await pub(a, { anonima: true })).datos.id;
+    llegados.length = 0;
+    await llamar(`/api/peticiones/${id}/novedades`, { metodo: 'POST', cookie: a.cookie, entorno: dia, cuerpo: { texto: 'Mejor' } });
+    expect(para(eb)).toEqual(['Alguien de la familia cuenta cómo va 🙏']);
+    expect(JSON.stringify(llegados)).not.toContain('Carmen');
+  });
+
   it('«Solo lo que me piden a mí» no recibe lo de toda la familia; «Nada» no recibe nada', async () => {
     const a = await miembro('g-av-m1', 'Ana'), b = await miembro('g-av-m2'), c = await miembro('g-av-m3');
     const [eb, ec] = [await conMovil(b), await conMovil(c)];

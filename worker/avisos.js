@@ -197,6 +197,17 @@ export async function avisarRespuesta(env, peticionId) {
   return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
 }
 
+// Una novedad («Contar cómo va»): a todos los que ven la petición menos su autor. Es «suyo» para
+// quien la recibió directamente o encendió vela; lo de toda la familia, para los demás. Nunca lleva el texto.
+export async function avisarNovedad(env, peticionId) {
+  const p = await env.DB.prepare('SELECT p.id, p.autor_id, p.anonima, p.para_todos, u.nombre AS autor FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticionId).first();
+  if (!p) return;
+  const suyos = new Set((await env.DB.prepare(`SELECT usuario_id AS id FROM velas WHERE peticion_id = ?1 UNION SELECT usuario_id FROM destinatarios WHERE peticion_id = ?1`).bind(p.id).all()).results.map(r => r.id));
+  const ven = p.para_todos ? await miembrosMenos(env, p.autor_id) : [...suyos];
+  const cuerpo = `${quienEs(p)} cuenta cómo va 🙏`;
+  return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
+}
+
 // Una vela por lo de otro: al autor, como mucho una vez cada 3 horas por petición.
 export async function avisarVela(env, peticionId, quien) {
   const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();

@@ -5,11 +5,13 @@ import { soloMiembro, textoValido } from './familia.js';
 import { cifrar, leerCampo, esCifrado, hayClave } from './cifrado.js';
 import { pasaTope } from './topes.js';
 import { sumar } from './resumen.js';
+import { VISIBLE } from './peticiones.js';
+import { avisarNovedad, despues } from './avisos.js';
 
 export const atadoNovedad = id => `novedad:${id}:texto`;
 
 // POST /api/peticiones/:id/novedades { texto }: solo su autor y mientras pide oración.
-export async function contarNovedad(request, env, _jwks, [id]) {
+export async function contarNovedad(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const p = await env.DB.prepare('SELECT id, estado FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id).first();
@@ -26,6 +28,7 @@ export async function contarNovedad(request, env, _jwks, [id]) {
     await env.DB.prepare('UPDATE novedades SET texto = ? WHERE id = ?').bind(await cifrar(env, texto, atadoNovedad(fila.id)), fila.id).run();
   } catch (e) { await env.DB.prepare('DELETE FROM novedades WHERE id = ?').bind(fila.id).run(); throw e; }
   await sumar(env, 'novedades');
+  await despues(ctx, avisarNovedad(env, p.id));
   return json({ id: fila.id }, 201);
 }
 
@@ -51,4 +54,33 @@ export async function quienReacciona(env, columna, id) {
   const { results } = await env.DB.prepare(`SELECT u.nombre, x.r FROM reacciones x JOIN usuarios u ON u.id = x.usuario_id
     WHERE x.${columna === 'novedad_id' ? 'novedad_id' : 'peticion_id'} = ? ORDER BY x.creada_en`).bind(id).all();
   return results;
+}
+
+const REACCIONES = new Set(['rezo', 'acompano', 'gracias']);
+
+// PUT /api/reacciones { novedad: id } | { gracias: peticionId }, r: 'rezo'|'acompano'|'gracias'|null
+// Una por persona y cosa: otra la cambia; null la quita. Nunca en lo propio ni en lo que no se ve.
+// No avisa al móvil: le llega al autor en «Para ti».
+export async function reaccionar(request, env) {
+  const { usuario, respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const c = await request.json().catch(() => null) || {};
+  const r = c.r === null ? null : c.r;
+  if (r !== null && !REACCIONES.has(r)) return error('r', 400);
+  const esNovedad = c.novedad !== undefined, esGracias = c.gracias !== undefined;
+  if (esNovedad === esGracias || !Number.isInteger(esNovedad ? c.novedad : c.gracias)) return error('objeto', 400);
+  const yo = usuario.id;
+  // La petición de la que cuelga, si la veo y no es mía.
+  const p = esNovedad
+    ? await env.DB.prepare(`SELECT p.id, p.autor_id, p.estado FROM novedades n JOIN peticiones p ON p.id = n.peticion_id WHERE n.id = ? AND ${VISIBLE}`).bind(c.novedad, yo, yo).first()
+    : await env.DB.prepare(`SELECT p.id, p.autor_id, p.estado FROM peticiones p WHERE p.id = ? AND ${VISIBLE}`).bind(c.gracias, yo, yo).first();
+  if (!p || p.autor_id === yo || (esGracias && p.estado !== 'gracias')) return error('no-existe', 404);
+  if (!await pasaTope(env, yo, 'reaccion')) return error('muchas', 429);
+  const col = esNovedad ? 'novedad_id' : 'peticion_id', id = esNovedad ? c.novedad : c.gracias;
+  const previa = await env.DB.prepare(`SELECT r FROM reacciones WHERE ${col} = ? AND usuario_id = ?`).bind(id, yo).first();
+  const ordenes = [env.DB.prepare(`DELETE FROM reacciones WHERE ${col} = ? AND usuario_id = ?`).bind(id, yo)];
+  if (r) ordenes.push(env.DB.prepare(`INSERT INTO reacciones (${col}, usuario_id, r, creada_en) VALUES (?, ?, ?, ?)`).bind(id, yo, r, new Date().toISOString()));
+  await env.DB.batch(ordenes);
+  if (r && !previa) await sumar(env, 'reacciones');   // el panel cuenta reacciones nuevas, no cambios
+  return json({ r });
 }
