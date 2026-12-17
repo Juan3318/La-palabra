@@ -294,6 +294,8 @@ Cada fase se prueba en un iPhone y un Android reales antes de darla por cerrada.
 
 **Estado (16 dic 2026).** La capilla se estrenó el 15 de diciembre con la Fase 1A y la 1B: entrar con Google y aprobación, administración, peticiones y acciones de gracias, velas, Mis grupos, «Para ti», «Te tengo presente» y baja. La app está publicada en Google (en producción) con su página de privacidad. Los avisos al móvil (Fase 1C) siguen pendientes.
 
+**Estado (17 dic 2026).** Fase 1C publicada (v68 y v69): avisos al móvil con preferencias, silencio nocturno, oferta del permiso en el momento oportuno y arreglos de las revisiones de seguridad y de experiencia. Juan ha recibido el aviso de prueba en su iPhone. **Queda pendiente** la prueba real con otra persona (un aviso de petición y uno de vela) y en un Android; Juan la hará cuando pueda. Mientras, se sigue con lo siguiente.
+
 **Mejoras pendientes de la auditoría del 15 dic** (`docs/auditoria-2026-12-15.md`), para la Fase 1C o un bloque de mantenimiento. Ninguna es urgente:
 
 | Clave | Mejora | Esfuerzo |
