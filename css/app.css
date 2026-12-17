@@ -930,6 +930,7 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-quien{margin:0;font-size:15px;color:var(--mute)}
 .cap-quien strong{color:var(--ink)}
 .cap-para{margin:2px 0 8px;font-size:14px;color:var(--cap-ink);font-weight:600}
+.cap-para-ti{color:var(--rub)}   /* lo que te piden a ti en concreto se distingue */
 .cap-texto{margin:0 0 8px;font:400 19px/1.45 Fraunces,Georgia,serif;overflow-wrap:anywhere}
 .cap-respuesta{margin:6px 0 8px;padding:10px 12px;border-left:3px solid var(--cap-ink);font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .cap-velas{display:block;font-size:15px;color:var(--mute);margin:0 0 8px}

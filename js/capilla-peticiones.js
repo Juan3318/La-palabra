@@ -32,7 +32,14 @@ function capVolverA(s) {
 const capAtras = () => history.back();
 
 /* ---------- pequeñas piezas ---------- */
-const CAP_FILTROS = [['todas', 'Todas'], ['para-mi', 'Me las piden a mí'], ['mias', 'Mías']];
+// En cada pestaña, dos filtros: lo de los demás que me llega y lo mío.
+const CAP_FILTROS = [['familia', 'De la familia'], ['mias', 'Mías']];
+const CAP_VACIO = {
+  pide: { familia: ['Ahora nadie de la familia está pidiendo oración.', 'pide'],
+    mias: ['Aún no has pedido oración. Cuando lo necesites, la familia está aquí.', 'pide'] },
+  gracias: { familia: ['Cuando alguien de la familia dé gracias, aparecerá aquí.', null],
+    mias: ['Aún no has dado gracias. Cuando llegue la respuesta a una petición, o quieras agradecer algo, hazlo aquí.', 'gracias'] },
+};
 const capPlural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 function capHace(iso) {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -115,7 +122,7 @@ CAP_PANTALLAS.portada = () => {
       capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false)),
     capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' },
       puertaParaTi,
-      puerta('Peticiones y gracias', pg, null, () => capIr('peticiones', { pest: 'pide', filtro: 'todas' }))),
+      puerta('Peticiones y gracias', pg, null, () => capIr('peticiones', { pest: 'pide', filtro: 'familia' }))),
     // Se usa poco: un enlace discreto, no otra puerta que compita con pedir o acompañar.
     capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capMisGrupos', texto: 'Mis grupos ›', 'aria-label': 'Mis grupos', on: () => capIr('grupos') }),
   ];
@@ -144,7 +151,7 @@ function capTarjeta(p, { detalle = false } = {}) {
   if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
   return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') },
     capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` })),
-    capEl('p', { clase: 'cap-para', texto: capParaTexto(p) }),
+    capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }),
     capEl('p', { clase: 'cap-texto', texto: p.texto }),
     p.respuesta ? capEl('p', { clase: 'cap-respuesta', texto: p.respuesta }) : null,
     p.estado === 'pide' ? velas : null,
@@ -182,7 +189,7 @@ function capBotonVela(p, contador) {
 
 /* ---------- lista: Peticiones · Gracias, con filtro ---------- */
 CAP_PANTALLAS.peticiones = d => {
-  const pest = d.pest || 'pide', filtro = d.filtro || 'todas';
+  const pest = d.pest || 'pide', filtro = CAP_FILTROS.some(([v]) => v === d.filtro) ? d.filtro : 'familia';
   const hueco = capEl('div', { clase: 'cap-lista', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   const cambiar = cambio => { Object.assign(capNav.datos, cambio); try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {} pintarCapilla(); };
   const toggle = (texto, activo, on) => capEl('button', { type: 'button', clase: 'cap-toggle', 'aria-pressed': String(activo), texto, on });
@@ -191,17 +198,19 @@ CAP_PANTALLAS.peticiones = d => {
     if (!lista) return;
     const estas = lista.filter(p => p.estado === pest);
     hueco.removeAttribute('aria-busy');
+    const [vacio, accion] = CAP_VACIO[pest][filtro];
     hueco.replaceChildren(...(estas.length ? estas.map(p => capTarjeta(p))
       : [capEl('div', { clase: 'cap-vacio-box' },
-          capEl('p', { clase: 'cap-vacio', texto: pest === 'pide' ? 'Aún no hay peticiones. Puedes ser el primero en pedir oración.' : 'Cuando una petición tenga respuesta, aparecerá aquí.' }),
-          pest === 'pide' ? capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true) : capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false))]));
+          capEl('p', { clase: 'cap-vacio', texto: vacio }),
+          accion === 'pide' ? capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true)
+            : accion === 'gracias' ? capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false) : null)]));
   };
   cargar();
   return [
     capSubCab('Peticiones y gracias'),
     capEl('div', { clase: 'cap-pests', role: 'group', 'aria-label': 'Qué ver' },
-      toggle('Peticiones', pest === 'pide', () => cambiar({ pest: 'pide' })),
-      toggle('Gracias', pest === 'gracias', () => cambiar({ pest: 'gracias' }))),
+      toggle('Peticiones', pest === 'pide', () => cambiar({ pest: 'pide', filtro: 'familia' })),
+      toggle('Gracias', pest === 'gracias', () => cambiar({ pest: 'gracias', filtro: 'familia' }))),
     capEl('div', { clase: 'cap-filtros', role: 'group', 'aria-label': 'De quién' },
       ...CAP_FILTROS.map(([v, t]) => toggle(t, filtro === v, () => cambiar({ filtro: v })))),
     capMsg(),
@@ -259,7 +268,7 @@ function capFormGracias(p, hueco, volver) {
     if (r && (r.estado === 200 || r.estado === 409)) {
       if (r.estado === 200) contar('capilla-respuesta');
       // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
-      capVolverY('peticiones', { pest: 'gracias', filtro: 'todas' }, '¡Gracias a Dios! Ya está en «Gracias» para que la familia lo celebre contigo.');
+      capVolverY('peticiones', { pest: 'gracias', filtro: 'mias' }, '¡Gracias a Dios! Ya está en «Gracias» para que la familia lo celebre contigo.');
       return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
