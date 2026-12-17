@@ -7,6 +7,7 @@ import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
 import { cifrar, leerCampo, esCifrado, hayClave } from './cifrado.js';
 import { pasaTope } from './topes.js';
+import { novedadesDe, quienReacciona } from './novedades.js';
 import { avisarPublicacion, avisarRespuesta, avisarVela, despues } from './avisos.js';
 
 const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o errores
@@ -21,7 +22,8 @@ export const VISIBLE = `(p.autor_id = ? OR p.para_todos = 1
 const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
   EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?) AS vela_hoy,
-  (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest
+  (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
+  (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
 // Cada texto cifrado va atado a su petición y su campo: copiado a otra fila, no se lee.
@@ -44,7 +46,7 @@ async function ficha(env, f, yo) {
     respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
     mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
-    creada_en: f.creada_en, gracias_en: f.gracias_en,
+    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null,
   };
 }
 
@@ -141,6 +143,11 @@ export async function detalle(request, env, _jwks, [id]) {
     const { results } = await env.DB.prepare(`SELECT u.nombre, MAX(v.creada_en) AS cuando FROM velas v JOIN usuarios u ON u.id = v.usuario_id
       WHERE v.peticion_id = ? GROUP BY v.usuario_id ORDER BY cuando DESC`).bind(f.id).all();
     datos.quienes = results;
+  }
+  datos.novedades = await novedadesDe(env, f.id, usuario.id, datos.mia);
+  if (f.estado === 'gracias') {   // la acción de gracias también recibe reacciones
+    if (datos.mia) datos.reacciones = await quienReacciona(env, 'peticion_id', f.id);
+    else datos.mi_reaccion = (await env.DB.prepare('SELECT r FROM reacciones WHERE peticion_id = ? AND usuario_id = ?').bind(f.id, usuario.id).first())?.r || null;
   }
   return json(datos);
 }

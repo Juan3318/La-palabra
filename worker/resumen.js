@@ -4,7 +4,7 @@
 import { hoyMadrid } from './peticiones.js';
 
 const CAMPOS = new Set(['peticiones', 'gracias', 'respuestas', 'velas', 'presentes', 'solicitudes', 'altas', 'bajas',
-  'a_familia', 'a_grupo', 'a_personas', 'anonimas', 'retiradas']);
+  'a_familia', 'a_grupo', 'a_personas', 'anonimas', 'retiradas', 'novedades', 'reacciones']);
 
 // La instrucción que suma 1 a un total de hoy (para meterla en un batch o ejecutarla sola).
 export function sumarSql(env, campo) {
@@ -107,7 +107,8 @@ async function totales(env, tipo, desde, hasta) {
   const suma = await env.DB.prepare(`SELECT COALESCE(SUM(peticiones),0) peticiones, COALESCE(SUM(gracias),0) gracias, COALESCE(SUM(respuestas),0) respuestas,
       COALESCE(SUM(velas),0) velas, COALESCE(SUM(presentes),0) presentes, COALESCE(SUM(solicitudes),0) solicitudes,
       COALESCE(SUM(altas),0) altas, COALESCE(SUM(bajas),0) bajas, COALESCE(SUM(a_familia),0) a_familia, COALESCE(SUM(a_grupo),0) a_grupo,
-      COALESCE(SUM(a_personas),0) a_personas, COALESCE(SUM(anonimas),0) anonimas, COALESCE(SUM(retiradas),0) retiradas FROM resumen_dia WHERE dia >= ? AND dia < ?`).bind(desde, hasta).first();
+      COALESCE(SUM(a_personas),0) a_personas, COALESCE(SUM(anonimas),0) anonimas, COALESCE(SUM(retiradas),0) retiradas,
+      COALESCE(SUM(novedades),0) novedades, COALESCE(SUM(reacciones),0) reacciones FROM resumen_dia WHERE dia >= ? AND dia < ?`).bind(desde, hasta).first();
   // Lo del periodo entero: el guardado si el periodo natural ya se cerró; si no, calculado ahora.
   let p = tipo ? await env.DB.prepare('SELECT activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso FROM resumen_periodo WHERE tipo = ? AND inicio = ? AND fin = ?').bind(tipo, desde, hasta).first() : null;
   if (!p) p = await calcularPeriodo(env, desde, hasta);

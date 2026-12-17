@@ -111,15 +111,19 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
     await intenta('peticiones', async () => {
       const hace = m => new Date(Date.now() - m * 60000).toISOString();
       const PET = [
-        { id: 5, estado: 'pide', texto: 'Por mi padre, que está ingresado en el hospital. Que tenga fuerzas.', respuesta: null, autor: 'María', mia: false, para: { todos: true }, velas: 7, vela_hoy: false, creada_en: hace(120), gracias_en: null },
+        { id: 5, estado: 'pide', texto: 'Por mi padre, que está ingresado en el hospital. Que tenga fuerzas.', respuesta: null, autor: 'María', mia: false, para: { todos: true }, velas: 7, vela_hoy: false, creada_en: hace(120), gracias_en: null, novedad_en: hace(30),
+          novedades: [{ id: 31, texto: 'Ya está en planta y ha comido algo. Gracias por vuestras velas.', creada_en: hace(30), mi_reaccion: null }, { id: 30, texto: 'Le operan mañana a primera hora.', creada_en: hace(1500), mi_reaccion: 'rezo' }] },
         { id: 6, estado: 'pide', texto: 'Por una situación difícil en mi familia. Paz y luz para saber qué hacer.', respuesta: null, autor: null, mia: false, para: { todos: true }, velas: 4, vela_hoy: true, creada_en: hace(300), gracias_en: null },
         { id: 7, estado: 'pide', texto: 'Por mi hijo, que empieza en un colegio nuevo.', respuesta: null, autor: 'Pedro', mia: false, para: { tu: true, otros: 4 }, velas: 3, vela_hoy: false, creada_en: hace(1500), gracias_en: null },
         { id: 8, estado: 'pide', texto: 'Por mi entrevista de trabajo del jueves.', respuesta: null, autor: 'Ana', mia: true, para: { n: 5, grupo: 'Hermanos' }, velas: 5, vela_hoy: false, creada_en: hace(2900), gracias_en: null,
-          quienes: [{ nombre: 'Luis', cuando: hace(10) }, { nombre: 'María', cuando: hace(90) }, { nombre: 'Carmen', cuando: hace(400) }] },
-        { id: 9, estado: 'gracias', texto: 'Por las pruebas de mi madre.', respuesta: '¡Han salido bien! Gracias por vuestras velas.', autor: 'Lucía', mia: false, para: { todos: true }, velas: 9, vela_hoy: false, creada_en: hace(6000), gracias_en: hace(240) },
+          quienes: [{ nombre: 'Luis', cuando: hace(10) }, { nombre: 'María', cuando: hace(90) }, { nombre: 'Carmen', cuando: hace(400) }],
+          novedades: [{ id: 40, texto: 'Me han llamado para una segunda entrevista.', creada_en: hace(200), mi_reaccion: null, reacciones: [{ nombre: 'Luis', r: 'rezo' }, { nombre: 'Carmen', r: 'rezo' }, { nombre: 'María', r: 'acompano' }] }] },
+        { id: 9, estado: 'gracias', texto: 'Por las pruebas de mi madre.', respuesta: '¡Han salido bien! Gracias por vuestras velas.', autor: 'Lucía', mia: false, para: { todos: true }, velas: 9, vela_hoy: false, creada_en: hace(6000), gracias_en: hace(240), novedades: [], mi_reaccion: 'gracias' },
       ];
       const PARA_TI = { nuevas: 3, items: [
         { tipo: 'vela', cuando: hace(10), nueva: true, peticion_id: 8, quien: 'Luis', texto: 'Por mi entrevista de trabajo del jueves.' },
+        { tipo: 'novedad', cuando: hace(30), nueva: true, peticion_id: 5, quien: 'María', texto: 'Por mi padre, que está ingresado en el hospital…' },
+        { tipo: 'reaccion', cuando: hace(40), nueva: true, peticion_id: 8, quien: 'Luis', r: 'rezo', sobre: 'novedad', texto: 'Por mi entrevista de trabajo del jueves.' },
         { tipo: 'presente', cuando: hace(60), nueva: true, quien: 'Teresa' },
         { tipo: 'peticion', estado: 'pide', cuando: hace(1500), nueva: true, peticion_id: 7, quien: 'Pedro', texto: 'Por mi hijo, que empieza en un colegio nuevo.' },
         { tipo: 'gracias', cuando: hace(2000), nueva: false, peticion_id: 9, quien: 'Lucía', texto: 'Por las pruebas de mi madre.' },

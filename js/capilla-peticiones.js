@@ -155,9 +155,10 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
   const acciones = capEl('div', { clase: 'cap-tarjeta-btns' });
   if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));
   if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
-  if (extra) acciones.append(extra);
+  for (const x of [].concat(extra)) if (x) acciones.append(x);
   return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') },
-    capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` })),
+    capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` }),
+      !detalle && p.novedad_en && p.estado === 'pide' ? capEl('span', { clase: 'cap-hay-nov', texto: `Hay novedades · ${capDiaCorto(p.novedad_en)}` }) : null),
     capParaTexto(p) ? capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }) : null,
     capEl('p', { clase: 'cap-texto', texto: p.texto }),
     p.respuesta ? capEl('p', { clase: 'cap-respuesta', texto: p.respuesta }) : null,
@@ -245,7 +246,10 @@ CAP_PANTALLAS.detalle = d => {
     hueco.removeAttribute('aria-busy');
     if (p.mia) capAvisosVistos(`/api/peticiones/${p.id}/visto`, {});   // sus velas ya están a la vista
     const llevar = p.mia || p.estado !== 'pide' ? null : capEl('button', { type: 'button', clase: 'btn link', texto: '+ Llevarla a mis intenciones', on: () => capLlevarAIntenciones(p) });
-    hueco.replaceChildren(capTarjeta(p, { detalle: true, extra: llevar }), ...(p.mia ? capMiPeticion(p) : []));
+    // Una acción de gracias de otro se celebra con una reacción; quien la escribió ve quién reaccionó.
+    const reac = p.estado === 'gracias' ? (p.mia ? capQuienReacciona(p.reacciones) : capReacciones({ gracias: p.id }, p.mi_reaccion)) : null;
+    const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
+    hueco.replaceChildren(capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), capNovedades(p), ...(p.mia ? capMiPeticion(p) : []));
   };
   cargar();
   return [cab, capMsg(), hueco];
@@ -261,7 +265,10 @@ function capMiPeticion(p) {
       : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' })));
   const hueco = capEl('div', { clase: 'cap-mias-acc' });
   const botones = () => hueco.replaceChildren(
-    p.estado === 'pide' ? capBoton('Ha llegado la respuesta: dar gracias', () => capFormGracias(p, hueco, botones), true, 'capDarGracias') : null,
+    // «Contar cómo va» y «Dar gracias» al mismo nivel (decisión de Juan): mismo aspecto, uno junto al otro.
+    p.estado === 'pide' ? capEl('div', { clase: 'cap-par' },
+      capBoton('Contar cómo va', () => capFormNovedad(p, hueco, botones), false, 'capContar'),
+      capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')) : null,
     capBoton('Cambiar el texto', () => capFormCambiar(p, hueco, botones), false, 'capCambiar'),
     capEl('button', { clase: 'btn cap-peligro', type: 'button', id: 'capRetirar', texto: 'Retirarla', on: () => capRetirar(p) }));
   botones();
@@ -325,18 +332,20 @@ function capLlevarAIntenciones(p) {
 }
 
 /* ---------- «Para ti» ---------- */
-const CAP_ICO_AVISO = { vela: '🕯️', peticion: '🙏', gracias: '🙌', presente: '❤️' };
+const CAP_ICO_AVISO = { vela: '🕯️', peticion: '🙏', gracias: '🙌', presente: '❤️', novedad: '📝' };
 function capFraseAviso(it) {
   const quien = it.quien || 'Alguien de la familia';
   if (it.tipo === 'vela') return `${quien} ha encendido una vela por «${it.texto}»`;
   if (it.tipo === 'presente') return `${quien} te tiene presente en su oración`;
+  if (it.tipo === 'novedad') return `${quien} cuenta cómo va: «${it.texto}»`;
+  if (it.tipo === 'reaccion') return `${quien}: ${capNombreReaccion(it.r)}, ${it.sobre === 'gracias' ? `en tu acción de gracias «${it.texto}»` : `en tu novedad de «${it.texto}»`}`;
   if (it.tipo === 'gracias') return `${quien} da gracias por lo que rezaste: «${it.texto}»`;
   return it.estado === 'gracias' ? `${quien} da gracias: «${it.texto}»` : `${quien} pide oración: «${it.texto}»`;
 }
 function capLineaAviso(it) {
   const ir = it.tipo === 'presente' ? () => capIr('presente', { quien: it.quien }) : () => capIr('detalle', { id: it.peticion_id });
   return capEl('li', {}, capEl('button', { type: 'button', clase: 'cap-aviso', on: ir },
-    capEl('span', { clase: 'cap-aviso-ico', 'aria-hidden': 'true', texto: CAP_ICO_AVISO[it.tipo] || '·' }),
+    capEl('span', { clase: 'cap-aviso-ico', 'aria-hidden': 'true', texto: it.tipo === 'reaccion' ? (CAP_REACCIONES.find(x => x[0] === it.r) || [, '·'])[1] : CAP_ICO_AVISO[it.tipo] || '·' }),
     capEl('span', { clase: 'cap-aviso-txt' }, capEl('span', { texto: capFraseAviso(it) }), capEl('small', { texto: capHace(it.cuando) })),
     capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' })));
 }

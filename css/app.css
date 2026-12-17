@@ -1068,3 +1068,21 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .avisos-ok{font-weight:600;font-size:18px;margin:14px 0 4px}
 .cap-enlaces .cap-mis-grupos{width:auto}
 .cap-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
+
+/* Fase 2, parte 1: novedades, reacciones y WhatsApp (boceto aprobado por Juan, 17 dic) */
+.cap-hay-nov{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:var(--soft);color:var(--cap-ink);font-size:13px;font-weight:600}
+.cap-par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cap-par>.btn{width:100%;min-height:48px;margin:0;padding:6px 10px;line-height:1.25;white-space:normal}
+.cap-novedades{margin-top:8px}
+.cap-novedad{border-left:3px solid var(--cap-ink);padding:2px 0 2px 12px;margin:0 0 16px}
+.cap-nov-cuando{margin:0;font-size:14px;color:var(--mute)}
+.cap-nov-texto{margin:2px 0 8px;font:400 18px/1.4 Fraunces,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.cap-reac{display:flex;flex-wrap:wrap;gap:8px}
+.cap-reac-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.cap-reac-btn:disabled{opacity:1;cursor:progress}
+.cap-reac-btn[aria-pressed=true]{background:var(--card);border-color:var(--cap-ink);box-shadow:inset 0 0 0 1px var(--cap-ink)}
+.cap-reac-e{display:inline-block;font-size:1.25em;line-height:1}
+.cap-reac-quien{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.cap-wa{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
+.cap-wa svg{width:26px;height:26px}
+.cap-novedad>.cap-wa{display:flex;margin:8px 0 0 auto}
