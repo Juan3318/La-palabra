@@ -236,6 +236,8 @@ El Rosario viviente, la novena en comunidad y el Rosario en directo son tres for
 - **Tres reacciones fijas**, solo en novedades y acciones de gracias: 🙏 *Sigo rezando*, 🤍 *Te acompaño*, 🙌 *¡Gracias a Dios!*. Quien escribió ve quién reaccionó; los demás no ven recuentos. Sin catálogo de emojis.
 
 **Fase 2, parte 1: novedades y reacciones (decidido con Juan el 17 dic 2026).** Orden de la Fase 2: 1) novedades y reacciones, 2) Rosario viviente, 3) novenas. No habrá memoria de gracias esta Navidad (La capilla se estrenó el 15 y no hay acciones de gracias suficientes); la primera será en Pascua.
+- **«Contar cómo va» y «Dar gracias» al mismo nivel** (decisión de Juan): uno junto al otro, con el mismo aspecto; ninguno destaca.
+- **WhatsApp como icono** (decisión de Juan): el círculo verde que ya usa «Compartir», de 48 px, con el nombre «Decírselo por WhatsApp» para el lector de pantalla.
 - **«Contar cómo va»** en la propia petición, junto a «Cambiar el texto» (que sigue sustituyendo el texto sin avisar). Cada novedad se añade debajo con su fecha, sin borrar las anteriores; se puede contar varias veces. Solo su autor. Si la petición va sin nombre, la novedad también.
 - **Aviso al móvil (decisión de Juan): a todas las personas que ven la petición**, hayan encendido vela o no, respetando la preferencia de cada uno («Solo lo que me piden a mí» cuenta si la petición iba a esa persona) y el silencio nocturno. Texto: «María cuenta cómo va 🙏» o «Alguien de la familia cuenta cómo va»; nunca el texto de la novedad en la pantalla de bloqueo. [propuesta de Claude] También entra en «Para ti» y en el número del icono.
 - Quien ve la petición lee las novedades dentro, de la más reciente a la más antigua. En la lista, solo «Hay novedades · 17 dic».
