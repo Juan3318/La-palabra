@@ -2208,7 +2208,8 @@ test.describe('La capilla', () => {
 
   // ---------- Panel: totales de la familia, por periodo y con comparación ----------
   const TOT = (extra = {}) => ({ peticiones: 22, gracias: 6, respuestas: 4, velas: 147, presentes: 9, solicitudes: 'menos-de-3', altas: 3, bajas: 'menos-de-3',
-    activos: 14, miembros: 18, peticiones_vistas: 22, peticiones_con_vela: 21, horas_primera_vela: 2, ...extra });
+    activos: 14, miembros: 18, peticiones_vistas: 22, peticiones_con_vela: 21, horas_primera_vela: 2,
+    a_familia: 15, a_grupo: 5, a_personas: 8, anonimas: 'menos-de-3', retiradas: 1, dias_respuesta: 6, con_3_personas: 17, repiten: 11, horas_paso: 5, ...extra });
   const PANEL = q => ({ estado: 200, datos: {
     actual: { desde: q.get('desde'), hasta: q.get('hasta'), ...TOT(q.get('tipo') ? {} : { activos: null }) },
     antes: q.get('cdesde') ? { desde: q.get('cdesde'), hasta: q.get('chasta'), ...TOT({ peticiones: 18, gracias: 3, velas: 121, activos: q.get('tipo') ? 11 : null, peticiones_vistas: 18, peticiones_con_vela: 17, horas_primera_vela: 3, miembros: 15 }) } : null,
@@ -2287,7 +2288,10 @@ test.describe('La capilla', () => {
     expect(pdf.tipo).toBe('application/pdf');
     expect(pdf.texto.startsWith('%PDF-')).toBe(true);
     for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\), comparado con noviembre de 2026.', 'Exportado el 2 de diciembre de 2026',
-      'Peticiones', '+4 \\(+22 %\\)', 'Totales de la familia, sin nombres ni textos', '/DCTDecode']) expect(pdf.texto).toContain(t);
+      'Peticiones', '+4 \\(+22 %\\)', 'Totales de la familia, sin nombres ni textos', '/DCTDecode', 'Retiradas por su autor', 'Peticiones por semana']) expect(pdf.texto).toContain(t);
+    // Con todas las filas no cabe en una hoja: las semanas pasan a la segunda, y las dos llevan el pie.
+    expect(pdf.texto).toContain('/Count 2');
+    expect(pdf.texto.split('Totales de la familia, sin nombres ni textos').length - 1).toBe(2);
   });
 
   test('panel: sin menú de compartir, el PDF se descarga', async ({ page }) => {
@@ -2310,6 +2314,23 @@ test.describe('La capilla', () => {
     expect(csv).toContain('Cifra;Diciembre de 2026 (en curso);Noviembre de 2026;Diferencia');
     expect(csv).toContain('Peticiones;22;18;4');
     expect(csv).toContain('Bajas;menos de 3;menos de 3;');
+    expect(csv).toContain('Para un grupo;5;5;0');
+    expect(csv).toContain('Días hasta dar gracias (mediana);6;6;0');
+  });
+
+  test('panel: a quién se pide, si se acompaña de verdad y quién repite', async ({ page }) => {
+    await servidor(page, conPanel());
+    await abrirPanel(page);
+    const p = page.locator('#panel');
+    await expect(p).toContainText('17 de 22 peticiones las acompañaron 3 personas o más.');
+    await expect(p).toContainText('La mitad dio gracias en 6 días o menos.');
+    const comparte = page.locator('#panelComparteT').locator('..');
+    await expect(comparte).toContainText('Para toda la familia'); await expect(comparte).toContainText('15');
+    await expect(comparte).toContainText('Para un grupo'); await expect(comparte).toContainText('Para personas elegidas');
+    await expect(comparte).toContainText('Sin nombre'); await expect(comparte).toContainText('menos de 3');
+    await expect(comparte).toContainText('Retiradas por su autor');
+    await expect(p).toContainText('Ya acompañaron el periodo anterior');
+    await expect(p).toContainText('Horas hasta dar paso (mediana)');
   });
 
   test('panel: sin conexión lo dice y deja reintentar', async ({ page }) => {

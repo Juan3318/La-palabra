@@ -3,7 +3,8 @@
 // al cerrarlo, cada madrugada (cerrarPeriodos, desde la tarea programada de index.js).
 import { hoyMadrid } from './peticiones.js';
 
-const CAMPOS = new Set(['peticiones', 'gracias', 'respuestas', 'velas', 'presentes', 'solicitudes', 'altas', 'bajas']);
+const CAMPOS = new Set(['peticiones', 'gracias', 'respuestas', 'velas', 'presentes', 'solicitudes', 'altas', 'bajas',
+  'a_familia', 'a_grupo', 'a_personas', 'anonimas', 'retiradas']);
 
 // La instrucción que suma 1 a un total de hoy (para meterla en un batch o ejecutarla sola).
 export function sumarSql(env, campo) {
@@ -48,29 +49,43 @@ const mediana = v => { if (!v.length) return null; const s = [...v].sort((a, b) 
 
 // Lo que necesita el periodo entero: personas distintas que acompañaron, miembros al final,
 // peticiones del periodo con y sin vela, y mediana de horas hasta la primera vela.
-export async function calcularPeriodo(env, inicio, fin) {
-  const desde = madridAUtc(inicio), hasta = madridAUtc(fin);
-  const { activos } = await env.DB.prepare(`SELECT COUNT(DISTINCT u) AS activos FROM (
-      SELECT autor_id AS u FROM peticiones WHERE creada_en >= ?1 AND creada_en < ?2
+// Las personas que pidieron, dieron gracias, encendieron una vela o avisaron entre dos instantes (consulta interna).
+const ACTIVOS = `SELECT autor_id AS u FROM peticiones WHERE creada_en >= ?1 AND creada_en < ?2
       UNION SELECT autor_id FROM peticiones WHERE gracias_en >= ?1 AND gracias_en < ?2
       UNION SELECT usuario_id FROM velas WHERE creada_en >= ?1 AND creada_en < ?2
-      UNION SELECT de_id FROM presentes WHERE creado_en >= ?1 AND creado_en < ?2)`).bind(desde, hasta).first();
+      UNION SELECT de_id FROM presentes WHERE creado_en >= ?1 AND creado_en < ?2`;
+
+export async function calcularPeriodo(env, inicio, fin) {
+  const desde = madridAUtc(inicio), hasta = madridAUtc(fin);
+  const { activos } = await env.DB.prepare(`SELECT COUNT(DISTINCT u) AS activos FROM (${ACTIVOS})`).bind(desde, hasta).first();
+  // Quién repite: de las que acompañaron, cuántas lo hicieron también en el periodo anterior de la misma duración.
+  const antes = new Date(Date.parse(desde) - (Date.parse(hasta) - Date.parse(desde))).toISOString();
+  const { repiten } = await env.DB.prepare(`SELECT COUNT(*) AS repiten FROM (SELECT u FROM (${ACTIVOS}) INTERSECT
+      SELECT u FROM (${ACTIVOS.replaceAll('?1', '?3').replaceAll('?2', '?1')}))`).bind(desde, hasta, antes).first();
+  const resp = (await env.DB.prepare(`SELECT creada_en, gracias_en FROM peticiones WHERE gracias_en >= ? AND gracias_en < ? AND gracias_en > creada_en`)
+    .bind(desde, hasta).all()).results.map(r => (Date.parse(r.gracias_en) - Date.parse(r.creada_en)) / 864e5);
+  const paso = (await env.DB.prepare("SELECT creado_en, aprobado_en FROM usuarios WHERE aprobado_en >= ? AND aprobado_en < ? AND aprobado_en > creado_en")
+    .bind(desde, hasta).all()).results.map(r => (Date.parse(r.aprobado_en) - Date.parse(r.creado_en)) / 36e5);
   const { miembros } = await env.DB.prepare("SELECT COUNT(*) AS miembros FROM usuarios WHERE estado = 'aprobado' AND aprobado_en < ?").bind(hasta).first();
-  const { results } = await env.DB.prepare(`SELECT p.creada_en AS creada, (SELECT MIN(v.creada_en) FROM velas v WHERE v.peticion_id = p.id) AS primera
+  const { results } = await env.DB.prepare(`SELECT p.creada_en AS creada, (SELECT MIN(v.creada_en) FROM velas v WHERE v.peticion_id = p.id) AS primera,
+      (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS personas
       FROM peticiones p WHERE p.creada_en >= ? AND p.creada_en < ?
         AND (p.estado = 'pide' OR p.gracias_en > p.creada_en)`)   // peticiones de oración, no acciones de gracias publicadas como tales
     .bind(desde, hasta).all();
   const conVela = results.filter(r => r.primera);
   const horas = conVela.map(r => (Date.parse(r.primera) - Date.parse(r.creada)) / 36e5);
-  return { activos, miembros, peticiones_vistas: results.length, peticiones_con_vela: conVela.length, horas_primera_vela: mediana(horas) };
+  return { activos, miembros, peticiones_vistas: results.length, peticiones_con_vela: conVela.length, horas_primera_vela: mediana(horas),
+    dias_respuesta: mediana(resp), con_3_personas: results.filter(r => r.personas >= 3).length, repiten, horas_paso: mediana(paso) };
 }
 
 // Calcula y guarda un periodo cerrado. Si ya estaba guardado, no lo toca: lo cerrado no cambia.
 async function cerrar(env, tipo, { inicio, fin }) {
   if (await env.DB.prepare('SELECT 1 FROM resumen_periodo WHERE tipo = ? AND inicio = ?').bind(tipo, inicio).first()) return false;
   const c = await calcularPeriodo(env, inicio, fin);
-  await env.DB.prepare(`INSERT OR IGNORE INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, calculado_en)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(tipo, inicio, fin, c.activos, c.miembros, c.peticiones_vistas, c.peticiones_con_vela, c.horas_primera_vela, new Date().toISOString()).run();
+  await env.DB.prepare(`INSERT OR IGNORE INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela,
+      dias_respuesta, con_3_personas, repiten, horas_paso, calculado_en) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(tipo, inicio, fin, c.activos, c.miembros, c.peticiones_vistas, c.peticiones_con_vela, c.horas_primera_vela,
+      c.dias_respuesta, c.con_3_personas, c.repiten, c.horas_paso, new Date().toISOString()).run();
   return true;
 }
 
@@ -91,13 +106,16 @@ const POCO = v => (typeof v === 'number' && v < 3 ? 'menos-de-3' : v);   // cifr
 async function totales(env, tipo, desde, hasta) {
   const suma = await env.DB.prepare(`SELECT COALESCE(SUM(peticiones),0) peticiones, COALESCE(SUM(gracias),0) gracias, COALESCE(SUM(respuestas),0) respuestas,
       COALESCE(SUM(velas),0) velas, COALESCE(SUM(presentes),0) presentes, COALESCE(SUM(solicitudes),0) solicitudes,
-      COALESCE(SUM(altas),0) altas, COALESCE(SUM(bajas),0) bajas FROM resumen_dia WHERE dia >= ? AND dia < ?`).bind(desde, hasta).first();
+      COALESCE(SUM(altas),0) altas, COALESCE(SUM(bajas),0) bajas, COALESCE(SUM(a_familia),0) a_familia, COALESCE(SUM(a_grupo),0) a_grupo,
+      COALESCE(SUM(a_personas),0) a_personas, COALESCE(SUM(anonimas),0) anonimas, COALESCE(SUM(retiradas),0) retiradas FROM resumen_dia WHERE dia >= ? AND dia < ?`).bind(desde, hasta).first();
   // Lo del periodo entero: el guardado si el periodo natural ya se cerró; si no, calculado ahora.
-  let p = tipo ? await env.DB.prepare('SELECT activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela FROM resumen_periodo WHERE tipo = ? AND inicio = ? AND fin = ?').bind(tipo, desde, hasta).first() : null;
+  let p = tipo ? await env.DB.prepare('SELECT activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso FROM resumen_periodo WHERE tipo = ? AND inicio = ? AND fin = ?').bind(tipo, desde, hasta).first() : null;
   if (!p) p = await calcularPeriodo(env, desde, hasta);
   return { desde, hasta, ...suma, altas: POCO(suma.altas), bajas: POCO(suma.bajas), solicitudes: POCO(suma.solicitudes),
     activos: tipo ? POCO(p.activos) : null,   // en fechas a medida no se da: solo en periodos naturales completos
-    miembros: p.miembros, peticiones_vistas: p.peticiones_vistas, peticiones_con_vela: p.peticiones_con_vela, horas_primera_vela: p.horas_primera_vela };
+    miembros: p.miembros, peticiones_vistas: p.peticiones_vistas, peticiones_con_vela: p.peticiones_con_vela, horas_primera_vela: p.horas_primera_vela,
+    dias_respuesta: p.dias_respuesta ?? null, con_3_personas: p.con_3_personas ?? null, horas_paso: p.horas_paso ?? null,
+    repiten: tipo && p.repiten != null ? POCO(p.repiten) : null };   // como «activos»: solo en periodos naturales
 }
 
 export async function datosPanel(env, q) {

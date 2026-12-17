@@ -143,8 +143,13 @@ const PANEL_FILAS = [
   ['peticiones', 'Peticiones'], ['gracias', 'Acciones de gracias'], ['respuestas', 'Peticiones con respuesta'],
   ['velas', 'Velas encendidas'], ['presentes', 'Avisos de «te tengo presente»'], ['activos', 'Personas que han acompañado'],
   ['peticiones_con_vela', 'Peticiones con al menos una vela'], ['horas_primera_vela', 'Horas hasta la primera vela (mediana)'],
+  ['con_3_personas', 'Peticiones acompañadas por 3 personas o más'], ['dias_respuesta', 'Días hasta dar gracias (mediana)'],
+  ['a_familia', 'Para toda la familia'], ['a_grupo', 'Para un grupo'], ['a_personas', 'Para personas elegidas'],
+  ['anonimas', 'Sin nombre'], ['retiradas', 'Retiradas por su autor'],
   ['solicitudes', 'Solicitudes para entrar'], ['altas', 'Altas'], ['bajas', 'Bajas'], ['miembros', 'Miembros al final'],
+  ['repiten', 'Ya acompañaron el periodo anterior'], ['horas_paso', 'Horas hasta dar paso (mediana)'],
 ];
+const pUnidad = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
 
 function pintarPanel() {
   const caja = $('#panelDatos');
@@ -162,6 +167,8 @@ function pintarPanel() {
   if (actual.peticiones_vistas) {
     solos.append(capEl('p', { texto: `${actual.peticiones_con_vela} de ${actual.peticiones_vistas} peticiones tuvieron al menos una vela.` }));
     if (actual.horas_primera_vela != null) solos.append(capEl('p', { clase: 'adm-pista', texto: `La mitad recibió la primera vela en ${actual.horas_primera_vela} ${actual.horas_primera_vela === 1 ? 'hora' : 'horas'} o menos.` }));
+    if (actual.con_3_personas != null) solos.append(capEl('p', { texto: `${actual.con_3_personas} de ${actual.peticiones_vistas} peticiones las acompañaron 3 personas o más.` }));
+    if (actual.dias_respuesta != null) solos.append(capEl('p', { clase: 'adm-pista', texto: `La mitad dio gracias en ${pUnidad(actual.dias_respuesta, 'día', 'días')} o menos.` }));
   } else solos.append(capEl('p', { clase: 'adm-pista', texto: 'No hubo peticiones en este periodo.' }));
   const max = Math.max(1, ...semanas.map(s => s.peticiones));
   const barras = capEl('section', { clase: 'panel-tarjeta', 'aria-labelledby': 'panelBarrasT' }, capEl('h3', { id: 'panelBarrasT', texto: 'Peticiones por semana' }),
@@ -179,7 +186,12 @@ function pintarPanel() {
   };
   const familia = capEl('section', { clase: 'panel-tarjeta', 'aria-labelledby': 'panelFamT' }, capEl('h3', { id: 'panelFamT', texto: 'La familia' }),
     capEl('dl', { clase: 'panel-familia' }, ...fila('Miembros al final', 'miembros'), ...fila('Altas', 'altas'), ...fila('Bajas', 'bajas'), ...fila('Han pedido entrar', 'solicitudes')));
-  caja.replaceChildren(cifras, solos, barras, familia);
+  // A quién se dirige lo que se comparte: ¿se usan los grupos?, ¿se pide en privado?
+  const comparte = capEl('section', { clase: 'panel-tarjeta', 'aria-labelledby': 'panelComparteT' }, capEl('h3', { id: 'panelComparteT', texto: 'Cómo se comparte' }),
+    capEl('dl', { clase: 'panel-familia' }, ...fila('Para toda la familia', 'a_familia'), ...fila('Para un grupo', 'a_grupo'),
+      ...fila('Para personas elegidas', 'a_personas'), ...fila('Sin nombre', 'anonimas'), ...fila('Retiradas por su autor', 'retiradas')));
+  familia.querySelector('dl').append(...fila('Ya acompañaron el periodo anterior', 'repiten'), ...fila('Horas hasta dar paso (mediana)', 'horas_paso'));
+  caja.replaceChildren(cifras, solos, comparte, barras, familia);
   $('#panelNota').textContent = `Hay datos desde el ${pDia(datos_desde)}. Antes de esa fecha la app no contaba nada.`;
 }
 
@@ -213,6 +225,12 @@ function prepararPdf() {
 // El PDF usa la tipografía Helvetica, que no tiene el signo «−»: se cambia por el guion.
 const pPdfTxt = t => String(t).replace(/−/g, '-');
 function crearPdf({ logo }) {
+  // El pie de cada hoja: qué es y que es de uso interno.
+  const pie = () => {
+    doc.setDrawColor(200, 200, 200); doc.line(M, 280, ANCHO - M, 280);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRIS);
+    doc.text(doc.splitTextToSize(`Totales de la familia, sin nombres ni textos · Uso interno · ${$('#panelNota').textContent}`, ANCHO - 2 * M), M, 285);
+  };
   const el = panel.eleccion, conAntes = !!el.antes;
   const doc = new jspdf.jsPDF({ unit: 'mm', format: 'a4' });
   const R = [142, 47, 42], GRIS = [85, 85, 85], ANCHO = 210, M = 16;
@@ -245,7 +263,8 @@ function crearPdf({ logo }) {
     y += 6.2; doc.text(f[0], M, y); f.slice(1).forEach((v, k) => doc.text(pPdfTxt(v), cols[k], y, { align: 'right' }));
     y += 2.3; doc.setDrawColor(225, 225, 225); doc.line(M, y, ANCHO - M, y);
   }
-  // Peticiones por semana
+  // Peticiones por semana: si no caben debajo de la tabla, en una hoja nueva.
+  if (y + 11 + panel.datos.semanas.length * 6 > 272) { pie(); doc.addPage(); y = 14; }
   y += 11; doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('Peticiones por semana', M, y);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
   const sem = panel.datos.semanas, max = Math.max(1, ...sem.map(s => s.peticiones)), x0 = M + 20, ancho = ANCHO - M - 10 - x0;
@@ -256,10 +275,7 @@ function crearPdf({ logo }) {
     if (s.peticiones) { doc.setFillColor(...R); doc.rect(x0, y - 2.8, ancho * s.peticiones / max, 3.2, 'F'); }
     doc.text(String(s.peticiones), ANCHO - M, y, { align: 'right' });
   }
-  // Pie
-  doc.setDrawColor(200, 200, 200); doc.line(M, 280, ANCHO - M, 280);
-  doc.setFontSize(7.5); doc.setTextColor(...GRIS);
-  doc.text(doc.splitTextToSize(`Totales de la familia, sin nombres ni textos · Uso interno · ${$('#panelNota').textContent}`, ANCHO - 2 * M), M, 285);
+  pie();
   return new File([doc.output('blob')], `la-capilla-informe-${el.actual.desde}.pdf`, { type: 'application/pdf' });
 }
 async function exportarPdf() {
