@@ -76,7 +76,11 @@ function avisosOferta(titulo, texto, clave) {
       si.disabled = true;
       const fin = await activarAvisos();
       capGuardar(clave, '1');
-      if (fin === 'activado') { caja.replaceChildren(capEl('p', { clase: 'cap-oferta-msg', 'aria-live': 'polite', texto: 'Listo: te avisaremos en este móvil.' })); return; }
+      if (fin === 'activado') {
+        caja.replaceChildren(capEl('p', { clase: 'cap-oferta-msg', 'aria-live': 'polite', texto: 'Listo: te avisaremos en este móvil.' }));
+        avisosEsperaActivada();
+        return;
+      }
       si.disabled = false;
       msg.textContent = fin === 'bloqueado' ? 'El móvil no ha dado permiso. Puedes activarlo cuando quieras en «Más» → «Avisos».' : fin === 'apagado' ? 'De acuerdo. Puedes activarlos cuando quieras en «Más» → «Avisos».' : AVISOS_TXT.error;
       if (fin !== 'error') { si.remove(); no.remove(); }
@@ -96,10 +100,33 @@ function avisosOfertaEspera() {
   if (capLeer('pl-avisos-oferta1')) return null;
   return avisosOferta('¿Te avisamos cuando Juan te dé paso?', 'Y también cuando alguien de la familia pida oración. Puedes cambiarlo cuando quieras en «Más» → «Avisos».', 'pl-avisos-oferta1');
 }
+// A quien ya estaba dentro antes de los avisos (no pasó por la espera): una vez, en la portada.
+function avisosOfertaPortada() {
+  if (capLeer('pl-avisos-oferta1')) return null;
+  const caja = avisosOferta('¿Te avisamos de lo que pasa en La capilla?', 'Cuando alguien pida oración o encienda una vela por ti. Puedes cambiarlo cuando quieras en «Más» → «Avisos».', 'pl-avisos-oferta1');
+  capGuardar('pl-avisos-oferta1', '1');   // se ofrece una sola vez, aunque no conteste
+  return caja;
+}
 // Tras la primera petición: segunda y última oferta. Después, solo desde «Avisos».
 function avisosOfertaPeticion() {
   if (capLeer('pl-avisos-oferta2')) return null;
   return avisosOferta('¿Quieres saber cuándo rezan por ti?', 'Te llegará un aviso cuando alguien encienda una vela por tu petición.', 'pl-avisos-oferta2');
+}
+
+// En la espera, con los avisos activados ya no hace falta «vuelve más tarde».
+const AVISOS_ESPERA = 'Juan revisará tu solicitud. Te avisaremos en este móvil cuando te dé paso.';
+function avisosEsperaActivada() {
+  const e = document.querySelector('#capIn [role=status]');
+  if (e && cap.vista === 'espera') e.textContent = AVISOS_ESPERA;
+}
+function avisosRevisarEspera() { avisosEstado().then(e => { if (e === 'activado') avisosEsperaActivada(); }); }
+
+// La línea pequeña de «Más» → «Avisos» dice cómo están en este móvil.
+const AVISOS_RESUMEN = { activado: 'Activados en este móvil', apagado: 'Apagados en este móvil', bloqueado: 'Bloqueados en los ajustes del móvil',
+  instalar: 'Instala la app para recibirlos', 'no-soporta': 'Este móvil no puede recibirlos' };
+function pintarResumenAvisos() {
+  const s = $('#avisosResumen'); if (!s || $('#abrirAvisos').hidden) return;
+  avisosEstado().then(e => { s.textContent = AVISOS_RESUMEN[e]; });
 }
 
 /* ---------- «Más» → «Avisos» ---------- */
@@ -156,17 +183,20 @@ const AVISOS_VISTAS = {
   },
   activado: async () => {
     let actual = 'todo';
-    try { const r = await api('/api/avisos/preferencia'); if (r.estado === 200 && r.datos) actual = r.datos.avisos; } catch {}
+    if (!(cap.persona && cap.persona.estado === 'pendiente')) try { const r = await api('/api/avisos/preferencia'); if (r.estado === 200 && r.datos) actual = r.datos.avisos; } catch {}
     const elegir = async valor => {
       try {
         const r = await api('/api/avisos/preferencia', { metodo: 'PUT', cuerpo: { avisos: valor } });
         avisosDecir(r.estado === 204 ? 'Guardado. Vale para todos tus móviles.' : 'No se ha podido guardar. Inténtalo de nuevo.', r.estado !== 204);
       } catch { avisosDecir(CAP_TXT.sinRed, true); }
     };
+    const espera = cap.persona && cap.persona.estado === 'pendiente';
     return [
-      capEl('h3', { clase: 'adm-h', texto: 'Activados en este móvil' }),
-      capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Qué quieres que te avise?' }),
-        ...AVISOS_OPCIONES.map(([v, t, sub]) => capOpcion('radio', 'avisosQue', `avisos-${v}`, t, actual === v, () => elegir(v), sub))),
+      capEl('p', { clase: 'avisos-ok' }, capEl('span', { 'aria-hidden': 'true', texto: '✓ ' }), 'Activados en este móvil'),
+      // Quien aún espera solo recibirá el aviso de que tiene paso: elegir más no le afecta todavía.
+      espera ? capEl('p', { texto: 'Te llegará un aviso cuando Juan te dé paso. Después podrás elegir qué más quieres que te avise.' })
+        : capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Qué quieres que te avise?' }),
+          ...AVISOS_OPCIONES.map(([v, t, sub]) => capOpcion('radio', 'avisosQue', `avisos-${v}`, t, actual === v, () => elegir(v), sub))),
       capEl('p', { clase: 'cap-nota', texto: '🌙 De 22:00 a 8:00 no suena nada: lo de la noche te llega a las 8:00.' }),
       capBoton('Enviarme un aviso de prueba', async () => {
         try {
@@ -197,6 +227,7 @@ function avisoAlArrancar() { const d = avisoAlArrancar.destino; avisoAlArrancar.
 (() => {
   $('#abrirAvisos').addEventListener('click', abrirAvisos);
   $('#avisosX').addEventListener('click', () => $('#avisos').close());
+  $('#avisos').addEventListener('close', pintarResumenAvisos);
   const q = new URLSearchParams(location.search), destino = q.get('aviso');
   if (destino) {
     q.delete('aviso');

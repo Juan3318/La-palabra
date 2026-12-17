@@ -124,7 +124,10 @@ CAP_PANTALLAS.portada = () => {
       puertaParaTi,
       puerta('Peticiones y gracias', pg, null, () => capIr('peticiones', { pest: 'pide', filtro: 'familia' }))),
     // Se usa poco: un enlace discreto, no otra puerta que compita con pedir o acompañar.
-    capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capMisGrupos', texto: 'Mis grupos ›', 'aria-label': 'Mis grupos', on: () => capIr('grupos') }),
+    capEl('div', { clase: 'cap-enlaces' },
+      capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capMisGrupos', texto: 'Mis grupos ›', 'aria-label': 'Mis grupos', on: () => capIr('grupos') }),
+      typeof abrirAvisos === 'function' ? capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capAvisos', texto: 'Avisos ›', 'aria-label': 'Avisos', on: abrirAvisos }) : null),
+    typeof avisosOfertaPortada === 'function' ? avisosOfertaPortada() : null,   // capilla-avisos.js, una vez
   ];
   // Los números son un adorno: si no llegan, las puertas siguen sirviendo.
   api('/api/para-ti').then(r => {

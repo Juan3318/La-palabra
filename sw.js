@@ -10,7 +10,7 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v68';
+const VERSION = 'v69';
 const CACHE = `palabra-${VERSION}`;
 
 const PRECACHE = [
@@ -97,8 +97,10 @@ self.addEventListener('push', event => {
       body: cuerpo,
       icon: 'icons/icon-192.png',
       badge: 'icons/icon-192.png',
-      tag: destino,                     // dos avisos de la misma petición se juntan en uno
-      renotify: true,                   // pero el nuevo vuelve a sonar
+      // Dos avisos de la misma petición se juntan en uno (y el nuevo vuelve a sonar); los demás
+      // (dos personas que piden entrar, dos «te tengo presente») no se pisan.
+      tag: destino.startsWith('detalle:') ? destino : `${destino}-${Date.now()}-${Math.random()}`,
+      renotify: true,
       data: { destino },
     }),
     // Un punto en el icono de la app; al abrirla, la app pone el número exacto.

@@ -568,6 +568,12 @@ test.describe('App instalable', () => {
     await sw.push('no es json');
     expect(sw.mostrados.slice(1).map(m => m.body)).toEqual(['Hay novedades en La capilla.', 'Hay novedades en La capilla.']);
     expect(sw.mostrados[2].data.destino).toBe('para-ti');
+    // Los de una misma petición se juntan; los demás (dos personas que piden entrar) no se pisan
+    await sw.push(JSON.stringify({ cuerpo: 'a', destino: 'detalle:7' }));
+    await sw.push(JSON.stringify({ cuerpo: 'b', destino: 'admin' }));
+    await sw.push(JSON.stringify({ cuerpo: 'c', destino: 'admin' }));
+    expect(sw.mostrados[3].tag).toBe(sw.mostrados[0].tag);
+    expect(sw.mostrados[4].tag).not.toBe(sw.mostrados[5].tag);
   });
 
   test('al tocar el aviso se abre la app en su sitio, o se avisa a la que ya está abierta', async () => {
@@ -3180,12 +3186,40 @@ test.describe('La capilla · avisos al móvil', () => {
     expect(fallos, donde).toEqual([]);
   };
 
-  test('nunca se pide el permiso al abrir la app ni al entrar en La capilla', async ({ page }) => {
+  test('nunca se pide el permiso al abrir; a quien ya estaba dentro se le ofrece una vez en La capilla', async ({ page }) => {
     await servidor(page); await movil(page); await recordar(page);
     await entrar(page);
-    await page.waitForTimeout(500);
+    await expect(page.locator('.cap-avisos-oferta')).toContainText('¿Te avisamos de lo que pasa en La capilla?');
     expect(await page.evaluate(() => window.__m.pedidos)).toBe(0);
+    await page.reload(); await page.click('#navCapilla');
+    await expect(page.locator('#capMisGrupos')).toBeVisible();
     await expect(page.locator('.cap-avisos-oferta')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__m.pedidos)).toBe(0);
+  });
+
+  test('«Más» y La capilla dicen si los avisos están activados en este móvil', async ({ page }) => {
+    await servidor(page); await movil(page, { permiso: 'granted', suscrito: true }); await recordar(page);
+    await abrir(page); await page.click('#moreBtn');
+    await expect(page.locator('#abrirAvisos')).toContainText('Activados en este móvil');
+    await page.click('#more .x');
+    await page.click('#navCapilla');
+    await page.getByRole('button', { name: 'Avisos', exact: true }).click();
+    await expect(page.locator('#avisos')).toContainText('Activados en este móvil');
+  });
+
+  test('«Más» dice cuando los avisos están apagados', async ({ page }) => {
+    await servidor(page); await movil(page); await recordar(page);
+    await abrir(page); await page.click('#moreBtn');
+    await expect(page.locator('#abrirAvisos')).toContainText('Apagados en este móvil');
+  });
+
+  test('quien aún espera no ve las opciones que todavía no le afectan', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Ana', estado: 'pendiente', es_admin: false } } });
+    await movil(page, { permiso: 'granted', suscrito: true }); await recordar(page, 'pendiente');
+    await abrirAvisos(page);
+    await expect(page.locator('#avisos')).toContainText('Activados en este móvil');
+    await expect(page.getByRole('radio')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enviarme un aviso de prueba' })).toBeVisible();
   });
 
   test('en la espera se ofrecen los avisos; «Sí, avisadme» pide el permiso y guarda este móvil', async ({ page }) => {
@@ -3194,8 +3228,11 @@ test.describe('La capilla · avisos al móvil', () => {
     await entrar(page);
     const oferta = page.locator('.cap-avisos-oferta');
     await expect(oferta).toContainText('¿Te avisamos cuando Juan te dé paso?');
+    // La oferta va antes de «Comprobar ahora», para que se vea sin bajar
+    expect(await page.evaluate(() => !!(document.querySelector('.cap-avisos-oferta').compareDocumentPosition(document.querySelector('#capComprobar')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
     await oferta.getByRole('button', { name: 'Sí, avisadme' }).click();
     await expect(oferta).toContainText('Listo: te avisaremos en este móvil.');
+    await expect(page.locator('#capilla [role=status]')).toHaveText('Juan revisará tu solicitud. Te avisaremos en este móvil cuando te dé paso.');
     expect(await page.evaluate(() => window.__m.pedidos)).toBe(1);
     expect(await page.evaluate(() => window.__m.clave)).toBe(65);
     const s = recibido.find(x => x.clave === 'POST /api/avisos/suscripcion');
