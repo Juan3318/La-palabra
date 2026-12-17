@@ -16,11 +16,15 @@ const ESPERA_VELAS = 3 * 36e5;   // como mucho un aviso de velas cada 3 horas po
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 // AVISOS_CLAVE es un secreto de Cloudflare con la clave en formato JWK (lo crea el flujo «Crear claves de avisos»).
+// Una clave mal guardada no rompe nada: es como si no hubiera avisos.
 function claves(env) {
   if (!env.AVISOS_CLAVE) return null;
-  const k = JSON.parse(env.AVISOS_CLAVE);
-  const publica = b64(new Uint8Array([4, ...deB64(k.x), ...deB64(k.y)]));
-  return { subject: 'https://lapalabradehoy.org', publicKey: publica, privateKey: k.d };
+  try {
+    const k = JSON.parse(env.AVISOS_CLAVE);
+    const publica = b64(new Uint8Array([4, ...deB64(k.x), ...deB64(k.y)]));
+    if (publica.length !== 87 || !k.d) return null;
+    return { subject: 'https://lapalabradehoy.org', publicKey: publica, privateKey: k.d };
+  } catch { return null; }
 }
 
 // GET /api/avisos/clave → { clave }: la parte pública, que el móvil necesita para suscribirse.
@@ -34,10 +38,17 @@ async function conSesion(request, env) {
   const usuario = await leerSesion(env, request);
   return usuario ? { usuario } : { respuesta: error('sin-sesion', 401) };
 }
-const valida = s => {
+// Solo los servicios de avisos de los móviles (Google, Apple, Mozilla, Microsoft): así nadie puede usar
+// el servidor para mandar peticiones a otras webs.
+const SERVICIOS = /^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+const MAX_MOVILES = 5;
+const valida = (s, env) => {
   try {
+    if (typeof s.endpoint !== 'string' || typeof s.keys.p256dh !== 'string' || typeof s.keys.auth !== 'string') return false;
     const u = new URL(s.endpoint);
-    return u.protocol === 'https:' && s.endpoint.length <= 1000 && deB64(s.keys.p256dh).length === 65 && deB64(s.keys.auth).length === 16;
+    const servicio = SERVICIOS.test(u.hostname) || (env.AVISOS_HOST_PRUEBA && u.hostname === env.AVISOS_HOST_PRUEBA);
+    return u.protocol === 'https:' && servicio && !u.port && !u.username && !u.password && s.endpoint.length <= 1000
+      && deB64(s.keys.p256dh).length === 65 && deB64(s.keys.auth).length === 16;
   } catch { return false; }
 };
 
@@ -46,10 +57,14 @@ export async function suscribir(request, env) {
   const { usuario, respuesta } = await conSesion(request, env);
   if (respuesta) return respuesta;
   const s = await request.json().catch(() => null);
-  if (!s || !s.keys || !valida(s)) return error('suscripcion', 400);
-  await env.DB.prepare(`INSERT INTO suscripciones (usuario_id, endpoint, p256dh, auth, creada_en) VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT (endpoint) DO UPDATE SET usuario_id = excluded.usuario_id, p256dh = excluded.p256dh, auth = excluded.auth`)
-    .bind(usuario.id, s.endpoint, s.keys.p256dh, s.keys.auth, new Date().toISOString()).run();
+  if (!s || !s.keys || !valida(s, env)) return error('suscripcion', 400);
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO suscripciones (usuario_id, endpoint, p256dh, auth, creada_en) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (endpoint) DO UPDATE SET usuario_id = excluded.usuario_id, p256dh = excluded.p256dh, auth = excluded.auth`)
+      .bind(usuario.id, s.endpoint, s.keys.p256dh, s.keys.auth, new Date().toISOString()),
+    // Como mucho MAX_MOVILES por persona: el más antiguo deja sitio al nuevo.
+    env.DB.prepare(`DELETE FROM suscripciones WHERE usuario_id = ?1 AND id NOT IN (SELECT id FROM suscripciones WHERE usuario_id = ?1 ORDER BY id DESC LIMIT ${MAX_MOVILES})`).bind(usuario.id),
+  ]);
   return json(null, 204);
 }
 
@@ -77,6 +92,11 @@ export async function preferencia(request, env) {
 export async function prueba(request, env) {
   const { usuario, respuesta } = await conSesion(request, env);
   if (respuesta) return respuesta;
+  // Como mucho uno por minuto (cuenta solo si se apunta la hora: dos toques a la vez no pasan los dos).
+  const hace = new Date(Date.now() - 60e3).toISOString();
+  const ok = await env.DB.prepare('UPDATE usuarios SET prueba_en = ? WHERE id = ? AND (prueba_en IS NULL OR prueba_en < ?) RETURNING id')
+    .bind(new Date().toISOString(), usuario.id, hace).first();
+  if (!ok) return error('espera', 429);
   await enviarA(env, usuario.id, { cuerpo: 'Así te llegarán los avisos de La capilla.', destino: 'capilla' });
   return json(null, 204);
 }
@@ -127,20 +147,28 @@ export async function avisar(env, lista) {
 // Desde la tarea horaria: a partir de las 8:00 sale lo que esperaba de la noche. Varios avisos de la misma
 // persona se juntan en uno («Mientras descansabas: 3 novedades»), para no despertar el móvil a ráfagas.
 export async function enviarPendientes(env) {
-  if (deNoche(env)) return;
-  const { results } = await env.DB.prepare('SELECT id, usuario_id, cuerpo, destino FROM avisos_pendientes ORDER BY id').all();
+  if (deNoche(env) || !claves(env)) return;   // sin clave, la cola espera
+  // La elección de cada persona se mira ahora: si a las 8:00 ya ha elegido «Nada», no suena.
+  const { results } = await env.DB.prepare(`SELECT a.id, a.usuario_id, a.cuerpo, a.destino, u.avisos FROM avisos_pendientes a
+    JOIN usuarios u ON u.id = a.usuario_id ORDER BY a.id`).all();
   if (!results.length) return;
-  await env.DB.prepare(`DELETE FROM avisos_pendientes WHERE id <= ?`).bind(results.at(-1).id).run();
   const porPersona = new Map();
   for (const r of results) porPersona.set(r.usuario_id, [...(porPersona.get(r.usuario_id) || []), r]);
-  await Promise.all([...porPersona].map(([a, avisos]) => enviarA(env, a, avisos.length === 1 ? avisos[0]
-    : { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'para-ti' })));
+  // Cada persona: primero se intenta enviar y después se borra lo suyo (si algo falla, no se pierde lo de los demás).
+  await Promise.all([...porPersona].map(async ([a, avisos]) => {
+    try {
+      if (avisos[0].avisos !== 'nada') await enviarA(env, a, avisos.length === 1 ? avisos[0]
+        : { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'para-ti' });
+      await env.DB.prepare('DELETE FROM avisos_pendientes WHERE usuario_id = ? AND id <= ?').bind(a, avisos.at(-1).id).run();
+    } catch (e) { console.warn('pendientes', e && e.message); }
+  }));
 }
 
 // Los avisos se envían cuando la respuesta ya ha salido (ctx.waitUntil): la persona no espera por ellos.
 // Sin ctx (en las pruebas), se espera a que terminen.
 export async function despues(ctx, promesa) {
-  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(promesa); else await promesa;
+  const segura = Promise.resolve(promesa).catch(e => console.warn('avisos', e && e.message));   // nunca hace fallar la acción
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(segura); else await segura;
 }
 
 /* ---------- los avisos de cada momento ---------- */

@@ -214,3 +214,58 @@ describe('silencio de 22:00 a 8:00', () => {
     expect([...para(eb), ...para(ec)]).toHaveLength(2);             // no se repite
   });
 });
+
+describe('revisión de seguridad', () => {
+  it('cerrar la sesión en todos los móviles (o que Juan las cierre) apaga sus avisos', async () => {
+    const a = await miembro('g-av-r1'), b = await miembro('g-av-r2');
+    const ea = await conMovil(a), eb = await conMovil(b);
+    expect((await post('/api/salir-todos', a.cookie)).estado).toBe(204);
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM suscripciones WHERE endpoint = ?').bind(ea).first()).n).toBe(0);
+    const juan = await entrar({ sub: 'g-av-r-admin', email: env.ADMIN_CORREO, given_name: 'Juan' });
+    expect((await post(`/api/admin/miembros/${b.id}/cerrar-sesiones`, juan.cookie)).estado).toBe(204);
+    expect((await env.DB.prepare('SELECT COUNT(*) n FROM suscripciones WHERE endpoint = ?').bind(eb).first()).n).toBe(0);
+  });
+
+  it('solo se aceptan direcciones de los servicios de avisos conocidos', async () => {
+    const a = await miembro('g-av-r3');
+    const s = await movil();
+    for (const endpoint of ['https://victima.example/x', 'https://fcm.googleapis.com:8443/x', 'https://u:p@fcm.googleapis.com/x', 'https://fcm.googleapis.com.malo.example/x'])
+      expect((await post('/api/avisos/suscripcion', a.cookie, { ...s, endpoint })).estado, endpoint).toBe(400);
+    expect((await post('/api/avisos/suscripcion', a.cookie, { ...s, endpoint: [s.endpoint] })).estado).toBe(400);
+    for (const endpoint of ['https://fcm.googleapis.com/fcm/send/abc', 'https://web.push.apple.com/QAbc', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://wns2-db5p.notify.windows.com/w/?token=x'])
+      expect((await post('/api/avisos/suscripcion', a.cookie, { ...s, endpoint })).estado, endpoint).toBe(204);
+  });
+
+  it('como mucho 5 móviles por persona: el sexto sustituye al más antiguo', async () => {
+    const a = await miembro('g-av-r4');
+    const es = []; for (let i = 0; i < 6; i++) es.push(await conMovil(a));
+    const { results } = await env.DB.prepare('SELECT endpoint FROM suscripciones WHERE usuario_id = ? ORDER BY id').bind(a.id).all();
+    expect(results.map(r => r.endpoint)).toEqual(es.slice(1));
+  });
+
+  it('el aviso de prueba, como mucho uno por minuto', async () => {
+    const a = await miembro('g-av-r5'); await conMovil(a);
+    expect((await post('/api/avisos/prueba', a.cookie)).estado).toBe(204);
+    expect((await post('/api/avisos/prueba', a.cookie)).estado).toBe(429);
+    expect(llegados).toHaveLength(1);
+  });
+
+  it('a las 8:00 se respeta la elección de ese momento, y sin clave no se pierde la cola', async () => {
+    const a = await miembro('g-av-r6', 'María'), b = await miembro('g-av-r7');
+    const eb = await conMovil(b);
+    await llamar('/api/peticiones', { metodo: 'POST', cookie: a.cookie, entorno: { ...env, AVISOS_HORA: '23' }, cuerpo: { estado: 'pide', texto: 'x', anonima: false, para: { personas: [b.id] } } });
+    const cola = () => env.DB.prepare('SELECT COUNT(*) n FROM avisos_pendientes WHERE usuario_id = ?').bind(b.id).first().then(r => r.n);
+    expect(await cola()).toBe(1);
+    await enviarPendientes({ ...env, AVISOS_HORA: '8', AVISOS_CLAVE: 'no es json' });   // clave rota: no lanza y no borra
+    expect(await cola()).toBe(1);
+    await llamar('/api/avisos/preferencia', { metodo: 'PUT', cookie: b.cookie, cuerpo: { avisos: 'nada' } });
+    await enviarPendientes({ ...env, AVISOS_HORA: '8' });
+    expect(para(eb)).toEqual([]);
+    expect(await cola()).toBe(0);
+  });
+
+  it('con la clave rota, pedir la clave no rompe el servidor', async () => {
+    const r = await llamar('/api/avisos/clave', { entorno: { ...env, AVISOS_CLAVE: '{' } });
+    expect(r.estado).toBe(503);
+  });
+});
