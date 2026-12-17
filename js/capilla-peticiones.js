@@ -53,7 +53,7 @@ function capHace(iso) {
 }
 function capParaTexto(p) {
   const para = p.para || {};
-  if (para.todos) return 'Para toda la familia';
+  if (para.todos) return null;   // lo normal: no se repite en cada tarjeta
   if (para.tu) return para.otros ? `Para ti y ${capPlural(para.otros, 'persona más', 'personas más')}` : 'Para ti';
   if (para.grupo) return `Solo para «${para.grupo}»`;
   return `Para ${capPlural(para.n || 0, 'persona', 'personas')}`;
@@ -115,7 +115,7 @@ CAP_PANTALLAS.portada = () => {
     capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', { texto: titulo }), sub), extra, capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' }));
   const puertaParaTi = puerta('Para ti', paraTi, numero, () => capIr('para-ti'));
   const nodos = [
-    capCabecera('Deja aquí lo que llevas, o acompaña a quien lo necesita.'),
+    capCabecera(CAP_LEMA),
     cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : null,
     capEl('div', { clase: 'cap-acciones' },
       capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true),
@@ -138,20 +138,23 @@ CAP_PANTALLAS.portada = () => {
   api('/api/peticiones?filtro=todas').then(r => {
     if (r.estado !== 200) return;
     const pide = r.datos.filter(p => p.estado === 'pide').length;
-    pg.textContent = `${capPlural(pide, 'petición', 'peticiones')} · ${r.datos.length - pide} gracias`;
+    pg.textContent = `${capPlural(pide, 'petición', 'peticiones')} · ${capPlural(r.datos.length - pide, 'acción de gracias', 'acciones de gracias')}`;
   }).catch(() => {});
   return nodos;
 };
 
 /* ---------- tarjeta de una petición ---------- */
-function capTarjeta(p, { detalle = false } = {}) {
-  const velas = capEl('span', { clase: 'cap-velas', texto: `🕯️ ${capVelasTexto(p.velas)}` });
+function capTarjeta(p, { detalle = false, extra = null } = {}) {
+  // En tu petición, «5 velas de 3 personas»: cada persona puede encender una al día.
+  const personas = p.quienes && p.quienes.length && p.quienes.length !== p.velas ? ` de ${capPlural(p.quienes.length, 'persona', 'personas')}` : '';
+  const velas = capEl('span', { clase: 'cap-velas', texto: `🕯️ ${capVelasTexto(p.velas)}${personas}` });
   const acciones = capEl('div', { clase: 'cap-tarjeta-btns' });
   if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));
   if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
+  if (extra) acciones.append(extra);
   return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') },
     capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` })),
-    capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }),
+    capParaTexto(p) ? capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }) : null,
     capEl('p', { clase: 'cap-texto', texto: p.texto }),
     p.respuesta ? capEl('p', { clase: 'cap-respuesta', texto: p.respuesta }) : null,
     p.estado === 'pide' ? velas : null,
@@ -236,8 +239,8 @@ CAP_PANTALLAS.detalle = d => {
     cab.querySelector('h1').textContent = capTituloDe(p);
     hueco.removeAttribute('aria-busy');
     if (p.mia) capAvisosVistos(`/api/peticiones/${p.id}/visto`, {});   // sus velas ya están a la vista
-    hueco.replaceChildren(capTarjeta(p, { detalle: true }),
-      ...(p.mia ? capMiPeticion(p) : [capBoton('+ Llevarla a mis intenciones', () => capLlevarAIntenciones(p), false)]));
+    const llevar = p.mia ? null : capEl('button', { type: 'button', clase: 'btn link', texto: '+ Llevarla a mis intenciones', on: () => capLlevarAIntenciones(p) });
+    hueco.replaceChildren(capTarjeta(p, { detalle: true, extra: llevar }), ...(p.mia ? capMiPeticion(p) : []));
   };
   cargar();
   return [cab, capMsg(), hueco];
@@ -247,7 +250,7 @@ function capMiPeticion(p) {
   const nodos = [];
   const quienes = p.quienes || [];
   nodos.push(capEl('section', { clase: 'cap-mias' },
-    capEl('h2', { clase: 'cap-h2', texto: quienes.length ? `${capPlural(quienes.length, 'vela encendida', 'velas encendidas')} por ti` : 'Velas por ti' }),
+    capEl('h2', { clase: 'cap-h2', texto: 'Quién ha encendido vela por ti' }),
     quienes.length ? capEl('ul', { clase: 'cap-quienes' }, ...quienes.map(q => capEl('li', {},
       capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }), capEl('span', { clase: 'cap-cuando', texto: ` · ${capHace(q.cuando)}` }))))
       : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' })));

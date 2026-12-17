@@ -603,7 +603,7 @@ body.orando .bar{display:none}
 .copia-btns .btn{position:relative;cursor:pointer}
 .copia-btns .btn[disabled]{cursor:default;opacity:.45}
 #copiaEstado:empty{display:none}
-#copiaEstado.aviso{color:var(--rub);font-weight:600}
+#copiaEstado.aviso{color:var(--ink);font-weight:600}   /* un recordatorio, no un reproche */
 .copia-btns label:focus-within{outline:3px solid var(--lit);outline-offset:2px}
 
 /* ---------- Guardadas ---------- */
@@ -950,6 +950,10 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 #capilla .campo textarea[aria-invalid=true]{border-color:var(--rub);box-shadow:0 0 0 1px var(--rub)}
 .cap-pie-btns{display:flex;flex-direction:column;gap:10px;margin:18px 0 8px}
 .cap-pie-btns .btn{width:100%;min-height:48px}
+.cap-pie-fijo{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:3;margin:12px -18px 0;padding:10px 18px 2px;background:var(--cap);border-top:1px solid var(--line)}
+.cap-pie-fijo .cap-pie-btns{margin:8px 0 6px}
+.mas-discreto{display:block;width:auto;margin:2px 0;padding:0 2px;border:0;background:none;color:var(--ink);text-decoration:underline;text-align:left}
+.mas-baja{color:var(--rub)}
 .cap-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .cap-opciones{border:1px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:0 0 14px;background:var(--card)}
 .cap-opciones legend{padding:0 6px;font:600 17px Inter,sans-serif;color:var(--ink)}
@@ -957,7 +961,8 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-opc-sub{display:block;color:var(--mute);font-size:14px;margin:2px 0 0}
 .cap-sub-opc{margin:0 0 6px 38px;padding-left:10px;border-left:2px solid var(--line)}
 .cap-sub-opc .btn.link{min-height:44px}
-.cap-aviso-anon{margin:4px 0 4px 38px;color:var(--rub);font-size:15px;line-height:1.45}
+.cap-aviso-anon{margin:4px 0 4px 38px;color:var(--ink);font-size:15px;line-height:1.45}
+.cap-aviso-anon::before{content:'ⓘ ';font-weight:700}
 .cap-resumen{margin:6px 0 0;font:600 17px/1.45 Inter,sans-serif;color:var(--ink)}
 .cap-intro{line-height:1.5}
 #capNuevoGrupo{width:100%;margin:4px 0 14px}

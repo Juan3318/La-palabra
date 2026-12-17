@@ -140,16 +140,27 @@ function capCasilla(id, texto, marcada, alCambiar) {
   i.addEventListener('change', () => alCambiar(i.checked));
   return capEl('label', { clase: 'cap-casilla', for: id }, i, capEl('span', { texto }));
 }
+// El mismo lema en la invitación y dentro de La capilla.
+const CAP_LEMA = 'Deja aquí lo que llevas, o acompaña a quien lo necesita.';
+
 function capHuecoGoogle(activo) {
   const hueco = capEl('div', { clase: 'cap-google', id: 'gsiHueco' });
   if (activo) pintarBotonGoogle(hueco);
-  else hueco.append(capEl('button', { clase: 'btn primary', type: 'button', id: 'gsiEspera', disabled: '', texto: 'Continuar con Google' }));
+  else {
+    // No se apaga sin explicación: si faltan casillas, lo dice y lleva a la primera que falta.
+    const falta = capEl('p', { clase: 'cap-nota', id: 'gsiFalta', 'aria-live': 'polite' });
+    hueco.append(capEl('button', { clase: 'btn primary cap-google-espera', type: 'button', id: 'gsiEspera', texto: 'Continuar con Google', on: () => {
+      falta.textContent = 'Marca las dos casillas de arriba para seguir.';
+      const casilla = !cap.edad ? $('#capEdad') : $('#capConsiento');
+      if (casilla) casilla.focus();
+    } }), falta);
+  }
   return hueco;
 }
 
 const CAP_VISTAS = {
-  cargando: () => [capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'), capEstado('Un momento…')],
-  entrando: () => [capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'), capEstado('Entrando…')],
+  cargando: () => [capCabecera(CAP_LEMA), capEstado('Un momento…')],
+  entrando: () => [capCabecera(CAP_LEMA), capEstado('Entrando…')],
 
   invitar: () => {
     const listo = cap.edad && cap.consiento;
@@ -157,7 +168,7 @@ const CAP_VISTAS = {
     const alCambiar = () => { const h = $('#gsiHueco'); if (h) h.replaceWith(capHuecoGoogle(cap.edad && cap.consiento)); };
     cargarGoogle().catch(() => {});   // se adelanta la carga mientras se leen las casillas
     return [
-      capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
+      capCabecera(CAP_LEMA),
       capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un Rosario o una novena entre todos.' }),
       capEl('ol', { clase: 'cap-pasos' },
         capEl('li', { texto: 'Entras con tu cuenta de Google.' }),
@@ -177,7 +188,7 @@ const CAP_VISTAS = {
   },
 
   instalar: () => [
-    capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
+    capCabecera(CAP_LEMA),
     capEl('h2', { clase: 'cap-h2', texto: 'Primero, instala La Palabra de hoy' }),
     capEl('p', { texto: 'La capilla está dentro de la app. Para entrar y recibir sus avisos, en el iPhone la app tiene que estar en tu pantalla de inicio: lo que hagas aquí, en Safari, no pasaría a la app.' }),
     capEl('ol', { clase: 'cap-pasos' },
@@ -187,14 +198,14 @@ const CAP_VISTAS = {
   ],
 
   espera: () => [
-    capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
+    capCabecera(CAP_LEMA),
     capEstado(CAP_TXT.espera),
     capEl('p', { clase: 'cap-nota', texto: 'Mientras tanto, todo lo demás de la app funciona como siempre.' }),
     capBoton('Comprobar ahora', comprobarCapilla, false, 'capComprobar'),
   ],
 
   rechazado: () => [
-    capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
+    capCabecera(CAP_LEMA),
     capEstado(CAP_TXT.rechazo),
     capBoton('Volver a pedir entrar', () => { cap.vista = 'invitar'; pintarCapilla(); }, false),
   ],
@@ -218,7 +229,7 @@ const CAP_VISTAS = {
   miembro: () => vistaMiembro(),   // capilla-peticiones.js
 
   'sin-conexion': () => [
-    capCabecera('Un lugar para dejar lo que llevas en el corazón y acompañar a quien lo necesita.'),
+    capCabecera(CAP_LEMA),
     capEstado(CAP_TXT.sinRed),
     capBoton('Reintentar', comprobarCapilla, false),
   ],
