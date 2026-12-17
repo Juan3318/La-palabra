@@ -34,7 +34,7 @@ export async function paraTi(request, env) {
     // Novedades («cuenta cómo va») de lo que veo y no es mío. Se muestra el texto de la petición, no el de la novedad.
     env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, p.anonima, u.nombre AS autor, n.creada_en AS cuando FROM novedades n
       JOIN peticiones p ON p.id = n.peticion_id JOIN usuarios u ON u.id = p.autor_id
-      WHERE p.autor_id != ? AND n.creada_en > ? AND ${VISIBLE}`).bind(yo, desde, yo, yo),
+      WHERE p.autor_id != ? AND n.texto != '' AND n.creada_en > ? AND ${VISIBLE}`).bind(yo, desde, yo, yo),
     // Reacciones de otros a mis novedades y a mis acciones de gracias.
     env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, p.velas_vistas_en AS vista, u.nombre AS quien, x.r,
         CASE WHEN x.novedad_id IS NULL THEN 'gracias' ELSE 'novedad' END AS sobre, x.creada_en AS cuando FROM reacciones x

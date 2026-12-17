@@ -3289,6 +3289,46 @@ test.describe('La capilla · peticiones', () => {
     await expect(lineas).toHaveText(['María cuenta cómo va: «Por mi padre»', 'Bea: Sigo rezando, en tu novedad de «Por mi entrevista»', 'Luis: ¡Gracias a Dios!, en tu acción de gracias «Mis pruebas»']);
   });
 
+  test('revisión: contar cómo va, reaccionar y WhatsApp se cuentan, sin textos ni nombres', async ({ page }) => {
+    const enviados = [];
+    await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
+    await page.addInitScript(() => { localStorage.setItem('pl-uso-prueba', '1'); window.open = () => null; });
+    await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA }, 'PUT /api/reacciones': { estado: 200, datos: { r: 'acompano' } } });
+    await entrarEnCapilla(page); await abrirDeMaria(page);
+    await page.locator('.cap-novedad').first().getByRole('button', { name: 'Te acompaño' }).click();
+    await page.getByRole('button', { name: 'Decírselo por WhatsApp' }).first().click();
+    await expect.poll(() => enviados.map(u => new URL(u).searchParams.get('p'))).toEqual(expect.arrayContaining(['capilla-reaccion', 'capilla-whatsapp']));
+    for (const u of enviados) { expect(u).not.toMatch(/planta|Mar%C3%ADa|María/); }
+  });
+
+  test('revisión: mientras se guarda una reacción, el grupo espera (no se adelanta a la respuesta)', async ({ page }) => {
+    let soltar; const espera = new Promise(r => { soltar = r; });
+    const recibido = await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA } });
+    await page.route('**/api/reacciones', async r => { recibido.push({ clave: 'PUT /api/reacciones', cuerpo: r.request().postData() }); await espera; r.fulfill({ status: 200, contentType: 'application/json', body: '{"r":"rezo"}' }); });
+    await entrarEnCapilla(page); await abrirDeMaria(page);
+    const nov = page.locator('.cap-novedad').first();
+    await nov.getByRole('button', { name: 'Sigo rezando' }).click();
+    await expect(nov.getByRole('button', { name: 'Te acompaño' })).toBeDisabled();
+    soltar();
+    await expect(nov.getByRole('button', { name: 'Te acompaño' })).toBeEnabled();
+    expect(recibido.filter(x => x.clave === 'PUT /api/reacciones')).toHaveLength(1);
+  });
+
+  test('revisión: el autor sin reacciones no ve una ausencia señalada', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, novedades: [NOV(40, 'Algo', { reacciones: [] })] } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await expect(page.locator('.cap-novedad')).not.toContainText('Aún no hay');
+    await expect(page.locator('.cap-novedad .cap-reac-quien')).toHaveText('Cuando alguien reaccione, lo verás aquí.');
+  });
+
+  test('revisión: la letra de las novedades crece como el resto de La capilla, no el doble', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA } });
+    await entrarEnCapilla(page); await abrirDeMaria(page);
+    const css = await page.evaluate(() => [...document.styleSheets].flatMap(h => { try { return [...h.cssRules]; } catch { return []; } })
+      .filter(r => /cap-nov-texto|cap-reac-btn|cap-reac-quien/.test(r.selectorText || '')).map(r => r.cssText).join(' '));
+    expect(css).not.toContain('--ui');
+  });
+
   for (const esquema of ['light', 'dark']) {
     test(`novedades sin fallos WCAG en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: esquema });

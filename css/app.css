@@ -1076,12 +1076,13 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-novedades{margin-top:8px}
 .cap-novedad{border-left:3px solid var(--cap-ink);padding:2px 0 2px 12px;margin:0 0 16px}
 .cap-nov-cuando{margin:0;font-size:14px;color:var(--mute)}
-.cap-nov-texto{margin:2px 0 8px;font:400 calc(18px * var(--ui)) / 1.4 Fraunces,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.cap-nov-texto{margin:2px 0 8px;font:400 18px/1.4 Fraunces,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
 .cap-reac{display:flex;flex-wrap:wrap;gap:8px}
-.cap-reac-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 calc(15px * var(--ui)) Inter,system-ui,sans-serif;cursor:pointer}
+.cap-reac-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.cap-reac-btn:disabled{opacity:1;cursor:progress}
 .cap-reac-btn[aria-pressed=true]{background:var(--card);border-color:var(--cap-ink);box-shadow:inset 0 0 0 1px var(--cap-ink)}
 .cap-reac-e{display:inline-block;font-size:1.25em;line-height:1}
-.cap-reac-quien{margin:4px 0 0;font-size:calc(15px * var(--ui));color:var(--mute)}
+.cap-reac-quien{margin:4px 0 0;font-size:15px;color:var(--mute)}
 .cap-wa{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
 .cap-wa svg{width:26px;height:26px}
 .cap-novedad>.cap-wa{display:flex;margin:8px 0 0 auto}

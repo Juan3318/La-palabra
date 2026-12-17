@@ -25,8 +25,11 @@ function capReacciones(objeto, actual) {
       const antes = elegida, nueva = elegida === r ? null : r;
       elegida = nueva; pintar();
       if (nueva) capAnimar(b.querySelector('.cap-reac-e'), 'salta');
+      // Una a una: mientras se guarda, el grupo espera (dos toques rápidos no se adelantan entre sí).
+      const botones = [...grupo.querySelectorAll('button')]; botones.forEach(x => { x.disabled = true; });
       let res = null;
       try { res = await api('/api/reacciones', { metodo: 'PUT', cuerpo: { ...objeto, r: nueva } }); } catch {}
+      botones.forEach(x => { x.disabled = false; });
       if (res && res.estado === 200) { if (nueva) contar('capilla-reaccion'); return; }
       elegida = antes; pintar();   // no se ha guardado: vuelve como estaba
       if (res && res.estado === 401) { capSesionCaducada(); return; }
@@ -40,7 +43,7 @@ function capReacciones(objeto, actual) {
 
 // «Sigo rezando: Bea, Luis · Te acompaño: Ana» (solo para quien escribió).
 function capQuienReacciona(lista) {
-  if (!lista || !lista.length) return capEl('p', { clase: 'cap-reac-quien cap-opc-sub', texto: 'Aún no hay reacciones.' });
+  if (!lista || !lista.length) return capEl('p', { clase: 'cap-reac-quien cap-opc-sub', texto: 'Cuando alguien reaccione, lo verás aquí.' });
   const partes = CAP_REACCIONES.map(([r, , nombre]) => {
     const quienes = lista.filter(x => x.r === r).map(x => x.nombre);
     return quienes.length ? `${nombre}: ${quienes.join(', ')}` : null;

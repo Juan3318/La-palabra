@@ -153,6 +153,17 @@ describe('quién recibe qué (de día)', () => {
     expect(llegados.length).toBe(antes);
   });
 
+  it('«Solo lo mío»: la novedad de lo que es para toda la familia no suena aunque encendiera vela', async () => {
+    const a = await miembro('g-av-nv7', 'Ana'), b = await miembro('g-av-nv8');
+    const eb = await conMovil(b);
+    await llamar('/api/avisos/preferencia', { metodo: 'PUT', cookie: b.cookie, cuerpo: { avisos: 'mio' } });
+    const id = (await pub(a, {})).datos.id;
+    await llamar(`/api/peticiones/${id}/vela`, { metodo: 'POST', cookie: b.cookie, entorno: dia, cuerpo: {} });
+    llegados.length = 0;
+    await llamar(`/api/peticiones/${id}/novedades`, { metodo: 'POST', cookie: a.cookie, entorno: dia, cuerpo: { texto: 'Mejor' } });
+    expect(para(eb)).toEqual([]);
+  });
+
   it('la novedad de una petición sin nombre no revela al autor', async () => {
     const a = await miembro('g-av-nv5', 'Carmen'), b = await miembro('g-av-nv6');
     const eb = await conMovil(b);

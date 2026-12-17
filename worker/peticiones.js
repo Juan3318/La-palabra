@@ -23,7 +23,7 @@ const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
   EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?) AS vela_hoy,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
-  (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id) AS novedad_en
+  (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
 // Cada texto cifrado va atado a su petición y su campo: copiado a otra fila, no se lee.
