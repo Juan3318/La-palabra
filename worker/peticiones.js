@@ -155,6 +155,15 @@ export async function retirar(request, env, _jwks, [id]) {
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
 
+// POST /api/peticiones/:id/visto: el autor ha abierto su petición; sus velas dejan de ser novedad.
+export async function velasVistas(request, env, _jwks, [id]) {
+  const { usuario, respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const { meta } = await env.DB.prepare('UPDATE peticiones SET velas_vistas_en = ? WHERE id = ? AND autor_id = ?')
+    .bind(new Date().toISOString(), Number(id), usuario.id).run();
+  return meta.changes ? json(null, 204) : error('no-existe', 404);
+}
+
 // POST /api/peticiones/:id/gracias { respuesta? }: la petición pasa a acción de gracias.
 export async function darGracias(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);

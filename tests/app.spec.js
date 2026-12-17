@@ -2862,6 +2862,40 @@ test.describe('La capilla · peticiones', () => {
     await expect(c).toContainText('No sabes el motivo');
   });
 
+  test('cada pantalla apaga solo los avisos que enseña', async ({ page }) => {
+    let nuevas = 3;
+    const recibido = await servidor(page, {
+      'GET /api/para-ti': () => ({ estado: 200, datos: { nuevas, items: [] } }),
+      'POST /api/para-ti/visto': () => { nuevas = Math.max(0, nuevas - 1); return { estado: 204 }; },
+      'POST /api/peticiones/8/visto': () => { nuevas = Math.max(0, nuevas - 1); return { estado: 204 }; },
+      'GET /api/peticiones/8': { estado: 200, datos: MIA }, 'GET /api/peticiones/5': { estado: 200, datos: LISTA[0] },
+    });
+    const vistos = () => recibido.filter(r => r.clave === 'POST /api/para-ti/visto').map(r => JSON.parse(r.cuerpo || '{}').que || 'todo');
+    await entrarEnCapilla(page);
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('3');
+    // Pedir oración es para escribir: no apaga nada.
+    await page.getByRole('button', { name: 'Pedir oración' }).first().click();
+    await expect(page.locator('#capT')).toHaveText('Pedir oración');
+    await page.goBack();
+    expect(vistos()).toEqual([]);
+    // La lista de peticiones de la familia apaga las peticiones y el número baja.
+    await page.getByRole('button', { name: /Peticiones y gracias/ }).click();
+    await expect.poll(vistos).toEqual(['peticiones']);
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('2');
+    // «Mías» no apaga nada; «Gracias» apaga las acciones de gracias.
+    await page.getByRole('button', { name: 'Mías' }).click();
+    await page.getByRole('button', { name: 'Gracias', exact: true }).click();
+    await expect.poll(vistos).toEqual(['peticiones', 'gracias']);
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('1');
+    // Abrir una petición ajena no toca las velas; abrir la mía, sí.
+    await page.evaluate(() => capIr('detalle', { id: 5 }));
+    await expect(page.locator('#capilla')).toContainText('Por mi padre');
+    expect(recibido.filter(r => r.clave.endsWith('/visto') && r.clave.includes('/peticiones/'))).toHaveLength(0);
+    await page.evaluate(() => capIr('detalle', { id: 8 }));
+    await expect.poll(() => recibido.filter(r => r.clave === 'POST /api/peticiones/8/visto').length).toBe(1);
+    await expect(page.locator('#navCapilla .nav-num')).toBeHidden();
+  });
+
   for (const [n, ve] of [[4, '4'], [12, '9+']]) {
     test(`el icono de La capilla dice ${ve} con ${n} novedades`, async ({ page }) => {
       await servidor(page, { 'GET /api/para-ti': { estado: 200, datos: { nuevas: n, items: [] } } });

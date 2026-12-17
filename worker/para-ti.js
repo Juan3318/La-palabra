@@ -17,7 +17,7 @@ export async function paraTi(request, env) {
   const yo = usuario.id, desde = new Date(Date.now() - DIAS * 864e5).toISOString();
   const [velas, peticiones, gracias, presentes] = (await env.DB.batch([
     // Velas que otros encienden en lo mío: la más reciente de cada persona en cada petición.
-    env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, u.nombre AS quien, MAX(v.creada_en) AS cuando FROM velas v
+    env.DB.prepare(`SELECT p.id AS peticion_id, p.texto, p.velas_vistas_en AS vista, u.nombre AS quien, MAX(v.creada_en) AS cuando FROM velas v
       JOIN peticiones p ON p.id = v.peticion_id JOIN usuarios u ON u.id = v.usuario_id
       WHERE p.autor_id = ? AND v.usuario_id != ? AND v.creada_en > ? GROUP BY v.peticion_id, v.usuario_id`).bind(yo, yo, desde),
     // Peticiones y acciones de gracias nuevas que puedo ver y no son mías.
@@ -33,20 +33,32 @@ export async function paraTi(request, env) {
 
   const quien = f => f.anonima ? null : f.autor;
   const items = [
-    ...await Promise.all(velas.map(async f => ({ tipo: 'vela', cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, texto: await leerTexto(env, f.texto) }))),
+    ...await Promise.all(velas.map(async f => ({ tipo: 'vela', vista: f.vista, cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, texto: await leerTexto(env, f.texto) }))),
     ...await Promise.all(peticiones.map(async f => ({ tipo: 'peticion', estado: f.estado, cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto) }))),
     ...await Promise.all(gracias.map(async f => ({ tipo: 'gracias', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto) }))),
     ...presentes.map(f => ({ tipo: 'presente', cuando: f.cuando, quien: f.quien })),
   ].filter(i => i.tipo === 'presente' || i.texto !== null).map(i => i.texto ? { ...i, texto: corto(i.texto) } : i).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, MAX)
-    .map(i => ({ ...i, nueva: !usuario.visto_en || i.cuando > usuario.visto_en }));
+    .map(({ vista, ...i }) => ({ ...i, nueva: i.cuando > ultimaVista(usuario, i, vista) }));
   return json({ nuevas: items.filter(i => i.nueva).length, items });
 }
 
-// POST /api/para-ti/visto
+// Cada pantalla apaga solo lo que enseña: «Para ti» todo; «Peticiones y gracias» las peticiones
+// y acciones de gracias; abrir una petición propia, sus velas.
+function ultimaVista(usuario, item, velasVistas) {
+  const fechas = [usuario.visto_en];
+  if (item.tipo === 'gracias' || (item.tipo === 'peticion' && item.estado === 'gracias')) fechas.push(usuario.gracias_vistas_en);
+  else if (item.tipo === 'peticion') fechas.push(usuario.peticiones_vistas_en);
+  if (item.tipo === 'vela') fechas.push(velasVistas);
+  return fechas.filter(Boolean).sort().pop() || '';
+}
+
+// POST /api/para-ti/visto { que?: 'peticiones' | 'gracias' }  (sin «que»: todo lo de «Para ti»)
 export async function visto(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
-  await env.DB.prepare('UPDATE usuarios SET visto_en = ? WHERE id = ?').bind(new Date().toISOString(), usuario.id).run();
+  const que = (await request.json().catch(() => null) || {}).que;
+  const columna = { peticiones: 'peticiones_vistas_en', gracias: 'gracias_vistas_en' }[que] || 'visto_en';
+  await env.DB.prepare(`UPDATE usuarios SET ${columna} = ? WHERE id = ?`).bind(new Date().toISOString(), usuario.id).run();
   return json(null, 204);
 }
 

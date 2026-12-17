@@ -38,6 +38,47 @@ describe('para ti', () => {
     expect(r.nuevas).toBe(0); expect(r.items.every(i => !i.nueva)).toBe(true);
   });
 
+  it('ver cada lista apaga solo lo suyo, nunca las velas ni «te tengo presente»', async () => {
+    const a = await miembro('g-pt-l1'), b = await miembro('g-pt-l2');
+    const mia = (await publicar(a.cookie, { texto: 'Lo mío' })).datos.id;
+    await pedir(`/api/peticiones/${mia}/vela`, b.cookie, 'POST', {});
+    await pedir('/api/presente', b.cookie, 'POST', { a: a.id });
+    await publicar(b.cookie, { texto: 'Lo de Bea' });
+    await publicar(b.cookie, { estado: 'gracias', texto: 'Gracias de Bea' });
+    expect((await pedir('/api/para-ti/visto', a.cookie, 'POST', { que: 'peticiones' })).estado).toBe(204);
+    let r = await paraTi(a.cookie);
+    const nuevos = () => r.items.filter(i => i.nueva).map(i => i.texto || i.tipo).sort();
+    // la acción de gracias aún no se ha visto
+    expect(nuevos()).toEqual(['Gracias de Bea', 'Lo mío', 'presente']);
+    expect((await pedir('/api/para-ti/visto', a.cookie, 'POST', { que: 'gracias' })).estado).toBe(204);
+    r = await paraTi(a.cookie);
+    expect(nuevos()).toEqual(['Lo mío', 'presente']);   // la vela en «Lo mío» y «te tengo presente» siguen
+    expect(r.nuevas).toBe(2);
+  });
+
+  it('abrir mi petición apaga solo sus velas', async () => {
+    const a = await miembro('g-pt-v1'), b = await miembro('g-pt-v2');
+    const una = (await publicar(a.cookie, { texto: 'Una' })).datos.id;
+    const otra = (await publicar(a.cookie, { texto: 'Otra' })).datos.id;
+    await pedir(`/api/peticiones/${una}/vela`, b.cookie, 'POST', {});
+    await pedir(`/api/peticiones/${otra}/vela`, b.cookie, 'POST', {});
+    expect((await pedir(`/api/peticiones/${una}/visto`, a.cookie, 'POST', {})).estado).toBe(204);
+    const r = await paraTi(a.cookie);
+    const velas = r.items.filter(i => i.tipo === 'vela');
+    expect(velas.find(i => i.peticion_id === una).nueva).toBe(false);
+    expect(velas.find(i => i.peticion_id === otra).nueva).toBe(true);
+    // una vela posterior vuelve a ser nueva
+    const c = await miembro('g-pt-v3');
+    await pedir(`/api/peticiones/${una}/vela`, c.cookie, 'POST', {});
+    expect((await paraTi(a.cookie)).items.find(i => i.tipo === 'vela' && i.peticion_id === una && i.nueva)).toBeTruthy();
+  });
+
+  it('solo el autor puede marcar vistas las velas de una petición', async () => {
+    const a = await miembro('g-pt-w1'), b = await miembro('g-pt-w2');
+    const mia = (await publicar(a.cookie, {})).datos.id;
+    expect((await pedir(`/api/peticiones/${mia}/visto`, b.cookie, 'POST', {})).estado).toBe(404);
+  });
+
   it('lo de un grupo no llega a quien no está, y lo anónimo llega sin nombre', async () => {
     const a = await miembro('g-pt-c1', 'Autoraoculta'), b = await miembro('g-pt-c2'), c = await miembro('g-pt-c3');
     const g = (await pedir('/api/grupos', a.cookie, 'POST', { nombre: 'Solo B', miembros: [b.id] })).datos.id;
