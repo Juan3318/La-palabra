@@ -33,6 +33,20 @@ describe('totales del día (sin nombres)', () => {
     expect(d.respuestas - (antes.respuestas || 0)).toBe(1);
   });
 
+  it('a quién va cada publicación, cuántas van sin nombre y cuántas se retiran', async () => {
+    const a = await miembro('g-res-d1'), b = await miembro('g-res-d2');
+    const g = (await post('/api/grupos', a.cookie, { nombre: 'Primos', miembros: [b.id] })).datos.id;
+    const antes = await hoy();
+    const pub = cuerpo => post('/api/peticiones', a.cookie, { estado: 'pide', texto: 'Por algo', anonima: false, ...cuerpo });
+    await pub({ para: { todos: true } });
+    await pub({ para: { todos: true }, anonima: true });
+    await pub({ para: { grupo: g } });
+    const q = await pub({ para: { personas: [b.id] } });
+    await llamar(`/api/peticiones/${q.datos.id}`, { metodo: 'DELETE', cookie: a.cookie });
+    const d = await hoy(), mas = c => d[c] - (antes[c] || 0);
+    expect([mas('a_familia'), mas('a_grupo'), mas('a_personas'), mas('anonimas'), mas('retiradas')]).toEqual([2, 1, 1, 1, 1]);
+  });
+
   it('pedir entrar, dar paso y darse de baja también se cuentan, y la baja no borra los totales', async () => {
     const adm = await entrar({ sub: 'g-res-adm', email: 'admin@ejemplo.es', given_name: 'Juan' });
     const antes = await hoy();
@@ -86,6 +100,27 @@ describe('cierre de periodos', () => {
     expect(await env.DB.prepare("SELECT tipo FROM resumen_periodo WHERE inicio = '2027-03-01' AND tipo = 'mes'").first()).toEqual({ tipo: 'mes' });
   });
 
+  it('mide días hasta dar gracias, peticiones con 3 personas o más, quién repite y cuánto se tarda en dar paso', async () => {
+    const [a, b, c, d] = [await miembro('g-res-p1'), await miembro('g-res-p2'), await miembro('g-res-p3'), await miembro('g-res-p4')];
+    const mete = (autor, creada, gracias = null) => env.DB.prepare("INSERT INTO peticiones (autor_id, estado, texto, para_todos, anonima, creada_en, gracias_en) VALUES (?, ?, 'x', 1, 0, ?, ?) RETURNING id")
+      .bind(autor, gracias ? 'gracias' : 'pide', creada, gracias).first();
+    const vela = (p, u, creada) => env.DB.prepare('INSERT INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)').bind(p, u, creada.slice(0, 10), creada).run();
+    // Semana anterior (8-15 nov 2027): a y b acompañan.
+    const vieja = await mete(a.id, '2027-11-09T08:00:00.000Z');
+    await vela(vieja.id, b.id, '2027-11-09T09:00:00.000Z');
+    // Semana que se cierra (15-22 nov 2027).
+    const p1 = await mete(a.id, '2027-11-15T08:00:00.000Z', '2027-11-19T08:00:00.000Z');   // respondida a los 4 días
+    const p2 = await mete(c.id, '2027-11-16T08:00:00.000Z', '2027-11-18T08:00:00.000Z');   // a los 2 días
+    for (const u of [b, c, d]) await vela(p1.id, u.id, '2027-11-15T10:00:00.000Z');          // 3 personas
+    await vela(p2.id, b.id, '2027-11-16T10:00:00.000Z');
+    // Dos altas de esa semana: 10 h y 30 h de espera.
+    await env.DB.prepare("UPDATE usuarios SET creado_en = '2027-11-15T00:00:00.000Z', aprobado_en = '2027-11-15T10:00:00.000Z' WHERE id = ?").bind(c.id).run();
+    await env.DB.prepare("UPDATE usuarios SET creado_en = '2027-11-15T00:00:00.000Z', aprobado_en = '2027-11-16T06:00:00.000Z' WHERE id = ?").bind(d.id).run();
+    await cerrarPeriodos(env, new Date('2027-11-24T03:00:00Z'));
+    const s = await env.DB.prepare("SELECT * FROM resumen_periodo WHERE tipo = 'semana' AND inicio = '2027-11-15'").first();
+    expect(s).toMatchObject({ dias_respuesta: 3, con_3_personas: 1, repiten: 2, horas_paso: 20 });   // repiten: a y b
+  });
+
   it('el servidor tiene una tarea programada que cierra los periodos', async () => {
     expect(typeof app.scheduled).toBe('function');
   });
@@ -112,6 +147,14 @@ describe('datos del panel (solo el administrador, solo totales)', () => {
     expect(r.estado).toBe(200);
     expect(r.datos.actual).toMatchObject({ peticiones: 7, velas: 15, gracias: 1, respuestas: 2, altas: 4 });
     expect(r.datos.antes).toMatchObject({ peticiones: 2, velas: 4 });
+  });
+
+  it('trae los datos nuevos, y «repiten» por debajo de 3 sale como «menos de 3»', async () => {
+    const a = await adm();
+    await dia('2025-07-07', { peticiones: 4, a_familia: 2, a_grupo: 1, a_personas: 1, anonimas: 1, retiradas: 0 });
+    await env.DB.prepare("INSERT OR REPLACE INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso, calculado_en) VALUES ('mes', '2025-07-01', '2025-08-01', 6, 9, 4, 3, 2, 3.5, 2, 2, 12, 'x')").run();
+    const r = await panel(a.cookie, { desde: '2025-07-01', hasta: '2025-08-01', tipo: 'mes' });
+    expect(r.datos.actual).toMatchObject({ a_familia: 2, a_grupo: 1, a_personas: 1, anonimas: 1, retiradas: 0, dias_respuesta: 3.5, con_3_personas: 2, repiten: 'menos-de-3', horas_paso: 12 });
   });
 
   it('las cifras de personas por debajo de 3 se dan como «menos de 3», nunca la cifra', async () => {

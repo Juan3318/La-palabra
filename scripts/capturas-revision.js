@@ -83,7 +83,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
         if (u === '/api/admin/resumen') return j({ solicitudes: 1, bajas: 1 });
         if (u === '/api/admin/panel') {
           const q = new URL(r.request().url()).searchParams;
-          const t = (x = {}) => ({ peticiones: 22, gracias: 6, respuestas: 4, velas: 147, presentes: 9, solicitudes: 'menos-de-3', altas: 3, bajas: 'menos-de-3', activos: q.get('tipo') ? 14 : null, miembros: 18, peticiones_vistas: 22, peticiones_con_vela: 21, horas_primera_vela: 2, ...x });
+          const t = (x = {}) => ({ peticiones: 22, gracias: 6, respuestas: 4, velas: 147, presentes: 9, solicitudes: 'menos-de-3', altas: 3, bajas: 'menos-de-3', activos: q.get('tipo') ? 14 : null, miembros: 18, peticiones_vistas: 22, peticiones_con_vela: 21, a_familia: 15, a_grupo: 5, a_personas: 8, anonimas: 'menos-de-3', retiradas: 1, dias_respuesta: 6, con_3_personas: 17, repiten: q.get('tipo') ? 11 : null, horas_paso: 5, horas_primera_vela: 2, ...x });
           return j({ actual: t(), antes: q.get('cdesde') ? t({ peticiones: 18, gracias: 3, velas: 121, activos: q.get('tipo') ? 11 : null, miembros: 15 }) : null,
             semanas: [1, 0, 2, 3, 1, 4, 2, 5, 3, 6, 4, 5].map((n, k) => ({ inicio: new Date(Date.UTC(2026, 8, 21 + 7 * k)).toISOString().slice(0, 10), peticiones: n })), datos_desde: '2026-11-20' });
         }
@@ -99,6 +99,11 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.fill('#darPasoNombre', 'Ana María'); await p.click('#darPasoSi'); await foto('22-dado-paso');
       await p.getByRole('button', { name: 'Ángela García: ver su ficha' }).click(); await foto('23-ficha');
       await p.click('#fichaX'); await p.click('#abrirPanel'); await p.locator('.panel-cifra').first().waitFor(); await foto('23b-panel');
+      // El PDF del panel, una sola vez, para revisarlo como lo verá Juan.
+      if (v === variantes[0]) {
+        const b64 = await p.evaluate(async () => { const f = crearPdf(await prepararPdf()); const b = new Uint8Array(await f.arrayBuffer()); let s = ''; b.forEach(x => { s += String.fromCharCode(x); }); return btoa(s); });
+        fs.writeFileSync(path.join(SALIDA, 'panel-informe.pdf'), Buffer.from(b64, 'base64'));
+      }
       await p.selectOption('#panelTipo', 'medida'); await p.fill('#panelDesde', '2026-11-03'); await p.fill('#panelHasta', '2026-11-05'); await foto('23c-panel-pocos-dias');
       await p.click('#panelX'); await p.click('#adminX');
     });

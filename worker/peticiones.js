@@ -93,6 +93,8 @@ export async function publicar(request, env) {
     ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM usuarios WHERE estado = 'aprobado' AND id != ?").bind(usuario.id).first()).n
     : para.ids.length;
   await sumar(env, c.estado === 'gracias' ? 'gracias' : 'peticiones');
+  await sumar(env, para.todos ? 'a_familia' : para.grupo ? 'a_grupo' : 'a_personas');
+  if (c.anonima === true) await sumar(env, 'anonimas');
   return json({ id: fila.id, avisados }, 201);
 }
 
@@ -152,7 +154,9 @@ export async function retirar(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const { meta } = await env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id).run();
-  return meta.changes ? json(null, 204) : error('no-existe', 404);
+  if (!meta.changes) return error('no-existe', 404);
+  await sumar(env, 'retiradas');
+  return json(null, 204);
 }
 
 // POST /api/peticiones/:id/visto: el autor ha abierto su petición; sus velas dejan de ser novedad.
