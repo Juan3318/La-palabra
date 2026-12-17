@@ -5,7 +5,8 @@ import { sumar } from './resumen.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
-import { cifrar, descifrar, hayClave } from './cifrado.js';
+import { cifrar, leerCampo, esCifrado, hayClave } from './cifrado.js';
+import { pasaTope } from './topes.js';
 import { avisarPublicacion, avisarRespuesta, avisarVela, despues } from './avisos.js';
 
 const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o errores
@@ -23,21 +24,24 @@ const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
-// Descifra; si una fila no se puede leer (dañada o con otra clave), da null y esa fila se omite.
-export async function leerTexto(env, t) { try { return await descifrar(env, t); } catch { return null; } }
+// Cada texto cifrado va atado a su petición y su campo: copiado a otra fila, no se lee.
+export const atado = (id, campo) => `peticion:${id}:${campo}`;
+// Descifra; si una fila no se puede leer (dañada, con otra clave o movida de sitio), da null y esa fila se omite.
+export async function leerTexto(env, t, id, campo = 'texto') { return esCifrado(t) ? leerCampo(env, t, atado(id, campo)) : null; }
 
 // La petición tal como la ve esta persona, o null si su texto no se puede leer.
 async function ficha(env, f, yo) {
-  const texto = await leerTexto(env, f.texto);
+  const texto = await leerTexto(env, f.texto, f.id);
   if (texto === null) return null;
   const mia = f.autor_id === yo;
+  const grupo = mia && f.grupo_nombre ? await leerCampo(env, f.grupo_nombre, atado(f.id, 'grupo')) : null;
   const para = f.para_todos ? { todos: true }
-    : mia ? { n: f.n_dest, ...(f.grupo_nombre ? { grupo: f.grupo_nombre } : {}) }
+    : mia ? { n: f.n_dest, ...(grupo ? { grupo } : {}) }
     : { tu: true, otros: f.n_dest - 1 };
   return {
     id: f.id, estado: f.estado,
     texto,
-    respuesta: f.respuesta ? await leerTexto(env, f.respuesta) : null,
+    respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
     mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
     creada_en: f.creada_en, gracias_en: f.gracias_en,
@@ -60,7 +64,7 @@ async function leerPara(env, para, yo) {
     if (!g) return { respuesta: error('para', 400) };
     const { results } = await env.DB.prepare("SELECT gm.usuario_id AS id FROM grupo_miembros gm JOIN usuarios u ON u.id = gm.usuario_id WHERE gm.grupo_id = ? AND u.estado = 'aprobado'").bind(g.id).all();
     if (!results.length) return { respuesta: error('miembros', 400) };
-    return { todos: false, ids: results.map(r => r.id), grupo: g.nombre };
+    return { todos: false, ids: results.map(r => r.id), grupo: await leerCampo(env, g.nombre, `grupo:${g.id}:nombre`) };
   }
   if (claves[0] === 'personas') {
     const ids = await miembrosValidos(env, para.personas, yo);
@@ -86,9 +90,14 @@ export async function publicar(request, env, _jwks, _p, ctx) {
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM peticiones WHERE autor_id = ? AND creada_en > ?').bind(usuario.id, desde).first();
   if (n >= MAX_DIA) return error('muchas', 429);
   const iso = ahora.toISOString();
+  // El texto se cifra atado al número de la petición, que da la base de datos: primero la fila, luego el texto.
   const fila = await env.DB.prepare(`INSERT INTO peticiones (autor_id, estado, texto, para_todos, grupo_nombre, anonima, creada_en, gracias_en)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(usuario.id, c.estado, await cifrar(env, texto), para.todos ? 1 : 0,
-    para.grupo || null, c.anonima === true ? 1 : 0, iso, c.estado === 'gracias' ? iso : null).first();
+    VALUES (?, ?, '', ?, NULL, ?, ?, ?) RETURNING id`).bind(usuario.id, c.estado, para.todos ? 1 : 0,
+    c.anonima === true ? 1 : 0, iso, c.estado === 'gracias' ? iso : null).first();
+  try {
+    await env.DB.prepare('UPDATE peticiones SET texto = ?, grupo_nombre = ? WHERE id = ?').bind(await cifrar(env, texto, atado(fila.id, 'texto')),
+      para.grupo ? await cifrar(env, para.grupo, atado(fila.id, 'grupo')) : null, fila.id).run();
+  } catch (e) { await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(fila.id).run(); throw e; }
   if (para.ids.length) await env.DB.batch(para.ids.map(id => env.DB.prepare('INSERT INTO destinatarios (peticion_id, usuario_id) VALUES (?, ?)').bind(fila.id, id)));
   const avisados = para.todos
     ? (await env.DB.prepare("SELECT COUNT(*) AS n FROM usuarios WHERE estado = 'aprobado' AND id != ?").bind(usuario.id).first()).n
@@ -147,7 +156,8 @@ export async function cambiar(request, env, _jwks, [id]) {
   if (!hayClave(env)) return error('sin-clave', 503);
   const texto = textoValido((await request.json().catch(() => null) || {}).texto);
   if (!texto) return error('texto', 400);
-  await env.DB.prepare('UPDATE peticiones SET texto = ? WHERE id = ?').bind(await cifrar(env, texto), Number(id)).run();
+  if (!await pasaTope(env, usuario.id, 'texto-cambiar')) return error('muchas', 429);
+  await env.DB.prepare('UPDATE peticiones SET texto = ? WHERE id = ?').bind(await cifrar(env, texto, atado(Number(id), 'texto')), Number(id)).run();
   return json({ id: Number(id) });
 }
 
@@ -185,7 +195,7 @@ export async function darGracias(request, env, _jwks, [id], ctx) {
     if (!hayClave(env)) return error('sin-clave', 503);
   }
   await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ?")
-    .bind(new Date().toISOString(), texto ? await cifrar(env, texto) : null, p.id).run();
+    .bind(new Date().toISOString(), texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
   await sumar(env, 'respuestas');
   await despues(ctx, avisarRespuesta(env, p.id));
   return json({ id: p.id });
@@ -207,4 +217,26 @@ export async function encenderVela(request, env, _jwks, [id], ctx) {
   }
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT usuario_id) AS n FROM velas WHERE peticion_id = ?').bind(f.id).first();
   return json({ velas: n, vela_hoy: true });
+}
+
+// Desde la tarea horaria: lo guardado antes del 17 dic (texto sin atar, nombre del grupo en claro)
+// se vuelve a cifrar atado a su fila. Unas pocas filas cada vez, hasta que no quede ninguna.
+export async function recifrar(env, lote = 50) {
+  if (!hayClave(env)) return;
+  const { results: ps } = await env.DB.prepare(`SELECT id, texto, respuesta, grupo_nombre FROM peticiones WHERE texto LIKE 'v1.%' OR respuesta LIKE 'v1.%'
+    OR (grupo_nombre IS NOT NULL AND grupo_nombre NOT LIKE 'v2.%') LIMIT ?`).bind(lote).all();
+  for (const f of ps) {
+    const campo = async (valor, nombre) => {
+      if (valor == null || valor.startsWith('v2.')) return valor;
+      const claro = await leerCampo(env, valor, atado(f.id, nombre));
+      return claro === null ? valor : cifrar(env, claro, atado(f.id, nombre));   // ilegible: se deja como está
+    };
+    await env.DB.prepare('UPDATE peticiones SET texto = ?, respuesta = ?, grupo_nombre = ? WHERE id = ?')
+      .bind(await campo(f.texto, 'texto'), await campo(f.respuesta, 'respuesta'), await campo(f.grupo_nombre, 'grupo'), f.id).run();
+  }
+  const { results: gs } = await env.DB.prepare("SELECT id, nombre FROM grupos WHERE nombre NOT LIKE 'v2.%' LIMIT ?").bind(lote).all();
+  for (const g of gs) {
+    const claro = await leerCampo(env, g.nombre, `grupo:${g.id}:nombre`);
+    if (claro !== null) await env.DB.prepare('UPDATE grupos SET nombre = ? WHERE id = ?').bind(await cifrar(env, claro, `grupo:${g.id}:nombre`), g.id).run();
+  }
 }

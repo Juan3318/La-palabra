@@ -150,7 +150,8 @@ CAP_PANTALLAS.portada = () => {
 function capTarjeta(p, { detalle = false, extra = null } = {}) {
   // En tu petición, «5 velas de 3 personas»: cada persona puede encender una al día.
   const personas = p.quienes && p.quienes.length && p.quienes.length !== p.velas ? ` de ${capPlural(p.quienes.length, 'persona', 'personas')}` : '';
-  const velas = capEl('span', { clase: 'cap-velas', texto: `🕯️ ${capVelasTexto(p.velas)}${personas}` });
+  // El emoji es adorno: el lector de pantalla dice solo «5 velas».
+  const velas = capEl('span', { clase: 'cap-velas' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), `${capVelasTexto(p.velas)}${personas}`);
   const acciones = capEl('div', { clase: 'cap-tarjeta-btns' });
   if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));
   if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
@@ -178,7 +179,7 @@ function capBotonVela(p, contador) {
       if (r.estado === 200) {
         contar('capilla-vela');
         p.velas = r.datos.velas; p.vela_hoy = true; poner(true);
-        contador.textContent = `🕯️ ${capVelasTexto(p.velas)}`;
+        contador.replaceChildren(capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capVelasTexto(p.velas));
         capAnimar(contador, 'salta');
         // La vela «sube y se va» desde el botón (decisión de Juan: se ve aunque el móvil pida menos movimiento).
         const v = capEl('span', { clase: 'cap-vuela', 'aria-hidden': 'true', texto: '🕯️' });
@@ -243,7 +244,7 @@ CAP_PANTALLAS.detalle = d => {
     cab.querySelector('h1').textContent = capTituloDe(p);
     hueco.removeAttribute('aria-busy');
     if (p.mia) capAvisosVistos(`/api/peticiones/${p.id}/visto`, {});   // sus velas ya están a la vista
-    const llevar = p.mia ? null : capEl('button', { type: 'button', clase: 'btn link', texto: '+ Llevarla a mis intenciones', on: () => capLlevarAIntenciones(p) });
+    const llevar = p.mia || p.estado !== 'pide' ? null : capEl('button', { type: 'button', clase: 'btn link', texto: '+ Llevarla a mis intenciones', on: () => capLlevarAIntenciones(p) });
     hueco.replaceChildren(capTarjeta(p, { detalle: true, extra: llevar }), ...(p.mia ? capMiPeticion(p) : []));
   };
   cargar();

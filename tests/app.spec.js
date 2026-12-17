@@ -3028,11 +3028,56 @@ test.describe('La capilla · peticiones', () => {
     const enviados = recibido.filter(r => r.clave === 'POST /api/presente');
     expect(JSON.parse(enviados[0].cuerpo)).toEqual({ a: 3 });
     expect(enviados[0].cuerpo).not.toContain('operación');
-    const rezo = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')));
-    expect(rezo).toEqual([{ n: 'María', m: 'la operación de corazón', p: 3 }]);
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')))).toEqual([{ n: 'María', m: 'la operación de corazón', p: 3, av: 1 }]);
+    await expect(page.locator('#inPido li').first()).toContainText('Sabe que le tienes presente');   // queda rastro
     await page.fill('#inN', 'Luis'); await page.locator('#inForm').getByRole('button', { name: 'Añadir' }).click();
     await page.waitForTimeout(300);
     expect(recibido.filter(r => r.clave === 'POST /api/presente')).toHaveLength(1);
+  });
+
+  // ---------- Mantenimiento (auditoría del 15 dic) ----------
+  test('«Mis intenciones»: la pregunta por la familia va antes del nombre', async ({ page }) => {
+    await servidor(page);
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.evaluate(() => abrirIntenciones());
+    await expect(page.locator('#inFam')).toBeVisible();
+    expect(await page.evaluate(() => !!(document.querySelector('#inFam').compareDocumentPosition(document.querySelector('#inN')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  });
+
+  test('una acción de gracias de otro no se lleva a mis intenciones', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/9': { estado: 200, datos: LISTA[4] } });
+    await entrarEnCapilla(page);
+    await page.evaluate(() => capIr('detalle', { id: 9 }));
+    await expect(page.locator('#capT')).toHaveText('Lucía da gracias');
+    await expect(page.getByRole('button', { name: '+ Llevarla a mis intenciones' })).toHaveCount(0);
+  });
+
+  test('pedir oración y dar gracias guardan cada uno su borrador', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    await empezarPedir(page, 'Por mi madre');
+    await page.click('.cap-sub .pa-atras');
+    await page.getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue('');
+    await page.locator('#capTexto').fill('Por el trabajo');
+    await page.click('.cap-sub .pa-atras');
+    await page.getByRole('button', { name: 'Pedir oración' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue('Por mi madre');
+    await page.click('.cap-sub .pa-atras');
+    await page.getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue('Por el trabajo');
+  });
+
+  test('el lector de pantalla no lee los emojis decorativos de las velas', async ({ page }) => {
+    await servidor(page, { 'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 3, vela_hoy: true } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const leido = await page.locator('.cap-velas').first().evaluate(e => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden=true]').forEach(x => x.remove()); return c.textContent.trim(); });
+    expect(leido).toBe('2 velas');
+    await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Encender una vela' }).click();
+    await expect(page.locator('.cap-velas').first()).toContainText('3 velas');
+    const despues = await page.locator('.cap-velas').first().evaluate(e => { const c = e.cloneNode(true); c.querySelectorAll('[aria-hidden=true]').forEach(x => x.remove()); return c.textContent.trim(); });
+    expect(despues).toBe('3 velas');
   });
 
   for (const esquema of ['light', 'dark']) {

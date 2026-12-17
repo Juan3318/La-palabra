@@ -5,6 +5,7 @@ import { avisarPresente, despues } from './avisos.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
+import { pasaTope } from './topes.js';
 import { VISIBLE, leerTexto } from './peticiones.js';
 
 const DIAS = 30, MAX = 30;
@@ -34,9 +35,9 @@ export async function paraTi(request, env) {
 
   const quien = f => f.anonima ? null : f.autor;
   const items = [
-    ...await Promise.all(velas.map(async f => ({ tipo: 'vela', vista: f.vista, cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, texto: await leerTexto(env, f.texto) }))),
-    ...await Promise.all(peticiones.map(async f => ({ tipo: 'peticion', estado: f.estado, cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto) }))),
-    ...await Promise.all(gracias.map(async f => ({ tipo: 'gracias', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto) }))),
+    ...await Promise.all(velas.map(async f => ({ tipo: 'vela', vista: f.vista, cuando: f.cuando, peticion_id: f.peticion_id, quien: f.quien, texto: await leerTexto(env, f.texto, f.peticion_id) }))),
+    ...await Promise.all(peticiones.map(async f => ({ tipo: 'peticion', estado: f.estado, cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto, f.peticion_id) }))),
+    ...await Promise.all(gracias.map(async f => ({ tipo: 'gracias', cuando: f.cuando, peticion_id: f.peticion_id, quien: quien(f), texto: await leerTexto(env, f.texto, f.peticion_id) }))),
     ...presentes.map(f => ({ tipo: 'presente', cuando: f.cuando, quien: f.quien })),
   ].filter(i => i.tipo === 'presente' || i.texto !== null).map(i => i.texto ? { ...i, texto: corto(i.texto) } : i).sort((a, b) => b.cuando.localeCompare(a.cuando)).slice(0, MAX)
     .map(({ vista, ...i }) => ({ ...i, nueva: i.cuando > ultimaVista(usuario, i, vista) }));
@@ -75,6 +76,7 @@ export async function presente(request, env, _jwks, _p, ctx) {
   const reciente = await env.DB.prepare('SELECT 1 FROM presentes WHERE de_id = ? AND a_id = ? AND creado_en > ?')
     .bind(usuario.id, a, new Date(ahora - 864e5).toISOString()).first();
   if (!reciente) {
+    if (!await pasaTope(env, usuario.id, 'presente')) return error('muchos', 429);
     await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(usuario.id, a, ahora.toISOString()).run();
     await sumar(env, 'presentes');
     await despues(ctx, avisarPresente(env, a, usuario.nombre));   // como mucho uno al día por persona
