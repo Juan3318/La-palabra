@@ -198,6 +198,9 @@ CAP_PANTALLAS.peticiones = d => {
     if (!lista) return;
     const estas = lista.filter(p => p.estado === pest);
     hueco.removeAttribute('aria-busy');
+    // Lo de la familia ya está a la vista: sus avisos dejan de ser novedad (las velas y
+    // «te tengo presente» no, porque solo se ven en «Para ti»).
+    if (filtro === 'familia') capAvisosVistos('/api/para-ti/visto', { que: pest === 'pide' ? 'peticiones' : 'gracias' });
     const [vacio, accion] = CAP_VACIO[pest][filtro];
     hueco.replaceChildren(...(estas.length ? estas.map(p => capTarjeta(p))
       : [capEl('div', { clase: 'cap-vacio-box' },
@@ -232,6 +235,7 @@ CAP_PANTALLAS.detalle = d => {
     if (!p) return;
     cab.querySelector('h1').textContent = capTituloDe(p);
     hueco.removeAttribute('aria-busy');
+    if (p.mia) capAvisosVistos(`/api/peticiones/${p.id}/visto`, {});   // sus velas ya están a la vista
     hueco.replaceChildren(capTarjeta(p, { detalle: true }),
       ...(p.mia ? capMiPeticion(p) : [capBoton('+ Llevarla a mis intenciones', () => capLlevarAIntenciones(p), false)]));
   };
@@ -351,6 +355,12 @@ CAP_PANTALLAS.presente = d => [
     capEl('p', { clase: 'cap-presente-txt', texto: 'Te lleva en su oración.' }),
     capEl('p', { texto: 'No sabes el motivo: queda entre quien reza y Dios. Basta con saber que te acompaña.' })),
 ];
+
+// Marca vistos unos avisos y vuelve a pintar el número del icono. Sin red no pasa nada:
+// los avisos siguen como nuevos y se apagarán la próxima vez.
+function capAvisosVistos(ruta, cuerpo) {
+  api(ruta, { metodo: 'POST', cuerpo }).then(r => { if (r.estado === 204) pintarNumeroCapilla(); }).catch(() => {});
+}
 
 // Número de novedades en el icono de La capilla (como mucho «9+»).
 function capNumero(n) {

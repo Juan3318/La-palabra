@@ -4,7 +4,7 @@ import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, 
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
-import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar } from './peticiones.js';
+import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, velasVistas } from './peticiones.js';
 import { paraTi, presente, visto } from './para-ti.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -41,6 +41,7 @@ const RUTAS = [
   ['DELETE', /^\/api\/peticiones\/(\d+)$/, retirar],
   ['POST', /^\/api\/peticiones\/(\d+)\/gracias$/, darGracias],
   ['POST', /^\/api\/peticiones\/(\d+)\/vela$/, encenderVela],
+  ['POST', /^\/api\/peticiones\/(\d+)\/visto$/, velasVistas],
   ['GET', /^\/api\/para-ti$/, paraTi],
   ['POST', /^\/api\/para-ti\/visto$/, visto],
   ['POST', /^\/api\/presente$/, presente],
