@@ -974,6 +974,7 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-cuando{color:var(--mute)}
 .cap-mias-acc{display:flex;flex-direction:column;gap:10px;margin:18px 0}
 .cap-mias-acc>.btn{width:100%;min-height:48px}
+.cap-mias-acc>.btn.cap-cambiar{width:auto;align-self:center;margin:0 auto;min-height:44px;background:transparent;border-color:transparent;box-shadow:none;color:var(--cap-ink);text-decoration:underline;text-underline-offset:3px}
 /* «Retirarla» borra para todos: en rojo, sin fondo, al final y separado de lo demás */
 .cap-mias-acc>.btn.cap-peligro{margin-top:18px;background:transparent;border-color:transparent;color:var(--rub);box-shadow:none;text-decoration:underline;text-underline-offset:3px}
 /* Lista vacía: el mensaje y, debajo, el botón para empezar */

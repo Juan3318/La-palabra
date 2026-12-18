@@ -3289,6 +3289,40 @@ test.describe('La capilla · peticiones', () => {
     await expect(lineas).toHaveText(['María cuenta cómo va: «Por mi padre»', 'Bea: Sigo rezando, en tu novedad de «Por mi entrevista»', 'Luis: ¡Gracias a Dios!, en tu acción de gracias «Mis pruebas»']);
   });
 
+  test('captura de Juan (18 dic): sin novedades no sale «null» y no se dice «0 velas»', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, velas: 0, quienes: [], novedades: [] } },
+      'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], velas: 0 }, ...LISTA.slice(1)] } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await expect(page.locator('.cap-tarjeta').first().locator('.cap-velas')).toBeHidden();
+    await page.getByRole('button', { name: 'Volver', exact: true }).click(); await abrirMia(page);
+    await expect(page.locator('#capilla')).not.toContainText('null');
+    await expect(page.locator('#capilla .cap-velas')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Cambiar el texto' })).toHaveClass(/link/);
+  });
+
+  test('captura de Juan (18 dic): en tu petición lo que puedes hacer va justo debajo de la tarjeta, y retirarla al final', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, novedades: [NOV(40, 'Algo', { reacciones: [] })] } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    const y = async l => (await l.boundingBox()).y;
+    const tarjeta = await y(page.locator('.cap-tarjeta')), contar = await y(page.getByRole('button', { name: 'Contar cómo va' }));
+    const novedades = await y(page.getByRole('heading', { name: 'Novedades' })), velas = await y(page.getByRole('heading', { name: 'Quién ha encendido vela por ti' }));
+    const retirar = await y(page.getByRole('button', { name: 'Retirarla' })), cambiar = page.getByRole('button', { name: 'Cambiar el texto' });
+    expect(tarjeta).toBeLessThan(contar); expect(contar).toBeLessThan(novedades); expect(novedades).toBeLessThan(velas); expect(velas).toBeLessThan(retirar);
+    const caja = await cambiar.boundingBox(), ancho = page.viewportSize().width;
+    expect(Math.abs(caja.x + caja.width / 2 - ancho / 2)).toBeLessThan(30);   // centrado, como «Retirarla»
+    await page.getByRole('button', { name: 'Contar cómo va' }).click();
+    await expect(page.getByRole('button', { name: 'Retirarla' })).toBeVisible();
+  });
+
+  test('captura de Juan (18 dic): con la primera vela aparece el contador', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], velas: 0 }, ...LISTA.slice(1)] },
+      'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 1, vela_hoy: true } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const t = page.locator('.cap-tarjeta').first();
+    await t.getByRole('button', { name: 'Encender una vela' }).click();
+    await expect(t.locator('.cap-velas')).toBeVisible(); await expect(t.locator('.cap-velas')).toHaveText('🕯️ 1 vela');
+  });
+
   test('revisión: contar cómo va, reaccionar y WhatsApp se cuentan, sin textos ni nombres', async ({ page }) => {
     const enviados = [];
     await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
