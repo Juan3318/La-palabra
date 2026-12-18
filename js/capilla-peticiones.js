@@ -267,16 +267,17 @@ function capMiPeticion(p) {
       capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }), capEl('span', { clase: 'cap-cuando', texto: ` · ${capHace(q.cuando)}` }))))
       : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' }));
   const hueco = capEl('div', { clase: 'cap-mias-acc' });
+  // Dadas las gracias no queda nada que hacer aquí (decisión de Juan, 18 dic): ni contar ni cambiar el texto.
   const botones = () => hueco.replaceChildren(
     // «Contar cómo va» y «Dar gracias» al mismo nivel (decisión de Juan): mismo aspecto, uno junto al otro.
-    p.estado === 'pide' ? capEl('div', { clase: 'cap-par' },
+    capEl('div', { clase: 'cap-par' },
       capBoton('Contar cómo va', () => capFormNovedad(p, hueco, botones), false, 'capContar'),
-      capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')) : null,
+      capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')),
     capEl('button', { type: 'button', clase: 'btn link cap-cambiar', id: 'capCambiar', texto: 'Cambiar el texto', on: () => capFormCambiar(p, hueco, botones) }));
-  botones();
+  if (p.estado === 'pide') botones();
   const retirar = capEl('div', { clase: 'cap-mias-acc cap-retirar' },
     capEl('button', { clase: 'btn cap-peligro', type: 'button', id: 'capRetirar', texto: 'Retirarla', on: () => capRetirar(p) }));
-  return { acciones: hueco, velas, retirar };
+  return { acciones: p.estado === 'pide' ? hueco : null, velas, retirar };
 }
 function capFormGracias(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capRespuesta', rows: '3' });

@@ -32,6 +32,22 @@ export async function contarNovedad(request, env, _jwks, [id], ctx) {
   return json({ id: fila.id }, 201);
 }
 
+// PATCH /api/novedades/:id { texto }: solo el autor de la petición, también ya dadas las gracias.
+// Corrige lo contado; no vuelve a avisar a nadie.
+export async function cambiarNovedad(request, env, _jwks, [id]) {
+  const { usuario, respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const n = await env.DB.prepare(`SELECT n.id FROM novedades n JOIN peticiones p ON p.id = n.peticion_id
+      WHERE n.id = ? AND p.autor_id = ? AND n.texto != ''`).bind(Number(id), usuario.id).first();
+  if (!n) return error('no-existe', 404);
+  if (!hayClave(env)) return error('sin-clave', 503);
+  const texto = textoValido((await request.json().catch(() => null) || {}).texto);
+  if (!texto) return error('texto', 400);
+  if (!await pasaTope(env, usuario.id, 'texto-cambiar')) return error('muchas', 429);
+  await env.DB.prepare('UPDATE novedades SET texto = ? WHERE id = ?').bind(await cifrar(env, texto, atadoNovedad(n.id)), n.id).run();
+  return json({ id: n.id });
+}
+
 // Las novedades de una petición tal como las ve esta persona: de la más reciente a la más antigua.
 // Su autor ve además quién ha reaccionado; los demás, solo su propia reacción.
 export async function novedadesDe(env, peticionId, yo, mia) {

@@ -3314,6 +3314,38 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.getByRole('button', { name: 'Retirarla' })).toBeVisible();
   });
 
+  const MIA_GRACIAS = { ...MIA, estado: 'gracias', gracias_en: HACE(5), respuesta: 'Copito está bien, gracias a Dios', reacciones: [],
+    novedades: [NOV(40, 'Copoto esta bein', { reacciones: [] })] };
+  test('captura de Juan (18 dic): tu acción de gracias no lleva «null» ni «Cambiar el texto»', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA_GRACIAS } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.locator('.cap-tarjeta').nth(3).getByRole('button', { name: 'Ver la petición' }).click();
+    await expect(page.locator('#capT')).toHaveText('Tu acción de gracias');
+    await expect(page.locator('#capilla')).not.toContainText('null');
+    await expect(page.getByRole('button', { name: 'Cambiar el texto' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Retirarla' })).toBeVisible();
+  });
+
+  test('captura de Juan (18 dic): puedes cambiar lo que contaste, también ya dadas las gracias', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA_GRACIAS }, 'PATCH /api/novedades/40': { estado: 200, datos: { id: 40 } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.locator('.cap-tarjeta').nth(3).getByRole('button', { name: 'Ver la petición' }).click();
+    const nov = page.locator('.cap-novedad').first();
+    await nov.getByRole('button', { name: 'Cambiar lo que contaste' }).click();
+    const area = page.getByLabel('Lo que contaste');
+    await expect(area).toHaveValue('Copoto esta bein');
+    await area.fill('Copito está bien');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect.poll(() => cuerpos(recibido, 'PATCH /api/novedades/40')).toEqual([{ texto: 'Copito está bien' }]);
+    await expect(page.locator('#capilla')).toContainText('Cambiado.');
+  });
+
+  test('captura de Juan (18 dic): quien no la escribió no puede cambiar lo contado', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA } });
+    await entrarEnCapilla(page); await abrirDeMaria(page);
+    await expect(page.getByRole('button', { name: 'Cambiar lo que contaste' })).toHaveCount(0);
+  });
+
   test('captura de Juan (18 dic): con la primera vela aparece el contador', async ({ page }) => {
     await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], velas: 0 }, ...LISTA.slice(1)] },
       'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 1, vela_hoy: true } } });

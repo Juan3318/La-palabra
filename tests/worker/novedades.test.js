@@ -172,3 +172,39 @@ describe('revisión final', () => {
     expect((await pedir('/api/para-ti', b.cookie)).datos.items.filter(i => i.tipo === 'novedad' && i.peticion_id === id)).toEqual([]);
   });
 });
+
+describe('captura de Juan (18 dic): cambiar lo contado y no cambiar una acción de gracias', () => {
+  const cambiarNov = (m, id, texto) => pedir(`/api/novedades/${id}`, m.cookie, 'PATCH', { texto });
+
+  it('el autor cambia el texto de lo que contó, también ya dadas las gracias, sin aviso nuevo', async () => {
+    const a = await miembro('nv-ed1', 'Ana'), b = await miembro('nv-ed2', 'Bea');
+    const id = await publicar(a, { personas: [b.id] });
+    const n = (await contar(a, id, 'Copoto esta bein')).datos.id;
+    await pedir(`/api/peticiones/${id}/gracias`, a.cookie, 'POST', {});
+    const r = await cambiarNov(a, n, 'Copito está bien');
+    expect(r.estado).toBe(200);
+    const d = (await pedir(`/api/peticiones/${id}`, b.cookie)).datos;
+    expect(d.novedades.map(x => x.texto)).toEqual(['Copito está bien']);
+    const fila = await env.DB.prepare('SELECT texto FROM novedades WHERE id = ?').bind(n).first();
+    expect(fila.texto).toMatch(/^v2\./); expect(fila.texto).not.toContain('Copito');
+  });
+
+  it('nadie más puede cambiarlo, y no vale vacío', async () => {
+    const a = await miembro('nv-ed3', 'Ana'), b = await miembro('nv-ed4', 'Bea'), c = await miembro('nv-ed5');
+    const id = await publicar(a, { personas: [b.id] });
+    const n = (await contar(a, id, 'Algo')).datos.id;
+    expect((await cambiarNov(b, n, 'Otra cosa')).estado).toBe(404);
+    expect((await cambiarNov(c, n, 'Otra cosa')).estado).toBe(404);
+    expect((await cambiarNov(a, 999999, 'Otra cosa')).estado).toBe(404);
+    expect((await cambiarNov(a, n, '   ')).estado).toBe(400);
+    expect((await pedir(`/api/peticiones/${id}`, b.cookie)).datos.novedades[0].texto).toBe('Algo');
+  });
+
+  it('una acción de gracias ya no cambia su texto', async () => {
+    const a = await miembro('nv-ed6', 'Ana');
+    const id = await publicar(a, { todos: true });
+    await pedir(`/api/peticiones/${id}/gracias`, a.cookie, 'POST', {});
+    const r = await pedir(`/api/peticiones/${id}`, a.cookie, 'PATCH', { texto: 'Otro texto' });
+    expect(r.estado).toBe(400); expect(r.datos.error).toBe('gracias');
+  });
+});
