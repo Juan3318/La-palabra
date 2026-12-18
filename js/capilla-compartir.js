@@ -208,10 +208,11 @@ CAP_PANTALLAS.grupo = d => {
       nombre.value = g.nombre; g.miembros.forEach(id => elegidas.add(id));
     }
     personas.removeAttribute('aria-busy');
-    personas.replaceChildren(capEl('legend', { texto: 'Quiénes están' }),
+    // .filter(Boolean): replaceChildren pintaría un nulo como el texto «null».
+    personas.replaceChildren(...[capEl('legend', { texto: 'Quiénes están' }),
       familia.length ? capEl('p', { clase: 'cap-opc-sub cap-pista-grupo', texto: 'Marca para añadir a alguien y desmarca para quitarle.' }) : null,
       ...(familia.length ? familia.map(f => capOpcion('checkbox', 'capMiembro', `capM${f.id}`, f.nombre, elegidas.has(f.id), si => { si ? elegidas.add(f.id) : elegidas.delete(f.id); }))
-        : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no hay nadie más en La capilla.' })]));
+        : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no hay nadie más en La capilla.' })])].filter(Boolean));
   };
   cargar();
   const nota = capEl('p', { clase: 'cap-nota-grupo', texto: nuevo

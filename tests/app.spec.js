@@ -55,6 +55,13 @@ const VOZ_IPHONE = (muda = false) => `(() => {
   Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true });
 })()`;
 
+// Red de seguridad (capturas de Juan, 18 dic): tras cada prueba, en pantalla nunca puede quedar
+// la palabra técnica «null», «undefined» o «NaN» de un dato que falta.
+test.afterEach(async ({ page }) => {
+  const texto = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => '');
+  expect(texto, 'En pantalla ha quedado un «null», «undefined» o «NaN»').not.toMatch(/\b(null|undefined|NaN)\b/);
+});
+
 test.describe('Lector de PDF', () => {
   // Comprueba cada PDF real subido a data/pdf/: si archimadrid cambia el formato, salta aquí antes de publicar.
   const subidos = fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.toLowerCase().endsWith('.pdf'));
@@ -2812,6 +2819,15 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capilla')).toContainText('Marca para añadir a alguien y desmarca para quitarle.');
     await expect(page.locator('#capilla')).toContainText('Solo lo ves tú: nadie sabe que está en este grupo. Los cambios valen para lo que compartas a partir de ahora; lo ya enviado sigue llegando a las mismas personas.');
     await expect(page.getByRole('button', { name: 'Guardar los cambios' })).toBeVisible();
+  });
+
+  test('captura de Juan (18 dic): un grupo nuevo sin nadie más en La capilla no muestra «null»', async ({ page }) => {
+    await servidor(page, { 'GET /api/familia': { estado: 200, datos: [] }, 'GET /api/grupos': { estado: 200, datos: [] } });
+    await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+    await page.getByLabel('Uno de mis grupos').check();
+    await page.getByRole('button', { name: '+ Crear un grupo' }).click();
+    await expect(page.locator('#capilla')).toContainText('Aún no hay nadie más en La capilla.');
+    await expect(page.locator('#capilla')).not.toContainText('null');
   });
 
   test('grupos: «Mis grupos» también se abre desde La capilla', async ({ page }) => {
