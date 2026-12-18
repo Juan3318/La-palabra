@@ -152,6 +152,7 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
   const personas = p.quienes && p.quienes.length && p.quienes.length !== p.velas ? ` de ${capPlural(p.quienes.length, 'persona', 'personas')}` : '';
   // El emoji es adorno: el lector de pantalla dice solo «5 velas».
   const velas = capEl('span', { clase: 'cap-velas' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), `${capVelasTexto(p.velas)}${personas}`);
+  if (!p.velas) velas.hidden = true;   // sin velas no se dice «0 velas»: aparece con la primera
   const acciones = capEl('div', { clase: 'cap-tarjeta-btns' });
   if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));
   if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
@@ -180,7 +181,7 @@ function capBotonVela(p, contador) {
       if (r.estado === 200) {
         contar('capilla-vela');
         p.velas = r.datos.velas; p.vela_hoy = true; poner(true);
-        contador.replaceChildren(capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capVelasTexto(p.velas));
+        contador.replaceChildren(capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capVelasTexto(p.velas)); contador.hidden = false;
         capAnimar(contador, 'salta');
         // La vela «sube y se va» desde el botón (decisión de Juan: se ve aunque el móvil pida menos movimiento).
         const v = capEl('span', { clase: 'cap-vuela', 'aria-hidden': 'true', texto: '🕯️' });
@@ -249,31 +250,34 @@ CAP_PANTALLAS.detalle = d => {
     // Una acción de gracias de otro se celebra con una reacción; quien la escribió ve quién reaccionó.
     const reac = p.estado === 'gracias' ? (p.mia ? capQuienReacciona(p.reacciones) : capReacciones({ gracias: p.id }, p.mi_reaccion)) : null;
     const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
-    hueco.replaceChildren(capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), capNovedades(p), ...(p.mia ? capMiPeticion(p) : []));
+    // Sin novedades no hay sección: replaceChildren pintaría «null» como texto.
+    const mia = p.mia ? capMiPeticion(p) : {};
+    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];
 };
-// Lo propio: quién ha encendido vela, dar gracias, cambiar el texto y retirarla.
+// Lo propio, en el orden de uso: primero lo que puedes hacer (justo bajo la tarjeta), luego quién
+// ha encendido vela y, al final y aparte, retirarla. Devuelve { acciones, velas, retirar }.
 function capMiPeticion(p) {
-  const nodos = [];
   const quienes = p.quienes || [];
-  nodos.push(capEl('section', { clase: 'cap-mias' },
+  const velas = capEl('section', { clase: 'cap-mias' },
     capEl('h2', { clase: 'cap-h2', texto: 'Quién ha encendido vela por ti' }),
     quienes.length ? capEl('ul', { clase: 'cap-quienes' }, ...quienes.map(q => capEl('li', {},
       capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }), capEl('span', { clase: 'cap-cuando', texto: ` · ${capHace(q.cuando)}` }))))
-      : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' })));
+      : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' }));
   const hueco = capEl('div', { clase: 'cap-mias-acc' });
+  // Dadas las gracias no queda nada que hacer aquí (decisión de Juan, 18 dic): ni contar ni cambiar el texto.
   const botones = () => hueco.replaceChildren(
     // «Contar cómo va» y «Dar gracias» al mismo nivel (decisión de Juan): mismo aspecto, uno junto al otro.
-    p.estado === 'pide' ? capEl('div', { clase: 'cap-par' },
+    capEl('div', { clase: 'cap-par' },
       capBoton('Contar cómo va', () => capFormNovedad(p, hueco, botones), false, 'capContar'),
-      capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')) : null,
-    capBoton('Cambiar el texto', () => capFormCambiar(p, hueco, botones), false, 'capCambiar'),
+      capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')),
+    capEl('button', { type: 'button', clase: 'btn link cap-cambiar', id: 'capCambiar', texto: 'Cambiar el texto', on: () => capFormCambiar(p, hueco, botones) }));
+  if (p.estado === 'pide') botones();
+  const retirar = capEl('div', { clase: 'cap-mias-acc cap-retirar' },
     capEl('button', { clase: 'btn cap-peligro', type: 'button', id: 'capRetirar', texto: 'Retirarla', on: () => capRetirar(p) }));
-  botones();
-  nodos.push(hueco);
-  return nodos;
+  return { acciones: p.estado === 'pide' ? hueco : null, velas, retirar };
 }
 function capFormGracias(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capRespuesta', rows: '3' });

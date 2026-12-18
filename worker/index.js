@@ -5,7 +5,7 @@ import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
 import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, velasVistas, recifrar } from './peticiones.js';
-import { contarNovedad, reaccionar } from './novedades.js';
+import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { paraTi, presente, visto } from './para-ti.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
@@ -46,6 +46,7 @@ const RUTAS = [
   ['POST', /^\/api\/peticiones\/(\d+)\/vela$/, encenderVela],
   ['POST', /^\/api\/peticiones\/(\d+)\/visto$/, velasVistas],
   ['POST', /^\/api\/peticiones\/(\d+)\/novedades$/, contarNovedad],
+  ['PATCH', /^\/api\/novedades\/(\d+)$/, cambiarNovedad],
   ['PUT', /^\/api\/reacciones$/, reaccionar],
   ['GET', /^\/api\/para-ti$/, paraTi],
   ['POST', /^\/api\/para-ti\/visto$/, visto],

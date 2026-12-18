@@ -71,11 +71,39 @@ function capNovedades(p) {
   if (!p.novedades || !p.novedades.length) return null;
   return capEl('section', { clase: 'cap-novedades' },
     capEl('h2', { clase: 'cap-h2', texto: 'Novedades' }),
-    ...p.novedades.map(n => capEl('article', { clase: 'cap-novedad' },
-      capEl('p', { clase: 'cap-nov-cuando', texto: capHace(n.creada_en) }),
-      capEl('p', { clase: 'cap-nov-texto', texto: n.texto }),
-      p.mia ? capQuienReacciona(n.reacciones) : capReacciones({ novedad: n.id }, n.mi_reaccion),
-      capWaDe(p, 'novedad'))));
+    ...p.novedades.map(n => {
+      const art = capEl('article', { clase: 'cap-novedad' });
+      const pintar = () => art.replaceChildren(...[
+        capEl('p', { clase: 'cap-nov-cuando', texto: capHace(n.creada_en) }),
+        capEl('p', { clase: 'cap-nov-texto', texto: n.texto }),
+        // Quien la contó puede corregirla, también ya dadas las gracias (decisión de Juan, 18 dic).
+        p.mia ? capEl('button', { type: 'button', clase: 'btn link cap-nov-cambiar', texto: 'Cambiar', 'aria-label': 'Cambiar lo que contaste', on: () => capFormCambiarNovedad(n, art, pintar) }) : null,
+        p.mia ? capQuienReacciona(n.reacciones) : capReacciones({ novedad: n.id }, n.mi_reaccion),
+        capWaDe(p, 'novedad')].filter(Boolean));
+      pintar();
+      return art;
+    }));
+}
+
+// Corregir lo contado: no vuelve a avisar a nadie.
+function capFormCambiarNovedad(n, art, volver) {
+  const id = `capNovEd${n.id}`;
+  const area = capEl('textarea', { id, rows: '4' }); area.value = n.texto;
+  const ok = capBoton('Guardar', async () => {
+    const t = area.value.trim(), largo = [...t].length;
+    if (!largo) { capDecir('El texto no puede quedar vacío.', true); area.focus(); return; }
+    if (largo > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); area.focus(); return; }
+    ok.disabled = true;
+    let r = null;
+    try { r = await api(`/api/novedades/${n.id}`, { metodo: 'PATCH', cuerpo: { texto: t } }); } catch {}
+    ok.disabled = false;
+    if (r && r.estado === 200) { capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
+    capDecir(r && r.estado === 429 ? 'Hoy ya has cambiado muchos textos. Mañana podrás seguir.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
+  }, true);
+  art.replaceChildren(capCampo(id, 'Lo que contaste', area, 'Se corrige sin avisar otra vez a nadie.'),
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
+  area.focus();
 }
 
 // «Contar cómo va»: unas líneas que se añaden debajo de la petición y avisan a quienes la ven.

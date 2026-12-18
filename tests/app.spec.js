@@ -55,6 +55,13 @@ const VOZ_IPHONE = (muda = false) => `(() => {
   Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true });
 })()`;
 
+// Red de seguridad (capturas de Juan, 18 dic): tras cada prueba, en pantalla nunca puede quedar
+// la palabra técnica «null», «undefined» o «NaN» de un dato que falta.
+test.afterEach(async ({ page }) => {
+  const texto = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => '');
+  expect(texto, 'En pantalla ha quedado un «null», «undefined» o «NaN»').not.toMatch(/\b(null|undefined|NaN)\b/);
+});
+
 test.describe('Lector de PDF', () => {
   // Comprueba cada PDF real subido a data/pdf/: si archimadrid cambia el formato, salta aquí antes de publicar.
   const subidos = fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.toLowerCase().endsWith('.pdf'));
@@ -2814,6 +2821,15 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.getByRole('button', { name: 'Guardar los cambios' })).toBeVisible();
   });
 
+  test('captura de Juan (18 dic): un grupo nuevo sin nadie más en La capilla no muestra «null»', async ({ page }) => {
+    await servidor(page, { 'GET /api/familia': { estado: 200, datos: [] }, 'GET /api/grupos': { estado: 200, datos: [] } });
+    await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+    await page.getByLabel('Uno de mis grupos').check();
+    await page.getByRole('button', { name: '+ Crear un grupo' }).click();
+    await expect(page.locator('#capilla')).toContainText('Aún no hay nadie más en La capilla.');
+    await expect(page.locator('#capilla')).not.toContainText('null');
+  });
+
   test('grupos: «Mis grupos» también se abre desde La capilla', async ({ page }) => {
     await servidor(page);
     await entrarEnCapilla(page);
@@ -3287,6 +3303,72 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: /Para ti/ }).click();
     const lineas = page.locator('.cap-aviso-txt > span');
     await expect(lineas).toHaveText(['María cuenta cómo va: «Por mi padre»', 'Bea: Sigo rezando, en tu novedad de «Por mi entrevista»', 'Luis: ¡Gracias a Dios!, en tu acción de gracias «Mis pruebas»']);
+  });
+
+  test('captura de Juan (18 dic): sin novedades no sale «null» y no se dice «0 velas»', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, velas: 0, quienes: [], novedades: [] } },
+      'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], velas: 0 }, ...LISTA.slice(1)] } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await expect(page.locator('.cap-tarjeta').first().locator('.cap-velas')).toBeHidden();
+    await page.getByRole('button', { name: 'Volver', exact: true }).click(); await abrirMia(page);
+    await expect(page.locator('#capilla')).not.toContainText('null');
+    await expect(page.locator('#capilla .cap-velas')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Cambiar el texto' })).toHaveClass(/link/);
+  });
+
+  test('captura de Juan (18 dic): en tu petición lo que puedes hacer va justo debajo de la tarjeta, y retirarla al final', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, novedades: [NOV(40, 'Algo', { reacciones: [] })] } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    const y = async l => (await l.boundingBox()).y;
+    const tarjeta = await y(page.locator('.cap-tarjeta')), contar = await y(page.getByRole('button', { name: 'Contar cómo va' }));
+    const novedades = await y(page.getByRole('heading', { name: 'Novedades' })), velas = await y(page.getByRole('heading', { name: 'Quién ha encendido vela por ti' }));
+    const retirar = await y(page.getByRole('button', { name: 'Retirarla' })), cambiar = page.getByRole('button', { name: 'Cambiar el texto' });
+    expect(tarjeta).toBeLessThan(contar); expect(contar).toBeLessThan(novedades); expect(novedades).toBeLessThan(velas); expect(velas).toBeLessThan(retirar);
+    const caja = await cambiar.boundingBox(), ancho = page.viewportSize().width;
+    expect(Math.abs(caja.x + caja.width / 2 - ancho / 2)).toBeLessThan(30);   // centrado, como «Retirarla»
+    await page.getByRole('button', { name: 'Contar cómo va' }).click();
+    await expect(page.getByRole('button', { name: 'Retirarla' })).toBeVisible();
+  });
+
+  const MIA_GRACIAS = { ...MIA, estado: 'gracias', gracias_en: HACE(5), respuesta: 'Copito está bien, gracias a Dios', reacciones: [],
+    novedades: [NOV(40, 'Copoto esta bein', { reacciones: [] })] };
+  test('captura de Juan (18 dic): tu acción de gracias no lleva «null» ni «Cambiar el texto»', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA_GRACIAS } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.locator('.cap-tarjeta').nth(3).getByRole('button', { name: 'Ver la petición' }).click();
+    await expect(page.locator('#capT')).toHaveText('Tu acción de gracias');
+    await expect(page.locator('#capilla')).not.toContainText('null');
+    await expect(page.getByRole('button', { name: 'Cambiar el texto' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Retirarla' })).toBeVisible();
+  });
+
+  test('captura de Juan (18 dic): puedes cambiar lo que contaste, también ya dadas las gracias', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: MIA_GRACIAS }, 'PATCH /api/novedades/40': { estado: 200, datos: { id: 40 } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.locator('.cap-tarjeta').nth(3).getByRole('button', { name: 'Ver la petición' }).click();
+    const nov = page.locator('.cap-novedad').first();
+    await nov.getByRole('button', { name: 'Cambiar lo que contaste' }).click();
+    const area = page.getByLabel('Lo que contaste');
+    await expect(area).toHaveValue('Copoto esta bein');
+    await area.fill('Copito está bien');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect.poll(() => cuerpos(recibido, 'PATCH /api/novedades/40')).toEqual([{ texto: 'Copito está bien' }]);
+    await expect(page.locator('#capilla')).toContainText('Cambiado.');
+  });
+
+  test('captura de Juan (18 dic): quien no la escribió no puede cambiar lo contado', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA } });
+    await entrarEnCapilla(page); await abrirDeMaria(page);
+    await expect(page.getByRole('button', { name: 'Cambiar lo que contaste' })).toHaveCount(0);
+  });
+
+  test('captura de Juan (18 dic): con la primera vela aparece el contador', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], velas: 0 }, ...LISTA.slice(1)] },
+      'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 1, vela_hoy: true } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const t = page.locator('.cap-tarjeta').first();
+    await t.getByRole('button', { name: 'Encender una vela' }).click();
+    await expect(t.locator('.cap-velas')).toBeVisible(); await expect(t.locator('.cap-velas')).toHaveText('🕯️ 1 vela');
   });
 
   test('revisión: contar cómo va, reaccionar y WhatsApp se cuentan, sin textos ni nombres', async ({ page }) => {

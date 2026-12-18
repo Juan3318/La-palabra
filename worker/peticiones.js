@@ -159,7 +159,9 @@ const mia = (env, id, yo) => env.DB.prepare('SELECT * FROM peticiones WHERE id =
 export async function cambiar(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
-  if (!await mia(env, id, usuario.id)) return error('no-existe', 404);
+  const fila = await mia(env, id, usuario.id);
+  if (!fila) return error('no-existe', 404);
+  if (fila.estado !== 'pide') return error('gracias', 400);   // dadas las gracias, lo pedido ya no se cambia
   if (!hayClave(env)) return error('sin-clave', 503);
   const texto = textoValido((await request.json().catch(() => null) || {}).texto);
   if (!texto) return error('texto', 400);
