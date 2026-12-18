@@ -17,6 +17,19 @@ Toda función nueva o cambio visible se diseña pensando en la experiencia (UX/U
 5. **Bocetos antes de programar** cuando cambia lo que se ve, y Juan los revisa. Cuando el cambio es grande, prueba con dos o tres familiares (uno mayor) antes de construir.
 6. **Revisión UX al cerrar cada fase** con la herramienta del proyecto `revisar-app` (`.claude/skills/revisar-app`).
 
+## La capilla es un lugar donde descansar (regla de Juan, 18 dic 2026)
+
+Todo lo que se haga dentro de La capilla se orienta a una persona que llega cargada con su día y necesita **soltar** lo que lleva, **agradecer** lo que le pasa y **sentirse acompañada**. Se diseña pensando en su psicología, como lo haría un buen acompañante:
+
+1. **Acoger antes de pedir nada**: lo primero es calma y presencia (la lámpara del Santísimo, siempre encendida), no botones ni listas.
+2. **Ayudar a soltar y a agradecer** con pocas palabras y sin esfuerzo; que nada exija ni juzgue.
+3. **Que se sienta escuchada y acompañada**: cada gesto termina con una respuesta que tranquiliza («Ya no lo llevas solo»).
+4. **Invitar a quedarse a rezar**, con cosas que tienen principio y fin (como «Un rato por todos»); nunca retener mirando la pantalla.
+5. **Despedir en paz, con alegría y con ganas de volver.**
+6. **Siempre verdad**: nunca se inventan datos para aparentar compañía.
+
+La experiencia de uso es lo primero: cada pantalla de La capilla se revisa con esta mirada antes de darla por buena.
+
 ## Proponer, no solo ejecutar (regla de Juan, 13 dic 2026)
 
 En cada fase, Claude propone por iniciativa propia mejoras que sirvan al propósito de la app, sin esperar a que Juan las pida. Cada propuesta dice a qué parte del propósito sirve (fe e ilusión, descansar en Dios, orar, compartir), cuánto cuesta y si choca con algún criterio. Se proponen pocas y bien pensadas, y se marcan como propuesta hasta que Juan decide. Lo descartado se anota para no volver a proponerlo.
