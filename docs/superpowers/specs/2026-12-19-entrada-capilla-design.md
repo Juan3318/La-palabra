@@ -28,6 +28,7 @@ La nueva entrada es un **umbral**:
 9. **Las puertas suben justo bajo la lámpara cuando hay avisos.** Si no hay ninguno, se quedan abajo y la entrada es solo calma.
 10. **Al escribir una petición**, el cuadro pregunta «¿Qué traes hoy?» y ofrece una frase guía. Al enviarla, el cierre invita a quedarse un momento en «Un rato por todos».
 11. **La despedida** es una cita bíblica distinta cada día, de las 30 de `docs/frases-capilla.md`. **Antes de publicarlas hay que cotejarlas** con la Biblia de la Conferencia Episcopal Española, porque están escritas de memoria.
+12. **Las tarjetas con avisos van primero en la lista** (apartado 4).
 
 ## 3. La entrada, de arriba abajo
 
@@ -71,7 +72,7 @@ Nunca cuenta lo que yo he hecho ni lo que falta («no has encendido vela»).
 
 **Los filtros «De la familia» y «Mías»** se mantienen dentro de cada puerta, y cada uno lleva también su número. Al entrar por una puerta con avisos se abre el filtro que los tiene. Si los dos tienen avisos, se abre «De la familia», como ahora. Así nunca llegas con un 3 en la puerta a una lista en la que no ves ningún número.
 
-**Propuesta (por decidir): las tarjetas con avisos van primero** dentro de su filtro, y luego el resto por fecha, como ahora. Sin esto, una tarjeta antigua con una vela nueva puede quedar muy abajo. A cambio, la lista deja de estar ordenada solo por fecha.
+**Las tarjetas con avisos van primero** dentro de su filtro (decisión de Juan, 19 dic), de la que tiene el aviso más reciente a la más antigua, y luego el resto por fecha, como ahora. Así una tarjeta antigua con una vela nueva no se queda abajo. Al abrirla y volver, se queda en su sitio hasta que sales de la lista, para que nada salte bajo el dedo.
 
 **Qué cuenta como visto.** Abrir una tarjeta la marca como vista para mí, aunque no baje hasta el final. Mirar la lista no marca nada. Abrir la entrada marca como vistos los «te tiene presente».
 
@@ -150,7 +151,6 @@ Ninguna se ha hablado expresamente. Cada una puede cambiarse sin rehacer el rest
 4. **«Un rato por todos»**: hasta 10 intenciones de los demás, no se mide ni sale en el panel, y la vela por todas avisa a cada autor como una vela normal.
 5. **«Llama quieta»** como ajuste en «Más», porque lo pide la norma de accesibilidad (WCAG 2.2.2).
 6. **Los textos nuevos de los cierres** (el de la primera vela y el de pedir sin intenciones que rezar).
-7. **Propuesta: las tarjetas con avisos van primero** en la lista (apartado 4).
 
 ## 11. Lo que no cambia
 
