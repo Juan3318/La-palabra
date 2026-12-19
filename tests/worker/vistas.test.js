@@ -109,3 +109,37 @@ describe('lo visto por tarjeta', () => {
     expect(await cuenta()).toBe(0);
   });
 });
+
+describe('desde cuándo cuenta lo nuevo (revisión final)', () => {
+  const pedirV = (ruta, cookie, metodo = 'GET', cuerpo) => llamar(ruta, { metodo, cookie, cuerpo });
+  const pub = (m, extra = {}) => pedirV('/api/peticiones', m.cookie, 'POST', { estado: 'pide', texto: 'Por mi padre', anonima: false, para: { todos: true }, ...extra }).then(r => r.datos.id);
+  const tarjeta = async (m, id) => (await pedirV('/api/peticiones', m.cookie)).datos.find(p => p.id === id);
+  const pausa = () => new Promise(r => setTimeout(r, 5));
+
+  it('quien recibe paso después de estrenar no ve como nuevo lo anterior a su alta', async () => {
+    const a = await miembro('vd-a1', 'Ana'), b = await miembro('vd-b1', 'Bea');
+    const vieja = await pub(b);
+    await pausa();
+    const ahora = new Date().toISOString();
+    await env.DB.prepare('UPDATE usuarios SET vistas_desde = ?, aprobado_en = ? WHERE id = ?').bind('2000-01-01T00:00:00.000Z', ahora, a.id).run();
+    await pausa();
+    const nueva = await pub(b);
+    expect((await tarjeta(a, vieja)).nueva).toBe(false);
+    expect((await tarjeta(a, nueva)).nueva).toBe(true);
+  });
+
+  it('mientras siga la app anterior, lo visto allí tampoco sale como nuevo', async () => {
+    const a = await miembro('vd-a2', 'Ana'), b = await miembro('vd-b2', 'Bea');
+    await env.DB.prepare('UPDATE usuarios SET vistas_desde = ? WHERE id IN (?, ?)').bind('2000-01-01T00:00:00.000Z', a.id, b.id).run();
+    const deB = await pub(b), mia = await pub(a);
+    await pedirV(`/api/peticiones/${mia}/vela`, b.cookie, 'POST', {});
+    expect((await tarjeta(a, deB)).nueva).toBe(true);
+    expect((await tarjeta(a, mia)).nuevas).toBe(1);
+    await pausa();
+    const ahora = new Date().toISOString();
+    await env.DB.prepare('UPDATE usuarios SET peticiones_vistas_en = ? WHERE id = ?').bind(ahora, a.id).run();
+    await env.DB.prepare('UPDATE peticiones SET velas_vistas_en = ? WHERE id = ?').bind(ahora, mia).run();
+    expect((await tarjeta(a, deB)).nueva).toBe(false);
+    expect((await tarjeta(a, mia)).nuevas).toBe(0);
+  });
+});

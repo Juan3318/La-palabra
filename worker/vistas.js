@@ -1,18 +1,21 @@
 // Lo visto por persona y tarjeta, y lo nuevo de cada tarjeta para quien mira.
 // Solo cuenta lo que otros han hecho por mí o me han contado; nunca lo mío ni lo que falta.
 
-// Desde cuándo cuenta lo nuevo para esta persona (alta, o lo que ya había visto al estrenar las tarjetas).
-const desde = u => u.vistas_desde || u.aprobado_en || u.creado_en || '';
+// Desde cuándo cuenta lo nuevo para esta persona: lo más tardío entre su alta, lo que ya había visto
+// al estrenar las tarjetas y lo que sigue viendo en la app anterior mientras no se retire «Para ti».
+const desde = u => [u.vistas_desde, u.aprobado_en || u.creado_en, u.visto_en, u.peticiones_vistas_en, u.gracias_vistas_en]
+  .filter(Boolean).sort().pop() || '';
 
 // La línea de visto de una persona en una petición: lo que pasó después es nuevo.
-const LINEA = `MAX(COALESCE((SELECT vista_en FROM vistas WHERE usuario_id = ?1 AND peticion_id = p.id), ''), ?2)`;
+// En lo mío cuenta también hasta dónde vi las velas en la app anterior (velas_vistas_en).
+const LINEA = `MAX(COALESCE((SELECT vista_en FROM vistas WHERE usuario_id = ?1 AND peticion_id = p.id), ''), ?2,
+  COALESCE(CASE WHEN p.autor_id = ?1 THEN p.velas_vistas_en END, ''))`;
 
 // Map id → { nuevas, nueva } para las peticiones dadas (ya comprobado que esta persona las ve).
 export async function avisosDe(env, usuario, ids) {
   const mapa = new Map();
   if (!ids.length) return mapa;
   const yo = usuario.id, d = desde(usuario);
-  const huecos = ids.map((_, i) => `?${i + 3}`).join(',');
   const { results } = await env.DB.prepare(`SELECT p.id, p.autor_id, p.estado, p.creada_en, p.gracias_en, ${LINEA} AS linea,
       EXISTS (SELECT 1 FROM vistas WHERE usuario_id = ?1 AND peticion_id = p.id) AS abierta,
       (SELECT COUNT(*) FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id != ?1 AND v.creada_en > ${LINEA}) AS velas,
@@ -20,7 +23,7 @@ export async function avisosDe(env, usuario, ids) {
         WHERE COALESCE(n.peticion_id, x.peticion_id) = p.id AND x.usuario_id != ?1 AND x.creada_en > ${LINEA}) AS reacciones,
       (SELECT COUNT(*) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '' AND n.creada_en > ${LINEA}) AS novedades,
       EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?1) AS acompane
-    FROM peticiones p WHERE p.id IN (${huecos})`).bind(yo, d, ...ids).all();
+    FROM peticiones p WHERE p.id IN (SELECT value FROM json_each(?3))`).bind(yo, d, JSON.stringify(ids)).all();   // D1: máx. 100 parámetros
   for (const f of results) {
     if (f.autor_id === yo) { mapa.set(f.id, { nuevas: f.velas + f.reacciones, nueva: false }); continue; }
     const gracias = f.estado === 'gracias' && f.gracias_en > f.linea && f.gracias_en !== f.creada_en && f.acompane ? 1 : 0;

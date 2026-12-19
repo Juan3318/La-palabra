@@ -3,9 +3,8 @@
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
-import { VISIBLE, hoyMadrid, leerTexto, puedeVer } from './peticiones.js';
-import { sumar } from './resumen.js';
-import { avisarVela, despues } from './avisos.js';
+import { VISIBLE, hoyMadrid, leerTexto } from './peticiones.js';
+import { avisarVelas, despues } from './avisos.js';
 
 const MAX = 10, MAX_IDS = 20;
 
@@ -35,21 +34,26 @@ export async function rato(request, env) {
 }
 
 // POST /api/rato/velas { ids }: mi vela de hoy en cada una de esas intenciones que veo, de otro y en «pide».
+// Pocas consultas aunque sean 20 (límite de consultas por petición en D1): se filtra de una vez y se enciende de una vez.
 export async function velasPorTodas(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const ids = (await request.json().catch(() => null) || {}).ids;
-  if (!Array.isArray(ids) || ids.length > MAX_IDS || !ids.every(Number.isInteger)) return error('ids', 400);
-  let encendidas = 0;
-  for (const id of new Set(ids)) {
-    const f = await puedeVer(env, id, usuario.id);
-    if (!f || f.autor_id === usuario.id || f.estado !== 'pide') continue;
-    const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
-      .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
-    if (!meta.changes) continue;
-    encendidas++;
-    await sumar(env, 'velas');
-    await despues(ctx, avisarVela(env, f.id, usuario.nombre));
+  if (!Array.isArray(ids) || ids.length > MAX_IDS || !ids.every(n => Number.isSafeInteger(n) && n > 0)) return error('ids', 400);
+  if (!ids.length) return json({ encendidas: 0 });
+  const yo = usuario.id, hoy = hoyMadrid();
+  const { results } = await env.DB.prepare(`SELECT p.id FROM peticiones p WHERE p.id IN (SELECT value FROM json_each(?))
+    AND p.estado = 'pide' AND p.autor_id != ? AND ${VISIBLE}`).bind(JSON.stringify([...new Set(ids)]), yo, yo, yo).all();
+  if (!results.length) return json({ encendidas: 0 });
+  // Una sola instrucción: RETURNING solo devuelve las que se han encendido ahora (no las que ya lo estaban hoy).
+  const { results: hechas } = await env.DB.prepare(`INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en)
+    SELECT value, ?, ?, ? FROM json_each(?) RETURNING peticion_id`).bind(yo, hoy, new Date().toISOString(), JSON.stringify(results.map(f => f.id))).all();
+  const nuevas = hechas.map(f => f.peticion_id);
+  if (nuevas.length) {
+    try {
+      await env.DB.prepare('INSERT INTO resumen_dia (dia, velas) VALUES (?1, ?2) ON CONFLICT (dia) DO UPDATE SET velas = velas + ?2').bind(hoy, nuevas.length).run();
+    } catch (e) { console.warn('resumen', 'velas', e); }   // contar nunca estropea la oración
+    await despues(ctx, avisarVelas(env, nuevas, usuario.nombre));
   }
-  return json({ encendidas });
+  return json({ encendidas: nuevas.length });
 }

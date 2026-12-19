@@ -13,7 +13,8 @@ CREATE INDEX vistas_peticion ON vistas(peticion_id);
 -- no aparece de golpe como «Nueva». Quien entre después usa su fecha de alta (aprobado_en).
 ALTER TABLE usuarios ADD COLUMN vistas_desde TEXT;
 UPDATE usuarios SET vistas_desde = MAX(COALESCE(visto_en, ''), COALESCE(peticiones_vistas_en, ''), COALESCE(gracias_vistas_en, ''),
-  strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'));
+  strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-30 days'))
+  WHERE estado = 'aprobado';
 
 -- Lo que cada autor ya había visto de sus propias velas.
 INSERT INTO vistas (usuario_id, peticion_id, vista_en) SELECT autor_id, id, velas_vistas_en FROM peticiones WHERE velas_vistas_en IS NOT NULL;
