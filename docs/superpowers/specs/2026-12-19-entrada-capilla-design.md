@@ -22,7 +22,7 @@ La nueva entrada es un **umbral**:
 3. **Iconos 🙏 y 🙌** en los botones, las pestañas, los títulos y las tarjetas de Peticiones y Gracias. No se ponen en los enlaces pequeños.
 4. **La lámpara del Santísimo** es lo primero que se ve: un vaso de cristal rojo con una vela dentro y una llama pequeña que se mece sin parar. Nada de pie de latón; un aire tierno y un poco antiguo. Debajo dice: «La lámpara siempre está encendida: Dios está aquí».
 5. **Fondo: la foto de la capilla de Valdemoro (encuadre A)**, desenfocada. La custodia y el sagrario quedan detrás de la lámpara. **Está pendiente del permiso del párroco**, que Juan ya ha pedido. Si no llega, se usa el fondo dibujado del boceto, que ya está hecho.
-6. **Frase de bienvenida, una distinta cada día**, sin saludos y sin variar con la hora. Son las 30 frases de `docs/frases-capilla.md`, aprobadas por Juan el 19 dic.
+6. **Frase de bienvenida, una distinta cada día**, directa y sin saludos («Buenos días» sobra). Que cambie o no con la hora lo deja Juan a elección de Claude (apartado 10). Son las 30 frases de `docs/frases-capilla.md`, aprobadas por Juan el 19 dic.
 7. **«Hoy la familia ha encendido N velas»** cuenta solo las velas de hoy, y si no hay ninguna la línea desaparece. Nunca se inventan velas ni se cuenta el total histórico.
 8. **«Deja aquí lo que traes»** es el título que agrupa los botones 🙏 Pedir oración y 🙌 Dar gracias, uno encima del otro.
 9. **Las puertas suben justo bajo la lámpara cuando hay avisos.** Si no hay ninguno, se quedan abajo y la entrada es solo calma.
@@ -36,15 +36,20 @@ La nueva entrada es un **umbral**:
 | 1 | Lámpara, con «La lámpara siempre está encendida: Dios está aquí» | Siempre, también sin conexión y mientras carga | Acoge antes de pedir nada. Nunca se entra en un sitio vacío. |
 | 2 | Frase del día | Siempre (sale del móvil, no necesita servidor) | Da permiso para soltar o para agradecer. |
 | 3 | «Hoy la familia ha encendido N velas» | Si hoy hay al menos 1 vela | Hace sentir compañía con datos verdaderos. |
-| 4 | «Luis te tiene presente en su oración» (o «Luis y Ana te tienen presente») | Si alguien te tiene presente y aún no lo has visto | Lo que más arropa se lee lo primero. |
-| 5 | Puertas 🙏 Peticiones · 🙌 Gracias, con su número | Arriba si hay avisos; abajo (bloque 9) si no los hay | Si has llegado por un aviso, ves enseguida por dónde seguir. |
+| 4 | Puertas 🙏 Peticiones · 🙌 Gracias, con su número | Aquí, justo bajo la lámpara, **solo si hay avisos**; si no los hay, en el bloque 9 | Si has llegado por un aviso, ves enseguida por dónde seguir. |
+| 5 | «Luis te tiene presente en su oración» (o «Luis y Ana te tienen presente») | Si alguien te tiene presente y aún no lo has visto | Lo que más arropa, en lo primero que se lee. |
 | 6 | «Deja aquí lo que traes»: 🙏 Pedir oración / 🙌 Dar gracias | Siempre | El gesto principal de La capilla. |
 | 7 | «Acompaña ahora»: una petición con su vela a un toque | Si hay alguna petición de otro, en estado «pide», en la que aún no has encendido vela hoy | Rezar por alguien cuesta un solo gesto. |
 | 8 | «Un rato por todos» | Si hay al menos 1 intención que rezar | Invita a quedarse, con principio y fin. |
-| 9 | Puertas (si no hay avisos), «Mis grupos ›» y «Avisos ›» | Siempre | Lo de cada día queda a mano, sin ruido. |
+| 9 | Puertas sin número | Solo si no hay avisos | Lo de cada día queda a mano, sin ruido. |
 | 10 | Despedida: cita bíblica del día | Siempre | Se sale en paz y con alegría. |
+| 11 | «Mis grupos ›» y «Avisos ›» | Siempre, como enlaces discretos al pie | Ajustes a mano, sin competir con la oración. |
 
-**«Acompaña ahora».** Muestra la petición más reciente que cumpla las condiciones del bloque 7. Si no hay ninguna, el bloque desaparece sin decir nada. Lleva el texto recortado, quién la pide («Alguien de la familia» si va sin nombre) y el botón «Encender una vela». Al encenderla aparece el cierre «Tu vela está encendida».
+Es el mismo orden del boceto que Juan revisó.
+
+**Frases con ★.** Las dos frases de bienvenida que hablan de las velas de hoy (16 y 21 de `docs/frases-capilla.md`) solo salen si `velas_hoy` es 1 o más. Si no, o si no hay conexión, ese día sale la frase siguiente de la lista.
+
+**«Acompaña ahora».** Muestra la petición más reciente que cumpla las condiciones del bloque 7. Si no hay ninguna, el bloque desaparece sin decir nada. Lleva el texto recortado, quién la pide («Alguien de la familia» si va sin nombre) y el botón «Encender una vela». Al encenderla aparece el cierre «Tu vela está encendida». Al volver a la entrada, el bloque muestra la siguiente petición que cumpla las condiciones, o desaparece si no hay más.
 
 **«Te tiene presente».** Junta los avisos de los últimos 7 días que aún no has visto, con un máximo de 3 nombres («Luis, Ana y 2 personas más te tienen presente»). Se da por visto al abrir la entrada, porque ya se ha leído allí. No suma número en ninguna puerta, aunque sí cuenta en el número de la barra hasta que abres la entrada.
 
@@ -55,7 +60,7 @@ La nueva entrada es un **umbral**:
 - **En una de otro que me llega**:
   - si no la he abierto nunca, la etiqueta «Nueva» en lugar de número;
   - las novedades que ha contado («Contar cómo va») desde que la abrí;
-  - si ha pasado a acción de gracias y yo encendí vela por ella, cuenta 1.
+  - si ha pasado a acción de gracias y yo encendí vela por ella, cuenta 1 en su tarjeta, que ahora está en 🙌 Gracias. Así me entero de que aquello por lo que recé salió bien.
 
 Nunca cuenta lo que yo he hecho ni lo que falta («no has encendido vela»).
 
@@ -64,13 +69,17 @@ Nunca cuenta lo que yo he hecho ni lo que falta («no has encendido vela»).
 - **Cada puerta y cada pestaña** suma lo de sus tarjetas (las «Nueva» cuentan 1).
 - **La barra de abajo y el icono de la app** suman las dos puertas y los «te tiene presente» sin ver.
 
+**Los filtros «De la familia» y «Mías»** se mantienen dentro de cada puerta, y cada uno lleva también su número. Al entrar por una puerta con avisos se abre el filtro que los tiene. Si los dos tienen avisos, se abre «De la familia», como ahora. Así nunca llegas con un 3 en la puerta a una lista en la que no ves ningún número.
+
+**Propuesta (por decidir): las tarjetas con avisos van primero** dentro de su filtro, y luego el resto por fecha, como ahora. Sin esto, una tarjeta antigua con una vela nueva puede quedar muy abajo. A cambio, la lista deja de estar ordenada solo por fecha.
+
 **Qué cuenta como visto.** Abrir una tarjeta la marca como vista para mí, aunque no baje hasta el final. Mirar la lista no marca nada. Abrir la entrada marca como vistos los «te tiene presente».
 
 **Dentro de la tarjeta**, cada vela, novedad o reacción posterior a la última vez que la abrí aparece en negrita, con la etiqueta «Nuevo» y arriba de su lista. Así se ve también con vista cansada y lo oye el lector de pantalla. La próxima vez ya se ve normal.
 
 ## 5. «Un rato por todos»
 
-- Se abre una pantalla oscura con la lámpara y aparecen las intenciones de una en una: las peticiones en estado «pide» que puedo ver, empezando por las mías («Lo tuyo»), y después hasta 10 de los demás, de la más reciente a la más antigua.
+- Se abre una pantalla oscura con la lámpara y aparecen las intenciones de una en una: primero hasta 10 peticiones de los demás, en estado «pide» y que puedo ver, de la más reciente a la más antigua; al final, las mías, con el título «Lo tuyo». Es el orden del boceto: primero se reza por los demás y al final se pone lo propio en manos de Dios.
 - Cada intención se lee así: «Por lo que pide Ana» (o «Por lo que pide alguien de la familia»), con el texto completo.
 - Se avanza con «Amén · Siguiente». Nada avanza solo y se puede salir en cualquier momento.
 - Al terminar: «Padre nuestro, por todas estas intenciones de la familia», con el botón «Amén · Volver a la capilla» y el enlace «Encender una vela por todas».
@@ -79,14 +88,14 @@ Nunca cuenta lo que yo he hecho ni lo que falta («no has encendido vela»).
 
 ## 6. Cierres
 
-Cada gesto termina con una pantalla breve que tranquiliza y devuelve la calma. Tiene un solo botón principal, «Volver a la capilla», y recibe el foco para el lector de pantalla.
+Cada gesto termina con una pantalla breve que tranquiliza y devuelve la calma. Al abrirse recibe el foco, para que el lector de pantalla la lea. Tiene un botón, «Volver a la capilla», salvo después de pedir oración: ahí el botón es «Un rato por todos» y «Volver a la capilla» queda como enlace justo debajo, como en el boceto.
 
 | Gesto | Título | Texto |
 |---|---|---|
-| Pedir oración | Ya no lo llevas solo | La familia lo sabe y reza contigo. Descansa: está en buenas manos. ¿Te quedas un momento? Reza tú también por lo que pide la familia. [Un rato por todos] |
+| Pedir oración | Ya no lo llevas solo | La familia lo sabe y reza contigo. Descansa: está en buenas manos. ¿Te quedas un momento? Reza tú también por lo que pide la familia. Botón [Un rato por todos]; enlace [Volver a la capilla]. Si aún no hay ninguna intención que rezar, sale solo [Volver a la capilla]. |
 | Dar gracias | Gracias a Dios | Tu alegría ya es la de toda la familia. |
 | Contar cómo va | Gracias por contarlo | Quienes te acompañan ya saben cómo va. |
-| Encender vela | Tu vela está encendida | Junto a la de N personas más, por lo que pide Ana. (Si es la primera vela: «Es la primera: Ana sabrá que no está sola».) |
+| Encender vela | Tu vela está encendida | Junto a la de N personas más, por lo que pide Ana. N son las personas que han encendido vela por esa petición alguna vez, sin contarte a ti. Si nadie más la ha encendido: «Es la primera vela por lo que pide Ana». Si va sin nombre: «por esta petición». |
 | Vela por todas | Tu vela está encendida | Por todas las intenciones de la familia. |
 
 ## 7. Estados
@@ -109,6 +118,7 @@ Cada gesto termina con una pantalla breve que tranquiliza y devuelve la calma. T
 
 **Base de datos (migración 0010):**
 - **Tabla nueva `vistas`** (`usuario_id`, `peticion_id`, `vista_en`): la última vez que cada persona abrió cada tarjeta. Se borra en cascada con la persona y con la petición.
+- **Al crear la tabla**, se rellena para cada persona con lo que ya había visto, tomando la fecha más reciente de entre `visto_en`, `peticiones_vistas_en` y `gracias_vistas_en`, y `velas_vistas_en` en sus propias peticiones. Si no, el día de la publicación todas las peticiones antiguas saldrían como «Nueva» y la familia se encontraría decenas de avisos falsos.
 - Sustituye a `peticiones.velas_vistas_en`, que solo servía para el autor. La columna se deja sin uso y se retira más adelante.
 - `usuarios.visto_en` pasa a significar «última vez que vio los "te tiene presente"».
 - Las columnas `peticiones_vistas_en` y `gracias_vistas_en` dejan de usarse.
@@ -130,19 +140,31 @@ Cada gesto termina con una pantalla breve que tranquiliza y devuelve la calma. T
 
 **Panel:** no se añaden datos nuevos. «Un rato por todos» no se mide.
 
-## 10. Lo que no cambia
+## 10. Decisiones de Claude, para que Juan las revise
+
+Ninguna se ha hablado expresamente. Cada una puede cambiarse sin rehacer el resto.
+
+1. **Sin variación por la hora.** Juan dijo que le daba igual, y una frase al día es más sencilla.
+2. **«Hoy la familia ha encendido N velas» cuenta solo las velas de lo que tú puedes ver**, para no dejar adivinar que existen peticiones privadas que no te llegan.
+3. **«Te tiene presente» se da por visto al abrir la entrada**, porque es justo donde se lee.
+4. **«Un rato por todos»**: hasta 10 intenciones de los demás, no se mide ni sale en el panel, y la vela por todas avisa a cada autor como una vela normal.
+5. **«Llama quieta»** como ajuste en «Más», porque lo pide la norma de accesibilidad (WCAG 2.2.2).
+6. **Los textos nuevos de los cierres** (el de la primera vela y el de pedir sin intenciones que rezar).
+7. **Propuesta: las tarjetas con avisos van primero** en la lista (apartado 4).
+
+## 11. Lo que no cambia
 
 - Quién ve cada petición, el anonimato y el cifrado.
 - Los pasos de «Pedir oración» (a quién va y con qué nombre), salvo la pregunta y la frase guía del primer paso.
 - Mis grupos, los avisos, la administración y el panel.
 
-## 11. Pendiente antes de construir
+## 12. Pendiente antes de construir
 
 1. **Prueba con 2 o 3 familiares, uno mayor**, con el boceto, siguiendo la regla del proyecto. Lo que salga cambia este documento.
 2. **Permiso del párroco** para la foto. Si no llega, el fondo será el dibujado.
 3. **Cotejo de las 30 citas** con la Biblia de la CEE. Si no está hecho al publicar, la despedida sale solo con las citas ya cotejadas.
 
-## 12. Construcción y estimación
+## 13. Construcción y estimación
 
 En tres partes, cada una publicable por separado:
 
@@ -152,9 +174,10 @@ En tres partes, cada una publicable por separado:
 
 En total, entre 3 y 4 sesiones. Cada parte lleva sus pruebas (Playwright con axe, y Vitest en el servidor) y la revisión de capturas.
 
-## 13. Riesgos que vigilar
+## 14. Riesgos que vigilar
 
 - **Que un número no baje** (o baje sin haberlo visto). Es lo que más desconcierta. Hay pruebas para cada camino: abrir la tarjeta, abrir desde un aviso y tener dos móviles a la vez.
+- **Que el día de la publicación todo salga como «Nueva»**: lo evita el relleno inicial de `vistas` (apartado 9), con su propia prueba.
 - **Que la vela por todas encienda donde no debe**: el servidor comprueba cada petición.
 - **Que «velas hoy» o «Acompaña ahora» revelen peticiones que no veo**: solo usan lo que ya puedo ver.
 - **El peso del fondo y la batería**: la foto ocupa unos 19 KB y la llama se anima solo con CSS, que consume poco.
