@@ -1,0 +1,39 @@
+// Lo visto por persona y tarjeta, y lo nuevo de cada tarjeta para quien mira.
+// Solo cuenta lo que otros han hecho por mí o me han contado; nunca lo mío ni lo que falta.
+
+// Desde cuándo cuenta lo nuevo para esta persona (alta, o lo que ya había visto al estrenar las tarjetas).
+const desde = u => u.vistas_desde || u.aprobado_en || u.creado_en || '';
+
+// La línea de visto de una persona en una petición: lo que pasó después es nuevo.
+const LINEA = `MAX(COALESCE((SELECT vista_en FROM vistas WHERE usuario_id = ?1 AND peticion_id = p.id), ''), ?2)`;
+
+// Map id → { nuevas, nueva } para las peticiones dadas (ya comprobado que esta persona las ve).
+export async function avisosDe(env, usuario, ids) {
+  const mapa = new Map();
+  if (!ids.length) return mapa;
+  const yo = usuario.id, d = desde(usuario);
+  const huecos = ids.map((_, i) => `?${i + 3}`).join(',');
+  const { results } = await env.DB.prepare(`SELECT p.id, p.autor_id, p.estado, p.creada_en, p.gracias_en, ${LINEA} AS linea,
+      EXISTS (SELECT 1 FROM vistas WHERE usuario_id = ?1 AND peticion_id = p.id) AS abierta,
+      (SELECT COUNT(*) FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id != ?1 AND v.creada_en > ${LINEA}) AS velas,
+      (SELECT COUNT(*) FROM reacciones x LEFT JOIN novedades n ON n.id = x.novedad_id
+        WHERE COALESCE(n.peticion_id, x.peticion_id) = p.id AND x.usuario_id != ?1 AND x.creada_en > ${LINEA}) AS reacciones,
+      (SELECT COUNT(*) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '' AND n.creada_en > ${LINEA}) AS novedades,
+      EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?1) AS acompane
+    FROM peticiones p WHERE p.id IN (${huecos})`).bind(yo, d, ...ids).all();
+  for (const f of results) {
+    if (f.autor_id === yo) { mapa.set(f.id, { nuevas: f.velas + f.reacciones, nueva: false }); continue; }
+    const gracias = f.estado === 'gracias' && f.gracias_en > f.linea && f.gracias_en !== f.creada_en && f.acompane ? 1 : 0;
+    mapa.set(f.id, { nuevas: f.novedades + gracias, nueva: !f.abierta && f.creada_en > d });
+  }
+  return mapa;
+}
+
+// La línea de visto de esta persona en una petición (fecha ISO, o '' si nada).
+export async function lineaDe(env, usuario, peticionId) {
+  const f = await env.DB.prepare(`SELECT ${LINEA} AS linea FROM peticiones p WHERE p.id = ?3`).bind(usuario.id, desde(usuario), peticionId).first();
+  return f ? f.linea : '';
+}
+
+export const marcarVista = (env, usuarioId, peticionId) => env.DB.prepare(`INSERT INTO vistas (usuario_id, peticion_id, vista_en) VALUES (?, ?, ?)
+  ON CONFLICT (usuario_id, peticion_id) DO UPDATE SET vista_en = excluded.vista_en`).bind(usuarioId, peticionId, new Date().toISOString()).run();
