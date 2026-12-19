@@ -1,10 +1,8 @@
 # La capilla: frases de bienvenida y de despedida
 
-Borrador para revisar (18 dic 2026). Cada día sale una frase de bienvenida al entrar y una de despedida al salir, siempre distintas de las del día anterior. No cambian según la hora.
+**Aprobadas por Juan el 19 dic 2026.** Solo falta cotejar las citas de la despedida con la Biblia de la CEE. Cada día sale una frase de bienvenida al entrar y una de despedida al salir, siempre distintas de las del día anterior. No cambian según la hora.
 
 **Criterios.** Sin saludos. Cada frase es corta y va directa al sentido de La capilla: soltar lo que pesa, dar gracias, sentirse acompañado y descansar en Dios. Invita y nunca obliga ni reprocha. Nunca afirma algo que no sea verdad: las frases marcadas con ★ solo salen si ese día hay velas encendidas.
-
-Marca las que quites o cambies, y añade las que quieras.
 
 ## Bienvenida (30)
 
