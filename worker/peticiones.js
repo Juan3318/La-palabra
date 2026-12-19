@@ -8,6 +8,7 @@ import { miembrosValidos } from './grupos.js';
 import { cifrar, leerCampo, esCifrado, hayClave } from './cifrado.js';
 import { pasaTope } from './topes.js';
 import { novedadesDe, quienReacciona } from './novedades.js';
+import { avisosDe, lineaDe, marcarVista } from './vistas.js';
 import { avisarPublicacion, avisarRespuesta, avisarVela, despues } from './avisos.js';
 
 const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o errores
@@ -127,7 +128,9 @@ export async function listar(request, env) {
   const sql = `${SELECCION} WHERE ${VISIBLE}${extra}`;
   const binds = [yo, hoyMadrid(), yo, yo, ...mas];
   const { results } = await env.DB.prepare(`${sql} ORDER BY COALESCE(p.gracias_en, p.creada_en) DESC, p.id DESC LIMIT 100`).bind(...binds).all();
-  return json((await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean));
+  const fichas = (await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean);
+  const avisos = await avisosDe(env, usuario, fichas.map(f => f.id));
+  return json(fichas.map(f => ({ ...f, ...(avisos.get(f.id) || { nuevas: 0, nueva: false }) })));
 }
 
 // GET /api/peticiones/:id  (el autor recibe además quiénes han encendido vela)
@@ -145,6 +148,7 @@ export async function detalle(request, env, _jwks, [id]) {
     datos.quienes = results;
   }
   datos.novedades = await novedadesDe(env, f.id, usuario.id, datos.mia);
+  datos.vista_en = await lineaDe(env, usuario, f.id);   // lo posterior se pinta como «Nuevo»; abrir no marca: eso es POST /vista
   if (f.estado === 'gracias') {   // la acción de gracias también recibe reacciones
     if (datos.mia) datos.reacciones = await quienReacciona(env, 'peticion_id', f.id);
     else datos.mi_reaccion = (await env.DB.prepare('SELECT r FROM reacciones WHERE peticion_id = ? AND usuario_id = ?').bind(f.id, usuario.id).first())?.r || null;
@@ -187,6 +191,16 @@ export async function velasVistas(request, env, _jwks, [id]) {
   const { meta } = await env.DB.prepare('UPDATE peticiones SET velas_vistas_en = ? WHERE id = ? AND autor_id = ?')
     .bind(new Date().toISOString(), Number(id), usuario.id).run();
   return meta.changes ? json(null, 204) : error('no-existe', 404);
+}
+
+// POST /api/peticiones/:id/vista: esta persona ha abierto la tarjeta; su número vuelve a cero.
+export async function vista(request, env, _jwks, [id]) {
+  const { usuario, respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const f = await puedeVer(env, Number(id), usuario.id);
+  if (!f) return error('no-existe', 404);
+  await marcarVista(env, usuario.id, f.id);
+  return json(null, 204);
 }
 
 // POST /api/peticiones/:id/gracias { respuesta? }: la petición pasa a acción de gracias.

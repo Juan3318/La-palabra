@@ -109,7 +109,7 @@ describe('reacciones', () => {
     const id = await publicar(a, { todos: true });
     const n = (await contar(a, id, 'Algo')).datos.id;
     await reaccionar(b, { novedad: n }, 'acompano');
-    expect((await pedir(`/api/peticiones/${id}`, a.cookie)).datos.novedades[0].reacciones).toEqual([{ nombre: 'Bea', r: 'acompano' }]);
+    expect((await pedir(`/api/peticiones/${id}`, a.cookie)).datos.novedades[0].reacciones).toEqual([{ nombre: 'Bea', r: 'acompano', cuando: expect.any(String) }]);
     const deC = (await pedir(`/api/peticiones/${id}`, c.cookie)).datos.novedades[0];
     expect(deC).not.toHaveProperty('reacciones');
     expect(deC.mi_reaccion).toBeNull();
@@ -131,7 +131,7 @@ describe('reacciones', () => {
     await pedir(`/api/peticiones/${id}/gracias`, a.cookie, 'POST', {});
     expect((await reaccionar(b, { gracias: id }, 'gracias')).estado).toBe(200);
     expect((await pedir(`/api/peticiones/${id}`, b.cookie)).datos.mi_reaccion).toBe('gracias');
-    expect((await pedir(`/api/peticiones/${id}`, a.cookie)).datos.reacciones).toEqual([{ nombre: 'Bea', r: 'gracias' }]);
+    expect((await pedir(`/api/peticiones/${id}`, a.cookie)).datos.reacciones).toEqual([{ nombre: 'Bea', r: 'gracias', cuando: expect.any(String) }]);
   });
 
   it('una reacción desconocida o un objeto mal formado no vale', async () => {
