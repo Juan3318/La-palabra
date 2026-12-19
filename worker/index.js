@@ -7,6 +7,8 @@ import { familia } from './familia.js';
 import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, velasVistas, vista, recifrar } from './peticiones.js';
 import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { paraTi, presente, visto } from './para-ti.js';
+import { entrada, vistaEntrada } from './capilla.js';
+import { rato, velasPorTodas } from './rato.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -49,6 +51,10 @@ const RUTAS = [
   ['POST', /^\/api\/peticiones\/(\d+)\/novedades$/, contarNovedad],
   ['PATCH', /^\/api\/novedades\/(\d+)$/, cambiarNovedad],
   ['PUT', /^\/api\/reacciones$/, reaccionar],
+  ['GET', /^\/api\/capilla$/, entrada],
+  ['POST', /^\/api\/capilla\/vista$/, vistaEntrada],
+  ['GET', /^\/api\/rato$/, rato],
+  ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['GET', /^\/api\/para-ti$/, paraTi],
   ['POST', /^\/api\/para-ti\/visto$/, visto],
   ['POST', /^\/api\/presente$/, presente],
