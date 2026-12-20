@@ -221,8 +221,9 @@ async function irAlAviso(destino) {
   if (destino === 'admin') { if (typeof abrirAdmin === 'function') abrirAdmin(); return; }
   await abrirCapilla();
   if (cap.vista !== 'miembro') return;
-  if (destino === 'para-ti') capIr('para-ti');
-  else if (destino.startsWith('detalle:')) capIr('detalle', { id: Number(destino.slice(8)) });
+  if (destino.startsWith('detalle:')) capIr('detalle', { id: Number(destino.slice(8)) });
+  // «capilla», y también «para-ti» de avisos enviados antes de retirar «Para ti»: la entrada.
+  else if (capNav.pantalla !== 'portada') capIr('portada');
 }
 // Llamada desde app.js al terminar el arranque: si se abrió tocando un aviso, va a su sitio.
 function avisoAlArrancar() { const d = avisoAlArrancar.destino; avisoAlArrancar.destino = null; if (d) irAlAviso(d); }

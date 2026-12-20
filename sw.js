@@ -90,7 +90,7 @@ const DESTINOS = /^(detalle:\d{1,9}|para-ti|admin|capilla)$/;
 self.addEventListener('push', event => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch { d = {}; }
-  const destino = DESTINOS.test(d.destino) ? d.destino : 'para-ti';
+  const destino = DESTINOS.test(d.destino) ? d.destino : 'capilla';   // «para-ti» se sigue aceptando: avisos antiguos ya enviados
   const cuerpo = typeof d.cuerpo === 'string' && d.cuerpo ? d.cuerpo.slice(0, 200) : 'Hay novedades en La capilla.';
   event.waitUntil(Promise.all([
     self.registration.showNotification(typeof d.titulo === 'string' ? d.titulo.slice(0, 60) : 'La capilla', {
