@@ -67,7 +67,7 @@ export async function novedadesDe(env, peticionId, yo, mia) {
 
 // [{ nombre, r }] de una novedad o de una acción de gracias (solo para su autor).
 export async function quienReacciona(env, columna, id) {
-  const { results } = await env.DB.prepare(`SELECT u.nombre, x.r FROM reacciones x JOIN usuarios u ON u.id = x.usuario_id
+  const { results } = await env.DB.prepare(`SELECT u.nombre, x.r, x.creada_en AS cuando FROM reacciones x JOIN usuarios u ON u.id = x.usuario_id
     WHERE x.${columna === 'novedad_id' ? 'novedad_id' : 'peticion_id'} = ? ORDER BY x.creada_en`).bind(id).all();
   return results;
 }

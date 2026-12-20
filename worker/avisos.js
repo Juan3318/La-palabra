@@ -216,6 +216,19 @@ export async function avisarVela(env, peticionId, quien) {
   if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`, destino: `detalle:${peticionId}` }]);
 }
 
+// La vela por todas (Un rato por todos): un solo aviso por autor, aunque haya encendido en varias peticiones suyas,
+// y con la misma espera entre avisos de vela que una vela normal. Pocas consultas, sea cual sea el número de velas.
+export async function avisarVelas(env, ids, quien) {
+  if (!ids.length) return;
+  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
+  const { results } = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ?1 WHERE id IN (SELECT value FROM json_each(?2))
+    AND (vela_avisada_en IS NULL OR vela_avisada_en < ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
+  const porAutor = new Map();
+  for (const r of results) porAutor.set(r.autor_id, [...(porAutor.get(r.autor_id) || []), r.id]);
+  return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`,
+    destino: suyas.length === 1 ? `detalle:${suyas[0]}` : 'capilla' })));
+}
+
 export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${quien} te tiene presente en su oración ❤️`, destino: 'para-ti' }]);
 export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
