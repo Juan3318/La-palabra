@@ -107,7 +107,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.selectOption('#panelTipo', 'medida'); await p.fill('#panelDesde', '2026-11-03'); await p.fill('#panelHasta', '2026-11-05'); await foto('23c-panel-pocos-dias');
       await p.click('#panelX'); await p.click('#adminX');
     });
-    // La capilla por dentro (Fase 1B): portada, lista, detalle, pedir, grupos, mi petición y «Para ti».
+    // La capilla por dentro (Fase 1B): entrada con números, lista, detalle con «Nuevo», pedir, grupos y mi petición.
     await intenta('peticiones', async () => {
       const hace = m => new Date(Date.now() - m * 60000).toISOString();
       const PET = [
@@ -120,21 +120,17 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
           novedades: [{ id: 40, texto: 'Me han llamado para una segunda entrevista.', creada_en: hace(200), mi_reaccion: null, reacciones: [{ nombre: 'Luis', r: 'rezo' }, { nombre: 'Carmen', r: 'rezo' }, { nombre: 'María', r: 'acompano' }] }] },
         { id: 9, estado: 'gracias', texto: 'Por las pruebas de mi madre.', respuesta: '¡Han salido bien! Gracias por vuestras velas.', autor: 'Lucía', mia: false, para: { todos: true }, velas: 9, vela_hoy: false, creada_en: hace(6000), gracias_en: hace(240), novedades: [], mi_reaccion: 'gracias' },
       ];
-      const PARA_TI = { nuevas: 3, items: [
-        { tipo: 'vela', cuando: hace(10), nueva: true, peticion_id: 8, quien: 'Luis', texto: 'Por mi entrevista de trabajo del jueves.' },
-        { tipo: 'novedad', cuando: hace(30), nueva: true, peticion_id: 5, quien: 'María', texto: 'Por mi padre, que está ingresado en el hospital…' },
-        { tipo: 'reaccion', cuando: hace(40), nueva: true, peticion_id: 8, quien: 'Luis', r: 'rezo', sobre: 'novedad', texto: 'Por mi entrevista de trabajo del jueves.' },
-        { tipo: 'presente', cuando: hace(60), nueva: true, quien: 'Teresa' },
-        { tipo: 'peticion', estado: 'pide', cuando: hace(1500), nueva: true, peticion_id: 7, quien: 'Pedro', texto: 'Por mi hijo, que empieza en un colegio nuevo.' },
-        { tipo: 'gracias', cuando: hace(2000), nueva: false, peticion_id: 9, quien: 'Lucía', texto: 'Por las pruebas de mi madre.' },
-      ] };
+      const CAPILLA = { velas_hoy: 12, presentes: { nombres: ['Teresa'], mas: 0 }, acompanar: null, rato: 4,
+        numeros: { peticiones: { familia: 3, mias: 1 }, gracias: { familia: 1, mias: 0 }, presentes: 1 } };
+      // Números de cada tarjeta y la última vez que se abrió (lo posterior sale como «Nuevo»).
+      Object.assign(PET[0], { nuevas: 1, vista_en: hace(60) }); Object.assign(PET[2], { nueva: true }); Object.assign(PET[3], { nuevas: 1, vista_en: hace(60) });
       await p.unroute('**/api/**');
       await p.route('**/api/**', r => {
         const u = new URL(r.request().url()).pathname, m = r.request().method(), j = d => r.fulfill({ contentType: 'application/json', body: JSON.stringify(d) });
         if (u === '/api/yo') return j({ nombre: 'Ana', estado: 'aprobado', es_admin: false });
         if (u === '/api/peticiones' && m === 'GET') return j(new URL(r.request().url()).searchParams.get('filtro') === 'mias' ? PET.filter(x => x.mia) : PET);
         const d = u.match(/^\/api\/peticiones\/(\d+)$/); if (d && m === 'GET') return j(PET.find(x => x.id === +d[1]));
-        if (u === '/api/para-ti') return j(PARA_TI);
+        if (u === '/api/capilla') return j(CAPILLA);
         if (u === '/api/familia') return j([{ id: 2, nombre: 'Carmen' }, { id: 3, nombre: 'Jorge' }, { id: 4, nombre: 'Luis' }, { id: 5, nombre: 'María' }, { id: 6, nombre: 'Pedro' }]);
         if (u === '/api/grupos') return j([{ id: 2, nombre: 'Hermanos', miembros: [2, 3, 4, 5, 6] }]);
         return r.fulfill({ status: 204, body: '' });
@@ -142,10 +138,10 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await p.goto('http://app.local/?capilla=1'); await p.evaluate(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
       await p.goto('http://app.local/?capilla=1'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
       await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await foto('24-capilla-portada');
-      await p.locator('.cap-puerta').nth(1).click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('25-peticiones', true);
+      await p.locator('.cap-puerta').first().click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('25-peticiones', true);
       await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('26-detalle');
       await p.goBack(); await p.locator('.cap-tarjeta').first().waitFor();
-      await p.getByRole('button', { name: 'Gracias', exact: true }).click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('27-gracias');
+      await p.getByRole('button', { name: /^Gracias/ }).click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('27-gracias');
       if (await p.evaluate(() => !!CAP_PANTALLAS.pedir)) {
         await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor();
         await p.getByRole('button', { name: 'Pedir oración' }).click(); await p.locator('#capTexto').waitFor();
@@ -155,9 +151,8 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
         await p.getByRole('button', { name: '+ Crear un grupo' }).click(); await p.getByLabel('Carmen').waitFor(); await foto('29b-grupo-nuevo', true);
         await p.goBack(); await p.goBack();
       }
-      if (await p.evaluate(() => !!CAP_PANTALLAS['para-ti'])) {
-        await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().click(); await p.locator('#capT').waitFor(); await foto('30-para-ti', true);
-        await p.goBack(); await p.locator('.cap-puerta').nth(1).click(); await p.getByRole('button', { name: 'Mías' }).click();
+      {
+        await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().click(); await p.getByRole('button', { name: /^Mías/ }).click();
         await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('31-mi-peticion', true);
       }
     });

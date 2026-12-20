@@ -1094,3 +1094,17 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-wa{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
 .cap-wa svg{width:26px;height:26px}
 .cap-novedad>.cap-wa{display:flex;margin:8px 0 0 auto}
+
+/* Parte 2a (20 dic): número o «Nueva» en cada tarjeta, y lo nuevo en negrita dentro de ella */
+.cap-tarjeta.con-aviso{position:relative}
+.cap-tarjeta-num,.cap-nueva{float:right;margin:0 0 6px 10px}
+.cap-nueva{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--rub);color:#fff;font:600 13px/20px Inter,sans-serif}
+:root[data-theme=dark] .cap-nueva{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-nueva{color:#1b1511}}
+.cap-toggle .num-nov{margin:0 0 0 8px;min-width:22px;height:22px;font-size:12px}
+.cap-nuevo{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:10px;background:var(--rub);color:#fff;font:600 12px/18px Inter,sans-serif;vertical-align:1px}
+:root[data-theme=dark] .cap-nuevo{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-nuevo{color:#1b1511}}
+.cap-es-nuevo,.cap-es-nuevo .cap-nov-texto{font-weight:700}
+.cap-toggle{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.cap-acciones .btn{padding-left:10px;padding-right:10px}

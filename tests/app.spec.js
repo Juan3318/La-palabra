@@ -2754,7 +2754,7 @@ test.describe('La capilla · peticiones', () => {
     await page.getByLabel('Sin mi nombre').check();
     await expect(page.locator('#capResumen')).toContainText('Lo verán los 5 de «Hermanos», sin tu nombre');
     await page.click('#capEnviar');
-    await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    await expect(page.locator('#capT')).toHaveText(/^(Peticiones|Gracias)$/);
     await expect(page.locator('#capMsg')).toHaveText('Compartido con «Hermanos».');
     await expect(page.getByRole('button', { name: 'Mías' })).toHaveAttribute('aria-pressed', 'true');   // para ver lo que acabas de compartir
     expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([{ estado: 'pide', texto: 'Por mi madre', para: { grupo: 2 }, anonima: true }]);
@@ -2978,7 +2978,7 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Dar gracias', exact: true }).click();
     await page.getByLabel(/¿Quieres contar qué ha pasado\?/).fill('¡Me han cogido!');
     await page.click('#capGraciasOk');
-    await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    await expect(page.locator('#capT')).toHaveText(/^(Peticiones|Gracias)$/);
     await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Mías' })).toHaveAttribute('aria-pressed', 'true');
     expect(cuerpos(recibido, 'POST /api/peticiones/8/gracias')).toEqual([{ respuesta: '¡Me han cogido!' }]);
@@ -3026,7 +3026,7 @@ test.describe('La capilla · peticiones', () => {
     await page.click('#capConfirmaNo');
     expect(recibido.filter(r => r.clave === 'DELETE /api/peticiones/8')).toHaveLength(0);
     await page.getByRole('button', { name: 'Retirarla' }).click(); await page.click('#capConfirmaSi');
-    await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+    await expect(page.locator('#capT')).toHaveText(/^(Peticiones|Gracias)$/);
     await expect(page.locator('#capMsg')).toHaveText('Se ha retirado.');
     expect(recibido.filter(r => r.clave === 'DELETE /api/peticiones/8')).toHaveLength(1);
   });
@@ -3432,6 +3432,108 @@ test.describe('La capilla · peticiones', () => {
       await page.getByRole('button', { name: 'Contar cómo va' }).click(); await auditar(page, 'mi petición, contar cómo va');
     });
   }
+  // ---------- Parte 2a: números por tarjeta y lo nuevo en negrita ----------
+  test('lista: cada puerta abre su pestaña y el título lo dice', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: /^Gracias/ }).click();
+    await expect(page.locator('#capT')).toHaveText('Gracias');
+    await expect(page.getByRole('button', { name: 'Gracias', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack();
+    await page.getByRole('button', { name: /^Peticiones/ }).click();
+    await expect(page.locator('#capT')).toHaveText('Peticiones');
+    await expect(page.locator('.cap-tarjeta')).toHaveCount(4);
+  });
+
+  test('lista: los filtros y las pestañas llevan su número, y se abre el filtro que tiene avisos', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(0, 2, 1, 0) }) } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Peticiones, 2 novedades' }).click();
+    await expect(page.getByRole('button', { name: 'Mías, 2 novedades' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'De la familia', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByRole('button', { name: 'Gracias, 1 novedad' })).toBeVisible();
+    await expect.poll(() => recibido.filter(r => r.clave === 'GET /api/peticiones').map(r => r.busqueda)).toContain('?filtro=mias');
+  });
+
+  test('lista: con avisos en los dos filtros se abre «De la familia»', async ({ page }) => {
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(1, 2, 0, 0) }) } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Peticiones, 3 novedades' }).click();
+    await expect(page.getByRole('button', { name: 'De la familia, 1 novedad' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('lista: cada tarjeta lleva su número o «Nueva», y las que tienen avisos van primero', async ({ page }) => {
+    let lista = [PET(5), PET(6, { nuevas: 3 }), PET(7, { nueva: true })];
+    await servidor(page, { 'GET /api/peticiones': () => ({ estado: 200, datos: lista }), 'GET /api/peticiones/6': { estado: 200, datos: { ...PET(6), novedades: [] } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const t = page.locator('.cap-tarjeta');
+    await expect(t.nth(0)).toContainText('Petición 6'); await expect(t.nth(1)).toContainText('Petición 7'); await expect(t.nth(2)).toContainText('Petición 5');
+    await expect(t.nth(0).locator('.cap-tarjeta-num')).toHaveText('3');
+    await expect(t.nth(0).locator('.cap-tarjeta-num')).toHaveAccessibleName('3 novedades');
+    await expect(t.nth(1).locator('.cap-nueva')).toHaveText('Nueva');
+    await expect(t.nth(2).locator('.cap-tarjeta-num, .cap-nueva')).toHaveCount(0);
+    // Al abrir una y volver, el orden se queda aunque ya no tenga aviso
+    lista = [PET(5), PET(6), PET(7, { nueva: true })];
+    await t.nth(0).getByRole('button', { name: 'Ver la petición' }).click();
+    await page.goBack();
+    await expect(t.nth(0)).toContainText('Petición 6');
+    await expect(t.nth(0).locator('.cap-tarjeta-num')).toHaveCount(0);
+    // Al salir de la lista y volver a entrar, se ordena de nuevo
+    await page.goBack(); await abrirLista(page);
+    await expect(t.nth(0)).toContainText('Petición 7'); await expect(t.nth(1)).toContainText('Petición 5');
+  });
+
+  test('detalle: abrir la tarjeta la marca vista y el número de la barra se vuelve a pedir', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: { ...LISTA[0], novedades: [], vista_en: HACE(1000) } }, 'POST /api/peticiones/5/vista': { estado: 204 } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const pedidas = () => recibido.filter(r => r.clave === 'GET /api/capilla').length;
+    const antes = pedidas();
+    expect(recibido.filter(r => r.clave.endsWith('/vista') && r.clave.includes('/peticiones/'))).toHaveLength(0);   // mirar la lista no marca
+    await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click();
+    await expect.poll(() => recibido.filter(r => r.clave === 'POST /api/peticiones/5/vista').length).toBe(1);
+    await expect.poll(pedidas).toBeGreaterThan(antes);
+    expect(recibido.filter(r => r.clave.includes('/visto'))).toHaveLength(0);
+  });
+
+  test('detalle: lo posterior a la última vez va en negrita, con «Nuevo» y arriba', async ({ page }) => {
+    const mia = { ...MIA, estado: 'gracias', gracias_en: HACE(200), respuesta: 'Ya está', vista_en: HACE(50),
+      quienes: [{ nombre: 'Luis', cuando: HACE(10) }, { nombre: 'Carmen', cuando: HACE(90) }],
+      reacciones: [{ nombre: 'Bea', r: 'rezo', cuando: HACE(5) }, { nombre: 'Eva', r: 'gracias', cuando: HACE(100) }], novedades: [] };
+    const otra = { ...LISTA[0], vista_en: HACE(50), novedades: [{ id: 1, texto: 'Ya en planta', creada_en: HACE(5), mi_reaccion: null }, { id: 2, texto: 'Ingresado', creada_en: HACE(300), mi_reaccion: null }] };
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: mia }, 'GET /api/peticiones/5': { estado: 200, datos: otra },
+      'GET /api/peticiones': { estado: 200, datos: LISTA } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click();
+    const nov = page.locator('.cap-novedad');
+    await expect(nov.nth(0)).toHaveClass(/cap-es-nuevo/); await expect(nov.nth(0).locator('.cap-nuevo')).toHaveText('Nuevo');
+    await expect(nov.nth(1)).not.toHaveClass(/cap-es-nuevo/);
+    await page.goBack();
+    await page.getByRole('button', { name: 'Gracias', exact: true }).click(); await page.getByRole('button', { name: /^Mías/ }).click();
+    await page.evaluate(() => capIr('detalle', { id: 8 }));
+    await expect(page.locator('#capT')).toHaveText('Tu acción de gracias');
+    const quien = page.locator('.cap-quienes li');
+    await expect(quien.nth(0)).toHaveClass(/cap-es-nuevo/); await expect(quien.nth(0)).toContainText('Nuevo');
+    await expect(quien.nth(1)).not.toHaveClass(/cap-es-nuevo/);
+    await expect(page.locator('.cap-reac-nuevas')).toContainText('Nuevo');
+    await expect(page.locator('.cap-reac-nuevas')).toContainText('Sigo rezando: Bea');
+    await expect(page.locator('.cap-reac-quien').last()).toContainText('¡Gracias a Dios!: Eva');
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`lista con números y detalle con «Nuevo» sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(4, 0, 0, 0) }) },
+        'GET /api/peticiones': { estado: 200, datos: [PET(5, { nuevas: 3 }), PET(6, { nueva: true }), PET(7)] },
+        'GET /api/peticiones/5': { estado: 200, datos: { ...PET(5), vista_en: HACE(50), novedades: [{ id: 1, texto: 'Ya en planta', creada_en: HACE(5), mi_reaccion: null }] } } });
+      await entrarEnCapilla(page);
+      await page.getByRole('button', { name: 'Peticiones, 4 novedades' }).click(); await expect(page.locator('.cap-tarjeta-num')).toBeVisible();
+      await auditar(page, 'lista con números');
+      await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click();
+      await expect(page.locator('.cap-nuevo')).toBeVisible();
+      await auditar(page, 'detalle con «Nuevo»');
+    });
+  }
+
 });
 
 test.describe('La capilla · avisos al móvil', () => {
@@ -3574,7 +3676,7 @@ test.describe('La capilla · avisos al móvil', () => {
       await page.getByRole('button', { name: 'Pedir oración' }).first().click();
       await page.fill('#capTexto', 'Por mi madre'); await page.click('#capSeguir');
       await page.click('#capEnviar');
-      await expect(page.locator('#capT')).toHaveText('Peticiones y gracias');
+      await expect(page.locator('#capT')).toHaveText(/^(Peticiones|Gracias)$/);
     };
     await pedir();
     await expect(page.locator('.cap-avisos-oferta')).toContainText('¿Quieres saber cuándo rezan por ti?');
