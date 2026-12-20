@@ -207,6 +207,7 @@ describe('quién recibe qué (de día)', () => {
     expect(para(eb)).toEqual(['Lucía da gracias: ha llegado la respuesta 🙌']);
     await llamar('/api/presente', { metodo: 'POST', cookie: b.cookie, entorno: dia, cuerpo: { a: a.id } });
     expect(para(ea)).toEqual(['Teresa te tiene presente en su oración ❤️']);
+    expect(llegados.filter(l => l.a === ea).at(-1).destino).toBe('capilla');   // «Para ti» ya no existe
   });
 
   it('Juan se entera de quien pide entrar y de las bajas; quien entra, de que tiene paso', async () => {
@@ -251,6 +252,7 @@ describe('silencio de 22:00 a 8:00', () => {
     expect(llegados).toEqual([]);                                   // a las 7 sigue esperando
     await enviarPendientes({ ...env, AVISOS_HORA: '8' });
     expect(para(eb)).toEqual(['Mientras descansabas: 2 novedades en La capilla.']);
+    expect(llegados.filter(l => l.a === eb).at(-1).destino).toBe('capilla');
     expect(para(ec)).toEqual(['María pide oración.']);
     await enviarPendientes({ ...env, AVISOS_HORA: '9' });
     expect([...para(eb), ...para(ec)]).toHaveLength(2);             // no se repite

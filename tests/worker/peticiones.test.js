@@ -154,7 +154,7 @@ describe('revisión final: anonimato estricto y textos ilegibles', () => {
     const r = await pedir('/api/peticiones', b.cookie);
     expect(r.estado).toBe(200);
     expect(ids(r.datos)).toContain(buena); expect(ids(r.datos)).not.toContain(mala);
-    expect((await pedir('/api/para-ti', b.cookie)).estado).toBe(200);
+    expect((await pedir('/api/capilla', b.cookie)).estado).toBe(200);
     expect((await pedir(`/api/peticiones/${mala}`, b.cookie)).estado).toBe(404);
   });
 

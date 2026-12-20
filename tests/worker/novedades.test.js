@@ -164,12 +164,12 @@ describe('reacciones', () => {
 });
 
 describe('revisión final', () => {
-  it('una novedad a medio escribir (sin texto cifrado) no aparece en la lista ni en «Para ti»', async () => {
+  it('una novedad a medio escribir (sin texto cifrado) no aparece en la lista ni cuenta en su número', async () => {
     const a = await miembro('rv-a1', 'Ana'), b = await miembro('rv-b1');
     const id = await publicar(a, { todos: true });
     await env.DB.prepare("INSERT INTO novedades (peticion_id, texto, creada_en) VALUES (?, '', ?)").bind(id, new Date().toISOString()).run();
     expect((await pedir('/api/peticiones', b.cookie)).datos.find(p => p.id === id).novedad_en).toBeNull();
-    expect((await pedir('/api/para-ti', b.cookie)).datos.items.filter(i => i.tipo === 'novedad' && i.peticion_id === id)).toEqual([]);
+    expect((await pedir('/api/peticiones', b.cookie)).datos.find(p => p.id === id).nuevas).toBe(0);
   });
 });
 

@@ -4,9 +4,9 @@ import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, 
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
-import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, velasVistas, vista, recifrar } from './peticiones.js';
+import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, vista, recifrar } from './peticiones.js';
 import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
-import { paraTi, presente, visto } from './para-ti.js';
+import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas } from './rato.js';
 import { limpiarTopes } from './topes.js';
@@ -46,7 +46,6 @@ const RUTAS = [
   ['DELETE', /^\/api\/peticiones\/(\d+)$/, retirar],
   ['POST', /^\/api\/peticiones\/(\d+)\/gracias$/, darGracias],
   ['POST', /^\/api\/peticiones\/(\d+)\/vela$/, encenderVela],
-  ['POST', /^\/api\/peticiones\/(\d+)\/visto$/, velasVistas],
   ['POST', /^\/api\/peticiones\/(\d+)\/vista$/, vista],
   ['POST', /^\/api\/peticiones\/(\d+)\/novedades$/, contarNovedad],
   ['PATCH', /^\/api\/novedades\/(\d+)$/, cambiarNovedad],
@@ -55,8 +54,6 @@ const RUTAS = [
   ['POST', /^\/api\/capilla\/vista$/, vistaEntrada],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
-  ['GET', /^\/api\/para-ti$/, paraTi],
-  ['POST', /^\/api\/para-ti\/visto$/, visto],
   ['POST', /^\/api\/presente$/, presente],
   ['GET', /^\/api\/avisos\/clave$/, clave],
   ['POST', /^\/api\/avisos\/suscripcion$/, suscribir],
