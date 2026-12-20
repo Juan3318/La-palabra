@@ -30,6 +30,8 @@ La nueva entrada es un **umbral**:
 11. **La despedida** es una cita bíblica distinta cada día, de las 30 de `docs/frases-capilla.md`. **Antes de publicarlas hay que cotejarlas** con la Biblia de la Conferencia Episcopal Española, porque están escritas de memoria.
 12. **Las tarjetas con avisos van primero en la lista** (apartado 4).
 
+**Sello de La capilla (decisión de Juan, 19 dic):** en la esquina superior izquierda de la entrada, el icono de La capilla (el de la barra) y el texto «La capilla» en Fraunces, muy difuminados (claro al 32 % sobre la foto; oscuro al 22 % sobre el dibujo). Es un adorno de orientación: va oculto al lector de pantalla, porque la barra ya marca «La capilla» con contraste suficiente. No cambia nada más de la entrada.
+
 ## 3. La entrada, de arriba abajo
 
 | # | Bloque | Cuándo aparece | Por qué ahí |
