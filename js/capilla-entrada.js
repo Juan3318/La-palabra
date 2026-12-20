@@ -125,7 +125,7 @@ CAP_PANTALLAS.portada = () => {
         capEl('button', { type: 'button', clase: 'btn', on: () => capIr('pedir', { estado: 'gracias' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙌 ' }), 'Dar gracias'))),
     medio,
     abajo,
-    despedida ? capEl('p', { clase: 'cap-despedida' }, `«${despedida.texto}»`, capEl('span', { clase: 'cap-cita', texto: despedida.cita })) : null,
+    despedida ? capEl('p', { clase: 'cap-despedida' }, `«${despedida.texto}»`, capEl('span', { clase: 'cap-desp-cita', texto: despedida.cita })) : null,
     // Se usa poco: enlaces discretos, no otra puerta que compita con rezar.
     capEl('div', { clase: 'cap-enlaces' },
       capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capMisGrupos', texto: 'Mis grupos ›', 'aria-label': 'Mis grupos', on: () => capIr('grupos') }),
@@ -135,8 +135,16 @@ CAP_PANTALLAS.portada = () => {
   // Lo del servidor es un añadido: sin red o con error, la entrada sigue sirviendo tal cual.
   // Si tarda, nada sube por encima de «Pedir oración»: lo que llega va debajo, para no mover el botón bajo el dedo.
   const pintadaEn = performance.now();
+  // Sin red o con error del servidor: la entrada sigue sirviendo, con un aviso tranquilo (y «Reintentar» si hay red).
+  const sinDatos = conRed => {
+    if (!frase.isConnected) return;
+    medio.replaceChildren(capEl('div', { clase: 'cap-sin-datos' }, capEstado('Sin conexión. Lo verás al volver a tener red.'),
+      conRed ? capBoton('Reintentar', () => pintarCapilla(), false) : null));
+  };
   api('/api/capilla').then(r => {
-    if (r.estado !== 200 || !r.datos || !r.datos.numeros) return;
+    if (!frase.isConnected) return;   // ya se ha salido de la entrada
+    if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
+    if (r.estado !== 200 || !r.datos || !r.datos.numeros) { sinDatos(true); return; }
     const d = r.datos, t = capTotales(d.numeros), pronto = performance.now() - pintadaEn < CAP_SIN_SALTO_MS;
     const donde = pronto ? arriba : medio;
     pPide.poner(t.peticiones); pGracias.poner(t.gracias);
@@ -155,10 +163,10 @@ CAP_PANTALLAS.portada = () => {
     if (d.acompanar) medio.append(capAcompanar(d.acompanar));
     if (d.rato > 0) medio.append(capEl('section', { clase: 'cap-rato-inv', 'aria-labelledby': 'capRatoT' },
       capEl('h2', { clase: 'cap-h2', id: 'capRatoT', texto: 'Un rato por todos' }),
-      capEl('p', { clase: 'cap-opc-sub', texto: 'Reza un momento por lo que pide la familia, de una en una.' }),
+      capEl('p', { clase: 'cap-opc-sub', texto: 'Reza un momento por cada intención, de una en una.' }),
       capBoton('Un rato por todos', () => capIr('rato'), false, 'capRato')));
     capNumero(t.barra - (d.presentes && d.presentes.nombres.length ? d.numeros.presentes || 0 : 0));
-  }).catch(() => {});
+  }).catch(() => sinDatos(false));
   return nodos;
 };
 
@@ -197,7 +205,13 @@ const CAP_CIERRES = {
   todas: ['Tu vela está encendida', 'Por todas las intenciones de la familia.'],
 };
 // Vuelve a la entrada quitando del historial lo que hubiera encima.
-function capAPortada() { if (capNav.n > 0) history.go(-capNav.n); else { capNav.pantalla = 'portada'; capNav.datos = {}; pintarCapilla(); } }
+function capAPortada() {
+  if (capNav.n > 0) { history.go(-capNav.n); return; }
+  // El cierre estaba en el sitio de la entrada: se deja la entrada en el historial, para que «atrás» no lo repita.
+  capNav.pantalla = 'portada'; capNav.datos = {}; capNav.foco = true;
+  try { history.replaceState({ capilla: 1, pantalla: 'portada', datos: {}, n: 0 }, ''); } catch {}
+  pintarCapilla(); scrollTo(0, 0);
+}
 // El cierre ocupa el sitio de la pantalla actual: «atrás» no vuelve a un formulario ya enviado.
 function capCierre(tipo, texto, extra = {}) {
   capNav.pantalla = 'cierre'; capNav.datos = { tipo, texto, ...extra }; capNav.foco = true;
@@ -206,20 +220,30 @@ function capCierre(tipo, texto, extra = {}) {
 }
 CAP_PANTALLAS.cierre = d => {
   const [titulo, base] = CAP_CIERRES[d.tipo] || CAP_CIERRES.gracias;
-  const volver = capBoton('Volver a la capilla', capAPortada, d.tipo !== 'pedir', 'capVolverCapilla');
-  const pie = d.tipo === 'pedir' && d.rato
-    ? [capEl('p', { texto: '¿Te quedas un momento? Reza tú también por lo que pide la familia.' }),
-       capBoton('Un rato por todos', () => capIr('rato'), true, 'capRato'),
-       capEl('button', { type: 'button', clase: 'btn link', id: 'capVolverCapilla', texto: 'Volver a la capilla', on: capAPortada })]
-    : [volver];
+  const pie = capEl('div', { clase: 'cap-cierre-pie' }, ...capPieCierre(d));
   return [capEl('div', { clase: 'cap-cierre', role: 'status' },
     capLampara(),
     capEl('h1', { id: 'capT', tabindex: '-1', texto: titulo }),
     base ? capEl('p', { texto: base }) : null,
     d.texto ? capEl('p', { clase: 'cap-cierre-extra', texto: d.texto }) : null,
     d.tipo === 'pedir' && d.ofrecerAvisos && typeof avisosOfertaPeticion === 'function' ? avisosOfertaPeticion() : null,
-    ...pie)];
+    pie)];
 };
+// Después de pedir: «Un rato por todos» solo si hay intenciones de otros (d.rato), para no prometer lo que no hay.
+function capPieCierre(d) {
+  if (d.tipo === 'pedir' && d.rato > 0) return [capEl('p', { texto: '¿Te quedas un momento? Reza tú también por lo que pide la familia.' }),
+    capBoton('Un rato por todos', () => capIr('rato'), true, 'capRato'),
+    capEl('button', { type: 'button', clase: 'btn link', id: 'capVolverCapilla', texto: 'Volver a la capilla', on: capAPortada })];
+  return [capBoton('Volver a la capilla', capAPortada, true, 'capVolverCapilla')];
+}
+// El cierre sale enseguida; cuando se sabe si hay intenciones de otros, se añade la invitación (si sigue en pantalla).
+function capCierreRato(n) {
+  const pie = $('.cap-cierre-pie');
+  if (!n || !pie || !cap.abierta || capNav.pantalla !== 'cierre' || capNav.datos.tipo !== 'pedir') return;
+  capNav.datos = { ...capNav.datos, rato: n };
+  try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {}
+  pie.replaceChildren(...capPieCierre(capNav.datos));
+}
 
 /* ---------- «Un rato por todos»: intenciones de una en una, con principio y fin ---------- */
 CAP_PANTALLAS.rato = d => {

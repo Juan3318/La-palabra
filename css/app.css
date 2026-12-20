@@ -1160,8 +1160,9 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-acompana,.cap-rato-inv{margin:16px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
 .cap-acompana .cap-texto{font:400 17px/1.45 Fraunces,Georgia,serif;margin:6px 0 12px}
 .cap-despedida{margin:26px 4px 6px;text-align:center}
-.cap-cita{font:italic 400 16px/1.45 Fraunces,Georgia,serif;color:var(--mute);margin:0}
-.cap-cita small{display:block;font:500 12px Inter,sans-serif;font-style:normal;margin-top:4px}
+.cap-despedida{font:italic 400 16px/1.45 Fraunces,Georgia,serif;color:var(--mute)}
+.cap-desp-cita{display:block;font:500 12px Inter,sans-serif;font-style:normal;margin-top:4px}
+.cap-sin-datos{margin:14px 0;text-align:center}
 /* Cierres: una respuesta que tranquiliza, con la lámpara encendida */
 .cap-cierre{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 8px}
 .cap-cierre h1{font:600 24px/1.25 Fraunces,Georgia,serif;margin:8px 0}

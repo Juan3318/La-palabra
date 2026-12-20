@@ -1957,7 +1957,9 @@ test.describe('La capilla', () => {
   });
 
   test('aprobado ve la bienvenida una sola vez', async ({ page }) => {
-    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Ana', estado: 'aprobado', es_admin: false } } });
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Ana', estado: 'aprobado', es_admin: false } },
+      // la entrada pide sus datos; este servidor falso contesta «sin sesión» a lo que no conoce
+      'GET /api/capilla': { estado: 200, datos: { velas_hoy: 0, presentes: { nombres: [], mas: 0 }, acompanar: null, rato: 0, numeros: { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: 0 } } } });
     await abrir(page, { ruta: '/?capilla=1' });
     await abrirCapilla(page);
     await expect(page.locator('#capilla')).toContainText('Ya formas parte de La capilla');
@@ -3712,6 +3714,73 @@ test.describe('La capilla · peticiones', () => {
       await page.getByRole('button', { name: 'Encender una vela' }).click(); await expect(page.locator('.cap-cierre')).toBeVisible(); await auditar(page, 'cierre');
     });
   }
+
+  // ---------- Revisión final de la parte 2b ----------
+  test('revisión 2b: tras la vela de «Acompaña ahora», «atrás» no vuelve a mostrar el cierre', async ({ page }) => {
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ acompanar: { id: 5, texto: 'Por mi padre', autor: 'María', velas: 0 } }) },
+      'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 1, vela_hoy: true } } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Encender una vela' }).click();
+    await page.getByRole('button', { name: 'Volver a la capilla' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'La capilla' })).toBeFocused();
+    await page.getByRole('button', { name: /^Peticiones/ }).click(); await expect(page.locator('.cap-tarjeta').first()).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible();
+    await expect(page.locator('.cap-cierre')).toHaveCount(0);
+  });
+
+  test('revisión 2b: el cierre de pedir sale enseguida aunque tarde el rato, y solo ofrece rezar si otros piden', async ({ page }) => {
+    let intenciones = [{ id: 30, texto: 'Por mi madre', autor: 'Ana', mia: true }];
+    await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 30 } } });
+    await page.route('**/api/rato', async r => { await new Promise(x => setTimeout(x, 1500)); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ intenciones }) }); });
+    await entrarEnCapilla(page);
+    const pedir = async () => {
+      await page.getByRole('button', { name: 'Pedir oración' }).click();
+      await page.locator('#capTexto').fill('Por mi madre'); await page.getByRole('button', { name: 'Siguiente' }).click();
+      await page.click('#capEnviar');
+      await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo', { timeout: 800 });   // sin esperar al rato
+    };
+    await pedir();
+    await page.waitForTimeout(1900);
+    await expect(page.getByRole('button', { name: 'Un rato por todos' })).toHaveCount(0);   // solo lo mío: no se promete «lo que pide la familia»
+    await expect(page.locator('#capilla')).not.toContainText('¿Te quedas un momento?');
+    await expect(page.getByRole('button', { name: 'Volver a la capilla' })).toHaveClass(/primary/);
+    await page.getByRole('button', { name: 'Volver a la capilla' }).click();
+    intenciones = [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }, ...intenciones];
+    await pedir();
+    await expect(page.getByRole('button', { name: 'Un rato por todos' })).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('#capilla')).toContainText('¿Te quedas un momento? Reza tú también por lo que pide la familia.');
+  });
+
+  test('revisión 2b: sin conexión, quien ya es de La capilla ve la lámpara, la frase y los botones, con el aviso', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': 'cortar', 'GET /api/capilla': 'cortar' });
+    await entrarEnCapilla(page);
+    await expect(page.locator('.cap-umbral .cap-lampara')).toBeVisible();
+    await expect(page.locator('.cap-frase-dia')).not.toBeEmpty();
+    await expect(page.getByRole('button', { name: 'Pedir oración' })).toBeVisible();
+    await expect(page.locator('#capilla')).toContainText('Sin conexión. Lo verás al volver a tener red.');
+    await expect(page.locator('.cap-acompana, .cap-rato-inv')).toHaveCount(0);
+  });
+
+  test('revisión 2b: si el servidor falla, la entrada lo dice y deja reintentar', async ({ page }) => {
+    let r = { estado: 500, datos: {} };
+    await servidor(page, { 'GET /api/capilla': () => r });
+    await entrarEnCapilla(page);
+    await expect(page.locator('#capilla')).toContainText('Sin conexión. Lo verás al volver a tener red.');
+    r = { estado: 200, datos: CAPILLA({ velas_hoy: 2 }) };
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(page.locator('.cap-velas-hoy')).toBeVisible();
+    await expect(page.locator('#capilla')).not.toContainText('Sin conexión');
+  });
+
+  test('revisión 2b: el texto que escribes se ve normal en el paso 2 de pedir (no como una cita de despedida)', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Pedir oración' }).click();
+    await page.locator('#capTexto').fill('Por mi madre'); await page.getByRole('button', { name: 'Siguiente' }).click();
+    const est = await page.locator('.cap-cita').evaluate(e => getComputedStyle(e).fontStyle);
+    expect(est).toBe('normal');
+  });
 
   test('revisión: si los números tardan en llegar, las puertas no saltan por encima de «Pedir oración»', async ({ page }) => {
     await servidor(page);
