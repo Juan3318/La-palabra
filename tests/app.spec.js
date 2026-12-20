@@ -3534,6 +3534,27 @@ test.describe('La capilla · peticiones', () => {
     });
   }
 
+  test('revisión: en mi acción de gracias, mi propia respuesta nunca sale como «Nuevo»', async ({ page }) => {
+    const mia = { ...MIA, estado: 'gracias', gracias_en: HACE(5), respuesta: 'Me han cogido', vista_en: HACE(100), reacciones: [], novedades: [] };
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: mia } });
+    await entrarEnCapilla(page);
+    await page.evaluate(() => capIr('detalle', { id: 8 }));
+    await expect(page.locator('.cap-respuesta')).toHaveText('Me han cogido');
+    await expect(page.locator('.cap-respuesta')).not.toHaveClass(/cap-es-nuevo/);
+  });
+
+  test('revisión: si los números tardan en llegar, las puertas no saltan por encima de «Pedir oración»', async ({ page }) => {
+    await servidor(page);
+    await page.route('**/api/capilla', async r => { await new Promise(x => setTimeout(x, 900)); r.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify(CAPILLA({ velas_hoy: 3, presentes: { nombres: ['Luis'], mas: 0 }, numeros: NUMEROS(2, 0, 0, 0, 1) })) }); });
+    await entrarEnCapilla(page);
+    const y = async sel => (await page.locator(sel).first().boundingBox()).y;
+    const antes = await y('.cap-acciones');
+    await expect(page.locator('.cap-puerta .num-nov').first()).toHaveText('2');
+    await expect(page.locator('.cap-abrazo')).toBeVisible();
+    expect(await y('.cap-acciones')).toBe(antes);   // lo principal no se mueve
+  });
+
 });
 
 test.describe('La capilla · avisos al móvil', () => {

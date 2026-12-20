@@ -107,3 +107,16 @@ describe('la entrada de La capilla', () => {
     expect((await pedir('/api/capilla/vista', p.cookie, 'POST', {})).estado).toBe(403);
   });
 });
+
+describe('revisión final de la parte 2a', () => {
+  it('ver los «te tiene presente» no apaga los números de las tarjetas ni de las puertas', async () => {
+    const a = await miembro('ca-rf-a', 'Ana'), b = await miembro('ca-rf-b', 'Bea');
+    const id = await publicar(b);
+    await pedir('/api/presente', b.cookie, 'POST', { a: a.id });
+    const antes = (await capilla(a)).numeros.peticiones.familia;
+    expect(antes).toBeGreaterThan(0);
+    expect((await pedir('/api/capilla/vista', a.cookie, 'POST', {})).estado).toBe(204);
+    expect((await capilla(a)).numeros.peticiones.familia).toBe(antes);
+    expect((await pedir('/api/peticiones', a.cookie)).datos.find(p => p.id === id).nueva).toBe(true);
+  });
+});
