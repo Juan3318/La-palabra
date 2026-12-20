@@ -158,7 +158,7 @@ export async function enviarPendientes(env) {
   await Promise.all([...porPersona].map(async ([a, avisos]) => {
     try {
       if (avisos[0].avisos !== 'nada') await enviarA(env, a, avisos.length === 1 ? avisos[0]
-        : { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'para-ti' });
+        : { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'capilla' });
       await env.DB.prepare('DELETE FROM avisos_pendientes WHERE usuario_id = ? AND id <= ?').bind(a, avisos.at(-1).id).run();
     } catch (e) { console.warn('pendientes', e && e.message); }
   }));
@@ -229,7 +229,7 @@ export async function avisarVelas(env, ids, quien) {
     destino: suyas.length === 1 ? `detalle:${suyas[0]}` : 'capilla' })));
 }
 
-export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${quien} te tiene presente en su oración ❤️`, destino: 'para-ti' }]);
+export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${quien} te tiene presente en su oración ❤️`, destino: 'capilla' }]);
 export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
 export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${admin} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);

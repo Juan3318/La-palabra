@@ -42,13 +42,18 @@ function capReacciones(objeto, actual) {
 }
 
 // «Sigo rezando: Bea, Luis · Te acompaño: Ana» (solo para quien escribió).
-function capQuienReacciona(lista) {
+// Quién ha reaccionado a lo mío; lo nuevo desde la última vez, aparte, arriba y en negrita.
+function capQuienReacciona(lista, p = null) {
   if (!lista || !lista.length) return capEl('p', { clase: 'cap-reac-quien cap-opc-sub', texto: 'Cuando alguien reaccione, lo verás aquí.' });
-  const partes = CAP_REACCIONES.map(([r, , nombre]) => {
-    const quienes = lista.filter(x => x.r === r).map(x => x.nombre);
+  const resumen = l => CAP_REACCIONES.map(([r, , nombre]) => {
+    const quienes = l.filter(x => x.r === r).map(x => x.nombre);
     return quienes.length ? `${nombre}: ${quienes.join(', ')}` : null;
-  }).filter(Boolean);
-  return capEl('p', { clase: 'cap-reac-quien', texto: partes.join(' · ') });
+  }).filter(Boolean).join(' · ');
+  const nuevas = lista.filter(x => capEsNuevo(p, x.cuando)), antes = lista.filter(x => !capEsNuevo(p, x.cuando));
+  const linea = antes.length ? capEl('p', { clase: 'cap-reac-quien', texto: resumen(antes) }) : null;
+  if (!nuevas.length) return linea;
+  const caja = capEl('div', {}, capEl('p', { clase: 'cap-reac-quien cap-reac-nuevas cap-es-nuevo' }, capEtiquetaNuevo(), resumen(nuevas)), linea);
+  return caja;
 }
 
 // Icono verde de WhatsApp (el mismo de «Compartir»): abre WhatsApp con el texto escrito; cada uno elige a quién.
@@ -71,14 +76,16 @@ function capNovedades(p) {
   if (!p.novedades || !p.novedades.length) return null;
   return capEl('section', { clase: 'cap-novedades' },
     capEl('h2', { clase: 'cap-h2', texto: 'Novedades' }),
-    ...p.novedades.map(n => {
-      const art = capEl('article', { clase: 'cap-novedad' });
+    ...capNuevosPrimero(p, p.novedades, n => n.creada_en).map(n => {
+      const nueva = !p.mia && capEsNuevo(p, n.creada_en);   // lo que yo conté nunca es «nuevo» para mí
+      const art = capEl('article', { clase: 'cap-novedad' + (nueva ? ' cap-es-nuevo' : '') });
       const pintar = () => art.replaceChildren(...[
+        nueva ? capEtiquetaNuevo() : null,
         capEl('p', { clase: 'cap-nov-cuando', texto: capHace(n.creada_en) }),
         capEl('p', { clase: 'cap-nov-texto', texto: n.texto }),
         // Quien la contó puede corregirla, también ya dadas las gracias (decisión de Juan, 18 dic).
         p.mia ? capEl('button', { type: 'button', clase: 'btn link cap-nov-cambiar', texto: 'Cambiar', 'aria-label': 'Cambiar lo que contaste', on: () => capFormCambiarNovedad(n, art, pintar) }) : null,
-        p.mia ? capQuienReacciona(n.reacciones) : capReacciones({ novedad: n.id }, n.mi_reaccion),
+        p.mia ? capQuienReacciona(n.reacciones, p) : capReacciones({ novedad: n.id }, n.mi_reaccion),
         capWaDe(p, 'novedad')].filter(Boolean));
       pintar();
       return art;

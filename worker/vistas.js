@@ -2,8 +2,9 @@
 // Solo cuenta lo que otros han hecho por mí o me han contado; nunca lo mío ni lo que falta.
 
 // Desde cuándo cuenta lo nuevo para esta persona: lo más tardío entre su alta, lo que ya había visto
-// al estrenar las tarjetas y lo que sigue viendo en la app anterior mientras no se retire «Para ti».
-const desde = u => [u.vistas_desde, u.aprobado_en || u.creado_en, u.visto_en, u.peticiones_vistas_en, u.gracias_vistas_en]
+// al estrenar las tarjetas y lo último que vio en las listas de la app anterior (ya no cambian).
+// visto_en no entra: ahora solo dice hasta dónde ha visto los «te tiene presente».
+const desde = u => [u.vistas_desde, u.aprobado_en || u.creado_en, u.peticiones_vistas_en, u.gracias_vistas_en]
   .filter(Boolean).sort().pop() || '';
 
 // La línea de visto de una persona en una petición: lo que pasó después es nuevo.

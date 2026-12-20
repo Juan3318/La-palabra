@@ -106,45 +106,83 @@ function vistaMiembro() {
   return nodos;
 }
 
-/* ---------- portada: frase, dos botones y las puertas ---------- */
+/* ---------- portada: frase, velas de hoy, puertas y «te tiene presente» ---------- */
+// Lo que suma cada puerta y la barra (con los «te tiene presente» sin ver).
+const CAP_SIN_SALTO_MS = 400;   // hasta aquí, los avisos aún pueden ir arriba sin que se note
+function capTotales(n) {
+  const peticiones = n.peticiones.familia + n.peticiones.mias, gracias = n.gracias.familia + n.gracias.mias;
+  return { peticiones, gracias, barra: peticiones + gracias + (n.presentes || 0) };
+}
+const capNovedadesTxt = n => capPlural(n, 'novedad', 'novedades');
+// «Luis», «Luis y Ana», «Luis, Ana, Eva y 2 personas más».
+function capNombres({ nombres, mas }) {
+  const partes = [...nombres];
+  if (mas) partes.push(capPlural(mas, 'persona más', 'personas más'));
+  return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0];
+}
 CAP_PANTALLAS.portada = () => {
-  const paraTi = capEl('span', { clase: 'cap-puerta-sub', texto: 'Lo que te llega a ti' });
-  const numero = capEl('span', { clase: 'num-nov', hidden: '' });
-  const pg = capEl('span', { clase: 'cap-puerta-sub', texto: 'Lo que pide y agradece la familia' });
-  const puerta = (titulo, sub, extra, on) => capEl('button', { type: 'button', clase: 'cap-puerta', on },
-    capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', { texto: titulo }), sub), extra, capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' }));
-  const puertaParaTi = puerta('Para ti', paraTi, numero, () => capIr('para-ti'));
+  const puerta = (estado, ico, titulo, sub) => {
+    const numero = capEl('span', { clase: 'num-nov', hidden: '' });
+    const b = capEl('button', { type: 'button', clase: 'cap-puerta', on: () => capIr('peticiones', { pest: estado }) },
+      capEl('span', { clase: 'cap-puerta-ico', 'aria-hidden': 'true', texto: ico }),
+      capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', { texto: titulo }), capEl('span', { clase: 'cap-puerta-sub', texto: sub })),
+      numero, capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' }));
+    b.poner = n => {
+      numero.hidden = !n; numero.textContent = n > 9 ? '9+' : String(n || '');
+      if (n) b.setAttribute('aria-label', `${titulo}, ${capNovedadesTxt(n)}`); else b.removeAttribute('aria-label');
+    };
+    return b;
+  };
+  const pPide = puerta('pide', '🙏', 'Peticiones', 'Lo que pide la familia y lo tuyo');
+  const pGracias = puerta('gracias', '🙌', 'Gracias', 'Lo que agradece la familia');
+  const puertas = capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' }, pPide, pGracias);
+  // Huecos para lo que llega del servidor: con avisos, las puertas suben justo bajo la cabecera.
+  const arriba = capEl('div', { clase: 'cap-arriba' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
   const nodos = [
     capCabecera(CAP_LEMA),
     cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : null,
+    arriba,
     capEl('div', { clase: 'cap-acciones' },
-      capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true),
-      capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false)),
-    capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' },
-      puertaParaTi,
-      puerta('Peticiones y gracias', pg, null, () => capIr('peticiones', { pest: 'pide', filtro: 'familia' }))),
+      capEl('button', { type: 'button', clase: 'btn primary', on: () => capIr('pedir', { estado: 'pide' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙏 ' }), 'Pedir oración'),
+      capEl('button', { type: 'button', clase: 'btn', on: () => capIr('pedir', { estado: 'gracias' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙌 ' }), 'Dar gracias')),
+    abajo,
     // Se usa poco: un enlace discreto, no otra puerta que compita con pedir o acompañar.
     capEl('div', { clase: 'cap-enlaces' },
       capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capMisGrupos', texto: 'Mis grupos ›', 'aria-label': 'Mis grupos', on: () => capIr('grupos') }),
       typeof abrirAvisos === 'function' ? capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capAvisos', texto: 'Avisos ›', 'aria-label': 'Avisos', on: abrirAvisos }) : null),
     typeof avisosOfertaPortada === 'function' ? avisosOfertaPortada() : null,   // capilla-avisos.js, una vez
   ];
-  // Los números son un adorno: si no llegan, las puertas siguen sirviendo.
-  api('/api/para-ti').then(r => {
-    if (r.estado !== 200) return;
-    capNumero(r.datos.nuevas);
-    if (r.datos.nuevas) {
-      numero.textContent = r.datos.nuevas > 9 ? '9+' : String(r.datos.nuevas); numero.hidden = false;
-      puertaParaTi.setAttribute('aria-label', `Para ti, ${capPlural(r.datos.nuevas, 'novedad', 'novedades')}`);
+  // Lo del servidor es un añadido: sin red o con error, la entrada sigue sirviendo tal cual.
+  // Si tarda, nada sube por encima de «Pedir oración»: lo que llega va debajo, para no mover el botón bajo el dedo.
+  const pintadaEn = performance.now();
+  api('/api/capilla').then(r => {
+    const donde = performance.now() - pintadaEn < CAP_SIN_SALTO_MS ? arriba : abajo;
+    if (r.estado !== 200 || !r.datos || !r.datos.numeros) return;
+    const d = r.datos, t = capTotales(d.numeros);
+    pPide.poner(t.peticiones); pGracias.poner(t.gracias);
+    if (d.velas_hoy > 0) donde.prepend(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),
+      `Hoy la familia ha encendido ${capPlural(d.velas_hoy, 'vela', 'velas')}.`));
+    if ((t.peticiones || t.gracias) && donde === arriba) arriba.append(puertas);
+    if (d.presentes && d.presentes.nombres.length) {
+      const quien = capNombres(d.presentes), varios = d.presentes.nombres.length + (d.presentes.mas || 0) > 1;
+      const titulo = `${quien} ${varios ? 'te tienen' : 'te tiene'} presente`;
+      const abrazo = capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => capIr('presente', { titulo }) },
+        capEl('span', { clase: 'cap-abrazo-ico', 'aria-hidden': 'true', texto: '❤️' }),
+        capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.'));
+      if (donde === arriba) arriba.append(abrazo); else abajo.insertBefore(abrazo, puertas);
+      // Ya se ha leído aquí: deja de contar en la barra.
+      capAvisosVistos('/api/capilla/vista', {});
     }
-  }).catch(() => {});
-  api('/api/peticiones?filtro=todas').then(r => {
-    if (r.estado !== 200) return;
-    const pide = r.datos.filter(p => p.estado === 'pide').length;
-    pg.textContent = `${capPlural(pide, 'petición', 'peticiones')} · ${capPlural(r.datos.length - pide, 'acción de gracias', 'acciones de gracias')}`;
+    capNumero(t.barra - (d.presentes && d.presentes.nombres.length ? d.numeros.presentes || 0 : 0));
   }).catch(() => {});
   return nodos;
 };
+
+/* ---------- lo nuevo dentro de una tarjeta ---------- */
+// Nuevo = posterior a la última vez que la abrí (vista_en, del servidor). Sin dato, nada es nuevo.
+const capEsNuevo = (p, cuando) => !!(p && p.vista_en !== undefined && cuando && cuando > (p.vista_en || ''));
+const capEtiquetaNuevo = () => capEl('span', { clase: 'cap-nuevo', texto: 'Nuevo' });
+const capNuevosPrimero = (p, lista, fecha) => [...lista.filter(x => capEsNuevo(p, fecha(x))), ...lista.filter(x => !capEsNuevo(p, fecha(x)))];
 
 /* ---------- tarjeta de una petición ---------- */
 function capTarjeta(p, { detalle = false, extra = null } = {}) {
@@ -157,12 +195,17 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
   if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));
   if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
   for (const x of [].concat(extra)) if (x) acciones.append(x);
-  return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') },
+  // La respuesta de otro que llega después de la última vez es nueva; la mía, nunca.
+  const graciasNuevas = detalle && !p.mia && capEsNuevo(p, p.gracias_en) && p.gracias_en !== p.creada_en;
+  const aviso = !detalle && capAvisoDe(p) ? (p.nueva ? capEl('span', { clase: 'cap-nueva', texto: 'Nueva' })
+    : capEl('span', { clase: 'num-nov cap-tarjeta-num', role: 'img', 'aria-label': capPlural(p.nuevas, 'novedad', 'novedades'), texto: capNumTexto(p.nuevas) })) : null;
+  return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') + (aviso ? ' con-aviso' : '') },
+    aviso,
     capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` }),
       !detalle && p.novedad_en && p.estado === 'pide' ? capEl('span', { clase: 'cap-hay-nov', texto: `Hay novedades · ${capDiaCorto(p.novedad_en)}` }) : null),
     capParaTexto(p) ? capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }) : null,
     capEl('p', { clase: 'cap-texto', texto: p.texto }),
-    p.respuesta ? capEl('p', { clase: 'cap-respuesta', texto: p.respuesta }) : null,
+    p.respuesta ? capEl('p', { clase: 'cap-respuesta' + (graciasNuevas ? ' cap-es-nuevo' : '') }, graciasNuevas ? capEtiquetaNuevo() : null, p.respuesta) : null,
     p.estado === 'pide' ? velas : null,
     acciones.children.length ? acciones : null);
 }
@@ -197,19 +240,46 @@ function capBotonVela(p, contador) {
 }
 
 /* ---------- lista: Peticiones · Gracias, con filtro ---------- */
+// Lo que suma una tarjeta: «Nueva» cuenta 1; si no, sus novedades.
+const capAvisoDe = p => (p.nueva ? 1 : p.nuevas || 0);
+const capNumTexto = n => (n > 9 ? '9+' : String(n));
 CAP_PANTALLAS.peticiones = d => {
-  const pest = d.pest || 'pide', filtro = CAP_FILTROS.some(([v]) => v === d.filtro) ? d.filtro : 'familia';
+  const pest = d.pest || 'pide';
   const hueco = capEl('div', { clase: 'cap-lista', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
-  const cambiar = cambio => { Object.assign(capNav.datos, cambio); try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {} pintarCapilla(); };
-  const toggle = (texto, activo, on) => capEl('button', { type: 'button', clase: 'cap-toggle', 'aria-pressed': String(activo), texto, on });
+  const guardar = cambio => { Object.assign(capNav.datos, cambio); try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {} };
+  const cambiar = cambio => { guardar(cambio); pintarCapilla(); };
+  // Un botón de pestaña o filtro con su número (para la vista y para el lector de pantalla).
+  const toggle = (texto, activo, on) => {
+    const num = capEl('span', { clase: 'num-nov', 'aria-hidden': 'true', hidden: '' });
+    const b = capEl('button', { type: 'button', clase: 'cap-toggle', 'aria-pressed': String(activo), on }, texto, num);
+    b.poner = n => { num.hidden = !n; num.textContent = n ? capNumTexto(n) : ''; if (n) b.setAttribute('aria-label', `${texto}, ${capPlural(n, 'novedad', 'novedades')}`); else b.removeAttribute('aria-label'); };
+    return b;
+  };
+  const tPide = toggle('Peticiones', pest === 'pide', () => cambiar({ pest: 'pide', filtro: 'familia', orden: null }));
+  const tGracias = toggle('Gracias', pest === 'gracias', () => cambiar({ pest: 'gracias', filtro: 'familia', orden: null }));
+  const filtros = capEl('div', { clase: 'cap-filtros', role: 'group', 'aria-label': 'De quién' });
   const cargar = async () => {
+    // Al entrar por una puerta (sin filtro elegido) se abre el filtro que tiene avisos; con los dos, «De la familia».
+    let numeros = null;
+    try { const r = await api('/api/capilla'); if (r.estado === 200 && r.datos && r.datos.numeros) numeros = r.datos.numeros; } catch {}
+    if (!d.filtro) guardar({ filtro: numeros && !numeros[pest === 'pide' ? 'peticiones' : 'gracias'].familia && numeros[pest === 'pide' ? 'peticiones' : 'gracias'].mias ? 'mias' : 'familia' });
+    const filtro = CAP_FILTROS.some(([v]) => v === d.filtro) ? d.filtro : 'familia';
+    const bs = CAP_FILTROS.map(([v, t]) => toggle(t, filtro === v, () => cambiar({ filtro: v, orden: null })));
+    filtros.replaceChildren(...bs);
+    if (numeros) {
+      const t = capTotales(numeros), de = numeros[pest === 'pide' ? 'peticiones' : 'gracias'];
+      tPide.poner(t.peticiones); tGracias.poner(t.gracias);
+      bs.forEach((b, i) => b.poner(de[CAP_FILTROS[i][0]]));
+    }
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
     if (!lista) return;
-    const estas = lista.filter(p => p.estado === pest);
+    let estas = lista.filter(p => p.estado === pest);
+    // Las que tienen avisos, primero; el orden se queda mientras no se salga de la lista, para que nada salte bajo el dedo.
+    const orden = d.orden && d.orden.clave === pest + filtro ? d.orden.ids : null;
+    if (orden) estas.sort((a, b) => (orden.indexOf(a.id) + 1 || 1e9) - (orden.indexOf(b.id) + 1 || 1e9));
+    else { estas = [...estas.filter(p => capAvisoDe(p)), ...estas.filter(p => !capAvisoDe(p))]; guardar({ orden: { clave: pest + filtro, ids: estas.map(p => p.id) } }); }
     hueco.removeAttribute('aria-busy');
-    // Lo de la familia ya está a la vista: sus avisos dejan de ser novedad (las velas y
-    // «te tengo presente» no, porque solo se ven en «Para ti»).
-    if (filtro === 'familia') capAvisosVistos('/api/para-ti/visto', { que: pest === 'pide' ? 'peticiones' : 'gracias' });
+    // Mirar la lista no marca nada como visto: solo abrir cada tarjeta.
     const [vacio, accion] = CAP_VACIO[pest][filtro];
     hueco.replaceChildren(...(estas.length ? estas.map(p => capTarjeta(p))
       : [capEl('div', { clase: 'cap-vacio-box' },
@@ -219,12 +289,9 @@ CAP_PANTALLAS.peticiones = d => {
   };
   cargar();
   return [
-    capSubCab('Peticiones y gracias'),
-    capEl('div', { clase: 'cap-pests', role: 'group', 'aria-label': 'Qué ver' },
-      toggle('Peticiones', pest === 'pide', () => cambiar({ pest: 'pide', filtro: 'familia' })),
-      toggle('Gracias', pest === 'gracias', () => cambiar({ pest: 'gracias', filtro: 'familia' }))),
-    capEl('div', { clase: 'cap-filtros', role: 'group', 'aria-label': 'De quién' },
-      ...CAP_FILTROS.map(([v, t]) => toggle(t, filtro === v, () => cambiar({ filtro: v })))),
+    capSubCab(pest === 'gracias' ? 'Gracias' : 'Peticiones'),
+    capEl('div', { clase: 'cap-pests', role: 'group', 'aria-label': 'Qué ver' }, tPide, tGracias),
+    filtros,
     capMsg(),
     capNav.ofrecerAvisos && typeof avisosOfertaPeticion === 'function' ? (capNav.ofrecerAvisos = false, avisosOfertaPeticion()) : null,   // tras tu primera petición
     hueco,
@@ -245,10 +312,10 @@ CAP_PANTALLAS.detalle = d => {
     if (!p) return;
     cab.querySelector('h1').textContent = capTituloDe(p);
     hueco.removeAttribute('aria-busy');
-    if (p.mia) capAvisosVistos(`/api/peticiones/${p.id}/visto`, {});   // sus velas ya están a la vista
+    capAvisosVistos(`/api/peticiones/${p.id}/vista`, {});   // abrirla la marca vista: su número vuelve a cero
     const llevar = p.mia || p.estado !== 'pide' ? null : capEl('button', { type: 'button', clase: 'btn link', texto: '+ Llevarla a mis intenciones', on: () => capLlevarAIntenciones(p) });
     // Una acción de gracias de otro se celebra con una reacción; quien la escribió ve quién reaccionó.
-    const reac = p.estado === 'gracias' ? (p.mia ? capQuienReacciona(p.reacciones) : capReacciones({ gracias: p.id }, p.mi_reaccion)) : null;
+    const reac = p.estado === 'gracias' ? (p.mia ? capQuienReacciona(p.reacciones, p) : capReacciones({ gracias: p.id }, p.mi_reaccion)) : null;
     const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
     // Sin novedades no hay sección: replaceChildren pintaría «null» como texto.
     const mia = p.mia ? capMiPeticion(p) : {};
@@ -263,7 +330,8 @@ function capMiPeticion(p) {
   const quienes = p.quienes || [];
   const velas = capEl('section', { clase: 'cap-mias' },
     capEl('h2', { clase: 'cap-h2', texto: 'Quién ha encendido vela por ti' }),
-    quienes.length ? capEl('ul', { clase: 'cap-quienes' }, ...quienes.map(q => capEl('li', {},
+    quienes.length ? capEl('ul', { clase: 'cap-quienes' }, ...capNuevosPrimero(p, quienes, q => q.cuando).map(q => capEl('li', { clase: capEsNuevo(p, q.cuando) ? 'cap-es-nuevo' : '' },
+      capEsNuevo(p, q.cuando) ? capEtiquetaNuevo() : null,
       capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }), capEl('span', { clase: 'cap-cuando', texto: ` · ${capHace(q.cuando)}` }))))
       : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' }));
   const hueco = capEl('div', { clase: 'cap-mias-acc' });
@@ -336,41 +404,8 @@ function capLlevarAIntenciones(p) {
 }
 
 /* ---------- «Para ti» ---------- */
-const CAP_ICO_AVISO = { vela: '🕯️', peticion: '🙏', gracias: '🙌', presente: '❤️', novedad: '📝' };
-function capFraseAviso(it) {
-  const quien = it.quien || 'Alguien de la familia';
-  if (it.tipo === 'vela') return `${quien} ha encendido una vela por «${it.texto}»`;
-  if (it.tipo === 'presente') return `${quien} te tiene presente en su oración`;
-  if (it.tipo === 'novedad') return `${quien} cuenta cómo va: «${it.texto}»`;
-  if (it.tipo === 'reaccion') return `${quien}: ${capNombreReaccion(it.r)}, ${it.sobre === 'gracias' ? `en tu acción de gracias «${it.texto}»` : `en tu novedad de «${it.texto}»`}`;
-  if (it.tipo === 'gracias') return `${quien} da gracias por lo que rezaste: «${it.texto}»`;
-  return it.estado === 'gracias' ? `${quien} da gracias: «${it.texto}»` : `${quien} pide oración: «${it.texto}»`;
-}
-function capLineaAviso(it) {
-  const ir = it.tipo === 'presente' ? () => capIr('presente', { quien: it.quien }) : () => capIr('detalle', { id: it.peticion_id });
-  return capEl('li', {}, capEl('button', { type: 'button', clase: 'cap-aviso', on: ir },
-    capEl('span', { clase: 'cap-aviso-ico', 'aria-hidden': 'true', texto: it.tipo === 'reaccion' ? (CAP_REACCIONES.find(x => x[0] === it.r) || [, '·'])[1] : CAP_ICO_AVISO[it.tipo] || '·' }),
-    capEl('span', { clase: 'cap-aviso-txt' }, capEl('span', { texto: capFraseAviso(it) }), capEl('small', { texto: capHace(it.cuando) })),
-    capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' })));
-}
-CAP_PANTALLAS['para-ti'] = () => {
-  const hueco = capEl('div', { 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
-  const cargar = async () => {
-    const d = await capTraer('/api/para-ti', hueco, cargar);
-    if (!d) return;
-    hueco.removeAttribute('aria-busy');
-    const nuevos = d.items.filter(i => i.nueva), antes = d.items.filter(i => !i.nueva);
-    const bloque = (titulo, items) => items.length ? [capEl('h2', { clase: 'cap-h2', texto: titulo }), capEl('ul', { clase: 'cap-avisos' }, ...items.map(capLineaAviso))] : [];
-    hueco.replaceChildren(...(d.items.length ? [...bloque('Nuevo', nuevos), ...bloque('Antes', antes)]
-      : [capEl('p', { clase: 'cap-vacio', texto: 'Aquí verás lo que te llega: lo que te piden a ti, las velas por lo tuyo y quien te tiene presente.' })]));
-    if (d.nuevas) api('/api/para-ti/visto', { metodo: 'POST', cuerpo: {} }).catch(() => {});
-    capNumero(0);
-  };
-  cargar();
-  return [capSubCab('Para ti'), capMsg(), hueco];
-};
 CAP_PANTALLAS.presente = d => [
-  capSubCab(`${d.quien || 'Alguien'} te tiene presente`),
+  capSubCab(d.titulo || `${d.quien || 'Alguien'} te tiene presente`),
   capEl('div', { clase: 'cap-presente' },
     capEl('p', { clase: 'cap-presente-ico salta', 'aria-hidden': 'true', texto: '❤️' }),
     capEl('p', { clase: 'cap-presente-txt', texto: 'Te lleva en su oración.' }),
@@ -396,7 +431,7 @@ function capNumero(n) {
 // Al abrir la app (y al volver a ella), un miembro ve si hay algo nuevo. Sin red, nada.
 function pintarNumeroCapilla() {
   if (!$('#navCapilla') || capLeer('pl-capilla-estado') !== 'miembro') return;
-  api('/api/para-ti').then(r => { if (r.estado === 200) capNumero(r.datos.nuevas); }).catch(() => {});
+  api('/api/capilla').then(r => { if (r.estado === 200 && r.datos && r.datos.numeros) capNumero(capTotales(r.datos.numeros).barra); }).catch(() => {});
 }
 pintarNumeroCapilla();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarNumeroCapilla(); });
