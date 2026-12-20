@@ -10,7 +10,7 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v73';
+const VERSION = 'v74';
 const CACHE = `palabra-${VERSION}`;
 
 const PRECACHE = [
@@ -18,8 +18,9 @@ const PRECACHE = [
   'index.html',
   'manifest.webmanifest',
   'css/app.css',
+  'css/capilla-fondo.jpg',
   ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
-      'uso', 'camino', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-novedades', 'capilla-compartir', 'capilla-panel', 'capilla-avisos', 'app'].map(f => `js/${f}.js`),
+      'uso', 'camino', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-novedades', 'capilla-compartir', 'capilla-panel', 'capilla-avisos', 'capilla-entrada', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/fuentes/fuentes.css',

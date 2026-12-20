@@ -126,7 +126,7 @@ function capFormNovedad(p, hueco, volver) {
     ok.disabled = false;
     if (r && r.estado === 201) {
       contar('capilla-novedad');
-      capNav.aviso = 'Lo verán las mismas personas que tu petición, y les llegará un aviso.'; capNav.foco = true; pintarCapilla();
+      capCierre('contar', '');
       return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
