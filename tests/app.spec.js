@@ -526,6 +526,30 @@ test.describe('App instalable', () => {
     await expect(page.locator('#toast')).toContainText('enero');
   });
 
+  // En lapalabradehoy.org (Cloudflare) «index.html» no es la página: redirige a «/». El icono de la
+  // pantalla de inicio debe abrir igual sin conexión (el 20 dic 2026 quedó en «el servidor no responde»).
+  test('sin conexión abre también donde index.html redirige, como en Cloudflare', async ({ page, context }) => {
+    await context.route(/\/index\.html(\?.*)?$/, r => r.fulfill({ status: 307, headers: { location: '/' } }));
+    await abrir(page);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    // Justo tras instalar (o actualizar) la copia: la siguiente vez que se abre ya no hay internet
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('#rindex button').first()).toBeVisible();
+  });
+
+  test('si internet no contesta, abre en unos segundos con la copia guardada', async ({ page, context }) => {
+    await abrir(page);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); await expect(page.locator('#rindex button').first()).toBeVisible();
+    // A partir de aquí la página nunca contesta (wifi que conecta pero no deja pasar nada)
+    await context.route(u => u.pathname === '/', () => {});
+    const inicio = Date.now();
+    await page.reload({ timeout: 15_000 });
+    await expect(page.locator('#rindex button').first()).toBeVisible();
+    expect(Date.now() - inicio).toBeLessThan(10_000);
+  });
+
   test('el service worker no intercepta /api/ ni /prueba-google/', () => {
     // Carga sw.js aparte, con un navegador simulado, y mira a qué peticiones responde.
     const vm = require('vm');
