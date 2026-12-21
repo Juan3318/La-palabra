@@ -38,11 +38,11 @@ const CAP_BIENVENIDAS = [
   'Él te mira con cariño, también hoy.',
   'Lo que hoy no pudiste, Él lo sostiene.',
 ];
-// Despedida: citas bíblicas escritas de memoria. Solo salen las cotejadas con la Biblia de la CEE
-// (cotejada: true). Mientras no haya ninguna, la entrada no muestra despedida.
+// Despedida: citas bíblicas cotejadas por Juan con la Biblia de la CEE el 21 dic 2026 (dos corregidas:
+// Filipenses 4, 4 y Lucas 7, 50). Solo salen las que tienen cotejada: true; una cita nueva entra sin cotejar.
 const CAP_DESPEDIDAS = [
   ['La paz os dejo, mi paz os doy.', 'Juan 14, 27'], ['Descargad en él todo vuestro agobio, porque él cuida de vosotros.', '1 Pedro 5, 7'],
-  ['Estad siempre alegres en el Señor; os lo repito, estad alegres.', 'Filipenses 4, 4'], ['El Señor te bendiga y te guarde.', 'Números 6, 24'],
+  ['Alegraos siempre en el Señor; os lo repito, alegraos.', 'Filipenses 4, 4'], ['El Señor te bendiga y te guarde.', 'Números 6, 24'],
   ['Venid a mí todos los que estáis cansados y agobiados, y yo os aliviaré.', 'Mateo 11, 28'], ['Donde dos o tres están reunidos en mi nombre, allí estoy yo en medio de ellos.', 'Mateo 18, 20'],
   ['Este es el día que hizo el Señor: sea nuestra alegría y nuestro gozo.', 'Salmo 118, 24'], ['El Señor es mi pastor, nada me falta.', 'Salmo 23, 1'],
   ['Yo estoy con vosotros todos los días, hasta el final de los tiempos.', 'Mateo 28, 20'], ['No temas, que yo estoy contigo.', 'Isaías 41, 10'],
@@ -55,8 +55,8 @@ const CAP_DESPEDIDAS = [
   ['Llevad los unos las cargas de los otros.', 'Gálatas 6, 2'], ['Dad gracias al Señor porque es bueno, porque es eterna su misericordia.', 'Salmo 136, 1'],
   ['Yo soy la luz del mundo.', 'Juan 8, 12'], ['Hágase en mí según tu palabra.', 'Lucas 1, 38'],
   ['En paz me acuesto y en seguida me duermo, porque tú solo, Señor, me haces vivir tranquilo.', 'Salmo 4, 9'], ['Mirad cómo crecen los lirios del campo.', 'Mateo 6, 28'],
-  ['Os he dicho esto para que mi alegría esté en vosotros.', 'Juan 15, 11'], ['Id en paz.', 'Lucas 7, 50'],
-].map(([texto, cita]) => ({ texto, cita, cotejada: false }));
+  ['Os he dicho esto para que mi alegría esté en vosotros.', 'Juan 15, 11'], ['Tu fe te ha salvado, vete en paz.', 'Lucas 7, 50'],
+].map(([texto, cita]) => ({ texto, cita, cotejada: true }));
 
 // Número de día (en Madrid) para elegir la frase: cambia cada día y no se repite la del día anterior.
 function capDiaDelAno() {

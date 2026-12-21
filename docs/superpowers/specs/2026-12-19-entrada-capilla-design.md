@@ -166,7 +166,7 @@ Ninguna se ha hablado expresamente. Cada una puede cambiarse sin rehacer el rest
 
 1. ~~**Prueba con 2 o 3 familiares, uno mayor**~~ (hecha), con el boceto, siguiendo la regla del proyecto. Lo que salga cambia este documento.
 2. ~~**Permiso del párroco** para la foto.~~ (concedido) Si no llega, el fondo será el dibujado.
-3. **Cotejo de las 30 citas** con la Biblia de la CEE. Si no está hecho al publicar, la despedida sale solo con las citas ya cotejadas.
+3. **Cotejo de las 30 citas** con la Biblia de la CEE: **hecho por Juan el 21 dic 2026**. Coincidían 28; Filipenses 4, 4 y Lucas 7, 50 se corrigieron con el texto oficial.
 
 ## 13. Construcción y estimación
 
