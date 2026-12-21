@@ -3600,8 +3600,20 @@ test.describe('La capilla · peticiones', () => {
     const frase = await page.evaluate(() => capFraseDelDia(false));
     await expect(page.locator('.cap-frase-dia')).toHaveText(frase);
     expect(frase).not.toMatch(/★/);
-    await expect(page.locator('.cap-despedida')).toHaveCount(0);   // ninguna cita cotejada todavía: no se inventa
+    // La despedida del día: una de las 30 citas cotejadas por Juan con la Biblia de la CEE (21 dic 2026)
+    const desp = await page.evaluate(() => capDespedidaDelDia());
+    await expect(page.locator('.cap-despedida')).toContainText(`«${desp.texto}»`);
+    await expect(page.locator('.cap-desp-cita')).toHaveText(desp.cita);
     await expect(page.locator('.cap-foto')).toHaveCSS('background-image', /capilla-fondo\.jpg/);
+  });
+
+  test('despedida: las 30 citas están cotejadas, con el texto oficial donde cambiaba', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    const r = await page.evaluate(() => ({ todas: CAP_DESPEDIDAS.length, cotejadas: CAP_DESPEDIDAS.filter(d => d.cotejada).length,
+      fil: CAP_DESPEDIDAS.find(d => d.cita === 'Filipenses 4, 4').texto, luc: CAP_DESPEDIDAS.find(d => d.cita === 'Lucas 7, 50').texto,
+      otro: (() => { const real = capDiaDelAno; window.capDiaDelAno = () => 0; const a = capDespedidaDelDia().cita; window.capDiaDelAno = () => 1; const b = capDespedidaDelDia().cita; window.capDiaDelAno = real; return a !== b; })() }));
+    expect(r).toEqual({ todas: 30, cotejadas: 30, fil: 'Alegraos siempre en el Señor; os lo repito, alegraos.', luc: 'Tu fe te ha salvado, vete en paz.', otro: true });
   });
 
   test('frase del día: cambia cada día y la de las velas solo sale si hoy hay velas', async ({ page }) => {

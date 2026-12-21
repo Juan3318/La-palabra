@@ -1,6 +1,6 @@
 # La capilla: frases de bienvenida y de despedida
 
-**Aprobadas por Juan el 19 dic 2026.** Solo falta cotejar las citas de la despedida con la Biblia de la CEE. Cada día sale una frase de bienvenida al entrar y una de despedida al salir, siempre distintas de las del día anterior. No cambian según la hora.
+**Aprobadas por Juan el 19 dic 2026; citas de la despedida cotejadas con la Biblia de la CEE el 21 dic 2026.** Cada día sale una frase de bienvenida al entrar y una de despedida al salir, siempre distintas de las del día anterior. No cambian según la hora.
 
 **Criterios.** Sin saludos. Cada frase es corta y va directa al sentido de La capilla: soltar lo que pesa, dar gracias, sentirse acompañado y descansar en Dios. Invita y nunca obliga ni reprocha. Nunca afirma algo que no sea verdad: las frases marcadas con ★ solo salen si ese día hay velas encendidas.
 
@@ -46,11 +46,11 @@
 
 ## Despedida (30)
 
-Citas bíblicas escritas **de memoria**. Hay que cotejar cada una con la Biblia oficial de la Conferencia Episcopal Española antes de publicarla.
+**Cotejadas por Juan con la Biblia de la Conferencia Episcopal Española el 21 dic 2026.** Coincidían todas salvo dos, ya corregidas con el texto oficial: la 3 (Filipenses 4, 4) y la 30 (Lucas 7, 50). Una cita nueva debe cotejarse antes de añadirla.
 
 1. «La paz os dejo, mi paz os doy». (Juan 14, 27)
 2. «Descargad en él todo vuestro agobio, porque él cuida de vosotros». (1 Pedro 5, 7)
-3. «Estad siempre alegres en el Señor; os lo repito, estad alegres». (Filipenses 4, 4)
+3. «Alegraos siempre en el Señor; os lo repito, alegraos». (Filipenses 4, 4)
 4. «El Señor te bendiga y te guarde». (Números 6, 24)
 5. «Venid a mí todos los que estáis cansados y agobiados, y yo os aliviaré». (Mateo 11, 28)
 6. «Donde dos o tres están reunidos en mi nombre, allí estoy yo en medio de ellos». (Mateo 18, 20)
@@ -77,4 +77,4 @@ Citas bíblicas escritas **de memoria**. Hay que cotejar cada una con la Biblia 
 27. «En paz me acuesto y en seguida me duermo, porque tú solo, Señor, me haces vivir tranquilo». (Salmo 4, 9)
 28. «Mirad cómo crecen los lirios del campo». (Mateo 6, 28)
 29. «Os he dicho esto para que mi alegría esté en vosotros». (Juan 15, 11)
-30. «Id en paz». (Lucas 7, 50)
+30. «Tu fe te ha salvado, vete en paz». (Lucas 7, 50)
