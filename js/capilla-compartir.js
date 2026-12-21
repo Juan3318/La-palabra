@@ -155,10 +155,10 @@ async function capEnviar(estado, grupos, boton) {
     contar(estado === 'gracias' ? 'capilla-dar-gracias' : 'capilla-pedir');
     const aviso = capCompartidoCon(b, grupos);
     capBorrador = capBorradores[estado] = null;
-    // Esta entrada pasa a ser la lista: «atrás» vuelve a la portada, no a un formulario vacío.
-    capNav.pantalla = 'peticiones'; capNav.datos = { pest: estado, filtro: 'mias' }; capNav.foco = true; capNav.aviso = aviso; capNav.ofrecerAvisos = estado === 'pide';   // «Mías»: para ver lo que acabas de compartir
-    try { history.replaceState({ capilla: 1, pantalla: capNav.pantalla, datos: capNav.datos, n: capNav.n }, ''); } catch {}
-    pintarCapilla(); scrollTo(0, 0);
+    // El cierre ocupa el sitio del formulario: «atrás» vuelve a la entrada, no a un formulario vacío.
+    capCierre(estado === 'gracias' ? 'gracias' : 'pedir', aviso, { rato: 0, ofrecerAvisos: estado === 'pide' });
+    // Solo las intenciones de otros: rezar «por lo que pide la familia» tiene que ser verdad.
+    if (estado === 'pide') api('/api/rato').then(x => capCierreRato(x.estado === 200 ? x.datos.intenciones.filter(i => !i.mia).length : 0)).catch(() => {});
     return;
   }
   if (r && r.estado === 401) { capSesionCaducada(); return; }

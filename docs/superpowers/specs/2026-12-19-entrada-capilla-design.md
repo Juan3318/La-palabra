@@ -162,8 +162,10 @@ Ninguna se ha hablado expresamente. Cada una puede cambiarse sin rehacer el rest
 
 ## 12. Pendiente antes de construir
 
-1. **Prueba con 2 o 3 familiares, uno mayor**, con el boceto, siguiendo la regla del proyecto. Lo que salga cambia este documento.
-2. **Permiso del párroco** para la foto. Si no llega, el fondo será el dibujado.
+**Hecho (20 dic):** la prueba con la familia salió bien, sin cambios, y el párroco ha dado permiso para usar la foto de la capilla.
+
+1. ~~**Prueba con 2 o 3 familiares, uno mayor**~~ (hecha), con el boceto, siguiendo la regla del proyecto. Lo que salga cambia este documento.
+2. ~~**Permiso del párroco** para la foto.~~ (concedido) Si no llega, el fondo será el dibujado.
 3. **Cotejo de las 30 citas** con la Biblia de la CEE. Si no está hecho al publicar, la despedida sale solo con las citas ya cotejadas.
 
 ## 13. Construcción y estimación

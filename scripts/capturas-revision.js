@@ -120,7 +120,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
           novedades: [{ id: 40, texto: 'Me han llamado para una segunda entrevista.', creada_en: hace(200), mi_reaccion: null, reacciones: [{ nombre: 'Luis', r: 'rezo' }, { nombre: 'Carmen', r: 'rezo' }, { nombre: 'María', r: 'acompano' }] }] },
         { id: 9, estado: 'gracias', texto: 'Por las pruebas de mi madre.', respuesta: '¡Han salido bien! Gracias por vuestras velas.', autor: 'Lucía', mia: false, para: { todos: true }, velas: 9, vela_hoy: false, creada_en: hace(6000), gracias_en: hace(240), novedades: [], mi_reaccion: 'gracias' },
       ];
-      const CAPILLA = { velas_hoy: 12, presentes: { nombres: ['Teresa'], mas: 0 }, acompanar: null, rato: 4,
+      const CAPILLA = { velas_hoy: 12, presentes: { nombres: ['Teresa'], mas: 0 }, acompanar: { id: 3, texto: 'Por mi madre, que empieza el tratamiento el lunes.', autor: 'Carmen', velas: 4 }, rato: 4,
         numeros: { peticiones: { familia: 3, mias: 1 }, gracias: { familia: 1, mias: 0 }, presentes: 1 } };
       // Números de cada tarjeta y la última vez que se abrió (lo posterior sale como «Nuevo»).
       Object.assign(PET[0], { nuevas: 1, vista_en: hace(60) }); Object.assign(PET[2], { nueva: true }); Object.assign(PET[3], { nuevas: 1, vista_en: hace(60) });
@@ -131,13 +131,18 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
         if (u === '/api/peticiones' && m === 'GET') return j(new URL(r.request().url()).searchParams.get('filtro') === 'mias' ? PET.filter(x => x.mia) : PET);
         const d = u.match(/^\/api\/peticiones\/(\d+)$/); if (d && m === 'GET') return j(PET.find(x => x.id === +d[1]));
         if (u === '/api/capilla') return j(CAPILLA);
+        if (u === '/api/rato') return j({ intenciones: [{ id: 3, texto: 'Por mi madre, que empieza el tratamiento el lunes.', autor: 'Carmen', mia: false }, { id: 8, texto: 'Por el trabajo nuevo.', autor: 'Ana', mia: true }] });
+        if (u === '/api/peticiones/3/vela') return j({ velas: 5, vela_hoy: true });
         if (u === '/api/familia') return j([{ id: 2, nombre: 'Carmen' }, { id: 3, nombre: 'Jorge' }, { id: 4, nombre: 'Luis' }, { id: 5, nombre: 'María' }, { id: 6, nombre: 'Pedro' }]);
         if (u === '/api/grupos') return j([{ id: 2, nombre: 'Hermanos', miembros: [2, 3, 4, 5, 6] }]);
         return r.fulfill({ status: 204, body: '' });
       });
       await p.goto('http://app.local/?capilla=1'); await p.evaluate(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
       await p.goto('http://app.local/?capilla=1'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
-      await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await foto('24-capilla-portada');
+      await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await p.locator('.cap-acompana').waitFor(); await foto('24-capilla-portada', true);
+      await p.evaluate(() => capIr('rato')); await p.locator('.cap-rato-texto').waitFor(); await foto('24b-rato');
+      await p.getByRole('button', { name: 'Salir' }).click(); await p.getByRole('button', { name: 'Encender una vela' }).click(); await p.locator('.cap-cierre').waitFor(); await foto('24c-cierre-vela');
+      await p.getByRole('button', { name: 'Volver a la capilla' }).click(); await p.locator('.cap-puerta').first().waitFor();
       await p.locator('.cap-puerta').first().click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('25-peticiones', true);
       await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('26-detalle');
       await p.goBack(); await p.locator('.cap-tarjeta').first().waitFor();

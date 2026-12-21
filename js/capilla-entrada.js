@@ -1,0 +1,298 @@
+/* La entrada de La capilla, un lugar donde descansar (diseño del 19 dic 2026, probado con la familia).
+   Acoge antes de pedir nada: la lámpara del Santísimo, siempre encendida, y una frase del día.
+   Después, lo que hay (velas de hoy, avisos, quien te tiene presente) y lo que puedes hacer:
+   dejar lo que traes, acompañar a alguien o quedarte «Un rato por todos». Cada gesto termina
+   con un cierre que tranquiliza. Usa capEl, api, capIr… de capilla.js y capilla-peticiones.js. */
+
+/* ---------- frases del día (docs/frases-capilla.md, aprobadas por Juan el 19 dic) ---------- */
+// ★ = solo si hoy hay velas (siempre verdad). La 16 queda fuera hasta que Juan la revise:
+// «Alguna también es por ti» puede no ser cierto para quien no ha pedido nada.
+const CAP_BIENVENIDAS = [
+  'Deja aquí lo que te pesa. No tienes que llevarlo solo.',
+  'Lo que traes, Dios ya lo conoce. Ponlo en sus manos.',
+  'No hace falta tenerlo todo resuelto para entrar.',
+  'Lo que te preocupa, cuéntaselo. Él escucha.',
+  'Aquí puedes dejar el cansancio en la puerta.',
+  'No tienes que buscar palabras bonitas. Basta con ser sincero.',
+  'Lo que no sabes cómo resolver, déjalo en sus manos.',
+  'Respira despacio. Aquí no hay prisa.',
+  'Lo bueno también se comparte. ¿Qué agradeces hoy?',
+  'Cada alegría que cuentas es una alegría de toda la familia.',
+  'Mira el día con calma: seguro que hay algo que agradecer.',
+  'Dar gracias también es rezar.',
+  'Las pequeñas alegrías también cuentan.',
+  'Lo que salió bien, cuéntaselo a Dios y a la familia.',
+  'Aquí nadie reza solo. La familia está contigo.',
+  'Lo que pides aquí lo sostiene toda la familia.',
+  'Rezas con los tuyos, aunque cada uno esté en su casa.',
+  'Aquí cabe todo lo que traes, y también quien lo trae.',
+  'Nadie está de más en esta capilla.',
+  '★Hoy ya hay velas encendidas. Puedes sumar la tuya.',
+  'Pasa y descansa. Él está aquí.',
+  'Un momento de silencio basta. Él hace el resto.',
+  'La lámpara siempre está encendida. Él te espera.',
+  'Quédate un rato. No hace falta decir nada.',
+  'Él sabe lo que necesitas antes de que lo pidas.',
+  'Descansa en Él. Esto no depende solo de ti.',
+  'Aquí puedes estar sin hacer nada más que estar.',
+  'Él te mira con cariño, también hoy.',
+  'Lo que hoy no pudiste, Él lo sostiene.',
+];
+// Despedida: citas bíblicas escritas de memoria. Solo salen las cotejadas con la Biblia de la CEE
+// (cotejada: true). Mientras no haya ninguna, la entrada no muestra despedida.
+const CAP_DESPEDIDAS = [
+  ['La paz os dejo, mi paz os doy.', 'Juan 14, 27'], ['Descargad en él todo vuestro agobio, porque él cuida de vosotros.', '1 Pedro 5, 7'],
+  ['Estad siempre alegres en el Señor; os lo repito, estad alegres.', 'Filipenses 4, 4'], ['El Señor te bendiga y te guarde.', 'Números 6, 24'],
+  ['Venid a mí todos los que estáis cansados y agobiados, y yo os aliviaré.', 'Mateo 11, 28'], ['Donde dos o tres están reunidos en mi nombre, allí estoy yo en medio de ellos.', 'Mateo 18, 20'],
+  ['Este es el día que hizo el Señor: sea nuestra alegría y nuestro gozo.', 'Salmo 118, 24'], ['El Señor es mi pastor, nada me falta.', 'Salmo 23, 1'],
+  ['Yo estoy con vosotros todos los días, hasta el final de los tiempos.', 'Mateo 28, 20'], ['No temas, que yo estoy contigo.', 'Isaías 41, 10'],
+  ['Encomienda al Señor tu camino, confía en él, y él actuará.', 'Salmo 37, 5'], ['Que no tiemble vuestro corazón ni se acobarde.', 'Juan 14, 27'],
+  ['Dad gracias en toda ocasión.', '1 Tesalonicenses 5, 18'], ['El Señor está cerca.', 'Filipenses 4, 5'],
+  ['Sé de quién me he fiado.', '2 Timoteo 1, 12'], ['Mi alma descansa solo en Dios.', 'Salmo 62, 2'],
+  ['Te basta mi gracia.', '2 Corintios 12, 9'], ['Dios es amor.', '1 Juan 4, 8'],
+  ['Pedid y se os dará; buscad y hallaréis; llamad y se os abrirá.', 'Mateo 7, 7'], ['Proclama mi alma la grandeza del Señor.', 'Lucas 1, 46'],
+  ['Aunque camine por cañadas oscuras, nada temo, porque tú vas conmigo.', 'Salmo 23, 4'], ['Alegraos con los que están alegres; llorad con los que lloran.', 'Romanos 12, 15'],
+  ['Llevad los unos las cargas de los otros.', 'Gálatas 6, 2'], ['Dad gracias al Señor porque es bueno, porque es eterna su misericordia.', 'Salmo 136, 1'],
+  ['Yo soy la luz del mundo.', 'Juan 8, 12'], ['Hágase en mí según tu palabra.', 'Lucas 1, 38'],
+  ['En paz me acuesto y en seguida me duermo, porque tú solo, Señor, me haces vivir tranquilo.', 'Salmo 4, 9'], ['Mirad cómo crecen los lirios del campo.', 'Mateo 6, 28'],
+  ['Os he dicho esto para que mi alegría esté en vosotros.', 'Juan 15, 11'], ['Id en paz.', 'Lucas 7, 50'],
+].map(([texto, cita]) => ({ texto, cita, cotejada: false }));
+
+// Número de día (en Madrid) para elegir la frase: cambia cada día y no se repite la del día anterior.
+function capDiaDelAno() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
+}
+// La frase de hoy; si es ★ y no hay velas (o aún no se sabe), la siguiente.
+function capFraseDelDia(hayVelas) {
+  const n = CAP_BIENVENIDAS.length, i = capDiaDelAno() % n;
+  const f = CAP_BIENVENIDAS[i];
+  return f.startsWith('★') ? (hayVelas ? f.slice(1) : CAP_BIENVENIDAS[(i + 1) % n]) : f;
+}
+function capDespedidaDelDia() {
+  const ok = CAP_DESPEDIDAS.filter(d => d.cotejada);
+  return ok.length ? ok[capDiaDelAno() % ok.length] : null;
+}
+
+/* ---------- la lámpara y el fondo (adorno: el lector de pantalla no los lee) ---------- */
+function capLampara() {
+  const l = capEl('div', { clase: 'cap-lampara', 'aria-hidden': 'true' });
+  l.innerHTML = '<div class="aura"></div><div class="charco"></div><div class="vaso"><div class="culo"></div><div class="cera"><div class="llama"></div></div>'
+    + '<div class="cristal"></div><div class="luz-dentro brillo"></div><div class="reflejo"></div><div class="borde"></div></div>';
+  return l;
+}
+const capFondo = () => capEl('div', { clase: 'cap-fondo', 'aria-hidden': 'true' }, capEl('div', { clase: 'cap-foto' }));
+function capSello() {
+  const s = capEl('div', { clase: 'cap-sello', 'aria-hidden': 'true' }); s.innerHTML = CAP_ICONO + '<span>La capilla</span>';
+  return s;
+}
+
+/* ---------- la entrada ---------- */
+CAP_PANTALLAS.portada = () => {
+  const puerta = (estado, ico, titulo, sub) => {
+    const numero = capEl('span', { clase: 'num-nov', hidden: '' });
+    const b = capEl('button', { type: 'button', clase: 'cap-puerta', on: () => capIr('peticiones', { pest: estado }) },
+      capEl('span', { clase: 'cap-puerta-ico', 'aria-hidden': 'true', texto: ico }),
+      capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', { texto: titulo }), capEl('span', { clase: 'cap-puerta-sub', texto: sub })),
+      numero, capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' }));
+    b.poner = n => {
+      numero.hidden = !n; numero.textContent = n > 9 ? '9+' : String(n || '');
+      if (n) b.setAttribute('aria-label', `${titulo}, ${capNovedadesTxt(n)}`); else b.removeAttribute('aria-label');
+    };
+    return b;
+  };
+  const pPide = puerta('pide', '🙏', 'Peticiones', 'Lo que pide la familia y lo tuyo');
+  const pGracias = puerta('gracias', '🙌', 'Gracias', 'Lo que agradece la familia');
+  const puertas = capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' }, pPide, pGracias);
+  const frase = capEl('p', { clase: 'cap-frase-dia', texto: capFraseDelDia(false) });
+  // Huecos para lo que llega del servidor: con avisos, las puertas suben bajo la lámpara.
+  const arriba = capEl('div', { clase: 'cap-arriba' }), medio = capEl('div', { clase: 'cap-medio' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
+  const despedida = capDespedidaDelDia();
+  const nodos = [
+    capFondo(), capSello(),
+    capEl('header', { clase: 'cap-umbral' },
+      capLampara(),
+      capEl('p', { clase: 'cap-presencia', texto: 'La lámpara siempre está encendida: Dios está aquí.' }),
+      capEl('h1', { id: 'capT', clase: 'sr', texto: 'La capilla', tabindex: '-1' }),
+      frase),
+    cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : null,
+    arriba,
+    capEl('section', { clase: 'cap-traes', 'aria-labelledby': 'capTraesT' },
+      capEl('h2', { clase: 'cap-traes-t', id: 'capTraesT', texto: 'Deja aquí lo que traes' }),
+      capEl('div', { clase: 'cap-acciones' },
+        capEl('button', { type: 'button', clase: 'btn primary', on: () => capIr('pedir', { estado: 'pide' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙏 ' }), 'Pedir oración'),
+        capEl('button', { type: 'button', clase: 'btn', on: () => capIr('pedir', { estado: 'gracias' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙌 ' }), 'Dar gracias'))),
+    medio,
+    abajo,
+    despedida ? capEl('p', { clase: 'cap-despedida' }, `«${despedida.texto}»`, capEl('span', { clase: 'cap-desp-cita', texto: despedida.cita })) : null,
+    // Se usa poco: enlaces discretos, no otra puerta que compita con rezar.
+    capEl('div', { clase: 'cap-enlaces' },
+      capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capMisGrupos', texto: 'Mis grupos ›', 'aria-label': 'Mis grupos', on: () => capIr('grupos') }),
+      typeof abrirAvisos === 'function' ? capEl('button', { type: 'button', clase: 'btn link cap-mis-grupos', id: 'capAvisos', texto: 'Avisos ›', 'aria-label': 'Avisos', on: abrirAvisos }) : null),
+    typeof avisosOfertaPortada === 'function' ? avisosOfertaPortada() : null,   // capilla-avisos.js, una vez
+  ];
+  // Lo del servidor es un añadido: sin red o con error, la entrada sigue sirviendo tal cual.
+  // Si tarda, nada sube por encima de «Pedir oración»: lo que llega va debajo, para no mover el botón bajo el dedo.
+  const pintadaEn = performance.now();
+  // Sin red o con error del servidor: la entrada sigue sirviendo, con un aviso tranquilo (y «Reintentar» si hay red).
+  const sinDatos = conRed => {
+    if (!frase.isConnected) return;
+    medio.replaceChildren(capEl('div', { clase: 'cap-sin-datos' }, capEstado('Sin conexión. Lo verás al volver a tener red.'),
+      conRed ? capBoton('Reintentar', () => pintarCapilla(), false) : null));
+  };
+  api('/api/capilla').then(r => {
+    if (!frase.isConnected) return;   // ya se ha salido de la entrada
+    if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
+    if (r.estado !== 200 || !r.datos || !r.datos.numeros) { sinDatos(true); return; }
+    const d = r.datos, t = capTotales(d.numeros), pronto = performance.now() - pintadaEn < CAP_SIN_SALTO_MS;
+    const donde = pronto ? arriba : medio;
+    pPide.poner(t.peticiones); pGracias.poner(t.gracias);
+    if (pronto && d.velas_hoy > 0) frase.textContent = capFraseDelDia(true);   // solo si no se ha leído ya otra
+    if (d.velas_hoy > 0) donde.append(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),
+      `Hoy la familia ha encendido ${capPlural(d.velas_hoy, 'vela', 'velas')}.`));
+    if ((t.peticiones || t.gracias) && pronto) arriba.append(puertas);
+    if (d.presentes && d.presentes.nombres.length) {
+      const quien = capNombres(d.presentes), varios = d.presentes.nombres.length + (d.presentes.mas || 0) > 1;
+      const titulo = `${quien} ${varios ? 'te tienen' : 'te tiene'} presente`;
+      donde.append(capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => capIr('presente', { titulo, varios }) },
+        capEl('span', { clase: 'cap-abrazo-ico', 'aria-hidden': 'true', texto: '❤️' }),
+        capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.')));
+      capAvisosVistos('/api/capilla/vista', {});   // ya se ha leído aquí: deja de contar en la barra
+    }
+    if (d.acompanar) medio.append(capAcompanar(d.acompanar));
+    if (d.rato > 0) medio.append(capEl('section', { clase: 'cap-rato-inv', 'aria-labelledby': 'capRatoT' },
+      capEl('h2', { clase: 'cap-h2', id: 'capRatoT', texto: 'Un rato por todos' }),
+      capEl('p', { clase: 'cap-opc-sub', texto: 'Reza un momento por cada intención, de una en una.' }),
+      capBoton('Un rato por todos', () => capIr('rato'), false, 'capRato')));
+    capNumero(t.barra - (d.presentes && d.presentes.nombres.length ? d.numeros.presentes || 0 : 0));
+  }).catch(() => sinDatos(false));
+  return nodos;
+};
+
+/* ---------- «Acompaña ahora»: rezar por alguien con un solo gesto ---------- */
+function capAcompanar(a) {
+  const quien = a.autor || 'alguien de la familia';
+  const aviso = capEl('p', { clase: 'cap-msg', role: 'status' });   // la entrada no tiene #capMsg: el aviso va aquí
+  const b = capBoton('Encender una vela', async () => {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    b.setAttribute('aria-disabled', 'true');
+    let r = null;
+    try { r = await api(`/api/peticiones/${a.id}/vela`, { metodo: 'POST', cuerpo: {} }); } catch {}
+    b.removeAttribute('aria-disabled');
+    if (r && r.estado === 200) {
+      contar('capilla-vela');
+      const otras = Math.max(0, (r.datos.velas || 1) - 1), por = a.autor ? `por lo que pide ${a.autor}` : 'por esta petición';
+      capCierre('vela', otras ? `Junto a la de ${capPlural(otras, 'persona más', 'personas más')}, ${por}.` : `Es la primera vela ${por}.`);
+      return;
+    }
+    if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }   // en la entrada no hay nada escrito que guardar
+    aviso.textContent = 'No se ha podido encender la vela. Inténtalo de nuevo.'; aviso.classList.add('cap-error');
+  }, true, 'capAcompanarVela');
+  return capEl('section', { clase: 'cap-acompana', 'aria-labelledby': 'capAcompanaT' },
+    capEl('h2', { clase: 'cap-h2', id: 'capAcompanaT', texto: 'Acompaña ahora' }),
+    capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: `Por lo que pide ${quien}` })),
+    capEl('p', { clase: 'cap-texto', texto: a.texto }),
+    capEl('div', { clase: 'cap-tarjeta-btns' }, b, capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: a.id }) })), aviso);
+}
+
+/* ---------- cierres: cada gesto termina con calma ---------- */
+const CAP_CIERRES = {
+  pedir: ['Ya no lo llevas solo', 'La familia lo sabe y reza contigo. Descansa: está en buenas manos.'],
+  gracias: ['Gracias a Dios', 'Tu alegría ya es la de toda la familia.'],
+  contar: ['Gracias por contarlo', 'Quienes te acompañan ya saben cómo va.'],
+  vela: ['Tu vela está encendida', ''],
+  todas: ['Tu vela está encendida', 'Por todas las intenciones de la familia.'],
+};
+// Vuelve a la entrada quitando del historial lo que hubiera encima.
+function capAPortada() {
+  if (capNav.n > 0) { history.go(-capNav.n); return; }
+  // El cierre estaba en el sitio de la entrada: se deja la entrada en el historial, para que «atrás» no lo repita.
+  capNav.pantalla = 'portada'; capNav.datos = {}; capNav.foco = true;
+  try { history.replaceState({ capilla: 1, pantalla: 'portada', datos: {}, n: 0 }, ''); } catch {}
+  pintarCapilla(); scrollTo(0, 0);
+}
+// El cierre ocupa el sitio de la pantalla actual: «atrás» no vuelve a un formulario ya enviado.
+function capCierre(tipo, texto, extra = {}) {
+  capNav.pantalla = 'cierre'; capNav.datos = { tipo, texto, ...extra }; capNav.foco = true;
+  try { history.replaceState({ capilla: 1, pantalla: 'cierre', datos: capNav.datos, n: capNav.n }, ''); } catch {}
+  pintarCapilla(); scrollTo(0, 0);
+}
+CAP_PANTALLAS.cierre = d => {
+  const [titulo, base] = CAP_CIERRES[d.tipo] || CAP_CIERRES.gracias;
+  const pie = capEl('div', { clase: 'cap-cierre-pie' }, ...capPieCierre(d));
+  return [capEl('div', { clase: 'cap-cierre', role: 'status' },
+    capLampara(),
+    capEl('h1', { id: 'capT', tabindex: '-1', texto: titulo }),
+    base ? capEl('p', { texto: base }) : null,
+    d.texto ? capEl('p', { clase: 'cap-cierre-extra', texto: d.texto }) : null,
+    d.tipo === 'pedir' && d.ofrecerAvisos && typeof avisosOfertaPeticion === 'function' ? avisosOfertaPeticion() : null,
+    pie)];
+};
+// Después de pedir: «Un rato por todos» solo si hay intenciones de otros (d.rato), para no prometer lo que no hay.
+function capPieCierre(d) {
+  if (d.tipo === 'pedir' && d.rato > 0) return [capEl('p', { texto: '¿Te quedas un momento? Reza tú también por lo que pide la familia.' }),
+    capBoton('Un rato por todos', () => capIr('rato'), true, 'capRato'),
+    capEl('button', { type: 'button', clase: 'btn link', id: 'capVolverCapilla', texto: 'Volver a la capilla', on: capAPortada })];
+  return [capBoton('Volver a la capilla', capAPortada, true, 'capVolverCapilla')];
+}
+// El cierre sale enseguida; cuando se sabe si hay intenciones de otros, se añade la invitación (si sigue en pantalla).
+function capCierreRato(n) {
+  const pie = $('.cap-cierre-pie');
+  if (!n || !pie || !cap.abierta || capNav.pantalla !== 'cierre' || capNav.datos.tipo !== 'pedir') return;
+  capNav.datos = { ...capNav.datos, rato: n };
+  try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {}
+  pie.replaceChildren(...capPieCierre(capNav.datos));
+}
+
+/* ---------- «Un rato por todos»: intenciones de una en una, con principio y fin ---------- */
+CAP_PANTALLAS.rato = d => {
+  const hueco = capEl('div', { clase: 'cap-rato', 'aria-busy': 'true' }, capLampara(), capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+  const pintar = (lista, paso) => {
+    hueco.removeAttribute('aria-busy');
+    if (paso < lista.length) {
+      const it = lista[paso], primeraMia = it.mia && (paso === 0 || !lista[paso - 1].mia);
+      hueco.replaceChildren(capLampara(),
+        capEl('p', { clase: 'cap-rato-paso', texto: primeraMia ? 'Lo tuyo' : `${paso + 1} de ${lista.length}` }),
+        capEl('h2', { id: 'capRatoP', tabindex: '-1', clase: 'cap-rato-quien', texto: it.mia ? 'Lo pones en manos de Dios' : `Por lo que pide ${it.autor || 'alguien de la familia'}` }),
+        capEl('p', { clase: 'cap-rato-texto', texto: it.texto }),
+        capBoton('Amén · Siguiente', () => pintar(lista, paso + 1), true, 'capAmen'),
+        capEl('button', { type: 'button', clase: 'btn link', texto: 'Salir', on: capAPortada }));
+    } else {
+      const ids = lista.filter(x => !x.mia).map(x => x.id);
+      hueco.replaceChildren(capLampara(),
+        capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }),
+        capEl('h2', { id: 'capRatoP', tabindex: '-1', clase: 'cap-rato-quien', texto: 'Padre nuestro, por todas estas intenciones de la familia' }),
+        capBoton('Amén · Volver a la capilla', capAPortada, true, 'capAmenFin'),
+        ids.length ? capEl('button', { type: 'button', clase: 'btn link', id: 'capVelaTodas', texto: 'Encender una vela por todas', on: async ev => {
+          const b = ev.currentTarget; if (b.getAttribute('aria-disabled') === 'true') return;
+          b.setAttribute('aria-disabled', 'true');
+          let r = null;
+          try { r = await api('/api/rato/velas', { metodo: 'POST', cuerpo: { ids } }); } catch {}
+          b.removeAttribute('aria-disabled');
+          if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capCierre('todas', ''); return; }
+          if (r && r.estado === 401) { capSesionCaducada(); return; }
+          capDecir('No se ha podido encender. Inténtalo de nuevo.', true);
+        } }) : null);
+    }
+    requestAnimationFrame(() => { const t = $('#capRatoP'); if (t) t.focus({ preventScroll: true }); });
+  };
+  const cargar = async () => {
+    const r = await capTraer('/api/rato', hueco, cargar);
+    if (!r) return;
+    if (!r.intenciones.length) { hueco.removeAttribute('aria-busy'); hueco.replaceChildren(capLampara(), capEl('p', { clase: 'cap-vacio', texto: 'Ahora no hay intenciones que rezar. Puedes quedarte en silencio un momento.' }), capBoton('Volver a la capilla', capAPortada, false)); return; }
+    pintar(r.intenciones, 0);
+  };
+  cargar();
+  return [capSubCab('Un rato por todos'), capMsg(), hueco];
+};
+
+/* ---------- «Llama de La capilla: Se mueve / Quieta» (en «Más»): la para del todo (WCAG 2.2.2) ---------- */
+function capAplicarLlamaQuieta(si) {
+  document.documentElement.classList.toggle('llama-quieta', si);
+  document.querySelectorAll('[data-llama]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.llama === 'quieta') === si)));
+}
+capAplicarLlamaQuieta(capLeer('pl-llama-quieta') === '1');
+document.querySelectorAll('[data-llama]').forEach(b => b.addEventListener('click', () => {
+  const si = b.dataset.llama === 'quieta'; capGuardar('pl-llama-quieta', si ? '1' : null); capAplicarLlamaQuieta(si);
+}));

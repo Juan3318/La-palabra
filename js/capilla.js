@@ -93,6 +93,7 @@ function segunPersona(p) {
   capGuardar('pl-capilla-estado', 'miembro');
   cap.vista = capLeer('pl-capilla-bienvenida') ? 'miembro' : 'bienvenida';
 }
+const capConocida = () => capLeer('pl-capilla-estado') === 'miembro' && !!capLeer('pl-capilla-bienvenida');
 async function comprobarCapilla() {
   cap.aviso = ''; cap.avisoBien = false;
   if (capEnIphone() && !capInstalada() && !capLeer('pl-capilla-estado')) { cap.vista = 'instalar'; pintarCapilla(); return; }
@@ -104,8 +105,8 @@ async function comprobarCapilla() {
       const antes = capLeer('pl-capilla-estado');
       if (antes === 'pendiente') { capGuardar('pl-capilla-estado', null); cap.vista = 'rechazado'; }
       else cap.vista = antes === 'miembro' ? 'volver' : 'invitar';
-    } else { cap.vista = 'sin-conexion'; }
-  } catch { cap.vista = 'sin-conexion'; }
+    } else { cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }
+  } catch { cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }   // quien ya es de La capilla entra igual: la lámpara no se apaga sin red
   pintarCapilla();
 }
 async function capEntrar(credential) {
