@@ -3,19 +3,22 @@
    intercepta sus peticiones. Sirve para que la app abra sin conexión.
 
    Estrategias:
-   - El código de la app (index.html, css/, js/, manifiesto): primero la red, para coger
-     siempre la última versión; si no hay conexión, la copia guardada.
+   - El código de la app (la página, css/, js/, manifiesto): primero la red, para coger
+     siempre la última versión; si no hay conexión, la copia guardada. Al abrir la app, si
+     internet no contesta en 4 segundos, se abre con la copia guardada y no se queda esperando.
+   - La página se guarda con la dirección «./», no «index.html»: en lapalabradehoy.org (Cloudflare)
+     «index.html» redirige a «/», y el móvil se niega a abrir una página guardada que es una
+     redirección («el servidor no responde» en el icono del iPhone, 20 dic 2026).
    - pdf.js, fuentes e iconos (vendor/, icons/): primero la copia guardada (no cambian).
 
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v74';
+const VERSION = 'v75';
 const CACHE = `palabra-${VERSION}`;
 
 const PRECACHE = [
   './',
-  'index.html',
   'manifest.webmanifest',
   'css/app.css',
   'css/capilla-fondo.jpg',
@@ -51,7 +54,7 @@ self.addEventListener('fetch', event => {
   // Lo de la comunidad (api/) nunca se guarda sin conexión, y las páginas sueltas (privacidad) no deben tocar la copia de la app
   if (/^(api|prueba-google|privacidad)\//.test(path)) return;
   if (req.mode === 'navigate') {
-    event.respondWith(networkFirst(req, 'index.html'));
+    event.respondWith(networkFirst(req, './', ESPERA_PAGINA));
   } else if (url.origin === location.origin && /^(vendor|icons)\//.test(path)) {
     event.respondWith(cacheFirst(req));
   } else if (url.origin === location.origin) {
@@ -60,17 +63,30 @@ self.addEventListener('fetch', event => {
   // El resto (Google al entrar en La capilla, el recuento de uso) va directo a la red.
 });
 
-async function networkFirst(req, key = req) {
+const ESPERA_PAGINA = 4000;   // milisegundos que se espera a internet antes de abrir con la copia guardada
+
+async function networkFirst(req, key = req, espera = 0) {
   const cache = await caches.open(CACHE);
-  try {
-    // 'no-cache': pregunta siempre al servidor si hay versión nueva, sin fiarse de la copia
-    // que el navegador guarda unos minutos (si no ha cambiado, la respuesta es mínima).
-    const res = await fetch(req, { cache: 'no-cache' });
-    if (res.ok) cache.put(key, res.clone());
+  // 'no-cache': pregunta siempre al servidor si hay versión nueva, sin fiarse de la copia
+  // que el navegador guarda unos minutos (si no ha cambiado, la respuesta es mínima).
+  const red = fetch(req, { cache: 'no-cache' }).then(res => {
+    if (res.ok && !res.redirected) cache.put(key, res.clone());
     return res;
-  } catch {
-    return (await cache.match(key, { ignoreSearch: true })) || Response.error();
+  });
+  const copia = () => cache.match(key, { ignoreSearch: true }).then(limpia);
+  if (espera) {
+    // Lo que llegue antes: la red, o la copia guardada pasados unos segundos (si la hay).
+    const tarde = new Promise(ok => setTimeout(ok, espera)).then(copia);
+    const conCopia = tarde.then(c => c || red);   // sin copia guardada, se sigue esperando a la red
+    return Promise.race([red, conCopia]).catch(async () => (await copia()) || Response.error());
   }
+  try { return await red; } catch { return (await copia()) || Response.error(); }
+}
+
+// Una copia guardada que vino de una redirección no se puede abrir como página: se rehace limpia.
+async function limpia(res) {
+  if (!res || !res.redirected) return res;
+  return new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers });
 }
 
 async function cacheFirst(req) {
