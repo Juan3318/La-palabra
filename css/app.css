@@ -437,10 +437,7 @@ h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em
 .orar-fila{display:flex;align-items:center;gap:8px;margin-top:10px;font:500 15px Inter,sans-serif}
 .orar-fila span{flex:1}
 .orar-min-s{min-height:44px;padding:0 12px;border:0;border-radius:22px;background:rgba(241,226,201,.12);color:#f1e2c9;font:600 14px Inter,sans-serif;cursor:pointer}
-.orar-sem{display:flex;align-items:center;gap:10px;margin:16px 0 0;font:500 13px Inter,sans-serif;color:#c4ae8f}
-.orar-dots{display:flex;gap:6px}.orar-dots i{width:9px;height:9px;border-radius:50%;background:rgba(241,226,201,.2)}.orar-dots i.si{background:#e8a07a}
 .orar-blq.compacto{padding:16px 20px}
-.orar-blq.compacto .orar-sem{margin-top:10px}
 .pal-preg{font:400 18px/1.4 Fraunces,Georgia,serif;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 .pal-hecho{font:500 13px Inter,sans-serif;color:var(--mute);margin:8px 0 0}
 
@@ -507,7 +504,6 @@ body.orando .bar{display:none}
 .ov-prim{background:#f1e2c9;color:#1b1511}.ov-sec{background:rgba(241,226,201,.12);color:#f1e2c9}
 @media(prefers-reduced-motion:reduce){.ov-resp,.ov-c>*,.ov-vela .ll,.ov-fin{animation:none}}
 .ov-oir.arriba{margin:0 0 22px}
-.orar-sem[hidden]{display:none}
 /* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
 .ov-concretar{margin-top:22px;display:flex;flex-direction:column;gap:10px}
 .ov-concretar label{display:flex;flex-direction:column;gap:6px;font:600 13px Inter,sans-serif;color:#e8a07a}

@@ -170,7 +170,7 @@ const CAP_VISTAS = {
     cargarGoogle().catch(() => {});   // se adelanta la carga mientras se leen las casillas
     return [
       capCabecera(CAP_LEMA),
-      capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un Rosario o una novena entre todos.' }),
+      capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal y un rato rezando por todos.' }),
       capEl('ol', { clase: 'cap-pasos' },
         capEl('li', { texto: 'Entras con tu cuenta de Google.' }),
         capEl('li', { texto: 'Juan te da paso.' }),
