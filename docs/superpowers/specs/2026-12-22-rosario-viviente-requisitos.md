@@ -69,6 +69,31 @@ Criterios de aceptación:
 - Al llegar el cierre, o al completarse antes, el Rosario se cierra y todos los que se unieron reciben un único aviso con lo rezado, nunca con lo que falta: «Entre todos habéis rezado 17 misterios por la madre de Ana» o «¡Rosario completo! Entre todos habéis rezado los 20 misterios por la madre de Ana».
 - Al cerrarse, quien convoca puede pasar su intención a «Dar gracias».
 
+## RU-06. Ver que otros rezan conmigo
+
+*Como persona que reza en un Rosario viviente, quiero ver que otros rezan conmigo, para sentirme acompañada sin que nadie quede señalado.*
+
+Criterios de aceptación:
+- Veo quién se ha unido: «Rezan contigo: Ana, Luis, María y 6 más». Unirse no es lo mismo que haber rezado.
+- **Un Rosario que crece**: solo se dibujan las cuentas de los misterios ya rezados, que se van encendiendo. Las que faltan no se dibujan (Juan eligió este término medio frente a las cuentas apagadas, que señalarían lo que falta).
+- Veo mi propio misterio y su estado («Rezado» o «Cuando puedas»). Solo lo veo yo.
+- Nunca veo quién ha rezado o no su misterio, ni cuántos faltan. Quien convoca ve solo el número de los que quedan (RU-04b).
+- Si se convocó sin nombre, no se revela quién lo convocó.
+
+## Requisitos no funcionales
+
+### RNF-01. Muy visual y que enamore
+
+*Abrir el Rosario viviente debe dar ganas de rezar: belleza, luz y movimiento suave, no listas ni formularios.* Juan lo pide expresamente («muy, muy visual, encantador, que quiera rezar el Rosario»).
+
+Ideas propuestas para el boceto (por decidir):
+- El Rosario que crece, con cuentas de luz cálida. Al completarse aparece la cruz y se ilumina entero un momento.
+- Al terminar tu misterio, tu cuenta brilla, sube y se engarza con las demás.
+- Una imagen para cada misterio, con pinturas clásicas de dominio público, comprobando la licencia de cada una.
+- El mismo lenguaje visual que La capilla: fondo oscuro y cálido, lámpara y luz de vela.
+- Accesible: con «Reducir movimiento», sin vuelos; todo lo visual se dice también con palabras para el lector de pantalla.
+- Coste: la animación y las imágenes suman alrededor de una sesión de trabajo.
+
 ## Pendientes de decidir
 
 - Cómo se ve el avance sin señalar a nadie.
