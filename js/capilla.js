@@ -75,6 +75,7 @@ function abrirCapilla() {
 function ocultarCapilla() {
   if (!cap.abierta) return;
   cap.abierta = false;
+  if (typeof rosSoltarLuz === 'function') rosSoltarLuz();
   $('#capilla').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden');
   document.body.classList.remove('en-capilla');
   $('#navCapilla').removeAttribute('aria-current');

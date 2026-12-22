@@ -94,6 +94,8 @@ function capSesionCaducada() {
 /* ---------- vista de miembro: elige la pantalla ---------- */
 const CAP_PANTALLAS = {};
 function vistaMiembro() {
+  // Fuera de la pantalla de rezar, la pantalla del móvil ya puede apagarse (capilla-rosario.js).
+  if (capNav.pantalla !== 'misterio' && typeof rosSoltarLuz === 'function') rosSoltarLuz();
   const f = CAP_PANTALLAS[capNav.pantalla] || CAP_PANTALLAS.portada;
   const nodos = f(capNav.datos);
   // Un aviso que deja la pantalla anterior («Compartido con…», «Grupo guardado.») se dice aquí.

@@ -4395,7 +4395,7 @@ test.describe('La capilla · Rosario viviente', () => {
       'POST /api/rosarios/7/rezado': async () => { veces++; await new Promise(x => setTimeout(x, 300)); return { estado: 200, datos: UNIDA({ rezados: [3], mis: [{ numero: 3, rezado: true, con: [], ya_rezado_por: null }] }) }; } });
     await abrirMisterio(page); await rezarTodas(page);
     await page.getByRole('button', { name: 'Rezado' }).dblclick();
-    await expect(cap(page)).toContainText('Tu misterio está rezado. Ana ya sabe que la acompañas.');
+    await expect(cap(page)).toContainText('Tu misterio está rezado. Ana ya sabe que le acompañas.');
     await expect(cap(page)).toContainText('¿Quieres rezar otro misterio?');
     expect(veces).toBe(1);
     expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/rosarios/7/rezado').cuerpo)).toEqual({ numero: 3 });
@@ -4504,7 +4504,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await servidor(page, { 'GET /api/rosarios/7': () => ({ estado: 200, datos }) });
     await abrirRosarioViviente(page);
     await expect(page.getByRole('button', { name: /mi intención/ })).toHaveCount(0);
-    datos = UNIDA({ abierto: false });
+    datos = UNIDA({ abierto: false, rezados: [1, 2] });
     await page.evaluate(() => capIr('rosario', { id: 7 }));
     await expect(cap(page)).toContainText('Entre todos habéis rezado');
     await expect(page.getByRole('button', { name: /mi intención|Elegir otro misterio/ })).toHaveCount(0);
@@ -4647,5 +4647,62 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.waitForTimeout(500);
     await expect(page.getByText('Tienes un misterio en La capilla')).toHaveCount(0);
     await expect(page.locator('#home')).not.toContainText(/\b(null|undefined|NaN)\b/);
+  });
+
+  // ---------- Revisión final ----------
+  test('tras convocar, «atrás» vuelve a la entrada de La capilla', async ({ page }) => {
+    await servidor(page, { 'GET /api/familia': { estado: 200, datos: FAMILIA(3) }, 'GET /api/rosarios/plazo': PLAZO,
+      'POST /api/rosarios': { estado: 201, datos: { id: 7, peticion_id: 5 } }, 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ mio: true, convoca: { quedan: 5, puede_ayuda: true, puede_alargar: true } }) } });
+    await empezarConvocar(page);
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByRole('button', { name: 'Convocar el Rosario' }).click();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await expect(cap(page)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rezar un Rosario juntos' })).toBeVisible();
+  });
+
+  test('tras rezar, «Volver al Rosario» y «atrás» no reabren las cuentas', async ({ page }) => {
+    let datos = UNIDA();
+    await servidor(page, { 'GET /api/rosarios/7': () => ({ estado: 200, datos }), 'POST /api/rosarios/7/rezado': () => { datos = UNIDA({ rezados: [3], mis: [{ numero: 3, rezado: true, con: [], ya_rezado_por: null }] }); return { estado: 200, datos }; } });
+    await abrirMisterio(page); await rezarTodas(page);
+    await page.getByRole('button', { name: 'Rezado' }).click();
+    await page.getByRole('button', { name: 'Volver al Rosario' }).click();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+    await page.goBack();
+    await expect(page.locator('.ros-cuenta-btn')).toHaveCount(0);
+    await page.evaluate(() => capIr('misterio', { id: 7, numero: 3 }));
+    await expect(cap(page)).toContainText('Ya has rezado este misterio. Gracias por acompañar.');
+    await expect(page.locator('.ros-cuenta-btn')).toHaveCount(0);
+  });
+
+  test('la pantalla deja de mantenerse encendida al salir con el «atrás» del móvil', async ({ page }) => {
+    await page.addInitScript(() => { window.__luz = { pedidas: 0, sueltas: 0 };
+      Object.defineProperty(navigator, 'wakeLock', { value: { request: () => { window.__luz.pedidas++; return Promise.resolve({ release() { window.__luz.sueltas++; return Promise.resolve(); } }); } } }); });
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page);
+    await expect.poll(() => page.evaluate(() => window.__luz.pedidas)).toBe(1);
+    await page.goBack();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+    await expect.poll(() => page.evaluate(() => window.__luz.sueltas)).toBe(1);
+  });
+
+  test('alargar: un doble toque hace una sola llamada y no da un error falso', async ({ page }) => {
+    let veces = 0;
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ mio: true, convoca: { quedan: 3, puede_ayuda: false, puede_alargar: true } }) },
+      'POST /api/rosarios/7/alargar': async () => { veces++; await new Promise(x => setTimeout(x, 300)); return veces > 1 ? { estado: 409, datos: { error: 'ya-alargado' } } : { estado: 200, datos: UNIDA({ mio: true, convoca: { quedan: 3, puede_ayuda: false, puede_alargar: false } }) }; } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Alargar el plazo' }).click();
+    await page.getByRole('button', { name: 'Un día más' }).dblclick();
+    await expect(page.getByRole('button', { name: 'Alargar el plazo' })).toHaveCount(0);
+    expect(veces).toBe(1);
+    await expect(cap(page)).not.toContainText('No se ha podido');
+  });
+
+  test('cerrado sin ningún misterio rezado: nada de «0 misterios»', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ abierto: false, rezados: [] }) } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page)).toContainText('Gracias por uniros en oración.');
+    await expect(cap(page)).not.toContainText(/0 misterios|ningún misterio/);
   });
 });
