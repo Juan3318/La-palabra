@@ -328,3 +328,14 @@ export async function alargar(request, env, _jwks, [id]) {
   if (!meta.changes) return error('ya-alargado', 409);
   return responderVista(env, x.r.id, x.usuario.id);
 }
+
+// GET /api/rosarios/plazo?horas=24|72|168 o ?fecha=AAAA-MM-DD: la hora de cierre antes de convocar,
+// con el mismo cálculo que al convocar (la noche no cuenta). → { cierre }
+export async function plazoPrevisto(request, env) {
+  const { respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const q = new URL(request.url).searchParams;
+  const plazo = q.has('horas') ? { horas: Number(q.get('horas')) } : q.has('fecha') ? { fecha: q.get('fecha') } : null;
+  const p = plazoDe(plazo);
+  return p ? json({ cierre: p.cierre.toISOString() }) : error('plazo', 400);
+}

@@ -102,7 +102,7 @@ async function cacheFirst(req) {
 /* ---------- Avisos de La capilla (Fase 1C) ----------
    El servidor manda un aviso cifrado que solo este móvil puede leer. Trae quién y qué ha
    pasado («María pide oración.»), nunca el texto de una petición, y adónde llevar al tocarlo. */
-const DESTINOS = /^(detalle:\d{1,9}|para-ti|admin|capilla)$/;
+const DESTINOS = /^(detalle:\d{1,9}|rosario:\d{1,9}|para-ti|admin|capilla)$/;
 
 self.addEventListener('push', event => {
   let d = {};
