@@ -94,3 +94,110 @@ describe('convocar y ver un Rosario', () => {
     expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM rosarios WHERE id = ?').bind(id).first()).n).toBe(0);
   });
 });
+
+import { avisarUniones } from '../../worker/rosarios.js';
+const unirse = (m, id) => pedir(`/api/rosarios/${id}/unirse`, m, 'POST', {});
+const cambiar = (m, id, numero) => pedir(`/api/rosarios/${id}/misterio`, m, 'POST', { numero });
+const otro = (m, id) => pedir(`/api/rosarios/${id}/otro`, m, 'POST', {});
+const poner = (id, sql, ...v) => env.DB.prepare(`UPDATE rosarios SET ${sql} WHERE id = ?`).bind(...v, id).run();
+const gente = (p, n) => Promise.all(Array.from({ length: n }, (_, i) => miembro(`${p}-${i}`, `${p}${i}`)));
+
+describe('unirse y repartir los misterios', () => {
+  it('al unirse se recibe el siguiente libre, en orden', async () => {
+    const a = await miembro('ru-a1', 'Ana'), b = await miembro('ru-b1'), c = await miembro('ru-c1');
+    const { id } = (await convocar(a)).datos;
+    const vb = (await unirse(b, id)).datos;
+    expect(vb.unido).toBe(true);
+    expect(vb.mis).toEqual([{ numero: 2, rezado: false, con: [], ya_rezado_por: null }]);
+    expect((await unirse(c, id)).datos.mis[0].numero).toBe(3);
+    expect((await unirse(c, id)).datos.mis).toHaveLength(1);   // unirse dos veces no da otro
+  });
+
+  it('con todos cogidos hay segunda vuelta, y se ve con quién se comparte', async () => {
+    const a = await miembro('ru-a2', 'Ana'), [b, c, d, e, f] = await gente('ru2', 5);
+    const { id } = (await convocar(a)).datos;
+    for (const x of [b, c, d, e]) await unirse(x, id);
+    expect((await unirse(f, id)).datos.mis).toEqual([{ numero: 1, rezado: false, con: ['Ana'], ya_rezado_por: null }]);
+    const g = await miembro('ru2-g'), h = await miembro('ru2-h');
+    const anon = (await convocar(g, { anonima: true })).datos.id;
+    for (const x of [b, c, d, e]) await unirse(x, anon);
+    expect((await unirse(h, anon)).datos.mis[0].con).toEqual(['Alguien de la familia']);
+  });
+
+  it('dos a la vez no reciben el mismo misterio libre', async () => {
+    const a = await miembro('ru-a3', 'Ana'), [b, c] = await gente('ru3', 2);
+    const { id } = (await convocar(a)).datos;
+    const [rb, rc] = await Promise.all([unirse(b, id), unirse(c, id)]);
+    expect(new Set([rb.datos.mis[0].numero, rc.datos.mis[0].numero]).size).toBe(2);
+  });
+
+  it('se cambia a uno libre, no a uno ocupado; tras la mitad del plazo, sí', async () => {
+    const a = await miembro('ru-a4', 'Ana'), b = await miembro('ru-b4'), c = await miembro('ru-c4');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await unirse(c, id);   // b tiene el 2, c el 3
+    const r = await cambiar(b, id, 3);
+    expect(r.estado).toBe(400);
+    expect(r.datos.error).toBe('ocupado');
+    expect((await cambiar(b, id, 5)).datos.mis.map(m => m.numero)).toEqual([5]);
+    expect((await unirse(await miembro('ru-d4'), id)).datos.mis[0].numero).toBe(2);   // el 2 quedó libre
+    expect((await cambiar(b, id, 9)).datos.error).toBe('numero');
+    await poner(id, 'libera_en = ?', new Date(Date.now() - 1000).toISOString());
+    const v = (await cambiar(b, id, 3)).datos;
+    expect(v.mis).toEqual([{ numero: 3, rezado: false, con: [c.nombre], ya_rezado_por: null }]);
+  });
+
+  it('rezar otro misterio: uno libre, o ninguno', async () => {
+    const a = await miembro('ru-a5', 'Ana'), b = await miembro('ru-b5');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    expect((await otro(b, id)).datos.mis.map(m => m.numero)).toEqual([2, 3]);
+    await otro(b, id); await otro(b, id);   // 4 y 5
+    const r = await otro(b, id);
+    expect(r.estado).toBe(409);
+    expect(r.datos.error).toBe('ninguno');
+  });
+
+  it('el aviso de uniones va agrupado, como mucho uno cada 3 horas', async () => {
+    const a = await miembro('ru-a6', 'Ana'), [b, c, d] = await gente('ru6', 3);
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    expect(await avisos(a)).toEqual([{ cuerpo: '1 persona se ha unido a tu Rosario 📿', destino: `rosario:${id}` }]);
+    await unirse(c, id); await unirse(d, id);
+    expect(await avisos(a)).toHaveLength(1);
+    await avisarUniones(noche);
+    expect(await avisos(a)).toHaveLength(1);   // aún no han pasado 3 horas
+    await poner(id, 'union_avisada_en = ?', new Date(Date.now() - 4 * 36e5).toISOString());
+    await avisarUniones(noche);
+    expect((await avisos(a)).at(-1).cuerpo).toBe('2 personas se han unido a tu Rosario 📿');
+    await avisarUniones(noche);
+    expect(await avisos(a)).toHaveLength(2);
+  });
+
+  it('con el Rosario cerrado no se une nadie ni se cambia; quien no lo ve, 404', async () => {
+    const a = await miembro('ru-a7', 'Ana'), b = await miembro('ru-b7'), c = await miembro('ru-c7');
+    const { id } = (await convocar(a, { para: { personas: [b.id] } })).datos;
+    expect((await unirse(c, id)).estado).toBe(404);
+    expect((await cambiar(c, id, 2)).estado).toBe(404);
+    await poner(id, 'cerrado_en = ?', new Date().toISOString());
+    for (const r of [await unirse(b, id), await cambiar(a, id, 2), await otro(a, id)]) {
+      expect(r.estado).toBe(400);
+      expect(r.datos.error).toBe('cerrado');
+    }
+  });
+
+  it('cambiar u otro sin estar unido no vale', async () => {
+    const a = await miembro('ru-a8', 'Ana'), b = await miembro('ru-b8');
+    const { id } = (await convocar(a)).datos;
+    expect((await cambiar(b, id, 2)).datos.error).toBe('no-unido');
+    expect((await otro(b, id)).datos.error).toBe('no-unido');
+  });
+
+  it('darse de baja borra lo suyo del Rosario', async () => {
+    const a = await miembro('ru-a9', 'Ana'), b = await miembro('ru-b9');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    expect((await pedir('/api/yo', b, 'DELETE')).estado).toBe(204);
+    for (const t of ['rosario_unidos', 'rosario_misterios'])
+      expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE rosario_id = ? AND usuario_id = ?`).bind(id, b.id).first()).n).toBe(0);
+  });
+});
