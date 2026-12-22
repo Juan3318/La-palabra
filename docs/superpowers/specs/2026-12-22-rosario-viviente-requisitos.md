@@ -80,6 +80,31 @@ Criterios de aceptación:
 - Nunca veo quién ha rezado o no su misterio, ni cuántos faltan. Quien convoca ve solo el número de los que quedan (RU-04b).
 - Si se convocó sin nombre, no se revela quién lo convocó.
 
+## RU-07. Mi intención en el Rosario
+
+*Como persona invitada, quiero añadir mi propia intención al Rosario y poder cambiarla o retirarla, para que se rece también por lo que llevo sin perder el control de lo que escribo.*
+
+Criterios de aceptación:
+- Al unirme se me ofrece añadir una intención, sin obligación. Puedo añadirla después.
+- Elijo con mi nombre o sin él («Alguien de la familia»).
+- Todos los que rezan la ven.
+- Puedo cambiarla o retirarla mientras el Rosario esté abierto. Cambiarla no avisa a nadie. Retirarla la borra para todos.
+- Al cerrarse el Rosario ya no se puede cambiar.
+- Las mismas reglas que las peticiones: cifrada, como mucho 280 caracteres.
+- La forma visual (corona de rosas, velas en un altar, medallas en las cuentas…) se decide en el boceto, viendo dos o tres opciones dibujadas.
+
+## RU-08. Dónde y cómo se reza mi misterio
+
+*Como persona invitada, quiero rezar mi misterio en La capilla y que Hoy me recuerde con discreción que lo tengo, para unir mi oración con la de la familia sin mezclar mi oración personal.*
+
+Criterios de aceptación:
+- El misterio se reza **dentro de La capilla**, el lugar de recogimiento. Hoy sigue siendo la oración personal (decisión de Juan de diciembre, confirmada el 22).
+- En Hoy aparece una línea discreta, «Tienes un misterio en La capilla», que lleva allí con un toque. Sin cuenta atrás ni prisa. Desaparece al rezarlo o al cerrarse el Rosario.
+- Se reza con la escena del misterio (imagen y frase del Evangelio), las cuentas que se iluminan al tocarlas (Padrenuestro, diez Avemarías y Gloria) y las intenciones alrededor.
+- El texto de las oraciones está a un toque, para quien no las sabe.
+- Al terminar, mi cuenta se une al Rosario de la familia (RNF-01) y se enciende una vela en la petición de quien convocó.
+- Un cierre que tranquiliza: «Tu misterio está rezado. Ana ya sabe que la acompañas.» (Si se convocó sin nombre: «…Quien lo pidió ya sabe que le acompañas.»)
+
 ## Requisitos no funcionales
 
 ### RNF-01. Muy visual y que enamore
@@ -96,7 +121,5 @@ Ideas propuestas para el boceto (por decidir):
 
 ## Pendientes de decidir
 
-- Cómo se ve el avance sin señalar a nadie.
-- Cómo se suman las intenciones de los invitados.
-- Cómo se une a la oración personal (hallazgo 2 de la auditoría de finalidad del 22 dic).
+- Si el Rosario personal de Hoy puede ofrecerse también por lo que pide la familia (resto del hallazgo 2 de la auditoría del 22 dic). Se decide aparte, sin mezclar Hoy con La capilla.
 - Avisos al móvil del Rosario viviente.
