@@ -46,3 +46,7 @@ Estado: **propuesta de obras, sin confirmar todavía las fotos**. Wikimedia Comm
 4. **Recortarlas a la escena principal.** Varias celdas tienen santos dominicos a los lados que no forman parte del misterio.
 5. **Pie de cada pintura**, en pequeño: «Fra Angelico, La Transfiguración. San Marco, Florencia».
 6. **Que las vea el párroco**, junto con el dibujo de María.
+
+## Alternativa: siluetas de línea, como la de María (22 dic)
+
+Juan propone dibujar cada misterio con IA en el mismo estilo que su dibujo de María, en lugar de usar pinturas. Así todo el Rosario tiene un solo lenguaje visual y desaparece la duda sobre la licencia de las fotos. Las indicaciones para la herramienta de IA se le dieron en la conversación del 22 dic: un mensaje de estilo, con la imagen de María como referencia, y una frase por misterio. Antes de usarlas: Juan las revisa, las ve el párroco y se pasan a trazo dorado como la de María.
