@@ -4772,4 +4772,46 @@ test.describe('Calendario y Ajustes', () => {
     await page.keyboard.press('Escape');
     await expect(page.locator('#more')).toBeHidden();
   });
+
+  // ---------- Revisión del cambio ----------
+  test('abrir el calendario desde un «próximo evento» conserva el día elegido', async ({ page }) => {
+    await abrir(page);
+    await page.evaluate(() => { cal.key = '2027-01'; cal.sel = '2027-01-05'; abrirCalendario(); });
+    await expect(page.locator('#calTitle')).toContainText(/enero/i);
+    await page.keyboard.press('Escape');
+    await page.click('#moreBtn');
+    await expect(page.locator('#calTitle')).toContainText(/diciembre/i);
+  });
+
+  test('lo que queda tapado no recibe el foco ni el lector de pantalla', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    for (const s of ['#hero', '#home', 'footer']) await expect(page.locator(s)).toHaveAttribute('inert', '');
+    await expect(page.locator('.tabbar')).not.toHaveAttribute('inert', '');
+    await page.click('#ajustesBtn');
+    await expect(page.locator('#more')).toHaveAttribute('inert', '');
+    await page.goBack();
+    await expect(page.locator('#more')).not.toHaveAttribute('inert', '');
+    await expect(page.locator('#ajustesBtn')).toBeFocused();
+    await page.goBack();
+    for (const s of ['#hero', '#home', 'footer']) await expect(page.locator(s)).not.toHaveAttribute('inert', '');
+  });
+
+  test('dos toques seguidos en la barra no dejan pasos huérfanos en el historial', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await page.evaluate(() => { $('#shareBtn').click(); $('#shareBtn').click(); });
+    await expect(page.locator('#share')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#share')).toBeHidden();
+    expect(await page.evaluate(() => history.state && history.state.hoja)).toBeFalsy();
+  });
+
+  test('desde el lector, ir a un día del calendario no deja un «atrás» vacío', async ({ page }) => {
+    await abrir(page);
+    await page.click('#leerBtn'); await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await page.evaluate(() => goDay('2026-12-15'));
+    await expect(page.locator('#home')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state && (history.state.leer || history.state.hoja))).toBeFalsy();
+  });
 });

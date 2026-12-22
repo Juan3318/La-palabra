@@ -27,7 +27,7 @@ let pdfjsLib = null;
 
 let toastT = null;
 // Avisos: duran 6 segundos (tiempo para leerlos con calma) y se cierran al tocarlos
-const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#recibir', '#eventos', '#intenciones', '#share', '#ajustes', '#more'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
+const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#recibir', '#eventos', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
 $('#toast').addEventListener('click', () => msg(''));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
@@ -90,8 +90,20 @@ async function parseBuffer(buf) {
 /* ---------- Pantallas «Calendario» y «Ajustes» (boceto del 22 dic) ----------
    Son <dialog> no modales a pantalla completa, por encima del contenido y por debajo de la barra:
    la barra sigue a la vista y se vuelve con «‹», con el «atrás» del móvil o con Escape. */
+// Mientras están abiertas, lo que queda debajo es inerte: ni el foco ni el lector de pantalla llegan a ello.
+function inertesMas() {
+  const m = $('#more'), a = $('#ajustes'), alguna = m.open || a.open;
+  ['#hero', '#home', '#lector', '#capilla', 'footer'].forEach(s => { const e = $(s); if (e) e.inert = alguna; });
+  m.inert = a.open;
+}
 function abrirPantallaMas(d) {
+  if (!d.dataset.inerte) { d.dataset.inerte = '1'; d.addEventListener('close', () => {
+    inertesMas();
+    // Al cerrar los Ajustes, el foco vuelve a la rueda que los abrió.
+    if (d.id === 'ajustes' && $('#more').open) $('#ajustesBtn').focus({ preventScroll: true });
+  }); }
   if (!d.open) d.show();
+  inertesMas();
   const h = d.querySelector('h2'); if (h) h.focus({ preventScroll: true });
   d.scrollTop = 0;
 }

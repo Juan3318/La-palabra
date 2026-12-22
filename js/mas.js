@@ -10,9 +10,10 @@ const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const hasDay = iso => allDays().some(d => d.date === iso);
 
 /* Ir a un día: cierra la hoja, lo muestra desde la portada y sube al principio */
-function goDay(iso) {
-  if ($('#ajustes').open) $('#ajustes').close();
-  if (more.open) more.close();
+async function goDay(iso) {
+  // Primero se cierran el calendario y los Ajustes y se deshace su paso en el historial;
+  // así closeReader() encuentra el paso del lector y lo quita, sin dejar un «atrás» vacío.
+  await cerrarPantallasMas();
   state.date = iso; state.mass = 0; state.alt = false;
   render();
   closeReader(); reader.idx = 0; requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' }));
@@ -123,22 +124,25 @@ $('#goToday').addEventListener('click', () => abrirDia(todayISO()));
 $('#goSunday').addEventListener('click', () => abrirDia(nextSunday()));
 
 // «Más» abre el calendario como pantalla; la rueda de arriba, los Ajustes (boceto del 22 dic).
-function abrirCalendario() {
+// Con «Más» se empieza en el mes del día que se está viendo; desde un «próximo evento» se respeta el día ya elegido.
+function abrirCalendario({ reiniciar = false } = {}) {
   const aj = $('#ajustes'); if (aj.open) aj.close();
-  if (!more.open) { cal.key = (state.date || todayISO()).slice(0, 7); cal.sel = null; renderCal(); }
+  if (!more.open) { if (reiniciar || !cal.key) { cal.key = (state.date || todayISO()).slice(0, 7); cal.sel = null; } renderCal(); }
   abrirPantallaMas(more);
   $('#moreBtn').setAttribute('aria-current', 'page');
 }
-$('#moreBtn').addEventListener('click', abrirCalendario);
+$('#moreBtn').addEventListener('click', () => abrirCalendario({ reiniciar: true }));
 more.addEventListener('close', () => { $('#moreBtn').removeAttribute('aria-current'); const aj = $('#ajustes'); if (aj.open) aj.close(); });
 $('#ajustesBtn').addEventListener('click', () => abrirPantallaMas($('#ajustes')));
-$('#ajustesX').addEventListener('click', () => { $('#ajustes').close(); $('#moreT').focus({ preventScroll: true }); });
+$('#ajustesX').addEventListener('click', () => $('#ajustes').close());
 // Tocar otra parte de la barra con el calendario o los Ajustes abiertos: primero se cierran (y se
 // deshace su paso en el historial), luego se va adonde se ha tocado.
+let cerrando = null;
 $('.tabbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.id === 'moreBtn' || b.dataset.reenvio) return;
-  if (!more.open && !$('#ajustes').open) return;
+  if (!more.open && !$('#ajustes').open && !cerrando) return;
   e.stopImmediatePropagation(); e.preventDefault();
-  cerrarPantallasMas().then(() => { b.dataset.reenvio = '1'; b.click(); delete b.dataset.reenvio; });
+  if (cerrando) return;   // un segundo toque mientras se cierran no hace nada
+  cerrando = cerrarPantallasMas().then(() => { b.dataset.reenvio = '1'; b.click(); delete b.dataset.reenvio; }).finally(() => { cerrando = null; });
 }, true);
 $('#navToday').addEventListener('click', () => goDay(todayISO()));
