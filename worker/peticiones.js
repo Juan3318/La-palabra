@@ -2,6 +2,7 @@
 // La visibilidad se decide aquí, nunca solo en la pantalla: quien no puede ver una petición recibe 404,
 // para no revelar ni que existe. «Sin mi nombre»: el autor se guarda, pero nunca se envía a otro móvil.
 import { sumar } from './resumen.js';
+import { cerrarRosario } from './rosarios.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
@@ -225,6 +226,9 @@ export async function darGracias(request, env, _jwks, [id], ctx) {
     .bind(new Date().toISOString(), texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
   await sumar(env, 'respuestas');
   await despues(ctx, avisarRespuesta(env, p.id));
+  // Dar gracias cierra su Rosario viviente, si lo tiene: ya llegó la respuesta.
+  const r = await env.DB.prepare('SELECT id FROM rosarios WHERE peticion_id = ? AND cerrado_en IS NULL').bind(p.id).first();
+  if (r) await cerrarRosario(env, r.id, ctx);
   return json({ id: p.id });
 }
 
@@ -236,14 +240,20 @@ export async function encenderVela(request, env, _jwks, [id], ctx) {
   if (!f) return error('no-existe', 404);
   if (f.autor_id === usuario.id) return error('propia', 400);
   if (f.estado === 'gracias') return error('gracias', 400);
-  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
-    .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
-  if (meta.changes) {   // la segunda del mismo día no se guarda, no se cuenta ni se avisa
-    await sumar(env, 'velas');
-    await despues(ctx, avisarVela(env, f.id, usuario.nombre));
-  }
+  await encenderVelaDe(env, f, usuario, ctx);
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT usuario_id) AS n FROM velas WHERE peticion_id = ?').bind(f.id).first();
   return json({ velas: n, vela_hoy: true });
+}
+
+// Enciende la vela de hoy de esta persona por la petición «f» (ya comprobado que la ve y que no es suya).
+// La segunda del mismo día no se guarda, no se cuenta ni se avisa. → true si se encendió ahora.
+export async function encenderVelaDe(env, f, usuario, ctx) {
+  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
+    .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
+  if (!meta.changes) return false;
+  await sumar(env, 'velas');
+  await despues(ctx, avisarVela(env, f.id, usuario.nombre));
+  return true;
 }
 
 // Desde la tarea horaria: lo guardado antes del 17 dic (texto sin atar, nombre del grupo en claro)

@@ -201,3 +201,95 @@ describe('unirse y repartir los misterios', () => {
       expect((await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE rosario_id = ? AND usuario_id = ?`).bind(id, b.id).first()).n).toBe(0);
   });
 });
+
+import { cerrarRosario, cerrarVencidos } from '../../worker/rosarios.js';
+const rezar = (m, id, numero) => pedir(`/api/rosarios/${id}/rezado`, m, 'POST', { numero });
+const velasDe = async pid => (await env.DB.prepare('SELECT usuario_id FROM velas WHERE peticion_id = ?').bind(pid).all()).results.map(v => v.usuario_id);
+
+describe('rezar y cerrar', () => {
+  it('rezar enciende vela en la petición; el convocante cuenta sin vela', async () => {
+    const a = await miembro('rz-a1', 'Ana'), b = await miembro('rz-b1');
+    const { id, peticion_id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    const v = (await rezar(b, id, 2)).datos;
+    expect(v.mis[0].rezado).toBe(true);
+    expect(v.rezados).toEqual([2]);
+    expect(await velasDe(peticion_id)).toEqual([b.id]);
+    expect((await rezar(a, id, 1)).datos.rezados).toEqual([1, 2]);
+    expect(await velasDe(peticion_id)).toEqual([b.id]);
+  });
+
+  it('rezado por otro: se ve quién y se puede rezar igual', async () => {
+    const a = await miembro('rz-a2', 'Ana'), b = await miembro('rz-b2'), c = await miembro('rz-c2', 'Carlos');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await unirse(c, id);   // b el 2, c el 3
+    await poner(id, 'libera_en = ?', new Date(Date.now() - 1000).toISOString());
+    expect((await rezar(c, id, 2)).estado).toBe(200);
+    expect((await ver(b, id)).datos.mis[0]).toMatchObject({ numero: 2, rezado: false, ya_rezado_por: 'Carlos' });
+    const v = (await rezar(b, id, 2)).datos;
+    expect(v.rezados).toEqual([2]);
+    expect(v.mis[0].rezado).toBe(true);
+  });
+
+  it('no se reza un misterio ajeno sin ofrecer', async () => {
+    const a = await miembro('rz-a3', 'Ana'), b = await miembro('rz-b3');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    const r = await rezar(b, id, 1);
+    expect(r.estado).toBe(400);
+    expect(r.datos.error).toBe('no-tuyo');
+  });
+
+  it('al completarse se cierra y avisa una vez', async () => {
+    const a = await miembro('rz-a4', 'Ana'), b = await miembro('rz-b4');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    for (const n of [2, 3, 4, 5]) { if (n > 2) await otro(b, id); await rezar(b, id, n); }
+    const v = (await rezar(a, id, 1)).datos;
+    expect(v).toMatchObject({ abierto: false, completo: true });
+    const fin = '¡Rosario completo! Entre todos habéis rezado los 5 misterios 📿';
+    expect((await avisos(b)).filter(x => x.cuerpo === fin)).toHaveLength(1);
+    expect((await avisos(a)).filter(x => x.cuerpo === fin)).toHaveLength(1);
+    await cerrarRosario(noche, id);
+    expect((await avisos(b)).filter(x => x.cuerpo === fin)).toHaveLength(1);
+  });
+
+  it('al vencer se cierra con lo rezado, sin hablar de lo que falta', async () => {
+    const a = await miembro('rz-a5', 'Ana'), b = await miembro('rz-b5');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    await rezar(a, id, 1); await rezar(b, id, 2);
+    await poner(id, 'cierre_en = ?', new Date(Date.now() - 1000).toISOString());
+    await cerrarVencidos(noche);
+    expect((await ver(a, id)).datos.abierto).toBe(false);
+    expect((await avisos(b)).at(-1).cuerpo).toBe('Entre todos habéis rezado 2 misterios 📿');
+    for (const x of await avisos(b)) expect(x.cuerpo).not.toMatch(/falta|quedan/i);
+  });
+
+  it('con 0 rezados al vencer se cierra sin aviso', async () => {
+    const a = await miembro('rz-a6', 'Ana'), b = await miembro('rz-b6');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    const antes = (await avisos(b)).length;
+    await poner(id, 'cierre_en = ?', new Date(Date.now() - 1000).toISOString());
+    await cerrarVencidos(noche);
+    expect((await ver(a, id)).datos.abierto).toBe(false);
+    expect(await avisos(b)).toHaveLength(antes);
+  });
+
+  it('dar gracias cierra el Rosario', async () => {
+    const a = await miembro('rz-a7', 'Ana'), b = await miembro('rz-b7');
+    const { id, peticion_id } = (await convocar(a)).datos;
+    await unirse(b, id); await rezar(b, id, 2);
+    expect((await pedir(`/api/peticiones/${peticion_id}/gracias`, a, 'POST', {})).estado).toBe(200);
+    expect((await ver(b, id)).datos.abierto).toBe(false);
+    expect((await avisos(b)).map(x => x.cuerpo)).toContain('Entre todos habéis rezado 1 misterio 📿');
+  });
+
+  it('rezar con el Rosario cerrado no vale', async () => {
+    const a = await miembro('rz-a8', 'Ana');
+    const { id } = (await convocar(a)).datos;
+    await poner(id, 'cerrado_en = ?', new Date().toISOString());
+    expect((await rezar(a, id, 1)).datos.error).toBe('cerrado');
+  });
+});

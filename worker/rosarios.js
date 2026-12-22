@@ -4,7 +4,7 @@
 // sabe cuántos misterios quedan; a los demás nunca se les da ese número.
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
-import { crearPeticion, puedeVer, leerTexto, VISIBLE } from './peticiones.js';
+import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, VISIBLE } from './peticiones.js';
 import { leerCampo } from './cifrado.js';
 import { plazoDe } from './rosario-tiempo.js';
 import { avisar, avisarInvitacion, despues } from './avisos.js';
@@ -215,4 +215,45 @@ export async function avisarUniones(env) {
   const { results } = await env.DB.prepare(`SELECT id FROM rosarios WHERE cerrado_en IS NULL AND unidos_sin_avisar > 0
     AND (union_avisada_en IS NULL OR union_avisada_en < ?)`).bind(desde).all();
   for (const r of results) await avisarUnionesDe(env, r.id);
+}
+
+/* ---------- rezar y cerrar ---------- */
+// POST /api/rosarios/:id/rezado { numero }: un misterio que tengo, o uno ofrecido sin rezar (que entonces paso a tener).
+// Rezar enciende la vela de hoy en la petición, salvo a quien la pidió (es suya).
+export async function rezado(request, env, _jwks, [id], ctx) {
+  const x = await preparar(request, env, id);
+  if (x.respuesta) return x.respuesta;
+  const { r, p, usuario } = x;
+  const c = await request.json().catch(() => null) || {};
+  if (!Number.isInteger(c.numero) || c.numero < 1 || c.numero > r.n_misterios) return error('numero', 400);
+  const mio = await env.DB.prepare('SELECT 1 FROM rosario_misterios WHERE rosario_id = ? AND numero = ? AND usuario_id = ?').bind(r.id, c.numero, usuario.id).first();
+  if (!mio) {
+    if (!ofrecido(r)) return error('no-tuyo', 400);
+    await asignar(env, r, c.numero, usuario.id);
+  }
+  await env.DB.prepare('UPDATE rosario_misterios SET rezado_en = ? WHERE rosario_id = ? AND numero = ? AND usuario_id = ? AND rezado_en IS NULL')
+    .bind(new Date().toISOString(), r.id, c.numero, usuario.id).run();
+  if (p.autor_id !== usuario.id) await encenderVelaDe(env, p, usuario, ctx);
+  if ((await estado(env, r)).every(m => m.rezado)) await cerrarRosario(env, r.id, ctx);
+  return responderVista(env, r.id, usuario.id);
+}
+
+// Cierra el Rosario una sola vez y avisa a todos los unidos de lo rezado (nunca de lo que falta; con 0, sin aviso).
+export async function cerrarRosario(env, rosarioId, ctx) {
+  const r = await env.DB.prepare('UPDATE rosarios SET cerrado_en = ? WHERE id = ? AND cerrado_en IS NULL RETURNING id, n_misterios')
+    .bind(new Date().toISOString(), rosarioId).first();
+  if (!r) return false;
+  const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT numero) AS n FROM rosario_misterios WHERE rosario_id = ? AND rezado_en IS NOT NULL').bind(r.id).first();
+  if (!n) return true;
+  const cuerpo = n === r.n_misterios ? `¡Rosario completo! Entre todos habéis rezado los ${n} misterios 📿`
+    : n === 1 ? 'Entre todos habéis rezado 1 misterio 📿' : `Entre todos habéis rezado ${n} misterios 📿`;
+  const { results } = await env.DB.prepare('SELECT usuario_id FROM rosario_unidos WHERE rosario_id = ?').bind(r.id).all();
+  await despues(ctx, avisar(env, results.map(u => ({ a: u.usuario_id, nivel: 'mio', cuerpo, destino: `rosario:${r.id}` }))));
+  return true;
+}
+
+// Desde la tarea horaria: los que han llegado a su plazo.
+export async function cerrarVencidos(env) {
+  const { results } = await env.DB.prepare('SELECT id FROM rosarios WHERE cerrado_en IS NULL AND cierre_en <= ?').bind(new Date().toISOString()).all();
+  for (const r of results) await cerrarRosario(env, r.id);
 }
