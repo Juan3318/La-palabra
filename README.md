@@ -21,7 +21,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en GitHub Pages y en Cloudflare. |
 | `wrangler.jsonc` | Configuración de la copia en Cloudflare (`lapalabradehoy.org`). Ver «Dónde se publica». |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
-| `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF del mes siguiente y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
+| `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF que falta (primero el del mes en curso, por si llegó tarde; si no, el del mes siguiente) y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
 | `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
 
