@@ -40,7 +40,7 @@ Criterios de aceptación:
 *Como persona invitada que no ha podido rezar su misterio, quiero que nadie me lo quite ni me lo reproche, para volver cuando pueda sin sentirme mal.*
 
 Criterios de aceptación:
-- Cada misterio tiene un tope de 2 días. Pasado ese tope, el misterio sigue siendo mío y además se ofrece a los demás.
+- Cada misterio tiene un tope: **la mitad del plazo del Rosario**, contando solo el tiempo de día (RU-05). Pasado ese tope, el misterio sigue siendo mío y además se ofrece a los demás. (Primero se habló de 2 días fijos; Juan lo cambió a un porcentaje del plazo al decidir RU-05.)
 - No recibo ningún aviso por no haberlo rezado.
 - Si otra persona lo reza antes, veo: «Este misterio ya lo ha rezado Ana; puedes rezarlo igualmente o elegir otro».
 
@@ -50,14 +50,27 @@ Criterios de aceptación:
 
 Criterios de aceptación:
 - Veo cuántos misterios quedan por rezar, nunca de quién son.
-- Con un botón, «Pedir ayuda para terminarlo», ofrezco a la vez todos los pendientes a los invitados, sin esperar los 2 días.
+- Con un botón, «Pedir ayuda para terminarlo», ofrezco a la vez todos los pendientes a los invitados, sin esperar a la mitad del plazo.
 - Quienes tenían esos misterios los conservan y pueden rezarlos.
 - Los invitados reciben una invitación en positivo, nunca una que diga quién falta: «Ana pide ayuda para terminar el Rosario por su madre. ¿Rezas un misterio más?».
 - Puedo pedir ayuda como mucho una vez al día.
 
+## RU-05. Plazo del Rosario
+
+*Como persona que convoca, quiero que por defecto el Rosario dure un día y poder cambiarlo, para que me acompañen hoy en lo que pido.*
+
+Criterios de aceptación:
+- Viene propuesto «Un día». Puedo elegir «Tres días», «Una semana» o «Elegir fecha». En pantalla no se habla de horas.
+- **La noche no cuenta**: el tiempo del Rosario solo avanza de 8:00 a 22:00 (el mismo horario en que suenan los avisos). «Un día» son 24 horas de día, así que puede durar algo más de un día y medio de calendario.
+- Por eso siempre veo la hora real de cierre: «Termina el jueves a las 12:00».
+- Un misterio parado se ofrece también a los demás al cumplirse la mitad del plazo (RU-04).
+- Con 20 misterios, una línea suave sugiere más tiempo («Con 20 misterios suele venir bien más tiempo»). Decide quien convoca.
+- Puedo alargar el plazo una vez, antes del cierre.
+- Al llegar el cierre, o al completarse antes, el Rosario se cierra y todos los que se unieron reciben un único aviso con lo rezado, nunca con lo que falta: «Entre todos habéis rezado 17 misterios por la madre de Ana» o «¡Rosario completo! Entre todos habéis rezado los 20 misterios por la madre de Ana».
+- Al cerrarse, quien convoca puede pasar su intención a «Dar gracias».
+
 ## Pendientes de decidir
 
-- RU-05. Fecha límite del Rosario entero (la pone quien convoca) y qué pasa al llegar.
 - Cómo se ve el avance sin señalar a nadie.
 - Cómo se suman las intenciones de los invitados.
 - Cómo se une a la oración personal (hallazgo 2 de la auditoría de finalidad del 22 dic).
