@@ -4177,3 +4177,26 @@ test.describe('La capilla · avisos en iPhone sin instalar', () => {
     expect(await page.evaluate(() => window.__pedido)).toBeUndefined();
   });
 });
+
+test.describe('Tarea mensual: qué PDF busca', () => {
+  // vigilar-pdf.py decide qué mes buscar. Si el PDF del mes en curso no ha llegado (publicado tarde),
+  // lo busca antes que el del mes siguiente. Se prueba sin conectarse (--que-mes) y con una carpeta inventada.
+  const { execFileSync } = require('child_process');
+  const os = require('os');
+  const busca = (hoy, pdfs) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vigilar-'));
+    pdfs.forEach(n => fs.writeFileSync(path.join(dir, n), '%PDF'));
+    const salida = execFileSync('python3', [path.join(RAIZ, 'scripts', 'vigilar-pdf.py'), '--que-mes'],
+      { env: { ...process.env, VIGILAR_HOY: hoy, VIGILAR_CARPETA: dir }, encoding: 'utf8' });
+    fs.rmSync(dir, { recursive: true });
+    return salida.match(/Mes buscado: (.+?) \(/)[1];
+  };
+  test('con el mes en curso ya subido, busca el siguiente (también en diciembre)', () => {
+    expect(busca('2026-12-22', ['Diciembre_2026.pdf'])).toBe('enero de 2027');
+    expect(busca('2027-01-25', ['Enero_2027.pdf', 'Diciembre_2026.pdf'])).toBe('febrero de 2027');
+  });
+  test('si el mes en curso no ha llegado, lo busca primero', () => {
+    expect(busca('2027-02-01', ['Enero_2027.pdf'])).toBe('febrero de 2027');
+    expect(busca('2027-01-01', ['Diciembre_2026.pdf'])).toBe('enero de 2027');
+  });
+});
