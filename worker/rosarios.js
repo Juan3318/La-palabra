@@ -162,7 +162,8 @@ export async function unirse(request, env, _jwks, [id], ctx) {
   return responderVista(env, r.id, usuario.id);
 }
 
-// POST /api/rosarios/:id/misterio { numero }: cambia mi misterio sin rezar por uno libre o uno ya ofrecido.
+// POST /api/rosarios/:id/misterio { de, numero }: cambia mi misterio sin rezar «de» por uno libre o uno ya ofrecido.
+// Solo se suelta el misterio que se cambia; «de» hace falta si tengo más de uno sin rezar.
 export async function cambiarMisterio(request, env, _jwks, [id]) {
   const x = await preparar(request, env, id);
   if (x.respuesta) return x.respuesta;
@@ -172,9 +173,12 @@ export async function cambiarMisterio(request, env, _jwks, [id]) {
   const m = (await estado(env, r))[c.numero - 1];
   const mio = await env.DB.prepare('SELECT 1 FROM rosario_misterios WHERE rosario_id = ? AND numero = ? AND usuario_id = ?').bind(r.id, c.numero, usuario.id).first();
   if (!mio) {
+    const { results: sin } = await env.DB.prepare('SELECT numero FROM rosario_misterios WHERE rosario_id = ? AND usuario_id = ? AND rezado_en IS NULL').bind(r.id, usuario.id).all();
+    const de = c.de === undefined && sin.length === 1 ? sin[0].numero : c.de;
+    if (!sin.some(s => s.numero === de)) return error('de', 400);
     if (m.duenos > 0 && !(ofrecido(r) && !m.rezado)) return error('ocupado', 400);
     await env.DB.batch([
-      env.DB.prepare('DELETE FROM rosario_misterios WHERE rosario_id = ? AND usuario_id = ? AND rezado_en IS NULL').bind(r.id, usuario.id),
+      env.DB.prepare('DELETE FROM rosario_misterios WHERE rosario_id = ? AND numero = ? AND usuario_id = ? AND rezado_en IS NULL').bind(r.id, de, usuario.id),
       env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (?, ?, ?, ?)').bind(r.id, c.numero, usuario.id, new Date().toISOString()),
     ]);
   }

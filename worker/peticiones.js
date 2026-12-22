@@ -190,10 +190,11 @@ export async function cambiar(request, env, _jwks, [id]) {
 export async function retirar(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
+  const ros = await env.DB.prepare('SELECT r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
   const { meta } = await env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id).run();
   if (!meta.changes) return error('no-existe', 404);
-  // Los avisos de esta petición que esperaban a las 8:00 ya no tienen adónde llevar.
-  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino = ?').bind(`detalle:${Number(id)}`).run();
+  // Los avisos de esta petición (y de su Rosario) que esperaban a las 8:00 ya no tienen adónde llevar.
+  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?)').bind(`detalle:${Number(id)}`, ros ? `rosario:${ros.id}` : '').run();
   await sumar(env, 'retiradas');
   return json(null, 204);
 }

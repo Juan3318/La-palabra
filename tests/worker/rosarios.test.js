@@ -406,3 +406,31 @@ describe('lo que puede hacer quien convoca', () => {
     expect((await alargar(a, otroR)).datos.error).toBe('cerrado');
   });
 });
+
+describe('revisión final', () => {
+  const enCola = async id => (await env.DB.prepare('SELECT COUNT(*) AS n FROM avisos_pendientes WHERE destino = ?').bind(`rosario:${id}`).first()).n;
+
+  it('retirar la petición borra los avisos del Rosario que esperaban a la mañana', async () => {
+    const a = await miembro('rf-a1', 'Ana'), b = await miembro('rf-b1');
+    const { id, peticion_id } = (await convocar(a, { para: { personas: [b.id] } })).datos;
+    expect(await enCola(id)).toBe(1);
+    await pedir(`/api/peticiones/${peticion_id}`, a, 'DELETE');
+    expect(await enCola(id)).toBe(0);
+  });
+
+  it('darse de baja quien convoca borra sus avisos en cola', async () => {
+    const a = await miembro('rf-a2', 'Ana'), b = await miembro('rf-b2');
+    const { id } = (await convocar(a, { para: { personas: [b.id] } })).datos;
+    expect((await pedir('/api/yo', a, 'DELETE')).estado).toBe(204);
+    expect(await enCola(id)).toBe(0);
+  });
+
+  it('cambiar un misterio no suelta los demás que tengo', async () => {
+    const a = await miembro('rf-a3', 'Ana'), b = await miembro('rf-b3');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await otro(b, id);   // b tiene el 2 y el 3
+    const v = (await pedir(`/api/rosarios/${id}/misterio`, b, 'POST', { de: 2, numero: 5 })).datos;
+    expect(v.mis.map(m => m.numero)).toEqual([3, 5]);
+    expect((await pedir(`/api/rosarios/${id}/misterio`, b, 'POST', { numero: 4 })).datos.error).toBe('de');
+  });
+});

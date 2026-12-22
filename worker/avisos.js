@@ -252,3 +252,9 @@ export async function avisarAyuda(env, { rosario, peticion }) {
   const { results } = await env.DB.prepare('SELECT usuario_id FROM destinatarios WHERE peticion_id = ? AND usuario_id != ?').bind(peticion, p.autor_id).all();
   return avisar(env, results.map(x => ({ a: x.usuario_id, nivel: 'mio', cuerpo, destino })));
 }
+
+// Los avisos en cola (esperando a las 8:00) de lo que ha escrito esta persona: sus peticiones y sus Rosarios.
+// Se borran con ella al darse de baja, para que nadie reciba por la mañana un aviso de algo que ya no existe.
+export const borrarColaDeAutor = (env, uid) => env.DB.prepare(`DELETE FROM avisos_pendientes WHERE destino IN (
+  SELECT 'detalle:' || id FROM peticiones WHERE autor_id = ?1
+  UNION SELECT 'rosario:' || r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.autor_id = ?1)`).bind(uid);

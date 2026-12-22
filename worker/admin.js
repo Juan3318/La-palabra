@@ -1,6 +1,7 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
 import { sumarSql, datosPanel } from './resumen.js';
+import { borrarColaDeAutor } from './avisos.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
 import { avisarPaso, despues } from './avisos.js';
@@ -66,7 +67,7 @@ export async function darDeBaja(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (Number(id) === usuario.id) return error('eres-tu', 400);
-  const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).run();
+  const [, { meta }] = await env.DB.batch([borrarColaDeAutor(env, Number(id)), env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id))]);
   if (meta.changes) await sumarSql(env, 'bajas').run().catch(() => {});
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
