@@ -163,6 +163,42 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
         await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await foto('31-mi-peticion', true);
       }
     });
+    // Rosario viviente: invitación, el Rosario de la familia, rezar mi misterio, convocar y lo que ve quien convoca.
+    await intenta('rosario', async () => {
+      const cierre = new Date(Date.now() + 30 * 3600e3).toISOString();
+      const INTS = [{ texto: 'Por mi madre, que la operan el jueves', autor: 'Carmen', mia: false }, { texto: 'Por mi trabajo, que está difícil', autor: 'Luis', mia: false },
+        { texto: 'Por un hijo que se ha alejado', autor: null, mia: false }, { texto: 'Por los enfermos de la parroquia', autor: 'María', mia: false }];
+      const V = x => ({ id: 7, peticion_id: 5, autor: 'Carmen', mio: false, misterios: 5, serie: 'dolorosos', cierre_en: cierre, abierto: true, completo: false,
+        rezados: [1, 2], unidos: { nombres: ['Carmen', 'Luis', 'María'], mas: 3 }, unido: true, mis: [{ numero: 3, rezado: false, con: [], ya_rezado_por: null }], intenciones: INTS, ...x });
+      let vista = V({ unido: false, mis: [], rezados: [] });
+      await p.unroute('**/api/**');
+      await p.route('**/api/**', r => {
+        const u = new URL(r.request().url()).pathname, j = d => r.fulfill({ contentType: 'application/json', body: JSON.stringify(d) });
+        if (u === '/api/yo') return j({ nombre: 'Ana', estado: 'aprobado', es_admin: false });
+        if (u === '/api/rosarios/7') return j(vista);
+        if (u === '/api/rosarios') return j([{ id: 7, peticion_id: 5, abierto: true, misterio_pendiente: true }]);
+        if (u === '/api/rosarios/plazo') return j({ cierre });
+        if (u === '/api/capilla') return j({ velas_hoy: 3, presentes: { nombres: [], mas: 0 }, acompanar: null, rato: 0, numeros: { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: 0 } });
+        if (u === '/api/familia') return j([{ id: 2, nombre: 'Carmen' }, { id: 3, nombre: 'Jorge' }, { id: 4, nombre: 'Luis' }]);
+        if (u === '/api/grupos' || u === '/api/peticiones') return j([]);
+        return r.fulfill({ status: 204, body: '' });
+      });
+      await ir('http://app.local/?capilla=1'); await p.evaluate(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+      await ir('http://app.local/?capilla=1'); await p.locator('.ros-hoy').waitFor({ timeout: 30000 }); await foto('40-hoy-misterio');
+      await p.click('.ros-hoy'); await p.locator('#rosMeUno').waitFor(); await foto('41-rosario-invitacion', true);
+      vista = V();
+      await p.evaluate(() => capIr('rosario', { id: 7 })); await p.locator('.ros-corona').waitFor(); await foto('42-rosario-familia', true);
+      await p.getByRole('button', { name: 'Rezar mi misterio' }).click(); await p.locator('.ros-cuenta-btn').first().waitFor();
+      for (let k = 0; k < 4; k++) await p.locator('.ros-cuenta-btn').nth(k).click();
+      await p.getByRole('button', { name: 'Ver el texto' }).click(); await foto('43-rosario-rezar', true);
+      vista = V({ mio: true, convoca: { quedan: 3, puede_ayuda: true, puede_alargar: true } });
+      await p.evaluate(() => capIr('rosario', { id: 7 })); await p.locator('.ros-convoca').waitFor(); await foto('44-rosario-convoca', true);
+      vista = V({ abierto: false, completo: true, rezados: [1, 2, 3, 4, 5] });
+      await p.evaluate(() => capIr('rosario', { id: 7 })); await p.locator('.ros-cruz').waitFor(); await foto('45-rosario-completo', true);
+      await p.evaluate(() => capIr('pedir', { estado: 'rosario' })); await p.fill('#capTexto', 'Por mi madre, que la operan el jueves');
+      await p.getByRole('button', { name: 'Siguiente' }).click(); await p.getByRole('button', { name: 'Siguiente' }).click();
+      await p.locator('#rosConvocar').waitFor(); await p.waitForTimeout(300); await foto('46-rosario-convocar', true);
+    });
     await ctx.close();
   }
   await b.close();

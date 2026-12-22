@@ -434,3 +434,16 @@ describe('revisión final', () => {
     expect((await pedir(`/api/rosarios/${id}/misterio`, b, 'POST', { numero: 4 })).datos.error).toBe('de');
   });
 });
+
+describe('hora de cierre prevista', () => {
+  it('coincide con la de convocar y rechaza lo que no vale', async () => {
+    const a = await miembro('rp-a1', 'Ana');
+    const r = await pedir('/api/rosarios/plazo?horas=24', a);
+    expect(r.estado).toBe(200);
+    const { cierre_en } = (await ver(a, (await convocar(a)).datos.id)).datos;
+    expect(Math.abs(Date.parse(r.datos.cierre) - Date.parse(cierre_en))).toBeLessThan(60000);
+    expect((await pedir('/api/rosarios/plazo?horas=48', a)).datos.error).toBe('plazo');
+    expect((await pedir('/api/rosarios/plazo?fecha=2020-01-01', a)).datos.error).toBe('plazo');
+    expect((await llamar('/api/rosarios/plazo?horas=24', { entorno: noche })).estado).toBe(401);
+  });
+});

@@ -1,0 +1,488 @@
+/* capilla-rosario.js — Rosario viviente en La capilla (parte 2: las pantallas).
+   Cada uno reza un misterio desde su casa y entre todos se reza el Rosario (RU-01 a RU-09).
+   Reglas: a quien no convoca nunca se le dice cuántos faltan (solo se dibujan las cuentas rezadas);
+   todo lo que llega del servidor se pinta con textContent. Usa lo común de capilla.js,
+   capilla-peticiones.js y los misterios de rosario.js (MISTERIOS, ORDINAL). */
+'use strict';
+
+const ROS_SERIES = ['gozosos', 'luminosos', 'dolorosos', 'gloriosos'];
+const ROS_SINGULAR = { gozosos: 'gozoso', luminosos: 'luminoso', dolorosos: 'doloroso', gloriosos: 'glorioso' };
+
+// El misterio n.º «numero» de un Rosario: con 5, de su serie; con 20, en orden gozosos, luminosos, dolorosos, gloriosos.
+// → { global (1–20, para su dibujo), serie, n (1–5), titulo, cita, ref, idea }
+function rosMisterio(serie, numero) {
+  const s = serie || ROS_SERIES[Math.floor((numero - 1) / 5)], n = serie ? numero : (numero - 1) % 5 + 1;
+  const [titulo, cita, ref, idea] = MISTERIOS[s][n - 1];
+  return { global: ROS_SERIES.indexOf(s) * 5 + n, serie: s, n, titulo, cita, ref, idea };
+}
+// «Tercer misterio doloroso · La coronación de espinas»
+const rosNombre = (serie, numero) => { const m = rosMisterio(serie, numero); return `${ORDINAL[m.n - 1]} misterio ${ROS_SINGULAR[m.serie]} · ${m.titulo}`; };
+const rosOrdinal = numero => `${numero}.º`;
+const rosQuien = v => v.autor || 'alguien de la familia';
+
+// «Termina hoy a las 21:00», «Termina mañana a las 12:00», «Termina el lunes 14 a las 12:00».
+function rosCierreTxt(iso) {
+  const f = new Date(iso); if (isNaN(f)) return '';
+  const opc = { timeZone: 'Europe/Madrid' };
+  const dia = d => d.toLocaleDateString('en-CA', opc);
+  const hora = f.toLocaleTimeString('es-ES', { ...opc, hour: '2-digit', minute: '2-digit' });
+  const hoy = new Date(), manana = new Date(hoy.getTime() + 864e5);
+  if (dia(f) === dia(hoy)) return `Termina hoy a las ${hora}`;
+  if (dia(f) === dia(manana)) return `Termina mañana a las ${hora}`;
+  const semana = f.toLocaleDateString('es-ES', { ...opc, weekday: 'long' }), n = f.toLocaleDateString('es-ES', { ...opc, day: 'numeric' });
+  return `Termina el ${semana} ${n} a las ${hora}`;
+}
+
+const ROS_ROSA = '<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#b8243f"><ellipse cx="20" cy="10" rx="9" ry="8"/><ellipse cx="30" cy="18" rx="8" ry="9"/><ellipse cx="26" cy="30" rx="9" ry="8"/><ellipse cx="13" cy="30" rx="9" ry="8"/><ellipse cx="10" cy="18" rx="8" ry="9"/></g><circle cx="20" cy="21" r="9" fill="#d63a55"/><path d="M20 15c-4 2-4 8 0 10 4-2 4-8 0-10z" fill="#f07a8c" opacity=".6"/></svg>';
+const ROS_HOJA = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 16C2 7 8 2 16 2c0 8-5 14-14 14z" fill="#4f8a45"/></svg>';
+const rosSvg = (clase, svg, estilo) => { const e = capEl('span', { clase, 'aria-hidden': 'true', ...(estilo ? { style: estilo } : {}) }); e.innerHTML = svg; return e; };
+
+// Corona de rosas: una rosa igual por intención, unidas por una corona verde; en el centro, María.
+function rosCorona(intenciones) {
+  const n = intenciones.length, piezas = [];
+  intenciones.forEach((_, k) => {
+    const a = -Math.PI / 2 + k * 2 * Math.PI / n, b = a + Math.PI / n;
+    piezas.push(rosSvg('ros-rosa', ROS_ROSA, `left:${(50 + 33 * Math.cos(a)).toFixed(1)}%;top:${(44 + 38 * Math.sin(a)).toFixed(1)}%`));
+    if (n > 1) piezas.push(rosSvg('ros-hoja', ROS_HOJA, `left:${(50 + 33 * Math.cos(b)).toFixed(1)}%;top:${(44 + 38 * Math.sin(b)).toFixed(1)}%`));
+  });
+  const etiqueta = `Corona de ${capPlural(n, 'rosa', 'rosas')}, una por cada intención, alrededor de María`;
+  return capEl('div', { clase: 'ros-corona', role: 'img', 'aria-label': etiqueta },
+    capEl('span', { clase: 'ros-aro', 'aria-hidden': 'true' }),
+    capEl('img', { clase: 'ros-maria', src: 'img/rosario-maria.png', alt: '' }),
+    ...piezas,
+    capEl('span', { clase: 'ros-manos', texto: 'Todas en manos de María' }));
+}
+
+// El Rosario que crece: solo las cuentas rezadas, seguidas y sin huecos (los huecos dirían cuáles faltan).
+function rosCuentas(rezados, completo, abierto = true) {
+  const n = rezados.length;
+  // Sin ninguno rezado no se dice «ningún misterio»: sería señalar lo que falta.
+  const texto = completo ? '¡Rosario completo!' : n ? `Se han rezado ${capPlural(n, 'misterio', 'misterios')}` : abierto ? 'El Rosario acaba de empezar' : 'Rosario de la familia';
+  const fila = capEl('div', { clase: 'ros-cuentas', 'aria-hidden': 'true' },
+    ...rezados.map(() => capEl('span', { clase: 'ros-cuenta' })),
+    completo ? capEl('span', { clase: 'ros-cruz' }) : null);
+  return capEl('div', { clase: 'ros-crece' }, n ? fila : null, capEl('p', { clase: 'ros-crece-txt', texto }));
+}
+
+/* ---------- la pantalla del Rosario ---------- */
+CAP_PANTALLAS.rosario = d => {
+  const cab = capSubCab('Rosario de la familia');
+  const hueco = capEl('div', { clase: 'ros', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+  const cargar = async () => {
+    let r = null;
+    try { r = await api(`/api/rosarios/${d.id}`); } catch {}
+    if (!hueco.isConnected && r) return;
+    hueco.removeAttribute('aria-busy');
+    if (!r) { hueco.replaceChildren(capEstado('Sin conexión. Lo verás al volver a tener red.'), capBoton('Reintentar', cargar, false)); return; }
+    if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
+    if (r.estado === 404) {
+      cab.querySelector('h1').textContent = 'Rosario de la familia';
+      hueco.replaceChildren(capEl('p', { clase: 'cap-vacio', texto: 'Este Rosario ya no está en La capilla.' }), capBoton('Volver a la capilla', capAPortada, false));
+      return;
+    }
+    if (r.estado !== 200) { hueco.replaceChildren(capEstado('No se ha podido cargar ahora. Inténtalo de nuevo en un rato.'), capBoton('Reintentar', cargar, false)); return; }
+    rosPintar(r.datos, cab, hueco);
+  };
+  cargar();
+  return [cab, capMsg(), hueco];
+};
+
+// Pinta la Vista: la invitación si aún no me he unido y está abierto; si no, el Rosario de la familia.
+function rosPintar(v, cab, hueco, op = {}) {
+  const h1 = cab.querySelector('h1');
+  if (!v.unido && v.abierto) {
+    h1.textContent = v.intenciones[0] ? v.intenciones[0].texto : 'Te invitan a rezar un Rosario';
+    const meUno = capBoton('Me uno', async () => {
+      if (meUno.disabled) return;
+      meUno.disabled = true;
+      let r = null;
+      try { r = await api(`/api/rosarios/${v.id}/unirse`, { metodo: 'POST', cuerpo: {} }); } catch {}
+      meUno.disabled = false;
+      if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco, { ofrecer: true }); rosDespuesDeUnirse(r.datos); return; }
+      if (r && r.estado === 401) { capSesionCaducada(); return; }
+      capDecir(r && r.datos && r.datos.error === 'cerrado' ? 'Este Rosario ya se ha cerrado.' : 'No se ha podido. Inténtalo de nuevo.', true);
+    }, true, 'rosMeUno');
+    hueco.replaceChildren(...[
+      capEl('p', { clase: 'ros-lo-pide', texto: `Lo pide ${rosQuien(v)}` }),
+      capEl('p', { clase: 'ros-invita', texto: `Te invitan a rezar un Rosario en familia: cada uno reza un misterio desde su casa, cuando puede.` }),
+      rosRezanContigo(v), capEl('p', { clase: 'ros-cierre', texto: rosCierreTxt(v.cierre_en) }),
+      capEl('div', { clase: 'cap-acciones' }, meUno)].filter(Boolean));
+    return;
+  }
+  h1.textContent = 'Rosario de la familia';
+  const serie = v.serie ? ` · misterios ${v.serie}` : ' · los 20 misterios';
+  const nodos = [
+    capEl('p', { clase: 'ros-lo-inicio', texto: `Lo inició ${rosQuien(v)}${serie}` }),
+    capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto), rosRezanContigo(v)),
+  ];
+  if (!v.abierto) nodos.push(capEl('p', { clase: 'ros-fin', texto: v.completo ? 'Entre todos habéis rezado el Rosario completo por vuestras intenciones.'
+    : v.rezados.length ? `Entre todos habéis rezado ${capPlural(v.rezados.length, 'misterio', 'misterios')} por vuestras intenciones.` : 'Gracias por uniros en oración.' }));
+  else nodos.push(capEl('p', { clase: 'ros-cierre', texto: rosCierreTxt(v.cierre_en) }));
+  if (v.abierto) for (const m of v.mis) nodos.push(rosMiMisterio(v, m));
+  if (typeof rosConvoca === 'function' && v.mio) nodos.push(rosConvoca(v, cab, hueco));
+  nodos.push(capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-labelledby': 'rosIntT' },
+    capEl('h2', { clase: 'cap-h2', id: 'rosIntT', texto: 'Por qué rezamos' }), rosCorona(v.intenciones),
+    capEl('ul', { clase: 'ros-lista' }, ...v.intenciones.map(i => capEl('li', {},
+      rosSvg('ros-rosa-mini', ROS_ROSA), capEl('span', {}, capEl('span', { texto: i.texto }), capEl('small', { texto: i.mia ? 'Tú' : i.autor || 'Alguien de la familia' })))))));
+  nodos.push(rosMiIntencion(v, cab, hueco, op.ofrecer));
+  hueco.replaceChildren(...nodos.filter(Boolean));
+}
+
+// Cambia la pantalla actual por otra sin apilar: «atrás» vuelve a donde se estaba antes.
+function rosSustituir(pantalla, datos, aviso = '') {
+  capNav.pantalla = pantalla; capNav.datos = datos; capNav.aviso = aviso; capNav.foco = true;
+  try { history.replaceState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
+  pintarCapilla(); scrollTo(0, 0);
+}
+
+const rosRezanContigo = v => v.unidos.nombres.length ? capEl('p', { clase: 'ros-contigo', texto: `Rezan contigo: ${capNombres(v.unidos)}` }) : null;
+
+// Mi misterio, solo para mí: su nombre, con quién lo comparto y su estado.
+function rosMiMisterio(v, m) {
+  const caja = capEl('section', { clase: 'ros-mio', 'aria-label': 'Tu misterio' },
+    capEl('p', { clase: 'ros-mio-t', texto: `Tu misterio: ${rosNombre(v.serie, m.numero)}` }),
+    m.con.length ? capEl('p', { clase: 'ros-mio-con', texto: `Rezas el ${rosOrdinal(m.numero)} misterio junto con ${capNombres({ nombres: m.con, mas: 0 })}` }) : null,
+    m.ya_rezado_por ? capEl('p', { clase: 'ros-mio-con', texto: `Este misterio ya lo ha rezado ${m.ya_rezado_por}; puedes rezarlo igualmente o elegir otro` }) : null,
+    capEl('p', { clase: 'ros-mio-estado', texto: m.rezado ? 'Rezado. Gracias por acompañar.' : 'Cuando puedas, a tu ritmo.' }));
+  if (!m.rezado) caja.append(capEl('div', { clase: 'cap-acciones' },
+    capBoton('Rezar mi misterio', () => capIr('misterio', { id: v.id, numero: m.numero }), true)),
+    capEl('button', { type: 'button', clase: 'btn link', texto: 'Elegir otro misterio', on: () => capIr('ros-cambiar', { id: v.id, de: m.numero }) }));
+  return caja;
+}
+
+// Tras «Me uno»: se anuncia el misterio (y, con la Tarea 4, se ofrece la intención).
+function rosDespuesDeUnirse(v) {
+  const m = v.mis[0];
+  if (m) capDecir(`Te toca el ${rosOrdinal(m.numero)} misterio: ${rosMisterio(v.serie, m.numero).titulo}.`);
+}
+
+/* ---------- rezar mi misterio ----------
+   La escena del misterio (su dibujo y su frase del Evangelio), las 12 cuentas que se iluminan al tocarlas
+   y las intenciones alrededor. Al terminar se guarda; si falla, nada se pierde y se puede volver a intentar. */
+const ROS_CUENTAS = ['Padrenuestro', ...Array.from({ length: 10 }, (_, k) => `Avemaría ${k + 1} de 10`), 'Gloria'];
+let rosLuz = null;   // la pantalla no se apaga mientras se reza
+const rosSoltarLuz = () => { try { rosLuz && rosLuz.release(); } catch {} rosLuz = null; };
+
+CAP_PANTALLAS.misterio = d => {
+  const cab = capSubCab('Tu misterio', () => { rosSoltarLuz(); capAtras(); });
+  const hueco = capEl('div', { clase: 'ros', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+  (async () => {
+    let r = null;
+    try { r = await api(`/api/rosarios/${d.id}`); } catch {}
+    hueco.removeAttribute('aria-busy');
+    if (!r || r.estado !== 200) { hueco.replaceChildren(capEstado(r && r.estado === 404 ? 'Este Rosario ya no está en La capilla.' : 'Sin conexión. Lo verás al volver a tener red.'),
+      capBoton('Volver al Rosario', () => capIr('rosario', { id: d.id }), false)); return; }
+    rosRezar(r.datos, d.numero, cab, hueco);
+  })();
+  return [cab, capMsg(), hueco];
+};
+
+function rosRezar(v, numero, cab, hueco) {
+  const m = rosMisterio(v.serie, numero), mio = v.mis.find(x => x.numero === numero);
+  cab.querySelector('h1').textContent = m.titulo;
+  if (mio && mio.rezado) {   // ya rezado (p. ej. al volver atrás): no se vuelven a ofrecer las cuentas
+    hueco.replaceChildren(capEl('p', { clase: 'ros-fin', texto: 'Ya has rezado este misterio. Gracias por acompañar.' }),
+      capBoton('Volver al Rosario', () => rosSustituir('rosario', { id: v.id }), false));
+    return;
+  }
+  try {
+    if (hueco.isConnected && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => {
+      rosSoltarLuz(); rosLuz = l;
+      if (capNav.pantalla !== 'misterio' || !hueco.isConnected) rosSoltarLuz();   // ya se ha salido
+    }).catch(() => {});
+  } catch {}
+  let hechas = 0;
+  const texto = capEl('div', { clase: 'ros-texto', id: 'rosTexto', hidden: '' });
+  const ver = capEl('button', { type: 'button', clase: 'btn link ros-ver', 'aria-expanded': 'false', 'aria-controls': 'rosTexto', texto: 'Ver el texto' });
+  const pintarTexto = () => {
+    const k = Math.min(hechas, 11);
+    texto.replaceChildren(capEl('p', { clase: 'ros-texto-t', texto: ROS_CUENTAS[k] }), ...CUENTA_TEXTO(k).split('\n\n').map(p => capEl('p', { texto: p })));
+  };
+  ver.addEventListener('click', () => { const abrir = texto.hidden; texto.hidden = !abrir; ver.setAttribute('aria-expanded', String(abrir)); if (abrir) pintarTexto(); });
+  const guardar = capBoton('Rezado', null, true, 'rosRezado'); guardar.hidden = true;
+  const cuentas = ROS_CUENTAS.map((nombre, k) => {
+    const b = capEl('button', { type: 'button', clase: 'ros-cuenta-btn' + (k === 0 || k === 11 ? ' grande' : ''), 'aria-label': nombre, 'aria-pressed': 'false' });
+    b.addEventListener('click', () => {
+      if (hechas >= 12) return;
+      const sig = cuentas[hechas]; sig.setAttribute('aria-pressed', 'true'); hechas++;   // siempre en orden, se toque la que se toque
+      estado.textContent = hechas < 12 ? `${hechas} de 12 · Ahora: ${ROS_CUENTAS[hechas]}` : 'Has rezado las 12 oraciones.';
+      if (!texto.hidden) pintarTexto();
+      if (hechas === 12) { guardar.hidden = false; guardar.focus(); }
+    });
+    return b;
+  });
+  const estado = capEl('p', { clase: 'ros-paso', role: 'status', texto: `Toca cada cuenta al rezarla · Ahora: ${ROS_CUENTAS[0]}` });
+  guardar.addEventListener('click', async () => {
+    if (guardar.disabled) return;
+    guardar.disabled = true; capDecir('');
+    let r = null;
+    try { r = await api(`/api/rosarios/${v.id}/rezado`, { metodo: 'POST', cuerpo: { numero } }); } catch {}
+    guardar.disabled = false;
+    if (r && r.estado === 200) { rosSoltarLuz(); rosRezadoCierre(r.datos, hueco); return; }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
+    capDecir(r && r.datos && r.datos.error === 'cerrado' ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
+  });
+  hueco.replaceChildren(...[
+    capEl('section', { clase: 'ros-escena ros-misterio' },
+      capEl('img', { clase: 'ros-dibujo', src: `img/misterios/${String(m.global).padStart(2, '0')}.png`, alt: m.titulo, width: '520', height: '390' }),
+      capEl('p', { clase: 'ros-nombre', texto: rosNombre(v.serie, numero).split(' · ')[0] }),
+      capEl('blockquote', { clase: 'ros-cita' }, capEl('p', { texto: `«${m.cita}»` }), capEl('cite', { texto: m.ref })),
+      capEl('p', { clase: 'ros-idea', texto: m.idea })),
+    mio && mio.con.length ? capEl('p', { clase: 'ros-mio-con', texto: `Rezas el ${rosOrdinal(numero)} misterio junto con ${capNombres({ nombres: mio.con, mas: 0 })}` }) : null,
+    mio && mio.ya_rezado_por ? capEl('p', { clase: 'ros-mio-con', texto: `Este misterio ya lo ha rezado ${mio.ya_rezado_por}; puedes rezarlo igualmente o elegir otro` }) : null,
+    capEl('section', { clase: 'ros-rezo', 'aria-label': 'Las cuentas del misterio' },
+      capEl('div', { clase: 'ros-decena' }, ...cuentas), estado, ver, texto, capEl('div', { clase: 'cap-acciones' }, guardar)),
+    capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-label': 'Por qué rezamos' }, rosCorona(v.intenciones))].filter(Boolean));
+}
+
+// Cierre que tranquiliza; la cuenta sube y se engarza (sin vuelo con «Reducir movimiento»).
+function rosRezadoCierre(v, hueco) {
+  const gracias = v.mio ? 'Tu misterio está rezado. Gracias por rezar con la familia.'
+    : v.autor ? `Tu misterio está rezado. ${v.autor} ya sabe que le acompañas.` : 'Tu misterio está rezado. Quien lo pidió ya sabe que le acompañas.';
+  const pregunta = capEl('div', { clase: 'ros-otro' });
+  if (v.abierto && !v.completo) {
+    const si = capBoton('Sí, otro', async () => {
+      if (si.disabled) return;
+      si.disabled = true;
+      let r = null;
+      try { r = await api(`/api/rosarios/${v.id}/otro`, { metodo: 'POST', cuerpo: {} }); } catch {}
+      si.disabled = false;
+      const nuevo = r && r.estado === 200 && r.datos.mis.find(x => !x.rezado);
+      if (nuevo) { rosSustituir('misterio', { id: v.id, numero: nuevo.numero }); return; }
+      if (r && (r.estado === 409 || r.estado === 200)) { pregunta.replaceChildren(capEl('p', { clase: 'ros-fin', texto: 'Ya están todos los misterios repartidos. Gracias por tu oración.' })); return; }
+      capDecir('No se ha podido. Inténtalo de nuevo.', true);
+    }, true);
+    pregunta.append(capEl('p', { clase: 'ros-pregunta', texto: '¿Quieres rezar otro misterio?' }), capEl('div', { clase: 'cap-acciones' }, si,
+      capBoton('Volver al Rosario', () => rosSustituir('rosario', { id: v.id }), false)));
+  } else pregunta.append(capBoton('Volver al Rosario', () => rosSustituir('rosario', { id: v.id }), false));
+  hueco.replaceChildren(
+    capEl('section', { clase: 'ros-escena ros-cierre-escena' },
+      capEl('span', { clase: 'ros-cuenta ros-engarza', 'aria-hidden': 'true' }),
+      capEl('p', { clase: 'ros-crece-txt', role: 'status', texto: gracias }),
+      v.completo ? capEl('p', { clase: 'ros-contigo', texto: '¡Rosario completo! Entre todos habéis rezado el Rosario.' }) : null),
+    pregunta);
+  const t = hueco.querySelector('.ros-crece-txt'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
+}
+
+/* ---------- mi intención ----------
+   Quien convoca cambia la suya con «Cambiar el texto» de la petición; aquí, los demás unidos. */
+function rosMiIntencion(v, cab, hueco, ofrecer) {
+  if (!v.abierto || !v.unido || v.mio) return null;
+  const mia = v.intenciones.find(i => i.mia);
+  const caja = capEl('section', { clase: 'ros-mia', 'aria-label': 'Lo que llevas' });
+  const botones = () => {
+    caja.replaceChildren();
+    if (ofrecer && !mia) caja.append(capEl('p', { clase: 'ros-pregunta', texto: '¿Quieres añadir tu intención?' }),
+      capEl('p', { clase: 'cap-opc-sub', texto: 'Se rezará también por lo que llevas. Puedes hacerlo ahora o más tarde.' }));
+    const fila = capEl('div', { clase: 'cap-acciones' });
+    if (!mia) {
+      fila.append(capBoton('Añadir mi intención', formulario, !!ofrecer));
+      if (ofrecer) fila.append(capBoton('Ahora no', () => { ofrecer = false; botones(); }, false));
+    } else fila.append(capBoton('Cambiar mi intención', formulario, false),
+      capBoton('Retirar mi intención', retirar, false));
+    caja.append(fila);
+  };
+  const formulario = () => {
+    const area = capEl('textarea', { id: 'rosIntencion', rows: '4', 'aria-describedby': 'rosCuenta' });
+    area.value = mia ? mia.texto : '';
+    const contador = capEl('p', { clase: 'cap-contador', id: 'rosCuenta' });
+    const contar = () => { const n = capLargo(area.value); contador.textContent = `${n} de ${CAP_MAX}`; contador.classList.toggle('cap-error', n > CAP_MAX); area.setAttribute('aria-invalid', String(n > CAP_MAX)); };
+    area.addEventListener('input', contar); contar();
+    let anonima = mia ? mia.autor === null : false;
+    const guardar = capBoton('Guardar mi intención', async () => {
+      const n = capLargo(area.value);
+      if (!n) { capDecir('Escribe primero tu intención.', true); area.focus(); return; }
+      if (n > CAP_MAX) { capDecir(`Es un poco largo: como mucho ${CAP_MAX} letras.`, true); area.focus(); return; }
+      if (guardar.disabled) return;
+      guardar.disabled = true;
+      let r = null;
+      try { r = await api(`/api/rosarios/${v.id}/intencion`, { metodo: 'PUT', cuerpo: { texto: area.value.trim(), anonima } }); } catch {}
+      guardar.disabled = false;
+      if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco); capDecir('Tu intención ya es una rosa más en la corona.'); return; }
+      if (r && r.estado === 401) { capSesionCaducada(); return; }
+      capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
+    }, true);
+    caja.replaceChildren(
+      capCampo('rosIntencion', 'Tu intención', area, contador),
+      capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Con tu nombre?' }),
+        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { anonima = false; }),
+        capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { anonima = true; })),
+      capEl('div', { clase: 'cap-acciones' }, guardar, capBoton('Cancelar', botones, false)));
+    area.focus();
+  };
+  const retirar = async () => {
+    if (!await capConfirmar('¿Retirar tu intención?', 'Se borrará para todos los que rezan este Rosario.', 'Retirar')) return;
+    let r = null;
+    try { r = await api(`/api/rosarios/${v.id}/intencion`, { metodo: 'DELETE' }); } catch {}
+    if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco); capDecir('Has retirado tu intención.'); return; }
+    capDecir('No se ha podido. Inténtalo de nuevo.', true);
+  };
+  botones();
+  return caja;
+}
+
+/* ---------- elegir otro misterio ----------
+   Se ven todos por su nombre, sin marcar cuáles están libres: marcarlos diría cuántos faltan.
+   Si el elegido ya lo reza otra persona, se dice con calma y se elige otro. */
+CAP_PANTALLAS['ros-cambiar'] = d => {
+  const hueco = capEl('div', { clase: 'ros', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+  (async () => {
+    let r = null;
+    try { r = await api(`/api/rosarios/${d.id}`); } catch {}
+    hueco.removeAttribute('aria-busy');
+    if (!r || r.estado !== 200) { hueco.replaceChildren(capEstado('Sin conexión. Lo verás al volver a tener red.')); return; }
+    const v = r.datos;
+    const elegir = async (numero, boton) => {
+      if (numero === d.de) { history.back(); return; }
+      if (boton.disabled) return;
+      boton.disabled = true;
+      let x = null;
+      try { x = await api(`/api/rosarios/${v.id}/misterio`, { metodo: 'POST', cuerpo: { de: d.de, numero } }); } catch {}
+      boton.disabled = false;
+      if (x && x.estado === 200) {
+        capNav.siguiente = { pantalla: 'rosario', datos: { id: v.id }, aviso: `Ahora tu misterio es el ${rosOrdinal(numero)}: ${rosMisterio(v.serie, numero).titulo}.` };
+        history.back(); return;
+      }
+      capDecir(x && x.datos && x.datos.error === 'ocupado' ? 'Ese misterio ya lo reza otra persona. Elige otro.' : 'No se ha podido. Inténtalo de nuevo.', true);
+    };
+    hueco.replaceChildren(capEl('p', { clase: 'cap-opc-sub', texto: 'Elige el misterio que quieres rezar.' }),
+      capEl('div', { clase: 'ros-elegir' }, ...Array.from({ length: v.misterios }, (_, k) => {
+        const b = capEl('button', { type: 'button', clase: 'btn ros-elegir-btn' + (k + 1 === d.de ? ' actual' : ''), texto: rosNombre(v.serie, k + 1) + (k + 1 === d.de ? ' (el tuyo)' : '') });
+        b.addEventListener('click', () => elegir(k + 1, b));
+        return b;
+      })));
+  })();
+  return [capSubCab('Elegir otro misterio'), capMsg(), hueco];
+};
+
+/* ---------- convocar: el paso 3 de «Rezar un Rosario juntos» ----------
+   Tamaño (5 o 20), serie (con 5) y plazo, con la hora real de cierre que da el servidor. */
+const ROS_PLAZOS = [['dia', 'Un día', 24], ['tres', 'Tres días', 72], ['semana', 'Una semana', 168], ['fecha', 'Elegir fecha', null]];
+function rosConvocarPaso3(b) {
+  if (!b.misterios) b.misterios = (b.invitados || 1) >= 10 ? 20 : 5;
+  if (!b.serie) b.serie = misteriosDeHoy();
+  if (!b.plazo) b.plazo = 'dia';
+  const hoy = todayISO(), mas = n => { const d = new Date(hoy + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const cierre = capEl('p', { clase: 'ros-cierre', 'aria-live': 'polite' });
+  const sugerencia = capEl('p', { clase: 'cap-opc-sub', texto: 'Con 20 misterios suele venir bien más tiempo.' });
+  const fecha = capEl('input', { type: 'date', id: 'rosFecha', min: mas(1), max: mas(30) });
+  if (b.fecha) fecha.value = b.fecha;
+  const campoFecha = capCampo('rosFecha', 'Día del cierre', fecha);
+  const series = capEl('div', { clase: 'cap-sub-opc' }, ...ROS_SERIES.map(s => capOpcion('radio', 'rosSerie', `rosS-${s}`, `Misterios ${s}`, b.serie === s, () => { b.serie = s; })));
+  const plazoDe = () => { const p = ROS_PLAZOS.find(x => x[0] === b.plazo); return p[2] ? { horas: p[2] } : b.fecha ? { fecha: b.fecha } : null; };
+  let pedido = 0;
+  const actualizar = async () => {
+    series.hidden = b.misterios !== 5; sugerencia.hidden = b.misterios !== 20; campoFecha.hidden = b.plazo !== 'fecha';
+    const p = plazoDe(), mio = ++pedido;
+    if (!p) { cierre.textContent = 'Elige el día en que termina.'; return; }
+    let r = null;
+    try { r = await api('/api/rosarios/plazo?' + new URLSearchParams(p)); } catch {}
+    if (mio !== pedido) return;
+    cierre.textContent = r && r.estado === 200 ? rosCierreTxt(r.datos.cierre) + '. La noche no cuenta: el tiempo solo corre de día.' : '';
+  };
+  fecha.addEventListener('change', () => { b.fecha = fecha.value; actualizar(); });
+  const enviar = capBoton('Convocar el Rosario', async () => {
+    const plazo = plazoDe();
+    if (!plazo) { capDecir('Elige el día en que termina.', true); fecha.focus(); return; }
+    if (enviar.disabled) return;
+    enviar.disabled = true;
+    const cuerpo = { texto: b.texto, para: b.para, anonima: b.anonima, misterios: b.misterios, ...(b.misterios === 5 ? { serie: b.serie } : {}), plazo };
+    let r = null;
+    try { r = await api('/api/rosarios', { metodo: 'POST', cuerpo }); } catch {}
+    enviar.disabled = false;
+    if (r && r.estado === 201) {
+      contar('capilla-rosario-convocar');
+      capBorrador = capBorradores.rosario = null;
+      // El Rosario ocupa el sitio del formulario: «atrás» vuelve a la entrada.
+      rosSustituir('rosario', { id: r.datos.id }, 'Rosario convocado. Ya puedes rezar el primer misterio.'); return;
+    }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
+    if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchos-rosarios' ? 'Ya tienes dos Rosarios abiertos. Cuando se cierre uno, podrás convocar otro.'
+      : 'Por hoy ya has compartido bastante. Podrás hacerlo de nuevo mañana; lo escrito sigue aquí.', true); return; }
+    capDecir('No se ha podido convocar. Inténtalo de nuevo.', true);
+  }, true, 'rosConvocar');
+  const nodos = [
+    capSubCab('Rezar un Rosario juntos', () => capPaso(2)),
+    capEl('p', { clase: 'cap-paso', texto: 'Paso 3 de 3' }),
+    capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
+    capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Cuántos misterios?' }),
+      capOpcion('radio', 'rosTam', 'rosT5', 'Un Rosario (5 misterios)', b.misterios === 5, () => { b.misterios = 5; actualizar(); }),
+      series,
+      capOpcion('radio', 'rosTam', 'rosT20', 'El Rosario completo (20 misterios)', b.misterios === 20, () => { b.misterios = 20; actualizar(); }),
+      sugerencia),
+    capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Hasta cuándo?' }),
+      ...ROS_PLAZOS.map(([k, t]) => capOpcion('radio', 'rosPlazo', `rosP-${k}`, t, b.plazo === k, () => { b.plazo = k; actualizar(); })),
+      campoFecha, cierre),
+    capMsg(),
+    capEl('div', { clase: 'cap-pie-fijo' }, capEl('p', { clase: 'cap-resumen', texto: 'Cada uno rezará un misterio desde su casa, cuando pueda.' }),
+      capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+  ];
+  actualizar();
+  return nodos;
+}
+
+/* ---------- lo que ve quien convoca ---------- */
+function rosConvoca(v, cab, hueco) {
+  const c = v.convoca; if (!c) return null;
+  const caja = capEl('section', { clase: 'ros-convoca', 'aria-label': 'Tu Rosario' });
+  if (!v.abierto) {
+    caja.append(capEl('p', { texto: '¿Quieres dar gracias por lo que ha pasado?' }),
+      capEl('button', { type: 'button', clase: 'btn', on: () => capIr('detalle', { id: v.peticion_id }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙌 ' }), 'Dar gracias'));
+    return caja;
+  }
+  if (c.quedan > 0) caja.append(capEl('p', { clase: 'ros-quedan', texto: `Quedan ${capPlural(c.quedan, 'misterio', 'misterios')} por rezar` }),
+    capEl('p', { clase: 'cap-opc-sub', texto: 'Solo lo ves tú. Nadie sabe de quién son.' }));
+  const fila = capEl('div', { clase: 'cap-acciones' });
+  if (c.quedan > 0 && c.puede_ayuda) {
+    const ayuda = capBoton('Pedir ayuda para terminarlo', async () => {
+      if (ayuda.disabled) return;
+      ayuda.disabled = true;
+      let r = null;
+      try { r = await api(`/api/rosarios/${v.id}/ayuda`, { metodo: 'POST', cuerpo: {} }); } catch {}
+      ayuda.disabled = false;
+      if (r && (r.estado === 200 || r.estado === 429)) { if (r.estado === 200) rosPintar(r.datos, cab, hueco); capDecir('Has pedido ayuda. Mañana podrás volver a pedirla.'); return; }
+      capDecir('No se ha podido. Inténtalo de nuevo.', true);
+    }, true);
+    fila.append(ayuda);
+  } else if (c.quedan > 0) caja.append(capEl('p', { clase: 'cap-opc-sub', texto: 'Has pedido ayuda hoy. Mañana podrás volver a pedirla.' }));
+  if (c.puede_alargar) {
+    const alargar = capBoton('Alargar el plazo', () => {
+      let ocupado = false;
+      const elegir = horas => async () => {
+        if (ocupado) return;
+        ocupado = true; opciones.querySelectorAll('button').forEach(b => { b.disabled = true; });
+        let r = null;
+        try { r = await api(`/api/rosarios/${v.id}/alargar`, { metodo: 'POST', cuerpo: { horas } }); } catch {}
+        ocupado = false; opciones.querySelectorAll('button').forEach(b => { b.disabled = false; });
+        if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco); capDecir(rosCierreTxt(r.datos.cierre_en) + '.'); return; }
+        if (r && r.estado === 409) {   // ya estaba alargado: se vuelve a pintar como está, sin error
+          let x = null; try { x = await api(`/api/rosarios/${v.id}`); } catch {}
+          if (x && x.estado === 200) { rosPintar(x.datos, cab, hueco); return; }
+        }
+        capDecir('No se ha podido. Inténtalo de nuevo.', true);
+      };
+      const opciones = capEl('div', { clase: 'ros-alargar' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Solo se puede alargar una vez.' }),
+        capBoton('Un día más', elegir(24), false), capBoton('Tres días más', elegir(72), false), capBoton('Una semana más', elegir(168), false));
+      alargar.replaceWith(opciones);
+    }, false);
+    fila.append(alargar);
+  }
+  if (fila.childElementCount) caja.append(fila);
+  return caja;
+}
+
+/* ---------- en Hoy: «Tienes un misterio en La capilla» ----------
+   Una línea discreta, sin cuenta atrás ni prisa, solo para quien está en La capilla y solo si es verdad.
+   Sin red o con error no se dice nada: Hoy sigue siendo la oración personal. */
+function rosLineaHoy(box) {
+  if (capLeer('pl-capilla-estado') !== 'miembro') return;
+  api('/api/rosarios').then(r => {
+    if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !box.isConnected) return;
+    const pendiente = r.datos.find(x => x.misterio_pendiente);
+    if (!pendiente || box.querySelector('.ros-hoy')) return;
+    box.append(capEl('button', { type: 'button', clase: 'ros-hoy', on: async () => {
+      await abrirCapilla();
+      if (cap.vista === 'miembro') capIr('rosario', { id: pendiente.id });
+    } }, capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Tienes un misterio en La capilla', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })));
+  }).catch(() => {});
+}

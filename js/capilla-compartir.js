@@ -20,11 +20,14 @@ const capCampo = (id, etiqueta, control, ayuda) => capEl('div', { clase: 'campo'
 
 /* ---------- pedir oración / dar gracias ---------- */
 CAP_PANTALLAS.pedir = d => {
-  const estado = d.estado === 'gracias' ? 'gracias' : 'pide';
+  // «rosario»: convocar un Rosario viviente; los pasos 1 y 2 son los de pedir oración y hay un paso 3 (capilla-rosario.js).
+  const estado = d.estado === 'gracias' ? 'gracias' : d.estado === 'rosario' ? 'rosario' : 'pide';
   capBorrador = capBorradores[estado] || (capBorradores[estado] = { estado, texto: '', para: { todos: true }, anonima: false });
+  if (estado === 'rosario' && d.paso === 3) return rosConvocarPaso3(capBorrador);
   return d.paso === 2 ? capPedirPaso2(estado) : capPedirPaso1(estado);
 };
-const capTituloPedir = estado => estado === 'gracias' ? 'Dar gracias' : 'Pedir oración';
+const capTituloPedir = estado => estado === 'gracias' ? 'Dar gracias' : estado === 'rosario' ? 'Rezar un Rosario juntos' : 'Pedir oración';
+const capPasos = estado => estado === 'rosario' ? 3 : 2;
 // Cambia de paso sin apilar otra entrada: el «atrás» del móvil sale de «Pedir»; «‹» vuelve al paso 1.
 function capPaso(paso) {
   capNav.datos = { ...capNav.datos, paso }; capNav.foco = true;
@@ -53,7 +56,7 @@ function capPedirPaso1(estado) {
   };
   return [
     capSubCab(capTituloPedir(estado)),
-    capEl('p', { clase: 'cap-paso', texto: 'Paso 1 de 2' }),
+    capEl('p', { clase: 'cap-paso', texto: `Paso 1 de ${capPasos(estado)}` }),
     capCampo('capTexto', estado === 'gracias' ? '¿Por qué das gracias?' : '¿Por qué quieres que recemos?', area, contador),
     capEl('p', { clase: 'cap-opc-sub cap-tranquilo', texto: 'En el siguiente paso eliges quién lo ve y si va con tu nombre.' }),
     capMsg(),
@@ -84,7 +87,9 @@ function capPedirPaso2(estado) {
   const b = capBorrador;
   let grupos = [], familia = [];
   const resumen = capEl('p', { clase: 'cap-resumen', id: 'capResumen', 'aria-live': 'polite' });
-  const enviar = capBoton('Enviar', () => capEnviar(estado, grupos, enviar), true, 'capEnviar');
+  const enviar = estado === 'rosario'
+    ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) { const n = capInvitados(b, grupos, familia); if (n !== b.invitados) b.misterios = null; b.invitados = n; capPaso(3); } }, true, 'capEnviar')
+    : capBoton('Enviar', () => capEnviar(estado, grupos, enviar), true, 'capEnviar');
   const anon = capEl('p', { clase: 'cap-aviso-anon', texto: 'En un grupo pequeño, lo que escribes puede dar pistas de quién eres.' });
   const subGrupos = capEl('div', { clase: 'cap-sub-opc', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
   const subPersonas = capEl('div', { clase: 'cap-sub-opc', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
@@ -126,7 +131,7 @@ function capPedirPaso2(estado) {
   });
   const nodos = [
     capSubCab(capTituloPedir(estado), () => capPaso(1)),
-    capEl('p', { clase: 'cap-paso', texto: 'Paso 2 de 2' }),
+    capEl('p', { clase: 'cap-paso', texto: `Paso 2 de ${capPasos(estado)}` }),
     capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Quién lo ve?' }),
       quien('todos', 'Toda la familia'), quien('grupo', 'Uno de mis grupos'), subGrupos, quien('personas', 'Elegir personas'), subPersonas),
@@ -142,11 +147,20 @@ function capPedirPaso2(estado) {
   return nodos;
 }
 
+// ¿Está bien elegido a quién va? Si no, lo dice.
+function capParaValido(b, grupos) {
+  const ok = capResumen(b, grupos, []);
+  if ('grupo' in b.para && !ok.ok) { capDecir(ok.texto, true); return false; }
+  if (b.para.personas && !b.para.personas.length) { capDecir('Elige al menos una persona.', true); return false; }
+  return true;
+}
+// Cuántas personas lo verán, contando a quien lo escribe.
+const capInvitados = (b, grupos, familia) => 1 + (b.para.todos ? familia.length
+  : 'grupo' in b.para ? ((grupos.find(g => g.id === b.para.grupo) || {}).miembros || []).length : b.para.personas.length);
+
 async function capEnviar(estado, grupos, boton) {
   const b = capBorrador;
-  const ok = capResumen(b, grupos, []);
-  if ('grupo' in b.para && !ok.ok) { capDecir(ok.texto, true); return; }
-  if (b.para.personas && !b.para.personas.length) { capDecir('Elige al menos una persona.', true); return; }
+  if (!capParaValido(b, grupos)) return;
   boton.disabled = true;
   let r = null;
   try { r = await api('/api/peticiones', { metodo: 'POST', cuerpo: { estado, texto: b.texto, para: b.para, anonima: b.anonima } }); } catch {}

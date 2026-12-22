@@ -75,6 +75,7 @@ function abrirCapilla() {
 function ocultarCapilla() {
   if (!cap.abierta) return;
   cap.abierta = false;
+  if (typeof rosSoltarLuz === 'function') rosSoltarLuz();
   $('#capilla').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden');
   document.body.classList.remove('en-capilla');
   $('#navCapilla').removeAttribute('aria-current');
@@ -170,7 +171,7 @@ const CAP_VISTAS = {
     cargarGoogle().catch(() => {});   // se adelanta la carga mientras se leen las casillas
     return [
       capCabecera(CAP_LEMA),
-      capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal y un rato rezando por todos. Pronto, también un Rosario entre todos.' }),
+      capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un rato rezando por todos y un Rosario entre todos.' }),
       capEl('ol', { clase: 'cap-pasos' },
         capEl('li', { texto: 'Entras con tu cuenta de Google.' }),
         capEl('li', { texto: 'Juan te da paso.' }),

@@ -14,7 +14,7 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v78';
+const VERSION = 'v79';
 const CACHE = `palabra-${VERSION}`;
 
 const PRECACHE = [
@@ -22,8 +22,9 @@ const PRECACHE = [
   'manifest.webmanifest',
   'css/app.css',
   'css/capilla-fondo.jpg',
+  'img/rosario-maria.png',
   ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
-      'uso', 'camino', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-novedades', 'capilla-compartir', 'capilla-panel', 'capilla-avisos', 'capilla-entrada', 'app'].map(f => `js/${f}.js`),
+      'uso', 'camino', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-novedades', 'capilla-compartir', 'capilla-panel', 'capilla-avisos', 'capilla-entrada', 'capilla-rosario', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/fuentes/fuentes.css',
@@ -102,7 +103,7 @@ async function cacheFirst(req) {
 /* ---------- Avisos de La capilla (Fase 1C) ----------
    El servidor manda un aviso cifrado que solo este móvil puede leer. Trae quién y qué ha
    pasado («María pide oración.»), nunca el texto de una petición, y adónde llevar al tocarlo. */
-const DESTINOS = /^(detalle:\d{1,9}|para-ti|admin|capilla)$/;
+const DESTINOS = /^(detalle:\d{1,9}|rosario:\d{1,9}|para-ti|admin|capilla)$/;
 
 self.addEventListener('push', event => {
   let d = {};

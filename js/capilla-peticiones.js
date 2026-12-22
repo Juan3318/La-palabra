@@ -94,6 +94,8 @@ function capSesionCaducada() {
 /* ---------- vista de miembro: elige la pantalla ---------- */
 const CAP_PANTALLAS = {};
 function vistaMiembro() {
+  // Fuera de la pantalla de rezar, la pantalla del móvil ya puede apagarse (capilla-rosario.js).
+  if (capNav.pantalla !== 'misterio' && typeof rosSoltarLuz === 'function') rosSoltarLuz();
   const f = CAP_PANTALLAS[capNav.pantalla] || CAP_PANTALLAS.portada;
   const nodos = f(capNav.datos);
   // Un aviso que deja la pantalla anterior («Compartido con…», «Grupo guardado.») se dice aquí.
@@ -260,7 +262,10 @@ CAP_PANTALLAS.detalle = d => {
     const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
     // Sin novedades no hay sección: replaceChildren pintaría «null» como texto.
     const mia = p.mia ? capMiPeticion(p) : {};
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
+    // Si se reza un Rosario viviente por esta petición, se llega a él desde aquí.
+    const ros = p.rosario_id ? capEl('button', { type: 'button', clase: 'btn ros-enlace', on: () => capIr('rosario', { id: p.rosario_id }) },
+      capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Rosario de la familia', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })) : null;
+    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), ros, mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];
