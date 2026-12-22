@@ -293,3 +293,60 @@ describe('rezar y cerrar', () => {
     expect((await rezar(a, id, 1)).datos.error).toBe('cerrado');
   });
 });
+
+const poned = (m, id, cuerpo) => pedir(`/api/rosarios/${id}/intencion`, m, 'PUT', cuerpo);
+const quitar = (m, id) => pedir(`/api/rosarios/${id}/intencion`, m, 'DELETE');
+
+describe('las intenciones de cada uno', () => {
+  it('añadir, ver, cambiar sin avisar y retirar', async () => {
+    const a = await miembro('ri-a1', 'Ana'), b = await miembro('ri-b1', 'Bea'), c = await miembro('ri-c1');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await unirse(c, id);
+    const antes = [(await avisos(a)).length, (await avisos(c)).length];
+    const v = (await poned(b, id, { texto: 'Por mi entrevista', anonima: false })).datos;
+    expect(v.intenciones.at(-1)).toEqual({ texto: 'Por mi entrevista', autor: 'Bea', mia: true });
+    expect((await ver(c, id)).datos.intenciones.at(-1)).toEqual({ texto: 'Por mi entrevista', autor: 'Bea', mia: false });
+    await poned(b, id, { texto: 'Por mi entrevista del lunes', anonima: true });
+    expect((await ver(c, id)).datos.intenciones.at(-1)).toEqual({ texto: 'Por mi entrevista del lunes', autor: null, mia: false });
+    expect([(await avisos(a)).length, (await avisos(c)).length]).toEqual(antes);
+    await quitar(b, id);
+    expect((await ver(c, id)).datos.intenciones).toHaveLength(1);
+  });
+
+  it('se guarda cifrada y atada a su persona', async () => {
+    const a = await miembro('ri-a2', 'Ana'), b = await miembro('ri-b2'), c = await miembro('ri-c2');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await unirse(c, id);
+    await poned(b, id, { texto: 'Por mi entrevista', anonima: false });
+    const { intencion } = await env.DB.prepare('SELECT intencion FROM rosario_unidos WHERE rosario_id = ? AND usuario_id = ?').bind(id, b.id).first();
+    expect(intencion.startsWith('v2.')).toBe(true);
+    expect(intencion).not.toContain('entrevista');
+    await env.DB.prepare('UPDATE rosario_unidos SET intencion = ? WHERE rosario_id = ? AND usuario_id = ?').bind(intencion, id, c.id).run();
+    await quitar(b, id);
+    expect((await ver(a, id)).datos.intenciones.map(i => i.texto)).toEqual(['Por mi madre, que la operan el jueves']);
+  });
+
+  it('texto vacío o largo, sin unirse, el convocante y cerrado no valen', async () => {
+    const a = await miembro('ri-a3', 'Ana'), b = await miembro('ri-b3'), c = await miembro('ri-c3');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    expect((await poned(b, id, { texto: '', anonima: false })).datos.error).toBe('texto');
+    expect((await poned(b, id, { texto: 'x'.repeat(281), anonima: false })).datos.error).toBe('texto');
+    expect((await poned(c, id, { texto: 'Hola', anonima: false })).datos.error).toBe('no-unido');
+    expect((await poned(a, id, { texto: 'Hola', anonima: false })).datos.error).toBe('propia');
+    await poner(id, 'cerrado_en = ?', new Date().toISOString());
+    expect((await poned(b, id, { texto: 'Hola', anonima: false })).datos.error).toBe('cerrado');
+    expect((await quitar(b, id)).datos.error).toBe('cerrado');
+  });
+
+  it('todas pesan igual: en orden de llegada y con el mismo formato', async () => {
+    const a = await miembro('ri-a4', 'Ana'), b = await miembro('ri-b4', 'Bea'), c = await miembro('ri-c4', 'Carlos');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await unirse(c, id);
+    await poned(c, id, { texto: 'Por mi hijo', anonima: false });
+    await poned(b, id, { texto: 'Por mi trabajo', anonima: false });
+    const ints = (await ver(a, id)).datos.intenciones;
+    expect(ints.map(i => i.texto)).toEqual(['Por mi madre, que la operan el jueves', 'Por mi hijo', 'Por mi trabajo']);
+    for (const i of ints) expect(Object.keys(i).sort()).toEqual(['autor', 'mia', 'texto']);
+  });
+});

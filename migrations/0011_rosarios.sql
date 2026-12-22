@@ -24,6 +24,7 @@ CREATE TABLE rosario_unidos (
   unido_en TEXT NOT NULL,
   intencion TEXT,                   -- cifrada
   intencion_anonima INTEGER NOT NULL DEFAULT 0,
+  intencion_en TEXT,                -- cuándo se añadió: las intenciones se muestran en orden de llegada
   PRIMARY KEY (rosario_id, usuario_id)
 );
 CREATE INDEX rosario_unidos_usuario ON rosario_unidos(usuario_id);

@@ -3,9 +3,9 @@
 // Reglas de La capilla: siempre verdad, nunca se señala lo que falta ni quién falta. Solo quien convoca
 // sabe cuántos misterios quedan; a los demás nunca se les da ese número.
 import { json, error } from './respuestas.js';
-import { soloMiembro } from './familia.js';
+import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, VISIBLE } from './peticiones.js';
-import { leerCampo } from './cifrado.js';
+import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { plazoDe } from './rosario-tiempo.js';
 import { avisar, avisarInvitacion, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
@@ -30,7 +30,7 @@ export async function vistaDe(env, r, p, yo) {
   const nombre = (uid, n) => (uid === p.autor_id && p.anonima ? ANONIMO : n);
   const { results: ms } = await env.DB.prepare(`SELECT m.numero, m.usuario_id, m.rezado_en, u.nombre FROM rosario_misterios m
     JOIN usuarios u ON u.id = m.usuario_id WHERE m.rosario_id = ? ORDER BY m.numero, m.asignado_en`).bind(r.id).all();
-  const { results: us } = await env.DB.prepare(`SELECT ru.usuario_id, ru.intencion, ru.intencion_anonima, u.nombre FROM rosario_unidos ru
+  const { results: us } = await env.DB.prepare(`SELECT ru.usuario_id, ru.intencion, ru.intencion_anonima, ru.intencion_en, u.nombre FROM rosario_unidos ru
     JOIN usuarios u ON u.id = ru.usuario_id WHERE ru.rosario_id = ? ORDER BY ru.unido_en, ru.usuario_id`).bind(r.id).all();
   const rezados = [...new Set(ms.filter(m => m.rezado_en).map(m => m.numero))].sort((a, b) => a - b);
   const mis = ms.filter(m => m.usuario_id === yo).map(m => {
@@ -43,7 +43,7 @@ export async function vistaDe(env, r, p, yo) {
   const intenciones = [];
   const suya = await leerTexto(env, p.texto, p.id);
   if (suya !== null) intenciones.push({ texto: suya, autor: p.anonima ? null : p.autor_nombre, mia: mio });
-  for (const u of us) {
+  for (const u of [...us].sort((x, y) => (x.intencion_en || '').localeCompare(y.intencion_en || ''))) {
     if (!u.intencion || u.usuario_id === p.autor_id) continue;
     const texto = await leerCampo(env, u.intencion, atadoIntencion(r.id, u.usuario_id));
     if (texto !== null) intenciones.push({ texto, autor: u.intencion_anonima ? null : u.nombre, mia: u.usuario_id === yo });
@@ -256,4 +256,39 @@ export async function cerrarRosario(env, rosarioId, ctx) {
 export async function cerrarVencidos(env) {
   const { results } = await env.DB.prepare('SELECT id FROM rosarios WHERE cerrado_en IS NULL AND cierre_en <= ?').bind(new Date().toISOString()).all();
   for (const r of results) await cerrarRosario(env, r.id);
+}
+
+/* ---------- la intención de cada uno ---------- */
+// Quien convoca cambia la suya con «Cambiar el texto» de la petición; aquí solo los demás unidos.
+async function prepararIntencion(request, env, id) {
+  const x = await preparar(request, env, id);
+  if (x.respuesta) return x;
+  if (x.p.autor_id === x.usuario.id) return { respuesta: error('propia', 400) };
+  return x;
+}
+
+// PUT /api/rosarios/:id/intencion { texto, anonima }: añadir o cambiar la mía. No avisa a nadie.
+export async function ponerIntencion(request, env, _jwks, [id]) {
+  const x = await prepararIntencion(request, env, id);
+  if (x.respuesta) return x.respuesta;
+  const { r, usuario } = x;
+  const c = await request.json().catch(() => null) || {};
+  const texto = textoValido(c.texto);
+  if (!texto) return error('texto', 400);
+  if (c.anonima !== undefined && typeof c.anonima !== 'boolean') return error('anonima', 400);
+  if (!hayClave(env)) return error('sin-clave', 503);
+  if (!await pasaTope(env, usuario.id, 'texto-cambiar')) return error('muchas', 429);
+  await env.DB.prepare(`UPDATE rosario_unidos SET intencion = ?, intencion_anonima = ?, intencion_en = COALESCE(intencion_en, ?)
+    WHERE rosario_id = ? AND usuario_id = ?`).bind(await cifrar(env, texto, atadoIntencion(r.id, usuario.id)), c.anonima === true ? 1 : 0,
+    new Date().toISOString(), r.id, usuario.id).run();
+  return responderVista(env, r.id, usuario.id);
+}
+
+// DELETE /api/rosarios/:id/intencion: retirar la mía; desaparece para todos.
+export async function quitarIntencion(request, env, _jwks, [id]) {
+  const x = await prepararIntencion(request, env, id);
+  if (x.respuesta) return x.respuesta;
+  await env.DB.prepare('UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ? AND usuario_id = ?')
+    .bind(x.r.id, x.usuario.id).run();
+  return responderVista(env, x.r.id, x.usuario.id);
 }
