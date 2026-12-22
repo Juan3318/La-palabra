@@ -64,11 +64,11 @@ function capDiaDelAno() {
     .formatToParts(new Date()).map(x => [x.type, x.value]));
   return Math.floor(Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5);
 }
-// La frase de hoy; si es ★ y no hay velas (o aún no se sabe), la siguiente.
+// La frase de hoy; si es ★ y no hay velas (o aún no se sabe), otra lejana: ni la de ayer ni la de mañana.
 function capFraseDelDia(hayVelas) {
   const n = CAP_BIENVENIDAS.length, i = capDiaDelAno() % n;
   const f = CAP_BIENVENIDAS[i];
-  return f.startsWith('★') ? (hayVelas ? f.slice(1) : CAP_BIENVENIDAS[(i + 1) % n]) : f;
+  return f.startsWith('★') ? (hayVelas ? f.slice(1) : CAP_BIENVENIDAS[(i + Math.floor(n / 2)) % n]) : f;
 }
 function capDespedidaDelDia() {
   const ok = CAP_DESPEDIDAS.filter(d => d.cotejada);
@@ -187,6 +187,9 @@ function capAcompanar(a) {
       return;
     }
     if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }   // en la entrada no hay nada escrito que guardar
+    if (r && (r.estado === 404 || r.estado === 400)) {   // retirada o ya en «Gracias»: reintentar no serviría
+      b.remove(); aviso.classList.remove('cap-error'); aviso.textContent = 'Esta petición ya no está entre las peticiones.'; return;
+    }
     aviso.textContent = 'No se ha podido encender la vela. Inténtalo de nuevo.'; aviso.classList.add('cap-error');
   }, true, 'capAcompanarVela');
   return capEl('section', { clase: 'cap-acompana', 'aria-labelledby': 'capAcompanaT' },
@@ -221,7 +224,7 @@ function capCierre(tipo, texto, extra = {}) {
 CAP_PANTALLAS.cierre = d => {
   const [titulo, base] = CAP_CIERRES[d.tipo] || CAP_CIERRES.gracias;
   const pie = capEl('div', { clase: 'cap-cierre-pie' }, ...capPieCierre(d));
-  return [capEl('div', { clase: 'cap-cierre', role: 'status' },
+  return [capEl('div', { clase: 'cap-cierre' },   // se lee una vez: el foco va a su título
     capLampara(),
     capEl('h1', { id: 'capT', tabindex: '-1', texto: titulo }),
     base ? capEl('p', { texto: base }) : null,
@@ -248,22 +251,23 @@ function capCierreRato(n) {
 /* ---------- «Un rato por todos»: intenciones de una en una, con principio y fin ---------- */
 CAP_PANTALLAS.rato = d => {
   const hueco = capEl('div', { clase: 'cap-rato', 'aria-busy': 'true' }, capLampara(), capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+  let pintadoEn = 0;
   const pintar = (lista, paso) => {
-    hueco.removeAttribute('aria-busy');
+    hueco.removeAttribute('aria-busy'); pintadoEn = performance.now();
     if (paso < lista.length) {
-      const it = lista[paso], primeraMia = it.mia && (paso === 0 || !lista[paso - 1].mia);
+      const it = lista[paso], deOtros = lista.filter(x => !x.mia).length;
       hueco.replaceChildren(capLampara(),
-        capEl('p', { clase: 'cap-rato-paso', texto: primeraMia ? 'Lo tuyo' : `${paso + 1} de ${lista.length}` }),
+        capEl('p', { clase: 'cap-rato-paso', texto: it.mia ? 'Lo tuyo' : `${paso + 1} de ${deOtros}` }),
         capEl('h2', { id: 'capRatoP', tabindex: '-1', clase: 'cap-rato-quien', texto: it.mia ? 'Lo pones en manos de Dios' : `Por lo que pide ${it.autor || 'alguien de la familia'}` }),
         capEl('p', { clase: 'cap-rato-texto', texto: it.texto }),
-        capBoton('Amén · Siguiente', () => pintar(lista, paso + 1), true, 'capAmen'),
+        capBoton('Amén · Siguiente', () => { if (performance.now() - pintadoEn > 400) pintar(lista, paso + 1); }, true, 'capAmen'),   // un doble toque no salta una intención
         capEl('button', { type: 'button', clase: 'btn link', texto: 'Salir', on: capAPortada }));
     } else {
-      const ids = lista.filter(x => !x.mia).map(x => x.id);
+      const ids = lista.filter(x => !x.mia).map(x => x.id), aviso = capEl('p', { clase: 'cap-msg cap-error', role: 'status' });
       hueco.replaceChildren(capLampara(),
         capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }),
         capEl('h2', { id: 'capRatoP', tabindex: '-1', clase: 'cap-rato-quien', texto: 'Padre nuestro, por todas estas intenciones de la familia' }),
-        capBoton('Amén · Volver a la capilla', capAPortada, true, 'capAmenFin'),
+        capBoton('Amén · Volver a la capilla', () => { if (performance.now() - pintadoEn > 400) capAPortada(); }, true, 'capAmenFin'),
         ids.length ? capEl('button', { type: 'button', clase: 'btn link', id: 'capVelaTodas', texto: 'Encender una vela por todas', on: async ev => {
           const b = ev.currentTarget; if (b.getAttribute('aria-disabled') === 'true') return;
           b.setAttribute('aria-disabled', 'true');
@@ -272,8 +276,8 @@ CAP_PANTALLAS.rato = d => {
           b.removeAttribute('aria-disabled');
           if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capCierre('todas', ''); return; }
           if (r && r.estado === 401) { capSesionCaducada(); return; }
-          capDecir('No se ha podido encender. Inténtalo de nuevo.', true);
-        } }) : null);
+          aviso.textContent = 'No se ha podido encender. Inténtalo de nuevo.';   // junto al botón, no arriba
+        } }) : null, aviso);
     }
     requestAnimationFrame(() => { const t = $('#capRatoP'); if (t) t.focus({ preventScroll: true }); });
   };

@@ -14,11 +14,6 @@ function capIr(pantalla, datos = {}) {
   capNav.foco = true;
   pintarCapilla(); scrollTo(0, 0);
 }
-// Vuelve atrás y deja en ese sitio otra pantalla (sin apilar una entrada nueva en el historial).
-function capVolverY(pantalla, datos, aviso) {
-  capNav.siguiente = { pantalla, datos, aviso };
-  capAtras();
-}
 // Llamada desde el popstate de capilla.js con el estado al que se ha vuelto.
 function capVolverA(s) {
   if (capNav.siguiente && s && s.capilla) {
@@ -207,6 +202,7 @@ CAP_PANTALLAS.peticiones = d => {
     // Al entrar por una puerta (sin filtro elegido) se abre el filtro que tiene avisos; con los dos, «De la familia».
     let numeros = null;
     try { const r = await api('/api/capilla'); if (r.estado === 200 && r.datos && r.datos.numeros) numeros = r.datos.numeros; } catch {}
+    if (!hueco.isConnected) return;   // ya se ha salido de la lista: no tocar otra pantalla
     if (!d.filtro) guardar({ filtro: numeros && !numeros[pest === 'pide' ? 'peticiones' : 'gracias'].familia && numeros[pest === 'pide' ? 'peticiones' : 'gracias'].mias ? 'mias' : 'familia' });
     const filtro = CAP_FILTROS.some(([v]) => v === d.filtro) ? d.filtro : 'familia';
     const bs = CAP_FILTROS.map(([v, t]) => toggle(t, filtro === v, () => cambiar({ filtro: v, orden: null })));
@@ -217,7 +213,7 @@ CAP_PANTALLAS.peticiones = d => {
       bs.forEach((b, i) => b.poner(de[CAP_FILTROS[i][0]]));
     }
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
-    if (!lista) return;
+    if (!lista || !hueco.isConnected) return;
     let estas = lista.filter(p => p.estado === pest);
     // Las que tienen avisos, primero; el orden se queda mientras no se salga de la lista, para que nada salte bajo el dedo.
     const orden = d.orden && d.orden.clave === pest + filtro ? d.orden.ids : null;

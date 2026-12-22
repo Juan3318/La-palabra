@@ -308,6 +308,19 @@ describe('revisión de seguridad', () => {
     expect(await cola()).toBe(0);
   });
 
+  it('retirar una petición de noche borra sus avisos que esperaban a las 8:00, y solo esos', async () => {
+    const a = await miembro('g-av-r8', 'María'), b = await miembro('g-av-r9');
+    const eb = await conMovil(b), noche = { ...env, AVISOS_HORA: '23' };
+    const pub = async texto => (await llamar('/api/peticiones', { metodo: 'POST', cookie: a.cookie, entorno: noche, cuerpo: { estado: 'pide', texto, anonima: false, para: { personas: [b.id] } } })).datos.id;
+    const id1 = await pub('se retira'), id2 = await pub('se queda');
+    const cola = () => env.DB.prepare('SELECT destino FROM avisos_pendientes WHERE usuario_id = ? ORDER BY id').bind(b.id).all().then(r => r.results.map(x => x.destino));
+    expect(await cola()).toEqual([`detalle:${id1}`, `detalle:${id2}`]);
+    expect((await llamar(`/api/peticiones/${id1}`, { metodo: 'DELETE', cookie: a.cookie })).estado).toBe(204);
+    expect(await cola()).toEqual([`detalle:${id2}`]);
+    await enviarPendientes({ ...env, AVISOS_HORA: '8' });
+    expect(llegados.filter(l => l.a === eb).map(l => [l.cuerpo, l.destino])).toEqual([['María te pide oración.', `detalle:${id2}`]]);
+  });
+
   it('con la clave rota, pedir la clave no rompe el servidor', async () => {
     const r = await llamar('/api/avisos/clave', { entorno: { ...env, AVISOS_CLAVE: '{' } });
     expect(r.estado).toBe(503);

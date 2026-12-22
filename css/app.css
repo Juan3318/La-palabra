@@ -1148,6 +1148,10 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-foto{position:absolute;inset:-12px;background:#1a120b url(capilla-fondo.jpg) no-repeat 47% 0/auto 108%;filter:blur(3px)}
 .cap-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--cap) 45%,transparent) 0,color-mix(in srgb,var(--cap) 55%,transparent) 22%,color-mix(in srgb,var(--cap) 88%,transparent) 34%,var(--cap) 60%)}
 :root[data-theme=dark] .cap-foto::after{background:linear-gradient(to bottom,rgba(13,8,5,.2) 0,rgba(13,8,5,.35) 22%,rgba(13,8,5,.82) 34%,rgba(13,8,5,.95) 60%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-foto::after{background:linear-gradient(to bottom,rgba(13,8,5,.2) 0,rgba(13,8,5,.35) 22%,rgba(13,8,5,.82) 34%,rgba(13,8,5,.95) 60%)}}
+/* Con la letra grande en un móvil estrecho, «Pedir oración» y «Dar gracias» van uno debajo del otro antes que partirse */
+.cap-traes .cap-acciones{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.cap-traes .cap-acciones .btn{white-space:nowrap}
 .cap-sello{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:2;display:flex;align-items:center;gap:7px;color:#f3e7d3;opacity:.32;pointer-events:none}
 .cap-sello svg{width:22px;height:22px}
 .cap-sello span{font:600 17px Fraunces,Georgia,serif;letter-spacing:.01em}
