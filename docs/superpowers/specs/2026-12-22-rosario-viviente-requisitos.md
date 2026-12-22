@@ -91,7 +91,9 @@ Criterios de aceptación:
 - Puedo cambiarla o retirarla mientras el Rosario esté abierto. Cambiarla no avisa a nadie. Retirarla la borra para todos.
 - Al cerrarse el Rosario ya no se puede cambiar.
 - Las mismas reglas que las peticiones: cifrada, como mucho 280 caracteres.
-- La forma visual (corona de rosas, velas en un altar, medallas en las cuentas…) se decide en el boceto, viendo dos o tres opciones dibujadas.
+- **Todas las intenciones tienen el mismo peso**, también la de quien convoca: mismo tamaño, mismo icono, misma letra. Ninguna va en el centro ni como título. La de quien convoca va la primera solo porque llegó la primera.
+- **Forma visual (decidida por Juan en el boceto, 22 dic): corona de rosas.** Una rosa igual por cada intención, unidas por una corona verde; en el centro, María («Todas en manos de María»), no una intención. El Rosario se llama «Rosario de la familia», con «Lo inició Ana» como dato pequeño. Descartadas: velas en un altar (la vela ya significa en La capilla que alguien ha rezado por tu petición) y medallas (no dicen «intención» por sí solas). La figura de María del boceto es provisional: en la versión final se dibuja con cuidado o se usa una imagen de dominio público, con su licencia comprobada.
+- El cierre habla de todas: «Entre todos habéis rezado 17 misterios por vuestras intenciones».
 
 ## RU-08. Dónde y cómo se reza mi misterio
 
