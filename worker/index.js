@@ -9,7 +9,7 @@ import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas } from './rato.js';
-import { avisarUniones, cambiarMisterio, cerrarVencidos, convocar, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
+import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -62,6 +62,8 @@ const RUTAS = [
   ['POST', /^\/api\/rosarios\/(\d+)\/rezado$/, rezado],
   ['PUT', /^\/api\/rosarios\/(\d+)\/intencion$/, ponerIntencion],
   ['DELETE', /^\/api\/rosarios\/(\d+)\/intencion$/, quitarIntencion],
+  ['POST', /^\/api\/rosarios\/(\d+)\/ayuda$/, pedirAyuda],
+  ['POST', /^\/api\/rosarios\/(\d+)\/alargar$/, alargar],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['POST', /^\/api\/presente$/, presente],

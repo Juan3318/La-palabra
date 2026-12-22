@@ -241,3 +241,14 @@ export async function avisarInvitacion(env, x) {
   if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar un Rosario 📿`, destino })));
   return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino })));
 }
+
+// «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien la pidió. { rosario, peticion }.
+export async function avisarAyuda(env, { rosario, peticion }) {
+  const p = await env.DB.prepare('SELECT p.autor_id, p.anonima, p.para_todos, u.nombre FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticion).first();
+  if (!p) return;
+  const quien = quienEs({ anonima: p.anonima === 1, autor: p.nombre });
+  const cuerpo = `${quien} pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿`, destino = `rosario:${rosario}`;
+  if (p.para_todos) return avisar(env, (await miembrosMenos(env, p.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo, destino })));
+  const { results } = await env.DB.prepare('SELECT usuario_id FROM destinatarios WHERE peticion_id = ? AND usuario_id != ?').bind(peticion, p.autor_id).all();
+  return avisar(env, results.map(x => ({ a: x.usuario_id, nivel: 'mio', cuerpo, destino })));
+}

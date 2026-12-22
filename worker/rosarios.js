@@ -6,8 +6,8 @@ import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, VISIBLE } from './peticiones.js';
 import { cifrar, hayClave, leerCampo } from './cifrado.js';
-import { plazoDe } from './rosario-tiempo.js';
-import { avisar, avisarInvitacion, despues } from './avisos.js';
+import { plazoDe, sumarHorasDeDia } from './rosario-tiempo.js';
+import { avisar, avisarAyuda, avisarInvitacion, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
 
 const SERIES = new Set(['gozosos', 'luminosos', 'dolorosos', 'gloriosos']);
@@ -290,5 +290,37 @@ export async function quitarIntencion(request, env, _jwks, [id]) {
   if (x.respuesta) return x.respuesta;
   await env.DB.prepare('UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ? AND usuario_id = ?')
     .bind(x.r.id, x.usuario.id).run();
+  return responderVista(env, x.r.id, x.usuario.id);
+}
+
+/* ---------- lo que puede hacer quien convoca ---------- */
+async function prepararConvoca(request, env, id) {
+  const x = await preparar(request, env, id, { unido: false });
+  if (x.respuesta) return x;
+  if (x.p.autor_id !== x.usuario.id) return { respuesta: error('no-tuyo', 403) };
+  return x;
+}
+
+// POST /api/rosarios/:id/ayuda: una vez al día. Ofrece ya todo lo pendiente y avisa a quienes ven la petición.
+export async function pedirAyuda(request, env, _jwks, [id], ctx) {
+  const x = await prepararConvoca(request, env, id);
+  if (x.respuesta) return x.respuesta;
+  const hoy = hoyMadrid(), ahora = new Date().toISOString();
+  const { meta } = await env.DB.prepare(`UPDATE rosarios SET ayuda_dia = ?, libera_en = MIN(libera_en, ?) WHERE id = ? AND (ayuda_dia IS NULL OR ayuda_dia != ?)`)
+    .bind(hoy, ahora, x.r.id, hoy).run();
+  if (!meta.changes) return error('ayuda-hoy', 429);
+  await despues(ctx, avisarAyuda(env, { rosario: x.r.id, peticion: x.p.id }));
+  return responderVista(env, x.r.id, x.usuario.id);
+}
+
+// POST /api/rosarios/:id/alargar { horas: 24|72|168 }: más tiempo de día, una sola vez.
+export async function alargar(request, env, _jwks, [id]) {
+  const x = await prepararConvoca(request, env, id);
+  if (x.respuesta) return x.respuesta;
+  const c = await request.json().catch(() => null) || {};
+  if (![24, 72, 168].includes(c.horas)) return error('horas', 400);
+  const cierre = sumarHorasDeDia(new Date(x.r.cierre_en), c.horas).toISOString();
+  const { meta } = await env.DB.prepare('UPDATE rosarios SET cierre_en = ?, alargado = 1 WHERE id = ? AND alargado = 0').bind(cierre, x.r.id).run();
+  if (!meta.changes) return error('ya-alargado', 409);
   return responderVista(env, x.r.id, x.usuario.id);
 }

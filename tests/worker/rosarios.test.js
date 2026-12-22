@@ -350,3 +350,59 @@ describe('las intenciones de cada uno', () => {
     for (const i of ints) expect(Object.keys(i).sort()).toEqual(['autor', 'mia', 'texto']);
   });
 });
+
+import { sumarHorasDeDia } from '../../worker/rosario-tiempo.js';
+const ayuda = (m, id) => pedir(`/api/rosarios/${id}/ayuda`, m, 'POST', {});
+const alargar = (m, id, horas = 24) => pedir(`/api/rosarios/${id}/alargar`, m, 'POST', { horas });
+
+describe('lo que puede hacer quien convoca', () => {
+  it('solo quien convoca ve cuántos quedan', async () => {
+    const a = await miembro('rc-a1', 'Ana'), b = await miembro('rc-b1');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await rezar(b, id, 2);
+    expect((await ver(b, id)).datos).not.toHaveProperty('convoca');
+    expect((await ver(a, id)).datos.convoca.quedan).toBe(4);
+  });
+
+  it('pedir ayuda una vez al día ofrece lo pendiente y avisa', async () => {
+    const a = await miembro('rc-a2', 'Ana'), b = await miembro('rc-b2'), c = await miembro('rc-c2');
+    const { id } = (await convocar(a, { para: { personas: [b.id, c.id] } })).datos;
+    await unirse(b, id); await unirse(c, id);   // b el 2, c el 3
+    expect((await cambiar(b, id, 3)).datos.error).toBe('ocupado');
+    const v = (await ayuda(a, id)).datos;
+    expect(v.convoca.puede_ayuda).toBe(false);
+    expect((await cambiar(b, id, 3)).estado).toBe(200);
+    expect((await avisos(b)).at(-1)).toEqual({ cuerpo: 'Ana pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿', destino: `rosario:${id}` });
+    expect((await avisos(a)).map(x => x.cuerpo)).not.toContain('Ana pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿');
+    const r = await ayuda(a, id);
+    expect(r.estado).toBe(429);
+    expect(r.datos.error).toBe('ayuda-hoy');
+    const g = await miembro('rc-g2'), h = await miembro('rc-h2');
+    const anon = (await convocar(g, { anonima: true, para: { personas: [h.id] } })).datos.id;
+    await ayuda(g, anon);
+    expect((await avisos(h)).at(-1).cuerpo).toBe('Alguien de la familia pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿');
+  });
+
+  it('pedir ayuda o alargar no siendo el autor no vale', async () => {
+    const a = await miembro('rc-a3', 'Ana'), b = await miembro('rc-b3');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    for (const r of [await ayuda(b, id), await alargar(b, id)]) { expect(r.estado).toBe(403); expect(r.datos.error).toBe('no-tuyo'); }
+  });
+
+  it('alargar una sola vez, y nunca cerrado', async () => {
+    const a = await miembro('rc-a4', 'Ana');
+    const { id } = (await convocar(a)).datos;
+    const antes = (await ver(a, id)).datos.cierre_en;
+    const v = (await alargar(a, id, 24)).datos;
+    expect(v.cierre_en).toBe(sumarHorasDeDia(new Date(antes), 24).toISOString());
+    expect(v.convoca.puede_alargar).toBe(false);
+    const r = await alargar(a, id, 72);
+    expect(r.estado).toBe(409);
+    expect(r.datos.error).toBe('ya-alargado');
+    expect((await alargar(a, id, 48)).datos.error).toBe('horas');
+    const otroR = (await convocar(a)).datos.id;
+    await poner(otroR, 'cerrado_en = ?', new Date().toISOString());
+    expect((await alargar(a, otroR)).datos.error).toBe('cerrado');
+  });
+});
