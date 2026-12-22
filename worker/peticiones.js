@@ -180,6 +180,8 @@ export async function retirar(request, env, _jwks, [id]) {
   if (respuesta) return respuesta;
   const { meta } = await env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id).run();
   if (!meta.changes) return error('no-existe', 404);
+  // Los avisos de esta petición que esperaban a las 8:00 ya no tienen adónde llevar.
+  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino = ?').bind(`detalle:${Number(id)}`).run();
   await sumar(env, 'retiradas');
   return json(null, 204);
 }
