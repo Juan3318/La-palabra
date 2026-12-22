@@ -8,3 +8,5 @@ Vídeo vertical (1080×1920, unos 4 min 25 s) que recorre toda la app con captur
 4. `node prev.js $PWD/v.html 10,40` para ver fotogramas sueltos; `node render.js` para el MP4 (`salida.mp4`).
 
 Si cambia una pantalla de la app, basta con repetir el paso 1 y el 4.
+
+**22 dic 2026.** `capturas.js` simula ya la entrada nueva de La capilla (`/api/capilla`), oculta los avisos sueltos y espera a que la hoja de compartir esté lista. Sigue fallando la parte de «Para ti» (capturas 50 a 53), que se retiró de la app el 20 dic: si se rehace el vídeo largo, hay que quitar esas escenas de `guion.py`. Las capturas también las usa `scripts/video-minuto`.

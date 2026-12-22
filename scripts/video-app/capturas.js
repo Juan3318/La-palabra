@@ -47,6 +47,9 @@ const HORA = '2026-12-13T10:00';
     const d = u.match(/^\/api\/peticiones\/(\d+)$/); if (d && m === 'GET') return j(PET.find(x => x.id === +d[1]));
     const v = u.match(/^\/api\/peticiones\/(\d+)\/vela$/); if (v) { const x = PET.find(y => y.id === +v[1]); x.velas++; x.vela_hoy = true; return j({ velas: x.velas, vela_hoy: true }); }
     if (u === '/api/para-ti') return j(PARA_TI);
+    // Entrada de La capilla (v70 en adelante): números de cada puerta, velas de hoy y quién te tiene presente
+    if (u === '/api/capilla' && m === 'GET') return j({ velas_hoy: 14, presentes: { nombres: ['Teresa'], mas: 0 }, acompanar: null, rato: 0,
+      numeros: { peticiones: { familia: 2, mias: 1 }, gracias: { familia: 1, mias: 0 }, presentes: 1 } });
     if (u === '/api/familia') return j([{ id: 2, nombre: 'Carmen' }, { id: 3, nombre: 'Jorge' }, { id: 4, nombre: 'Luis' }, { id: 5, nombre: 'María' }, { id: 6, nombre: 'Pedro' }, { id: 7, nombre: 'Teresa' }]);
     if (u === '/api/grupos' && m === 'GET') return j([{ id: 2, nombre: 'Hermanos', miembros: [2, 3, 4, 5, 6] }]);
     return r.fulfill({ status: 204, body: '' });
@@ -66,7 +69,7 @@ const HORA = '2026-12-13T10:00';
     console.log('ok', n);
   };
   const paso = async (n, f) => { try { await f(); } catch (e) { console.log('FALLO', n, e.message.split('\n')[0]); } };
-  const inicio = async () => { await p.goto('http://app.local/'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 }); await p.waitForTimeout(800); };
+  const inicio = async () => { await p.goto('http://app.local/'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 }); await p.addStyleTag({ content: '#toast{display:none!important}' }); await p.waitForTimeout(800); };   // sin avisos sueltos («Ya están las lecturas de…») en las fotos
 
   await inicio();
   await paso('portada', async () => {
@@ -123,7 +126,7 @@ const HORA = '2026-12-13T10:00';
   });
   await paso('compartir', async () => {
     await shot('24-compartir-boton', '#shareBtn');
-    await p.click('#shareBtn'); await shot('25-compartir', '#optWa');
+    await p.click('#shareBtn'); await p.waitForFunction(() => !/Preparando/.test(document.querySelector('#shareSub').textContent), null, { timeout: 30000 }); await shot('25-compartir', '#optWa');
     await p.click('#shareX');
   });
   await paso('mas', async () => {
@@ -151,15 +154,15 @@ const HORA = '2026-12-13T10:00';
   await paso('capilla-dentro', async () => {
     await p.evaluate(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
     await inicio();
-    await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await shot('38-capilla-portada', p.locator('.cap-puerta').nth(1));
-    await p.locator('.cap-puerta').nth(1).click(); await p.locator('.cap-tarjeta').first().waitFor();
+    await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await shot('38-capilla-portada', p.locator('.cap-puerta').first());   // la primera puerta es «Peticiones»
+    await p.locator('.cap-puerta').first().click(); await p.locator('.cap-tarjeta').first().waitFor();
     const vela = p.locator('.cap-tarjeta').first().getByRole('button', { name: /Encender una vela/ });
     await shot('39-peticiones', vela);
     await vela.click(); await shot('40-vela-1', null, { espera: 150 }); await shot('41-vela-2', null, { espera: 300 }); await shot('42-vela-3', null, { espera: 700 });
     await shot('43-peticiones-ver', p.locator('.cap-tarjeta').nth(2).getByRole('button', { name: 'Ver la petición' }), { espera: 300 });
     await p.locator('.cap-tarjeta').nth(2).getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await shot('44-detalle');
-    await p.goBack(); await p.locator('.cap-tarjeta').first().waitFor();
-    await p.getByRole('button', { name: 'Gracias', exact: true }).click(); await p.locator('.cap-tarjeta').first().waitFor(); await shot('45-gracias');
+    // «Gracias» es la segunda puerta de la entrada
+    await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').nth(1).click(); await p.locator('.cap-tarjeta').first().waitFor(); await shot('45-gracias');
     await p.click('#navToday'); await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor();
     const pedir = p.getByRole('button', { name: 'Pedir oración' });
     await shot('46-capilla-pedir', pedir);
