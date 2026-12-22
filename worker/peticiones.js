@@ -2,6 +2,7 @@
 // La visibilidad se decide aquí, nunca solo en la pantalla: quien no puede ver una petición recibe 404,
 // para no revelar ni que existe. «Sin mi nombre»: el autor se guarda, pero nunca se envía a otro móvil.
 import { sumar } from './resumen.js';
+import { cerrarRosario } from './rosarios.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
@@ -24,7 +25,8 @@ const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
   EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?) AS vela_hoy,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
-  (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en
+  (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en,
+  (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
 // Cada texto cifrado va atado a su petición y su campo: copiado a otra fila, no se lee.
@@ -47,7 +49,7 @@ async function ficha(env, f, yo) {
     respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
     mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
-    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null,
+    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null,
   };
 }
 
@@ -80,18 +82,28 @@ async function leerPara(env, para, yo) {
 export async function publicar(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
-  if (!hayClave(env)) return error('sin-clave', 503);
   const c = await request.json().catch(() => null) || {};
-  if (c.estado !== 'pide' && c.estado !== 'gracias') return error('estado', 400);
+  const r = await crearPeticion(env, usuario, c, ctx);
+  return r.respuesta || json({ id: r.id, avisados: r.avisados }, 201);
+}
+
+// Valida y guarda una petición; la usan publicar y el Rosario viviente. «antes» puede rechazarla tras validar
+// lo común y antes de guardar nada (devuelve una respuesta de error o null). Con avisar: false no se avisa.
+// → { id, avisados, todos, ids } | { respuesta }
+export async function crearPeticion(env, usuario, c, ctx, { avisar = true, antes } = {}) {
+  if (!hayClave(env)) return { respuesta: error('sin-clave', 503) };
+  const mal = (codigo, estado = 400) => ({ respuesta: error(codigo, estado) });
+  if (c.estado !== 'pide' && c.estado !== 'gracias') return mal('estado');
   // El anonimato no admite dudas: solo true o false. Otra cosa nunca se toma como «con mi nombre».
-  if (c.anonima !== undefined && typeof c.anonima !== 'boolean') return error('anonima', 400);
+  if (c.anonima !== undefined && typeof c.anonima !== 'boolean') return mal('anonima');
   const texto = textoValido(c.texto);
-  if (!texto) return error('texto', 400);
+  if (!texto) return mal('texto');
   const para = await leerPara(env, c.para, usuario.id);
-  if (para.respuesta) return para.respuesta;
+  if (para.respuesta) return para;
   const ahora = new Date(), desde = new Date(ahora - 864e5).toISOString();
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM peticiones WHERE autor_id = ? AND creada_en > ?').bind(usuario.id, desde).first();
-  if (n >= MAX_DIA) return error('muchas', 429);
+  if (n >= MAX_DIA) return mal('muchas', 429);
+  if (antes) { const no = await antes(); if (no) return { respuesta: no }; }
   const iso = ahora.toISOString();
   // El texto se cifra atado al número de la petición, que da la base de datos: primero la fila, luego el texto.
   const fila = await env.DB.prepare(`INSERT INTO peticiones (autor_id, estado, texto, para_todos, grupo_nombre, anonima, creada_en, gracias_en)
@@ -108,8 +120,8 @@ export async function publicar(request, env, _jwks, _p, ctx) {
   await sumar(env, c.estado === 'gracias' ? 'gracias' : 'peticiones');
   await sumar(env, para.todos ? 'a_familia' : para.grupo ? 'a_grupo' : 'a_personas');
   if (c.anonima === true) await sumar(env, 'anonimas');
-  await despues(ctx, avisarPublicacion(env, { id: fila.id, estado: c.estado, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: para.todos, ids: para.ids }));
-  return json({ id: fila.id, avisados }, 201);
+  if (avisar) await despues(ctx, avisarPublicacion(env, { id: fila.id, estado: c.estado, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: para.todos, ids: para.ids }));
+  return { id: fila.id, avisados, todos: para.todos, ids: para.ids };
 }
 
 // GET /api/peticiones?filtro=familia|mias|todas
@@ -178,10 +190,11 @@ export async function cambiar(request, env, _jwks, [id]) {
 export async function retirar(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
+  const ros = await env.DB.prepare('SELECT r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
   const { meta } = await env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id).run();
   if (!meta.changes) return error('no-existe', 404);
-  // Los avisos de esta petición que esperaban a las 8:00 ya no tienen adónde llevar.
-  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino = ?').bind(`detalle:${Number(id)}`).run();
+  // Los avisos de esta petición (y de su Rosario) que esperaban a las 8:00 ya no tienen adónde llevar.
+  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?)').bind(`detalle:${Number(id)}`, ros ? `rosario:${ros.id}` : '').run();
   await sumar(env, 'retiradas');
   return json(null, 204);
 }
@@ -214,6 +227,9 @@ export async function darGracias(request, env, _jwks, [id], ctx) {
     .bind(new Date().toISOString(), texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
   await sumar(env, 'respuestas');
   await despues(ctx, avisarRespuesta(env, p.id));
+  // Dar gracias cierra su Rosario viviente, si lo tiene: ya llegó la respuesta.
+  const r = await env.DB.prepare('SELECT id FROM rosarios WHERE peticion_id = ? AND cerrado_en IS NULL').bind(p.id).first();
+  if (r) await cerrarRosario(env, r.id, ctx);
   return json({ id: p.id });
 }
 
@@ -225,14 +241,20 @@ export async function encenderVela(request, env, _jwks, [id], ctx) {
   if (!f) return error('no-existe', 404);
   if (f.autor_id === usuario.id) return error('propia', 400);
   if (f.estado === 'gracias') return error('gracias', 400);
-  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
-    .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
-  if (meta.changes) {   // la segunda del mismo día no se guarda, no se cuenta ni se avisa
-    await sumar(env, 'velas');
-    await despues(ctx, avisarVela(env, f.id, usuario.nombre));
-  }
+  await encenderVelaDe(env, f, usuario, ctx);
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT usuario_id) AS n FROM velas WHERE peticion_id = ?').bind(f.id).first();
   return json({ velas: n, vela_hoy: true });
+}
+
+// Enciende la vela de hoy de esta persona por la petición «f» (ya comprobado que la ve y que no es suya).
+// La segunda del mismo día no se guarda, no se cuenta ni se avisa. → true si se encendió ahora.
+export async function encenderVelaDe(env, f, usuario, ctx) {
+  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
+    .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
+  if (!meta.changes) return false;
+  await sumar(env, 'velas');
+  await despues(ctx, avisarVela(env, f.id, usuario.nombre));
+  return true;
 }
 
 // Desde la tarea horaria: lo guardado antes del 17 dic (texto sin atar, nombre del grupo en claro)

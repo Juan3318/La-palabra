@@ -9,6 +9,7 @@ import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas } from './rato.js';
+import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -52,6 +53,17 @@ const RUTAS = [
   ['PUT', /^\/api\/reacciones$/, reaccionar],
   ['GET', /^\/api\/capilla$/, entrada],
   ['POST', /^\/api\/capilla\/vista$/, vistaEntrada],
+  ['GET', /^\/api\/rosarios$/, listarRosarios],
+  ['POST', /^\/api\/rosarios$/, convocar],
+  ['GET', /^\/api\/rosarios\/(\d+)$/, verRosario],
+  ['POST', /^\/api\/rosarios\/(\d+)\/unirse$/, unirse],
+  ['POST', /^\/api\/rosarios\/(\d+)\/misterio$/, cambiarMisterio],
+  ['POST', /^\/api\/rosarios\/(\d+)\/otro$/, otro],
+  ['POST', /^\/api\/rosarios\/(\d+)\/rezado$/, rezado],
+  ['PUT', /^\/api\/rosarios\/(\d+)\/intencion$/, ponerIntencion],
+  ['DELETE', /^\/api\/rosarios\/(\d+)\/intencion$/, quitarIntencion],
+  ['POST', /^\/api\/rosarios\/(\d+)\/ayuda$/, pedirAyuda],
+  ['POST', /^\/api\/rosarios\/(\d+)\/alargar$/, alargar],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['POST', /^\/api\/presente$/, presente],
@@ -79,7 +91,7 @@ export function crearApp({ jwks }) {
     // cada hora sale lo que esperaba del silencio nocturno (solo a partir de las 8:00 de Madrid).
     async scheduled(evento, env, ctx) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
-      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env)]));
+      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env), avisarUniones(env), cerrarVencidos(env)]));
     },
   };
 }

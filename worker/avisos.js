@@ -233,3 +233,28 @@ export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio',
 export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
 export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${admin} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
+
+/* ---------- Rosario viviente (nunca con el texto de la petición) ---------- */
+// La invitación: { rosario, anonima, autor, autor_id, todos, ids }.
+export async function avisarInvitacion(env, x) {
+  const quien = quienEs(x), destino = `rosario:${x.rosario}`;
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar un Rosario 📿`, destino })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino })));
+}
+
+// «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien la pidió. { rosario, peticion }.
+export async function avisarAyuda(env, { rosario, peticion }) {
+  const p = await env.DB.prepare('SELECT p.autor_id, p.anonima, p.para_todos, u.nombre FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticion).first();
+  if (!p) return;
+  const quien = quienEs({ anonima: p.anonima === 1, autor: p.nombre });
+  const cuerpo = `${quien} pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿`, destino = `rosario:${rosario}`;
+  if (p.para_todos) return avisar(env, (await miembrosMenos(env, p.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo, destino })));
+  const { results } = await env.DB.prepare('SELECT usuario_id FROM destinatarios WHERE peticion_id = ? AND usuario_id != ?').bind(peticion, p.autor_id).all();
+  return avisar(env, results.map(x => ({ a: x.usuario_id, nivel: 'mio', cuerpo, destino })));
+}
+
+// Los avisos en cola (esperando a las 8:00) de lo que ha escrito esta persona: sus peticiones y sus Rosarios.
+// Se borran con ella al darse de baja, para que nadie reciba por la mañana un aviso de algo que ya no existe.
+export const borrarColaDeAutor = (env, uid) => env.DB.prepare(`DELETE FROM avisos_pendientes WHERE destino IN (
+  SELECT 'detalle:' || id FROM peticiones WHERE autor_id = ?1
+  UNION SELECT 'rosario:' || r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.autor_id = ?1)`).bind(uid);
