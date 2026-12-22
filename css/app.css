@@ -1180,3 +1180,39 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 /* «Llama quieta» (Más) y «Reducir movimiento» del móvil */
 @media (prefers-reduced-motion:reduce){.cap-lampara .llama{animation:cap-llama-suave 4s ease-in-out infinite!important}.cap-lampara .aura,.cap-lampara .brillo{animation:none!important}}
 html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.llama-quieta .cap-lampara .brillo{animation:none!important}
+
+/* ---------- Rosario viviente (capilla-rosario.js) ----------
+   La escena va siempre en oscuro cálido, como la lámpara de la entrada; el resto sigue el modo de la app. */
+.ros-lo-pide,.ros-lo-inicio{margin:0 0 6px;color:var(--cap-ink);font-weight:600;font-size:16px}
+.ros-invita{font-size:17px;line-height:1.5;margin:6px 0 10px}
+.ros-cierre,.ros-contigo{margin:8px 0;font-size:16px;line-height:1.45}
+.ros-escena{background:#231a12;color:#f3e9dc;border-radius:20px;padding:18px 16px;margin:12px 0}
+.ros-escena .cap-h2{color:#f3e9dc;text-align:center;margin-top:0}
+.ros-escena .ros-contigo{color:#e8d8c4;text-align:center}
+.ros-crece{text-align:center}
+.ros-cuentas{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:330px;margin:4px auto 10px}
+.ros-cuenta{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d6,#f2c46d 55%,#b87a2a);box-shadow:0 0 12px rgba(242,196,109,.55);animation:ros-brilla 3.4s ease-in-out infinite}
+.ros-cruz{position:relative;width:26px;height:36px;margin-left:6px}
+.ros-cruz::before,.ros-cruz::after{content:"";position:absolute;background:#f2c46d;border-radius:3px;box-shadow:0 0 12px rgba(242,196,109,.6)}
+.ros-cruz::before{left:10px;top:0;width:6px;height:36px}.ros-cruz::after{left:2px;top:9px;width:22px;height:6px}
+.ros-crece-txt{margin:0;font:600 18px/1.3 Fraunces,Georgia,serif;color:#f6d690}
+@keyframes ros-brilla{50%{box-shadow:0 0 20px rgba(242,196,109,.85)}}
+.ros-fin{font:500 19px/1.4 Fraunces,Georgia,serif;text-align:center;margin:14px 0}
+.ros-mio{border:1px solid var(--cap-ink);border-radius:18px;padding:14px 16px;margin:12px 0;background:var(--card)}
+.ros-mio-t{margin:0 0 6px;font:600 19px/1.3 Fraunces,Georgia,serif}
+.ros-mio-con,.ros-mio-estado{margin:4px 0;font-size:16px;line-height:1.45}
+.ros-mio-estado{color:var(--cap-ink);font-weight:600}
+.ros-mio .cap-acciones,.ros .cap-acciones{grid-template-columns:1fr}
+.ros-corona{position:relative;width:min(100%,300px);aspect-ratio:300/270;margin:0 auto 8px}
+.ros-aro{position:absolute;left:17%;top:6%;width:66%;height:76%;border:3px solid #3f6b3a;border-radius:50%}
+.ros-maria{position:absolute;left:50%;top:18%;height:52%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 0 14px rgba(255,236,190,.35))}
+.ros-rosa,.ros-hoja{position:absolute;transform:translate(-50%,-50%);display:block}
+.ros-rosa{width:38px;height:38px}.ros-hoja{width:16px;height:16px}
+.ros-rosa svg,.ros-hoja svg,.ros-rosa-mini svg{width:100%;height:100%;display:block}
+.ros-manos{position:absolute;left:0;right:0;bottom:0;margin:0;display:block;text-align:center;font:italic 500 16px/1.25 Fraunces,Georgia,serif;color:#f6d690}
+.ros-lista{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.ros-lista li{display:flex;gap:12px;align-items:center;background:rgba(243,233,220,.08);border-radius:14px;padding:10px 12px}
+.ros-lista small{display:block;color:#d9c7b2;font-size:14px;margin-top:2px}
+.ros-rosa-mini{flex:none;width:26px;height:26px}
+.ros-enlace{width:100%;margin:12px 0;min-height:52px;justify-content:center}
+@media (prefers-reduced-motion:reduce){.ros-cuenta{animation:none}}

@@ -260,7 +260,10 @@ CAP_PANTALLAS.detalle = d => {
     const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
     // Sin novedades no hay sección: replaceChildren pintaría «null» como texto.
     const mia = p.mia ? capMiPeticion(p) : {};
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
+    // Si se reza un Rosario viviente por esta petición, se llega a él desde aquí.
+    const ros = p.rosario_id ? capEl('button', { type: 'button', clase: 'btn ros-enlace', on: () => capIr('rosario', { id: p.rosario_id }) },
+      capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Rosario de la familia', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })) : null;
+    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), ros, mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];
