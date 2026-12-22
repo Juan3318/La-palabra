@@ -1,6 +1,6 @@
 # Rosario viviente: catálogo de requisitos (borrador)
 
-Toma de requisitos con Juan, 22 de diciembre de 2026. Estado: **requisitos de usuario cerrados el 22 dic 2026** (RU-01 a RU-09). Falta traducirlos a RF, RNF y RT y que Juan los apruebe. Aquí solo hay **requisitos de usuario** (RU), con sus criterios de aceptación. Cuando estén todos se traducirán a requisitos funcionales (RF), no funcionales (RNF) y técnicos (RT), y Juan los aprobará antes del boceto.
+Toma de requisitos con Juan, 22 de diciembre de 2026. Estado: **requisitos de usuario cerrados el 22 dic 2026** (RU-01 a RU-10 y RNF-01). Aquí solo hay **requisitos de usuario** (RU), con sus criterios de aceptación. Cuando estén todos se traducirán a requisitos funcionales (RF), no funcionales (RNF) y técnicos (RT), y Juan los aprobará antes del boceto.
 
 Formato de cada requisito: *Como [persona], quiero [qué], para [para qué]*, seguido de los **criterios de aceptación**, que son las condiciones que se comprueban para darlo por cumplido.
 
@@ -123,6 +123,19 @@ Criterios de aceptación (se respetan siempre la elección de avisos de cada uno
 - Nunca se dice quién falta.
 - Como mucho dos Rosarios abiertos a la vez por persona que convoca, para que no se acumulen las invitaciones.
 
+## RU-10. Ofrecer mi Rosario personal por lo que vive la familia
+
+*Como persona de La capilla que reza el Rosario sola desde Hoy, quiero poder ofrecerlo por lo que pide o agradece la familia, para que mi oración personal también acompañe.*
+
+Criterios de aceptación:
+- Solo para quien está en La capilla. Es opcional: se puede saltar con un toque y seguir como siempre.
+- Al empezar el Rosario personal se ofrece, en dos grupos: «Pedimos por» (🙏, las cinco peticiones más recientes que puedo ver y «Ver todas») y «Damos gracias por» (🙌, las tres más recientes y «Ver todas»). Además, «Por todas las intenciones de la familia» y «Solo por lo mío» (lo de siempre).
+- Puedo elegir una, varias o todas.
+- Al terminar: en cada petición elegida se enciende mi vela; en cada acción de gracias elegida se pone mi reacción «🙌 ¡Gracias a Dios!» (si no la había puesto); con «Por todas», mi vela se enciende en todas las peticiones abiertas, como la vela por todas de «Un rato por todos».
+- No se crea ningún aviso nuevo: quien pidió o dio gracias recibe lo de siempre (la vela o la reacción). Nada se inventa.
+- Une un poco Hoy con La capilla; Juan lo acepta porque es opcional y no saca de la oración personal (22 dic).
+- Cubre el resto del hallazgo 2 de la auditoría de finalidad.
+
 ## Requisitos no funcionales
 
 ### RNF-01. Muy visual y que enamore
@@ -137,6 +150,6 @@ Ideas propuestas para el boceto (por decidir):
 - Accesible: con «Reducir movimiento», sin vuelos; todo lo visual se dice también con palabras para el lector de pantalla.
 - Coste: la animación y las imágenes suman alrededor de una sesión de trabajo.
 
-## Pendientes de decidir
+## Siguiente paso
 
-- Si el Rosario personal de Hoy puede ofrecerse también por lo que pide la familia (resto del hallazgo 2 de la auditoría del 22 dic). Se decide aparte, sin mezclar Hoy con La capilla.
+Juan decide (22 dic) que no hace falta un catálogo aparte de requisitos funcionales, no funcionales y técnicos: se derivan al preparar el boceto y el plan de programación. El boceto hace de punto de control: en él Juan elige también la forma visual (RU-07, RNF-01).
