@@ -759,7 +759,7 @@ test.describe('Orar', () => {
   test('recorrido completo: tiempo, lo que llevas, meditación, rezo por y tu palabra de hoy', async ({ page }) => {
     const errores = await abrir(page, { hoy: DOMINGO });
     await expect(page.locator('#orarHome .orar-min')).toHaveCount(3);
-    await expect(page.locator('#orarHome .orar-sem')).toBeHidden();                 // la primera vez, sin «0 días»
+    await expect(page.locator('#orarHome .orar-sem')).toHaveCount(0);                // sin recuento de días: nada de rachas (auditoría de finalidad, 22 dic)
     await page.locator('#orarHome .orar-min').nth(1).click();                        // 5 minutos
     await expect(page.locator('#orar')).toBeVisible();
     await expect(page.locator('#ovC .ov-big')).toHaveText('Respira despacio.');
@@ -790,7 +790,7 @@ test.describe('Orar', () => {
     await expect(page.locator('#orar')).toBeHidden();
     await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
     await expect(page.locator('#palPreg')).toHaveText('¿Qué piedra puedes quitar hoy del camino?');
-    await expect(page.locator('#orarHome .orar-sem')).toContainText('1 día');
+    await expect(page.locator('#orarHome .orar-sem')).toHaveCount(0);                // rezar no suma días ni puntos
     // Lo personal se queda solo en el móvil, y se recuerda
     await page.reload(); await page.locator('#rindex button').first().waitFor();
     await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
@@ -912,7 +912,7 @@ test.describe('Orar', () => {
     await expect(page.locator('#ovSig')).toBeHidden();
     await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
-    await expect(page.locator('#orarHome .orar-sem')).toContainText('1 día');
+    await expect(page.locator('#orarHome .orar-sem')).toHaveCount(0);                // rezar no suma días ni puntos
     expect(await page.evaluate(() => localStorage.getItem('pl-rosario-final'))).toBe('"letanias"');
     expect(errores).toEqual([]);
   });
@@ -1864,6 +1864,17 @@ test.describe('La capilla', () => {
   }
   const abrirCapilla = async page => { await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); };
   const aceptar = async page => { await page.check('#capEdad'); await page.check('#capConsiento'); await expect(page.locator('#gsiBtn')).toBeVisible(); };
+
+  test('la invitación solo promete lo que ya existe (siempre verdad)', async ({ page }) => {
+    await page.route('**/api/yo', r => r.fulfill({ status: 401, contentType: 'application/json', body: '{"error":"sin-sesion"}' }));
+    await page.goto('/?capilla=1'); await page.locator('#rindex button').first().waitFor();
+    await page.click('#navCapilla');
+    const intro = page.locator('.cap-intro');
+    await expect(intro).toContainText('una vela por quien lo está pasando mal y un rato rezando por todos.');
+    // El Rosario entre todos aún no existe: solo se anuncia como próximo. Al llegar el Rosario viviente, quitar «Pronto».
+    await expect(intro).toContainText('Pronto, también un Rosario entre todos.');
+    await expect(intro).not.toContainText('novena');
+  });
 
   test('La capilla está para todos: sustituye a «Escuchar» sin ningún interruptor', async ({ page }) => {
     await servidor(page);

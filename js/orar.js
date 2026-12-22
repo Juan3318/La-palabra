@@ -128,25 +128,9 @@ function pintarOrarHome(day, mass) {
   if (typeof filaIntenciones === 'function') par.append(filaIntenciones());
   if (typeof filaRosario === 'function') par.append(filaRosario());
   box.append(par);
-  box.append(semanaOrada());
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
   const home = $('#home'), palB = $('#palT').closest('section');
   if (hecho && !noche) palB.after(box); else home.insertBefore(box, palB);
-}
-function semanaOrada() {
-  const d = { ...(typeof rosariosRezados === 'function' ? rosariosRezados() : {}), ...diasOrados() }, t = parseISO(todayISO()), lunes = new Date(t); lunes.setDate(t.getDate() - ((t.getDay() + 6) % 7));
-  const w = elx('p', 'orar-sem'); let n = 0;
-  w.append(elx('span', null, 'Esta semana'));
-  const dots = elx('span', 'orar-dots');
-  for (let i = 0; i < 7; i++) {
-    const x = new Date(lunes); x.setDate(lunes.getDate() + i);
-    const iso = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-    const i_ = elx('i', d[iso] ? 'si' : ''); if (d[iso]) n++; dots.append(i_);
-  }
-  w.append(dots, elx('span', null, n === 1 ? '1 día' : `${n} días`));
-  if (!n) w.hidden = true;   // la primera vez no se enseña un «0 días»
-  w.setAttribute('aria-label', `Esta semana has rezado ${n === 1 ? '1 día' : n + ' días'}`);
-  return w;
 }
 
 /* ---------- el modo oración ---------- */
