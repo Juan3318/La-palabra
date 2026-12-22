@@ -204,6 +204,9 @@ Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus est
 Decisiones de Juan del 13 dic 2026. Sustituyen al Rosario viviente diario y permanente del primer borrador. **Lo funcional sigue abierto en detalle**: lo que no está aquí se decide al planificar la Fase 2.
 
 ### 7.1 Un único modelo: la oración compartida
+
+> **Al publicar el Rosario viviente (22 dic 2026):** la invitación a La capilla dice «Pronto, también un Rosario entre todos.» Ese «Pronto» se quita el mismo día, y la prueba «la invitación solo promete lo que ya existe» se actualiza con él. Las novenas no se nombran hasta que existan.
+
 El Rosario viviente, la novena en comunidad y el Rosario en directo son tres formas de lo mismo: alguien propone una oración **por una intención** y otros se unen.
 - **Se lanza como una petición**: a toda la comunidad, a uno de mis grupos o a personas elegidas; con mi nombre o sin él. Puede nacer desde cero o desde una petición existente («Ofrecer un Rosario / una novena por esto»).
 - **Las intenciones se suman**: quien se une puede añadir la suya (con su nombre o sin él), y se reza por todas. Cada persona solo escribe y actualiza **su propia** intención.

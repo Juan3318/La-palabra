@@ -1870,8 +1870,10 @@ test.describe('La capilla', () => {
     await page.goto('/?capilla=1'); await page.locator('#rindex button').first().waitFor();
     await page.click('#navCapilla');
     const intro = page.locator('.cap-intro');
-    await expect(intro).toContainText('una vela por quien lo está pasando mal');
-    await expect(intro).not.toContainText(/Rosario|novena/);
+    await expect(intro).toContainText('una vela por quien lo está pasando mal y un rato rezando por todos.');
+    // El Rosario entre todos aún no existe: solo se anuncia como próximo. Al llegar el Rosario viviente, quitar «Pronto».
+    await expect(intro).toContainText('Pronto, también un Rosario entre todos.');
+    await expect(intro).not.toContainText('novena');
   });
 
   test('La capilla está para todos: sustituye a «Escuchar» sin ningún interruptor', async ({ page }) => {
