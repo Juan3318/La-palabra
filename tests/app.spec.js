@@ -35,7 +35,7 @@ async function abrir(page, { pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembr
 
 /* Abre el lector y elige «Todo seguido» en «Calendario y más» */
 async function todoSeguido(page) {
-  await page.click('#leerBtn'); await page.click('#moreBtn'); await page.click('#tabRead'); await page.click('#moreX');
+  await page.click('#leerBtn'); await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#tabRead'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
 }
 
 /* Voz simulada que imita al Safari del iPhone: descarta lo que se le pide justo después de «parar».
@@ -151,7 +151,7 @@ test.describe('Lectura', () => {
     await expect(page.locator('#home')).toBeVisible();
     await page.locator('#rindex button').first().click(); await page.goBack();
     await expect(page.locator('#home')).toBeVisible();
-    await page.click('#moreBtn'); await page.click('#tabRead'); await page.click('#moreX');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#tabRead'); await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await page.click('#leerBtn');
     await expect(page.locator('#viewRead section:not(.santo)')).toHaveCount(3);   // las tres lecturas
     expect(errores).toEqual([]);
@@ -520,7 +520,7 @@ test.describe('App instalable', () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('#rindex button').first()).toBeVisible();
-    await page.click('#moreBtn');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await page.locator('#months summary').click();
     await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-enero.pdf'));
     await expect(page.locator('#toast')).toContainText('enero');
@@ -722,13 +722,13 @@ test.describe('Publicación', () => {
 test.describe('Estilo y accesibilidad', () => {
   test('modo noche: automático, siempre claro o siempre noche, y se recuerda', async ({ page }) => {
     await abrir(page);
-    await page.click('#moreBtn');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await page.click('[data-noche="si"]');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(27, 21, 17)');   // ámbar oscuro
     await page.reload(); await page.locator('#rindex button').first().waitFor();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.click('#moreBtn'); await page.click('[data-noche="auto"]');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('[data-noche="auto"]');
     await expect(page.locator('html')).not.toHaveAttribute('data-theme', /./);
   });
 
@@ -1079,7 +1079,7 @@ test.describe('Copia de seguridad', () => {
       localStorage.setItem('pl-fs', '23');
     });
     await abrir(page);
-    await page.click('#moreBtn');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await expect(page.locator('#copiaNota')).toContainText('2 días de oración, 1 persona en «Rezo por» y lo que llevas en el corazón');
     await expect(page.locator('#copiaEstado')).toHaveText('Te recomendamos guardar una copia de vez en cuando.');
     await expect(page.locator('#copiaEstado')).not.toHaveCSS('color', 'rgb(142, 47, 42)');   // sin reproches en rojo
@@ -1099,7 +1099,7 @@ test.describe('Copia de seguridad', () => {
       localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-02': { min: 10 } }));
     });
     await abrir(p2);
-    await p2.click('#moreBtn');
+    await p2.click('#moreBtn'); await p2.click('#ajustesBtn');
     let pregunta = '';
     p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
@@ -1223,7 +1223,7 @@ test.describe('Mis eventos: datos', () => {
   test('copia con eventos', async ({ page, browser }) => {
     await page.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) { localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'cumple', nombre: 'Leo', fecha: '03-01' }, { id: 'b', tipo: 'boda', nombre: 'Pedro y Lucía', fecha: '06-12' }])); localStorage.setItem('pl-mi-nombre', '"Juan"'); } });
     await abrir(page);
-    await page.click('#moreBtn');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await expect(page.locator('#copiaNota')).toContainText('2 fechas en «Mis eventos»');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]);
     const ruta = await descarga.path();
@@ -1231,7 +1231,7 @@ test.describe('Mis eventos: datos', () => {
     const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage();
     await p2.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'z', tipo: 'cumple', nombre: 'LEO', fecha: '03-01' }])); });
     await abrir(p2);
-    await p2.click('#moreBtn');
+    await p2.click('#moreBtn'); await p2.click('#ajustesBtn');
     let pregunta = ''; p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
@@ -1241,7 +1241,7 @@ test.describe('Mis eventos: datos', () => {
     expect(await p2.evaluate(() => localStorage.getItem('pl-mi-nombre'))).toBe('"Juan"');
     // Una copia antigua, sin eventos, se recupera igual
     const vieja = { app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-11-01', datos: { 'pl-rezo': JSON.stringify([{ n: 'Luis', m: '' }]) } };
-    await p2.click('#moreBtn');
+    await p2.click('#moreBtn'); await p2.click('#ajustesBtn');
     p2.once('dialog', d => d.accept());
     await p2.setInputFiles('#copiaFile', { name: 'vieja.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vieja)) });
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
@@ -2087,7 +2087,7 @@ test.describe('La capilla', () => {
     await expect(page.locator('html')).toHaveClass(/llama-quieta/);
     await page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', capLampara().outerHTML); });
     expect(await page.locator('.cap-lampara .llama').last().evaluate(e => getComputedStyle(e).animationName)).toBe('none');
-    await page.click('#moreBtn'); await page.locator('[data-llama=mueve]').click();
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.locator('[data-llama=mueve]').click();
     await expect(page.locator('html')).not.toHaveClass(/llama-quieta/);
     expect(await page.locator('.cap-lampara .llama').last().evaluate(e => getComputedStyle(e).animationName)).toMatch(/cap-llama-viva/);
   });
@@ -2900,7 +2900,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: sin nombre o sin nadie no se guarda', async ({ page }) => {
     const recibido = await servidor(page);
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: '+ Nuevo grupo' }).click();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.locator('#capMsg')).toContainText('Ponle un nombre al grupo.');
@@ -2916,7 +2916,7 @@ test.describe('La capilla · peticiones', () => {
       'PATCH /api/grupos/2': { estado: 200, datos: { id: 2 } },
     });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.getByLabel('Luis')).toBeChecked();
     await expect(page.getByLabel('María')).toBeChecked();
@@ -2954,7 +2954,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: la pantalla del grupo explica cómo añadir y quitar, y que es privado', async ({ page }) => {
     await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.locator('#capilla')).toContainText('Marca para añadir a alguien y desmarca para quitarle.');
     await expect(page.locator('#capilla')).toContainText('Solo lo ves tú: nadie sabe que está en este grupo. Los cambios valen para lo que compartas a partir de ahora; lo ya enviado sigue llegando a las mismas personas.');
@@ -2981,7 +2981,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: borrar uno pide confirmación', async ({ page }) => {
     const recibido = await servidor(page, { 'DELETE /api/grupos/2': { estado: 204 } });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.getByLabel('Nombre del grupo')).toHaveValue('Hermanos');
@@ -4001,7 +4001,7 @@ test.describe('La capilla · avisos al móvil', () => {
   const recordar = (page, estado = 'miembro') => page.addInitScript(e => { localStorage.setItem('pl-capilla-estado', e); localStorage.setItem('pl-capilla-bienvenida', '1'); }, estado);
   const entrar = async (page, ruta = '/') => { await abrir(page, { ruta }); await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); };
   const abrirAvisos = async page => {
-    await abrir(page); await page.click('#moreBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await page.getByRole('button', { name: /^Avisos/ }).click();
     await expect(page.locator('#avisos')).toBeVisible();
   };
@@ -4026,9 +4026,9 @@ test.describe('La capilla · avisos al móvil', () => {
 
   test('«Más» y La capilla dicen si los avisos están activados en este móvil', async ({ page }) => {
     await servidor(page); await movil(page, { permiso: 'granted', suscrito: true }); await recordar(page);
-    await abrir(page); await page.click('#moreBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await expect(page.locator('#abrirAvisos')).toContainText('Activados en este móvil');
-    await page.click('#more .x');
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await page.click('#navCapilla');
     await page.getByRole('button', { name: 'Avisos', exact: true }).click();
     await expect(page.locator('#avisos')).toContainText('Activados en este móvil');
@@ -4036,7 +4036,7 @@ test.describe('La capilla · avisos al móvil', () => {
 
   test('«Más» dice cuando los avisos están apagados', async ({ page }) => {
     await servidor(page); await movil(page); await recordar(page);
-    await abrir(page); await page.click('#moreBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await expect(page.locator('#abrirAvisos')).toContainText('Apagados en este móvil');
   });
 
@@ -4174,7 +4174,7 @@ test.describe('La capilla · avisos en iPhone sin instalar', () => {
   test('en Safari se explica cómo instalar la app en vez de pedir el permiso', async ({ page }) => {
     await page.route('**/api/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nombre: 'Ana', estado: 'aprobado', es_admin: false }) }));
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); window.Notification = function () {}; window.Notification.requestPermission = () => { window.__pedido = true; }; });
-    await abrir(page); await page.click('#moreBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
     await page.getByRole('button', { name: /^Avisos/ }).click();
     await expect(page.locator('#avisos')).toContainText('Primero, instala La Palabra de hoy');
     expect(await page.evaluate(() => window.__pedido)).toBeUndefined();
@@ -4717,6 +4717,10 @@ test.describe('Calendario y Ajustes', () => {
     await expect(page.locator('#moreT')).toHaveText('Calendario');
     await expect(page.locator('#moreX')).toHaveCount(0);
     await expect(page.locator('#moreBtn')).toHaveAttribute('aria-current', 'page');
+    // Se marca «Más», no «Hoy».
+    const color = sel => page.locator(sel).evaluate(e => getComputedStyle(e).color);
+    expect(await color('#moreBtn')).not.toBe(await color('#navToday'));
+    expect(await color('#navToday')).toBe(await color('#shareBtn'));
     // La barra de abajo se ve y se puede tocar: «Hoy» vuelve a la portada.
     const hoy = page.locator('#navToday'); await expect(hoy).toBeVisible();
     const caja = await hoy.boundingBox();

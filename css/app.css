@@ -1258,3 +1258,6 @@ dialog.sheet.pantalla-mas .sh-in{max-width:760px;margin:0 auto;padding:calc(14px
 .aj-caja{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 12px}
 .aj-caja .noche:first-child{border-top:0}
 #ajustes .copia,#ajustes .cap-mas{margin-top:0}
+/* Con el calendario o los Ajustes abiertos, la barra marca «Más», no «Hoy» */
+.tabbar #moreBtn[aria-current=page]{color:var(--rub)}
+body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
