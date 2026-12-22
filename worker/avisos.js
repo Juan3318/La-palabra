@@ -1,0 +1,235 @@
+// Avisos al móvil (Web Push) de La capilla — Fase 1C.
+// Reglas (docs/superpowers/plans/2026-12-17-fase1c-avisos.md):
+//  · El texto de una petición nunca va en el aviso: solo quién y qué ha pasado.
+//  · Cada persona elige: «todo» (lo de la familia), «mio» (solo lo que es para ella) o «nada».
+//  · De 22:00 a 8:00 (Madrid) no suena nada: se guarda y sale a las 8:00.
+//  · Enviar un aviso nunca debe hacer fallar lo que la persona estaba haciendo.
+// El cifrado de cada aviso (RFC 8291) y la firma del servidor (RFC 8292) los hace una biblioteca probada.
+import { buildPushPayload } from '@block65/webcrypto-web-push';
+import { json, error } from './respuestas.js';
+import { leerSesion } from './sesion.js';
+
+const TITULO = 'La capilla';
+const ESPERA_VELAS = 3 * 36e5;   // como mucho un aviso de velas cada 3 horas por petición
+
+/* ---------- claves del servidor ---------- */
+const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const deB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+// AVISOS_CLAVE es un secreto de Cloudflare con la clave en formato JWK (lo crea el flujo «Crear claves de avisos»).
+// Una clave mal guardada no rompe nada: es como si no hubiera avisos.
+function claves(env) {
+  if (!env.AVISOS_CLAVE) return null;
+  try {
+    const k = JSON.parse(env.AVISOS_CLAVE);
+    const publica = b64(new Uint8Array([4, ...deB64(k.x), ...deB64(k.y)]));
+    if (publica.length !== 87 || !k.d) return null;
+    return { subject: 'https://lapalabradehoy.org', publicKey: publica, privateKey: k.d };
+  } catch { return null; }
+}
+
+// GET /api/avisos/clave → { clave }: la parte pública, que el móvil necesita para suscribirse.
+export async function clave(_request, env) {
+  const c = claves(env);
+  return c ? json({ clave: c.publicKey }) : error('sin-avisos', 503);
+}
+
+/* ---------- suscribirse y elegir ---------- */
+async function conSesion(request, env) {
+  const usuario = await leerSesion(env, request);
+  return usuario ? { usuario } : { respuesta: error('sin-sesion', 401) };
+}
+// Solo los servicios de avisos de los móviles (Google, Apple, Mozilla, Microsoft): así nadie puede usar
+// el servidor para mandar peticiones a otras webs.
+const SERVICIOS = /^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+const MAX_MOVILES = 5;
+const valida = (s, env) => {
+  try {
+    if (typeof s.endpoint !== 'string' || typeof s.keys.p256dh !== 'string' || typeof s.keys.auth !== 'string') return false;
+    const u = new URL(s.endpoint);
+    const servicio = SERVICIOS.test(u.hostname) || (env.AVISOS_HOST_PRUEBA && u.hostname === env.AVISOS_HOST_PRUEBA);
+    return u.protocol === 'https:' && servicio && !u.port && !u.username && !u.password && s.endpoint.length <= 1000
+      && deB64(s.keys.p256dh).length === 65 && deB64(s.keys.auth).length === 16;
+  } catch { return false; }
+};
+
+// POST /api/avisos/suscripcion { endpoint, keys: { p256dh, auth } }. Vale para quien espera a que le den paso.
+export async function suscribir(request, env) {
+  const { usuario, respuesta } = await conSesion(request, env);
+  if (respuesta) return respuesta;
+  const s = await request.json().catch(() => null);
+  if (!s || !s.keys || !valida(s, env)) return error('suscripcion', 400);
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO suscripciones (usuario_id, endpoint, p256dh, auth, creada_en) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT (endpoint) DO UPDATE SET usuario_id = excluded.usuario_id, p256dh = excluded.p256dh, auth = excluded.auth`)
+      .bind(usuario.id, s.endpoint, s.keys.p256dh, s.keys.auth, new Date().toISOString()),
+    // Como mucho MAX_MOVILES por persona: el más antiguo deja sitio al nuevo.
+    env.DB.prepare(`DELETE FROM suscripciones WHERE usuario_id = ?1 AND id NOT IN (SELECT id FROM suscripciones WHERE usuario_id = ?1 ORDER BY id DESC LIMIT ${MAX_MOVILES})`).bind(usuario.id),
+  ]);
+  return json(null, 204);
+}
+
+// DELETE /api/avisos/suscripcion { endpoint }: «Desactivar en este móvil».
+export async function desuscribir(request, env) {
+  const { usuario, respuesta } = await conSesion(request, env);
+  if (respuesta) return respuesta;
+  const s = await request.json().catch(() => null) || {};
+  await env.DB.prepare('DELETE FROM suscripciones WHERE endpoint = ? AND usuario_id = ?').bind(String(s.endpoint || ''), usuario.id).run();
+  return json(null, 204);
+}
+
+// GET / PUT /api/avisos/preferencia { avisos: 'todo' | 'mio' | 'nada' }: vale para todos sus móviles.
+export async function preferencia(request, env) {
+  const { usuario, respuesta } = await conSesion(request, env);
+  if (respuesta) return respuesta;
+  if (request.method === 'GET') return json({ avisos: usuario.avisos || 'todo' });
+  const { avisos } = await request.json().catch(() => null) || {};
+  if (!['todo', 'mio', 'nada'].includes(avisos)) return error('avisos', 400);
+  await env.DB.prepare('UPDATE usuarios SET avisos = ? WHERE id = ?').bind(avisos, usuario.id).run();
+  return json(null, 204);
+}
+
+// POST /api/avisos/prueba: un aviso solo a mis móviles, de día o de noche.
+export async function prueba(request, env) {
+  const { usuario, respuesta } = await conSesion(request, env);
+  if (respuesta) return respuesta;
+  // Como mucho uno por minuto (cuenta solo si se apunta la hora: dos toques a la vez no pasan los dos).
+  const hace = new Date(Date.now() - 60e3).toISOString();
+  const ok = await env.DB.prepare('UPDATE usuarios SET prueba_en = ? WHERE id = ? AND (prueba_en IS NULL OR prueba_en < ?) RETURNING id')
+    .bind(new Date().toISOString(), usuario.id, hace).first();
+  if (!ok) return error('espera', 429);
+  await enviarA(env, usuario.id, { cuerpo: 'Así te llegarán los avisos de La capilla.', destino: 'capilla' });
+  return json(null, 204);
+}
+
+/* ---------- enviar ---------- */
+// Hora de Madrid (0-23). En las pruebas se fija con AVISOS_HORA.
+function horaMadrid(env) {
+  if (env.AVISOS_HORA !== undefined) return Number(env.AVISOS_HORA);
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+}
+const deNoche = env => { const h = horaMadrid(env); return h >= 22 || h < 8; };
+
+// Envía un aviso a todos los móviles de una persona. Los que ya no existen (404/410) se borran.
+async function enviarA(env, usuarioId, { cuerpo, destino }) {
+  const c = claves(env);
+  if (!c) return;
+  const { results } = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM suscripciones WHERE usuario_id = ?').bind(usuarioId).all();
+  await Promise.all(results.map(async s => {
+    try {
+      const carga = await buildPushPayload({ data: JSON.stringify({ titulo: TITULO, cuerpo, destino }), options: { ttl: 24 * 3600, urgency: 'normal' } },
+        { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } }, c);
+      const r = await fetch(s.endpoint, carga);
+      if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM suscripciones WHERE endpoint = ?').bind(s.endpoint).run();
+    } catch (e) { console.warn('aviso', e && e.message); }
+  }));
+}
+
+// Reparte avisos: [{ a, nivel: 'todo' | 'mio', cuerpo, destino }]. «todo» solo llega a quien eligió «Todo
+// lo de la familia»; «mio» también a quien eligió «Solo lo que me piden a mí». Nunca lanza errores.
+export async function avisar(env, lista) {
+  try {
+    lista = lista.filter(x => x && x.a);
+    if (!lista.length || !claves(env)) return;
+    const ids = [...new Set(lista.map(x => x.a))];
+    const { results } = await env.DB.prepare(`SELECT id, avisos FROM usuarios WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+    const quiere = new Map(results.map(u => [u.id, u.avisos || 'todo']));
+    const van = lista.filter(x => { const q = quiere.get(x.a); return q === 'todo' || (q === 'mio' && x.nivel === 'mio'); });
+    if (!van.length) return;
+    if (deNoche(env)) {
+      const ahora = new Date().toISOString();
+      await env.DB.batch(van.map(x => env.DB.prepare('INSERT INTO avisos_pendientes (usuario_id, cuerpo, destino, creado_en) VALUES (?, ?, ?, ?)').bind(x.a, x.cuerpo, x.destino, ahora)));
+      return;
+    }
+    await Promise.all(van.map(x => enviarA(env, x.a, x)));
+  } catch (e) { console.warn('avisar', e && e.message); }
+}
+
+// Desde la tarea horaria: a partir de las 8:00 sale lo que esperaba de la noche. Varios avisos de la misma
+// persona se juntan en uno («Mientras descansabas: 3 novedades»), para no despertar el móvil a ráfagas.
+export async function enviarPendientes(env) {
+  if (deNoche(env) || !claves(env)) return;   // sin clave, la cola espera
+  // La elección de cada persona se mira ahora: si a las 8:00 ya ha elegido «Nada», no suena.
+  const { results } = await env.DB.prepare(`SELECT a.id, a.usuario_id, a.cuerpo, a.destino, u.avisos FROM avisos_pendientes a
+    JOIN usuarios u ON u.id = a.usuario_id ORDER BY a.id`).all();
+  if (!results.length) return;
+  const porPersona = new Map();
+  for (const r of results) porPersona.set(r.usuario_id, [...(porPersona.get(r.usuario_id) || []), r]);
+  // Cada persona: primero se intenta enviar y después se borra lo suyo (si algo falla, no se pierde lo de los demás).
+  await Promise.all([...porPersona].map(async ([a, avisos]) => {
+    try {
+      if (avisos[0].avisos !== 'nada') await enviarA(env, a, avisos.length === 1 ? avisos[0]
+        : { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'capilla' });
+      await env.DB.prepare('DELETE FROM avisos_pendientes WHERE usuario_id = ? AND id <= ?').bind(a, avisos.at(-1).id).run();
+    } catch (e) { console.warn('pendientes', e && e.message); }
+  }));
+}
+
+// Los avisos se envían cuando la respuesta ya ha salido (ctx.waitUntil): la persona no espera por ellos.
+// Sin ctx (en las pruebas), se espera a que terminen.
+export async function despues(ctx, promesa) {
+  const segura = Promise.resolve(promesa).catch(e => console.warn('avisos', e && e.message));   // nunca hace fallar la acción
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(segura); else await segura;
+}
+
+/* ---------- los avisos de cada momento ---------- */
+const quienEs = p => p.anonima ? 'Alguien de la familia' : p.autor;
+const miembrosMenos = async (env, id) => (await env.DB.prepare("SELECT id FROM usuarios WHERE estado = 'aprobado' AND id != ?").bind(id).all()).results.map(r => r.id);
+const admins = async env => (await env.DB.prepare("SELECT id FROM usuarios WHERE es_admin = 1 AND estado = 'aprobado'").all()).results.map(r => r.id);
+
+// Una petición o acción de gracias nueva: { id, estado, anonima, autor, autor_id, todos, ids }.
+export async function avisarPublicacion(env, p) {
+  const quien = quienEs(p);
+  if (p.todos) {
+    const cuerpo = p.estado === 'gracias' ? `${quien} da gracias 🙌` : `${quien} pide oración.`;
+    return avisar(env, (await miembrosMenos(env, p.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo, destino: `detalle:${p.id}` })));
+  }
+  const cuerpo = p.estado === 'gracias' ? `${quien} da gracias contigo 🙌` : `${quien} te pide oración.`;
+  return avisar(env, p.ids.filter(a => a !== p.autor_id).map(a => ({ a, nivel: 'mio', cuerpo, destino: `detalle:${p.id}` })));
+}
+
+// Una petición pasa a acción de gracias: a quien la veía; para quien encendió vela o era destinatario es «suyo».
+export async function avisarRespuesta(env, peticionId) {
+  const p = await env.DB.prepare('SELECT p.id, p.autor_id, p.anonima, p.para_todos, u.nombre AS autor FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticionId).first();
+  if (!p) return;
+  const suyos = new Set((await env.DB.prepare(`SELECT usuario_id AS id FROM velas WHERE peticion_id = ?1 UNION SELECT usuario_id FROM destinatarios WHERE peticion_id = ?1`).bind(p.id).all()).results.map(r => r.id));
+  const ven = p.para_todos ? await miembrosMenos(env, p.autor_id) : [...suyos];
+  const cuerpo = `${quienEs(p)} da gracias: ha llegado la respuesta 🙌`;
+  return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
+}
+
+// Una novedad («Contar cómo va»): a todos los que ven la petición menos su autor. Es «suyo» solo para quien
+// la recibió directamente (diseño, sección 7): lo de toda la familia no suena a quien eligió «Solo lo mío». Nunca lleva el texto.
+export async function avisarNovedad(env, peticionId) {
+  const p = await env.DB.prepare('SELECT p.id, p.autor_id, p.anonima, p.para_todos, u.nombre AS autor FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticionId).first();
+  if (!p) return;
+  const suyos = new Set((await env.DB.prepare('SELECT usuario_id AS id FROM destinatarios WHERE peticion_id = ?').bind(p.id).all()).results.map(r => r.id));
+  const ven = p.para_todos ? await miembrosMenos(env, p.autor_id) : [...suyos];
+  const cuerpo = `${quienEs(p)} cuenta cómo va 🙏`;
+  return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
+}
+
+// Una vela por lo de otro: al autor, como mucho una vez cada 3 horas por petición.
+export async function avisarVela(env, peticionId, quien) {
+  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
+  const p = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ? WHERE id = ? AND (vela_avisada_en IS NULL OR vela_avisada_en < ?) RETURNING autor_id`)
+    .bind(new Date().toISOString(), peticionId, desde).first();
+  if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`, destino: `detalle:${peticionId}` }]);
+}
+
+// La vela por todas (Un rato por todos): un solo aviso por autor, aunque haya encendido en varias peticiones suyas,
+// y con la misma espera entre avisos de vela que una vela normal. Pocas consultas, sea cual sea el número de velas.
+export async function avisarVelas(env, ids, quien) {
+  if (!ids.length) return;
+  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
+  const { results } = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ?1 WHERE id IN (SELECT value FROM json_each(?2))
+    AND (vela_avisada_en IS NULL OR vela_avisada_en < ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
+  const porAutor = new Map();
+  for (const r of results) porAutor.set(r.autor_id, [...(porAutor.get(r.autor_id) || []), r.id]);
+  return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`,
+    destino: suyas.length === 1 ? `detalle:${suyas[0]}` : 'capilla' })));
+}
+
+export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${quien} te tiene presente en su oración ❤️`, destino: 'capilla' }]);
+export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
+export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
+export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${admin} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);

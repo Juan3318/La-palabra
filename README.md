@@ -18,7 +18,8 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, el propio de la diócesis (`getafe.json`) y sus imágenes en `img/` (ver «Santoral»). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
-| `.github/workflows/publicar.yml` | Prueba y publica la app en GitHub cada vez que se sube un cambio. |
+| `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en GitHub Pages y en Cloudflare. |
+| `wrangler.jsonc` | Configuración de la copia en Cloudflare (`lapalabradehoy.org`). Ver «Dónde se publica». |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
 | `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF del mes siguiente y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
@@ -34,6 +35,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `base.js` | Utilidades comunes: estado de la app, avisos, fechas y carga de pdf.js. |
 | `datos.js` | Guarda los meses en el móvil, arranque y carga de un PDF nuevo. |
 | `pantalla.js` | Cabecera, días, pestañas y vista de texto seguido. |
+| `camino.js` | Franja «camino» de la portada en Adviento y Cuaresma: semana, días que faltan para Navidad o Pascua y los domingos del tiempo. Las fechas se calculan solas cada año. |
 | `voz.js` | Lectura en voz alta. |
 | `meses.js` | Lista de meses cargados y sus avisos. |
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
@@ -92,6 +94,44 @@ Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (p
 3. En uno o dos minutos estará en `https://<tu-usuario>.github.io/la-palabra/`.
 
 La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
+
+## Dónde se publica: dos sitios
+
+Cada subida a `main` que pasa las pruebas se publica a la vez en dos direcciones, con los mismos ficheros:
+
+| Dirección | Servicio | Cómo se publica |
+|---|---|---|
+| `https://juan3318.github.io/La-palabra/` | GitHub Pages | Trabajos `preparar` y `publicar` de `publicar.yml`. Es la dirección que usa hoy la familia. |
+| `https://lapalabradehoy.org` | Cloudflare Workers (solo ficheros) | Trabajo `publicar-cloudflare` de `publicar.yml`, con la configuración de `wrangler.jsonc`. |
+
+**Por qué dos sitios.** El objetivo es pasar a un dominio propio, más fácil de recordar y que no depende de una cuenta de GitHub. Mientras dura la transición, la dirección de siempre sigue funcionando igual: nadie pierde la app y la nueva se puede probar antes de anunciarla.
+
+**Cómo funciona la copia en Cloudflare.** No hay servidor ni código propio: Cloudflare solo sirve los ficheros de `_site`, que reúne el mismo `cp` que usa GitHub Pages. El trabajo depende solo de las pruebas y va en paralelo a GitHub Pages. Si falla uno, el otro se publica igual. `nueva-version.py` vale para los dos, porque los `?v=N` van en los propios ficheros.
+
+**Lo que necesita.** Dos secretos en el repositorio (**Settings → Secrets and variables → Actions**):
+
+- `CLOUDFLARE_API_TOKEN`: un token de Cloudflare creado con la plantilla «Edit Cloudflare Workers», limitado a esta cuenta y a la zona `lapalabradehoy.org`.
+- `CLOUDFLARE_ACCOUNT_ID`: el identificador de la cuenta, que aparece en el panel de Cloudflare.
+
+Sin ellos, el trabajo `publicar-cloudflare` sale en rojo y GitHub Pages se publica igual. Si el dominio tiene ya un registro DNS en la raíz (por ejemplo, uno de aparcamiento), Cloudflare no lo sustituye y el primer despliegue falla: hay que borrar ese registro. `www.lapalabradehoy.org` no está configurado.
+
+**A tener en cuenta para el día del cambio.**
+
+- **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas: los eventos, las intenciones, los ajustes y los meses guardados de `github.io` no aparecen en `lapalabradehoy.org`. Habrá que instalar la app nueva y pasar los datos con la copia de seguridad.
+- **El recuento de uso** (`js/uso.js`) sigue contando solo en `juan3318.github.io`. Se cambiará ese día.
+- **Los enlaces de «Mis eventos»** llevan la dirección desde la que se comparten: los registros que ve el servidor (ver «Mis eventos») serán los de Cloudflare en lugar de los de GitHub.
+
+## El servidor de la comunidad (`worker/`)
+
+La comunidad de oración (diseño en `docs/superpowers/specs/2026-12-12-comunidad-design.md`) necesita un servidor. Es el mismo Worker de Cloudflare que sirve la app: Cloudflare solo ejecuta su código para las direcciones que empiezan por `/api/`, y todo lo demás son los ficheros de siempre.
+
+- **Qué hace hoy (Fase 1A):** entrar con Google (el servidor comprueba el token con las claves públicas de Google y abre una sesión propia en una cookie), solicitudes en espera, aprobación o rechazo por el administrador, y baja con borrado.
+- **Dónde están los datos:** en una base de datos D1 llamada `la-palabra`, creada con jurisdicción UE (los datos no salen de la Unión Europea). Las tablas están en `migrations/`; la publicación las aplica antes de desplegar.
+- **Secretos:** `ADMIN_CORREO` (el correo de Google del administrador) se pone en el panel de Cloudflare (Workers → la-palabra → Ajustes → Variables y secretos), nunca en el repositorio. **Debe ser de tipo «Secreto», no «Texto»**: cada publicación sustituye las variables de texto por las de `wrangler.jsonc` y borraría el correo; sin él, nadie podría aprobar solicitudes. El identificador de Google de `wrangler.jsonc` es público.
+- **Clave del cifrado:** `TEXTO_CLAVE`, también de tipo «Secreto» en Cloudflare. Es una contraseña de 32 caracteres o más (se recomiendan 48) creada con el generador del gestor de contraseñas del administrador y **guardada allí**: es la única copia. Con ella se cifra el texto de peticiones y acciones de gracias antes de guardarlo. Si se pierde, esos textos no se pueden recuperar; si falta, La capilla no guarda nada nuevo (responde «sin-clave»). Nunca se escribe en el repositorio ni en un chat.
+- **Pruebas:** `npm run test:worker` (Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
+- **Estreno (15 dic 2026):** La capilla está visible para todos y ocupa el sitio de «Escuchar» en la barra; «Escuchar las lecturas» está en Hoy. Ya no hay interruptor oculto.
+- **La base de datos se creó una vez** con el flujo manual «Crear base de datos» (`.github/workflows/crear-base-datos.yml`).
 
 ## Instalarla en el móvil
 

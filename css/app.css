@@ -51,6 +51,9 @@ h1{font:500 clamp(28px,7.4vw,40px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.
 .credit{text-align:center;font-size:14px;color:var(--mute);margin-top:30px}
 .credit b{font:500 16px Fraunces,serif;color:var(--ink)}
 .credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit-t)}
+/* Firma «jtrifón» en caligrafía de plumilla del XIX (decisión de Juan, 15 dic) */
+.firma{font-family:'Pinyon Script',cursive;font-size:1.55em;line-height:1;color:var(--ink);font-weight:400;padding:0 .08em}
+body.en-capilla footer{display:none}   /* en La capilla no se repite el pie */
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--lit);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .banner b{display:block}
 .banner .btn{min-height:44px;font-size:15px}
@@ -600,7 +603,7 @@ body.orando .bar{display:none}
 .copia-btns .btn{position:relative;cursor:pointer}
 .copia-btns .btn[disabled]{cursor:default;opacity:.45}
 #copiaEstado:empty{display:none}
-#copiaEstado.aviso{color:var(--rub);font-weight:600}
+#copiaEstado.aviso{color:var(--ink);font-weight:600}   /* un recordatorio, no un reproche */
 .copia-btns label:focus-within{outline:3px solid var(--lit);outline-offset:2px}
 
 /* ---------- Guardadas ---------- */
@@ -785,3 +788,399 @@ html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 .read .santo-link{display:inline-block;margin:4px 0 6px;font:600 15px Inter,sans-serif;color:var(--lit-t);text-decoration:none}
 .read .santo-tb{margin-top:18px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
 .read .santo-tb summary{font:600 15px Inter,sans-serif;cursor:pointer}
+
+/* Aviso de lecturas propias en las fiestas grandes de la diócesis */
+.read .aviso-lect{margin:14px 0 4px;padding:10px 14px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font:500 15px/1.4 Inter,sans-serif;color:var(--ink)}
+.read .recuerdo .rc-nota{font:400 14px/1.4 Inter,sans-serif;margin:14px auto 0;max-width:34ch;opacity:.85}
+
+/* Camino de Adviento y Cuaresma: una barra por semana que se rellena con el color litúrgico; los domingos, debajo */
+.camino{padding:16px 18px 14px}
+.camino .cm-dia{font:500 14px Inter,sans-serif;color:var(--mute)}
+.cm-tramos{display:flex;gap:6px;margin-top:12px}
+.cm-t{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--mute);font:500 13px/1 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cm-t:disabled{cursor:default;color:var(--mute)}
+.cm-t i{display:block;width:100%;height:8px;border-radius:999px;background:linear-gradient(90deg,var(--c) calc(var(--p) * 100%),color-mix(in srgb,var(--mute) 22%,transparent) 0)}
+.cm-t span{white-space:nowrap}
+.cm-t.on span{color:var(--ink);font-weight:700}
+.cm-t:not(:disabled) span{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent);text-underline-offset:3px}
+.cm-pie{margin:8px 0 0;font:italic 400 16px/1.35 Fraunces,Georgia,serif;color:var(--mute)}
+.camino[data-tiempo=cuaresma] .cm-tramos{gap:4px}
+.cm-t b,.cm-t small{font:inherit}
+.camino[data-tiempo=cuaresma] .cm-t span{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none}
+.camino[data-tiempo=cuaresma] .cm-t small{font-size:12px}
+
+/* ---------- La capilla (oculta hasta el estreno: ?capilla=1) ---------- */
+:root{--cap:#efe4d2;--cap-ink:#7a4a17}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--cap:#231a12;--cap-ink:#e9c48f}}
+:root[data-theme=dark]{--cap:#231a12;--cap-ink:#e9c48f}
+.tabbar>[hidden]{display:none}
+.go-escuchar{width:100%;margin-top:10px;border-radius:16px;min-height:54px}
+.go-escuchar svg{width:18px;height:18px}
+body.en-capilla{background:var(--cap)}
+.capilla{max-width:640px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px 40px}   /* sin la cabecera de Hoy, deja sitio a la barra de estado del iPhone */
+/* A− / A+ también agranda La capilla, como la oración */
+#capIn>*{zoom:var(--fsk,1)}
+.cap-cab{text-align:center;padding:14px 0 6px}
+.cap-ico{width:58px;height:58px;margin:0 auto;color:var(--ink)}
+.cap-ico svg{width:100%;height:100%}
+.cap-cab h1{font:500 clamp(32px,8vw,42px)/1.1 Fraunces,Georgia,serif;margin:8px 0 6px;letter-spacing:-.01em}
+.cap-frase{font:italic 400 19px/1.4 Fraunces,Georgia,serif;color:var(--mute);margin:0 auto;max-width:30ch;text-wrap:balance}
+.cap-intro{font-size:17px;line-height:1.5;margin:20px 0 6px}
+.cap-h2{font:500 25px/1.2 Fraunces,Georgia,serif;margin:24px 0 8px;text-align:center}
+.cap-pasos{margin:14px 0;padding-left:24px;font-size:17px;line-height:1.5}
+.cap-pasos li{margin:6px 0;padding-left:4px}
+.cap-datos{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:16px 0}
+.cap-datos p{margin:0 0 10px;font-size:16px;line-height:1.5}
+.cap-datos .link{min-height:44px;padding:0;border:0;background:none;color:var(--cap-ink);font:600 16px Inter,sans-serif;text-decoration:underline;cursor:pointer;text-align:left}
+.cap-resp{color:var(--mute)}
+.cap-casilla{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;min-height:44px;font-size:16px;line-height:1.45;cursor:pointer}
+.cap-casilla input{width:26px;height:26px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
+.cap-google{display:flex;justify-content:center;min-height:56px;margin:14px 0 8px}
+.cap-google .btn{width:100%;max-width:340px;border-radius:999px}
+.cap-estado{font-size:18px;line-height:1.5;text-align:center;margin:22px 0 16px}
+.cap-error{color:var(--rub);font-weight:600}
+.cap-nota{font-size:15px;color:var(--mute);text-align:center;margin:10px 0 16px}
+.capilla>div>.btn{width:100%;max-width:340px;margin:8px auto 0}
+.cap-vacio{text-align:center;color:var(--mute);font-size:17px;line-height:1.5;margin:40px 0}
+.cap-vacio p{margin:0 0 8px}
+.priv h3{font:600 17px Inter,sans-serif;margin:18px 0 4px}
+.priv p{margin:0 0 8px;line-height:1.5}
+
+/* La capilla en «Más», administración y confirmación (Tarea 6) */
+.cap-mas{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.cap-mas h3{margin:0;font:600 15px Inter,sans-serif}
+.cap-mas .fila-guard{margin-top:6px;border-top:0}
+.cap-mas #salirTodos,.cap-mas #darmeDeBaja{width:100%;margin-top:12px}
+.adm-h{margin:22px 0 6px;font:600 15px Inter,sans-serif}
+.adm-lista{list-style:none;margin:0;padding:0}
+.adm-lista li{padding:12px 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.adm-quien{display:flex;flex-direction:column;min-width:0;flex:1 1 180px}
+.adm-quien b{font-weight:600;overflow-wrap:anywhere}
+.adm-quien small{color:var(--mute);overflow-wrap:anywhere}
+.adm-btns{display:flex;gap:8px;flex-wrap:wrap}
+.adm-btns .btn{min-height:44px}
+.adm-lista .adm-vacio{color:var(--mute);display:block}
+.adm-estado{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--card,#fffdf8);font-weight:500}
+.adm-estado:focus{outline:none}
+#adminReintentar{margin-top:8px}
+.cap-confirma h2{font:500 23px/1.2 Fraunces,Georgia,serif;margin:14px 0 8px}
+.cap-confirma p{margin:0 0 6px;line-height:1.5}
+.cap-confirma .copia-btns{margin:16px 0 4px}
+/* Dentro de La capilla no se repite el aviso general de instalar: la propia capilla lo explica */
+body.en-capilla #install{display:none}
+/* Al abrir la administración o una confirmación, el foco va al título (para el lector de pantalla), sin recuadro */
+#adminT:focus,#capConfirmaT:focus{outline:none}
+
+/* Administración de La capilla a pantalla completa, ficha y «Dar paso» (14 dic) */
+dialog.sheet.pantalla{max-height:none;height:100dvh;margin:0 auto;border-radius:0}
+.pa-head{display:flex;align-items:center;gap:4px;padding-top:env(safe-area-inset-top);margin-bottom:4px}
+.pa-head h2{font:500 24px/1.15 Fraunces,Georgia,serif;margin:0;flex:1}
+.pa-head h2:focus,#fichaT:focus,#darPasoT:focus{outline:none}
+.pa-atras{width:44px;height:44px;flex:none;border:0;background:none;color:var(--mute);font-size:32px;line-height:1;cursor:pointer;margin-left:-10px}
+.adm-pista{color:var(--mute);font-size:14px;margin:2px 0 6px}
+.adm-nov{list-style:none;margin:0;padding:2px 12px;background:var(--card);border-radius:14px}
+.adm-nov li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.adm-nov li:first-child{border-top:0}
+.adm-nov .adm-vacio{color:var(--mute)}
+.adm-ico{width:32px;height:32px;flex:none;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:16px}
+.adm-lista li.adm-fila{padding:0}
+.adm-abrir{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:10px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.adm-flecha{color:var(--mute);font-size:24px}
+.num-nov{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--rub);color:#fff;font:600 13px Inter,sans-serif;margin-left:auto;margin-right:8px}
+:root[data-theme=dark] .num-nov{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .num-nov{color:#1b1511}}
+.adm-form label{display:block;font:600 15px Inter,sans-serif;margin:14px 0 6px}
+.adm-form input{width:100%;min-height:50px;border:2px solid var(--lit);border-radius:12px;padding:0 12px;font:500 18px Inter,sans-serif;background:var(--card);color:var(--ink)}
+#fichaGuardar{width:100%;margin-top:10px}
+.adm-datos{margin:18px 0 0}
+.adm-datos dt{color:var(--mute);font-size:13px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.adm-datos dd{margin:2px 0 0;overflow-wrap:anywhere}
+#fichaBaja{width:100%;margin-top:24px}
+#darPaso .copia-btns{margin-top:16px}
+.cap-nombre{text-align:center;margin:4px 0 6px}
+.cap-chip{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:600}
+/* Dentro de La capilla, la barra resalta «La capilla» y no «Hoy» */
+body.en-capilla #navToday.on{color:var(--mute)}
+body.en-capilla #navCapilla[aria-current=page]{color:var(--cap-ink)}
+/* A− y A+ también en las hojas («Más», compartir, administración…), como en las lecturas y La capilla (14 dic) */
+dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
+
+/* La capilla por dentro (Fase 1B): puertas, listas, tarjetas y velas */
+.cap-sub{display:flex;align-items:flex-start;gap:4px;margin:2px 0 10px}
+.cap-sub h1{font:500 26px/1.15 Fraunces,Georgia,serif;margin:0}
+.cap-sub h1:focus,#capT:focus{outline:none}
+.cap-sitio{margin:10px 0 2px;font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cap-ink)}
+.cap-acciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
+.cap-acciones .btn{min-height:52px}
+.cap-puertas{display:grid;gap:12px;margin:14px 0 24px}
+.cap-puerta{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cap-puerta-txt{flex:1;display:grid;gap:4px}
+.cap-puerta-txt b{font:500 22px/1.2 Fraunces,Georgia,serif}
+.cap-puerta-sub{color:var(--mute);font-size:15px}
+.cap-puerta-ico{font-size:28px;line-height:1}
+/* Entrada: velas de hoy y «te tiene presente» (solo con datos verdaderos; sin ellos no aparecen) */
+.cap-arriba:empty,.cap-abajo:empty{display:none}
+.cap-velas-hoy{margin:6px 0 12px;text-align:center;color:var(--mute);font-size:16px}
+.cap-abrazo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;text-align:left;cursor:pointer}
+.cap-abrazo-ico{font-size:26px;line-height:1}
+.cap-puerta .num-nov{margin:0}
+.cap-pests,.cap-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.cap-toggle{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.cap-pests .cap-toggle{flex:1;font-size:16px}
+.cap-toggle[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cap-msg:empty{display:none}
+.cap-msg{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card);font-weight:500}
+.cap-lista{display:grid;gap:12px;margin:12px 0 30px}
+.cap-tarjeta{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.cap-tarjeta.gracias{border-color:var(--cap-ink)}
+.cap-quien{margin:0;font-size:15px;color:var(--mute)}
+.cap-quien strong{color:var(--ink)}
+.cap-para{margin:2px 0 8px;font-size:14px;color:var(--cap-ink);font-weight:600}
+.cap-para-ti{color:var(--rub)}   /* lo que te piden a ti en concreto se distingue */
+.cap-texto{margin:0 0 8px;font:400 19px/1.45 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.cap-respuesta{margin:6px 0 8px;padding:10px 12px;border-left:3px solid var(--cap-ink);font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.cap-velas{display:block;font-size:15px;color:var(--mute);margin:0 0 8px}
+.cap-tarjeta-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cap-tarjeta-btns .btn{min-height:44px}
+.cap-tarjeta-btns .link{border:0;background:none;color:var(--cap-ink);text-decoration:underline;padding:0 6px}
+.cap-vela.on{opacity:1;background:var(--soft);color:var(--ink)}
+@keyframes capBrillo{0%{box-shadow:0 0 0 0 rgba(233,170,80,.7)}100%{box-shadow:0 0 0 14px rgba(233,170,80,0)}}
+.cap-vela.brillo{animation:capBrillo .9s ease-out}
+
+#capIn>.btn{width:100%;margin:10px 0}
+/* La capilla: pedir oración, dar gracias y Mis grupos (Fase 1B) */
+.cap-paso{margin:4px 0 12px;color:var(--mute);font:600 14px Inter,sans-serif;letter-spacing:.02em}
+.cap-etiqueta{font:600 18px Inter,sans-serif;color:var(--ink);line-height:1.35}
+.cap-contador{margin:0;text-align:right;color:var(--mute);font:500 14px Inter,sans-serif}
+.cap-contador.cap-error{color:var(--rub)}
+#capilla .campo textarea[aria-invalid=true]{border-color:var(--rub);box-shadow:0 0 0 1px var(--rub)}
+.cap-pie-btns{display:flex;flex-direction:column;gap:10px;margin:18px 0 8px}
+.cap-pie-btns .btn{width:100%;min-height:48px}
+.cap-pie-fijo{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:3;margin:12px -18px 0;padding:10px 18px 2px;background:var(--cap);border-top:1px solid var(--line)}
+.cap-pie-fijo .cap-pie-btns{margin:8px 0 6px}
+.mas-discreto{display:block;width:auto;margin:2px 0;padding:0 2px;border:0;background:none;color:var(--ink);text-decoration:underline;text-align:left}
+.mas-baja{color:var(--rub)}
+.cap-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.cap-opciones{border:1px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:0 0 14px;background:var(--card)}
+.cap-opciones legend{padding:0 6px;font:600 17px Inter,sans-serif;color:var(--ink)}
+.cap-opciones .cap-casilla span{display:flex;flex-direction:column}
+.cap-opc-sub{display:block;color:var(--mute);font-size:14px;margin:2px 0 0}
+.cap-sub-opc{margin:0 0 6px 38px;padding-left:10px;border-left:2px solid var(--line)}
+.cap-sub-opc .btn.link{min-height:44px}
+.cap-aviso-anon{margin:4px 0 4px 38px;color:var(--ink);font-size:15px;line-height:1.45}
+.cap-aviso-anon::before{content:'ⓘ ';font-weight:700}
+.cap-resumen{margin:6px 0 0;font:600 17px/1.45 Inter,sans-serif;color:var(--ink)}
+.cap-intro{line-height:1.5}
+#capNuevoGrupo{width:100%;margin:4px 0 14px}
+#capilla .campo input[type=text]{min-height:48px}
+/* La capilla: mi petición, «Para ti», número del icono y «Te tengo presente» (Fase 1B) */
+.cap-h2{font:600 20px/1.3 Fraunces,Georgia,serif;margin:20px 0 8px;color:var(--ink);text-align:left}
+.cap-quienes{list-style:none;margin:0;padding:0}
+.cap-quienes li{padding:8px 0;border-bottom:1px solid var(--line);font-size:16px}
+.cap-cuando{color:var(--mute)}
+.cap-mias-acc{display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.cap-mias-acc>.btn{width:100%;min-height:48px}
+.cap-novedad>.btn.cap-nov-cambiar{width:auto;align-self:flex-start;min-height:44px;padding:0 4px;background:transparent;border-color:transparent;box-shadow:none;color:var(--cap-ink);text-decoration:underline;text-underline-offset:3px}
+.cap-mias-acc>.btn.cap-cambiar{width:auto;align-self:center;margin:0 auto;min-height:44px;background:transparent;border-color:transparent;box-shadow:none;color:var(--cap-ink);text-decoration:underline;text-underline-offset:3px}
+/* «Retirarla» borra para todos: en rojo, sin fondo, al final y separado de lo demás */
+.cap-mias-acc>.btn.cap-peligro{margin-top:18px;background:transparent;border-color:transparent;color:var(--rub);box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+/* Lista vacía: el mensaje y, debajo, el botón para empezar */
+.cap-vacio-box{display:flex;flex-direction:column;align-items:center;gap:6px;margin:32px 0}
+.cap-vacio-box .cap-vacio{margin:0 0 8px}
+.cap-vacio-box .btn{min-height:48px;min-width:200px}
+.cap-avisos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cap-aviso{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;font:400 16px/1.4 Inter,sans-serif;cursor:pointer}
+.cap-aviso-ico{font-size:22px;flex:none}
+.cap-aviso-txt{flex:1;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+.cap-aviso-txt small{color:var(--mute);font-size:14px}
+.cap-presente{text-align:center;padding:20px 8px;font-size:18px;line-height:1.55}
+.cap-presente-ico{font-size:44px;margin:0}
+.cap-presente-txt{font:500 22px/1.4 Fraunces,Georgia,serif}
+#navCapilla{position:relative}
+.nav-num{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--rub);color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center}
+:root[data-theme=dark] .nav-num{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .nav-num{color:#1b1511}}
+.in-fam{display:flex;flex-direction:column;gap:6px}
+.in-fam select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card)}
+.in-presente{color:var(--ink)}
+.in-presente span{display:flex;flex-direction:column}
+.in-add .in-presente{flex-direction:row;font-size:16px}
+.in-presente-ayuda{margin:0 0 4px 38px}
+/* Reacciones (decisión de Juan, 15 dic): «como WhatsApp» para todo y «sube y se va» para la vela.
+   Se ven también con «reducir movimiento»: son cortas y solo ocurren al tocar. */
+.salta{animation:capSalta .45s cubic-bezier(.3,1.7,.5,1)!important}
+@keyframes capSalta{0%{transform:scale(1)}40%{transform:scale(1.35) translateY(-3px)}100%{transform:scale(1)}}
+.cap-velas.salta{transform-origin:left center}
+.cap-vela{position:relative;overflow:visible}
+.cap-vuela{position:absolute;left:14px;top:4px;font-size:28px;pointer-events:none;z-index:5;animation:capSube 1.3s ease-out forwards!important}
+@keyframes capSube{0%{opacity:0;transform:translateY(0) scale(.6)}15%{opacity:1;transform:translateY(-10px) scale(1.2)}100%{opacity:0;transform:translateY(-90px) scale(1)}}
+.cap-presente-ico.salta{display:inline-block}
+.cap-tranquilo{margin:-2px 0 6px}
+.cap-crear{width:100%;margin-top:6px}
+
+/* La capilla · panel del administrador */
+.panel-filtros{display:grid;gap:12px;margin:14px 0 6px}
+.panel-filtros label{display:block;font:600 14px Inter,sans-serif;margin-bottom:4px}
+.panel-filtros select,.panel-filtros input{width:100%;min-height:44px;font:inherit;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.panel-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel-fechas[hidden],#panelCualCaja[hidden]{display:none}
+.panel-resumen{margin:14px 0 4px;font-weight:600}
+.panel-cifras{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel-cifra{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.panel-cifra b{display:block;font:600 1.9em Fraunces,serif;line-height:1.1}
+.panel-cifra span{display:block}
+.panel-cifra small,.panel-familia small{display:block;margin-top:4px;color:var(--mute);font-size:.88em}
+.panel-tarjeta{margin:14px 0;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.panel-tarjeta h3{margin:0 0 8px;font:600 1.05em Inter,sans-serif}
+.panel-tarjeta p{margin:4px 0}
+.panel-barras{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.panel-barras li{display:grid;grid-template-columns:4.4em 1fr 2em;align-items:center;gap:8px;font-size:.9em}
+.pb-barra{height:12px;border-radius:6px;background:linear-gradient(var(--rub),var(--rub)) 0/var(--ancho,0%) 100% no-repeat,var(--soft)}
+.pb-n{text-align:right}
+.panel-cifra .nowrap,.panel-familia .nowrap{white-space:nowrap}
+.panel-familia{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:0}
+.panel-familia dd{margin:0;text-align:right}
+.panel-acciones{display:grid;gap:10px;margin:18px 0 8px}
+.panel-acciones[hidden]{display:none}
+.panel-acciones .link{min-height:44px;display:flex;align-items:center}
+
+/* La capilla · grupos: «Cambiar» junto a cada grupo, pista y nota de la pantalla del grupo */
+.cap-grupo-fila{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+/* Si el nombre y «Cambiar» no caben en una línea (letra grande), el botón baja a la siguiente. */
+.cap-grupo-fila>.cap-casilla{flex:1 1 10em;min-width:0}
+.cap-grupo-fila>.cap-casilla span{overflow-wrap:break-word}
+.cap-cambiar{flex:none;min-height:44px;padding:0 16px;border-radius:999px;font-size:.9em;margin-left:auto}
+.cap-pista-grupo{margin:0 0 6px}
+.cap-nota-grupo{margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:.92em}
+.cap-mis-grupos{display:flex;justify-content:center;width:100%;min-height:44px;margin-top:6px}
+
+/* iPhone con iOS 26, app instalada: si la página es más corta que la pantalla, iOS la cree más baja
+   de lo que es (justo la altura de la barra de estado) y la barra de abajo queda flotando
+   (fallo de WebKit 301108). Con la página al menos tan alta como la pantalla, iOS usa la altura real.
+   El tope de 100lvh evita que sobre espacio cuando el fallo no está o Apple lo arregla. */
+@media (display-mode: standalone){
+  html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
+}
+
+/* ---------- Avisos al móvil (Fase 1C) ---------- */
+.cap-avisos-oferta{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:18px 0}
+.cap-avisos-oferta p{margin:6px 0 0;line-height:1.5}
+.cap-oferta-t{font-family:'Fraunces',serif;font-size:19px;margin:0}
+.cap-oferta-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.cap-oferta-btns .btn{min-height:48px;flex:1 1 140px}
+.cap-oferta-msg:empty{display:none}
+#avisosIn .btn{min-height:48px;width:100%;margin-top:12px}
+#avisosIn .btn.link{width:auto}
+#avisosIn .cap-opciones{margin-top:8px}
+.adm-estado:empty{display:none}
+.avisos-ok{font-weight:600;font-size:18px;margin:14px 0 4px}
+.cap-enlaces .cap-mis-grupos{width:auto}
+.cap-enlaces{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
+
+/* Fase 2, parte 1: novedades, reacciones y WhatsApp (boceto aprobado por Juan, 17 dic) */
+.cap-hay-nov{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:var(--soft);color:var(--cap-ink);font-size:13px;font-weight:600}
+.cap-par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cap-par>.btn{width:100%;min-height:48px;margin:0;padding:6px 10px;line-height:1.25;white-space:normal}
+.cap-novedades{margin-top:8px}
+.cap-novedad{border-left:3px solid var(--cap-ink);padding:2px 0 2px 12px;margin:0 0 16px}
+.cap-nov-cuando{margin:0;font-size:14px;color:var(--mute)}
+.cap-nov-texto{margin:2px 0 8px;font:400 18px/1.4 Fraunces,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.cap-reac{display:flex;flex-wrap:wrap;gap:8px}
+.cap-reac-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 15px Inter,system-ui,sans-serif;cursor:pointer}
+.cap-reac-btn:disabled{opacity:1;cursor:progress}
+.cap-reac-btn[aria-pressed=true]{background:var(--card);border-color:var(--cap-ink);box-shadow:inset 0 0 0 1px var(--cap-ink)}
+.cap-reac-e{display:inline-block;font-size:1.25em;line-height:1}
+.cap-reac-quien{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.cap-wa{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
+.cap-wa svg{width:26px;height:26px}
+.cap-novedad>.cap-wa{display:flex;margin:8px 0 0 auto}
+
+/* Parte 2a (20 dic): número o «Nueva» en cada tarjeta, y lo nuevo en negrita dentro de ella */
+.cap-tarjeta.con-aviso{position:relative}
+.cap-tarjeta-num,.cap-nueva{float:right;margin:0 0 6px 10px}
+.cap-nueva{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--rub);color:#fff;font:600 13px/20px Inter,sans-serif}
+:root[data-theme=dark] .cap-nueva{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-nueva{color:#1b1511}}
+.cap-toggle .num-nov{margin:0 0 0 8px;min-width:22px;height:22px;font-size:12px}
+.cap-nuevo{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:10px;background:var(--rub);color:#fff;font:600 12px/18px Inter,sans-serif;vertical-align:1px}
+:root[data-theme=dark] .cap-nuevo{color:#1b1511}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-nuevo{color:#1b1511}}
+.cap-es-nuevo,.cap-es-nuevo .cap-nov-texto{font-weight:700}
+.cap-toggle{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.cap-acciones .btn{padding-left:10px;padding-right:10px}
+
+/* ---------- La capilla, parte 2b (20 dic): la lámpara del Santísimo, la foto de la capilla, el sello ---------- */
+.cap-lampara{position:relative;width:110px;height:170px;margin:0 auto 6px}
+.cap-lampara .aura{position:absolute;left:50%;top:-10px;width:230px;height:230px;margin-left:-115px;border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(255,150,90,.55),rgba(214,70,40,.22) 34%,rgba(180,40,20,.06) 55%,rgba(180,40,20,0) 70%);animation:cap-titila 3.1s linear infinite}
+.cap-lampara .charco{position:absolute;left:50%;bottom:4px;width:150px;height:26px;margin-left:-75px;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,rgba(230,80,50,.45),rgba(230,80,50,0) 70%);filter:blur(2px)}
+.cap-lampara .vaso{position:absolute;left:50%;bottom:16px;width:66px;height:96px;margin-left:-33px}
+.cap-lampara .cera{position:absolute;left:7px;right:7px;bottom:8px;height:46px;border-radius:4px 4px 10px 10px;background:linear-gradient(90deg,#f3d6c4,#fff3e6 45%,#ecc7b0)}
+.cap-lampara .cera::before{content:"";position:absolute;left:8%;right:8%;top:-4px;height:9px;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,#fff6d8,#f5d2a8 60%,#e7b48c)}
+.cap-lampara .llama{position:absolute;left:50%;top:-11px;width:14px;height:36px;margin-left:-7px;transform-origin:50% 94%;animation:cap-llama-viva 2.6s ease-in-out infinite,cap-llama-tiron 1.9s steps(1) infinite;filter:blur(.4px) drop-shadow(0 -2px 6px rgba(255,190,90,.55));z-index:1}
+.cap-lampara .llama::before{content:"";position:absolute;inset:0;border-radius:50% 50% 45% 45%/72% 72% 28% 28%;background:radial-gradient(ellipse 60% 75% at 50% 74%,#fffdf0 0 18%,#ffe08a 34%,#ffb238 58%,rgba(240,120,20,.85) 78%,rgba(240,120,20,0) 100%);box-shadow:0 0 14px 5px rgba(255,160,70,.5)}
+.cap-lampara .llama::after{content:"";position:absolute;left:50%;bottom:2px;width:8px;height:10px;margin-left:-4px;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,rgba(90,140,255,.7),rgba(90,140,255,0) 70%)}
+.cap-lampara .cristal{position:absolute;inset:0;border-radius:12px 12px 18px 18px/8px 8px 18px 18px;background:linear-gradient(90deg,rgba(70,6,10,.92),rgba(160,22,26,.62) 22%,rgba(215,60,46,.45) 50%,rgba(160,22,26,.62) 78%,rgba(60,5,8,.94)),linear-gradient(rgba(120,10,14,.1),rgba(90,6,10,.55));z-index:2}
+.cap-lampara .luz-dentro{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(ellipse 70% 55% at 50% 22%,rgba(255,200,120,.55),rgba(255,110,60,.22) 50%,rgba(255,80,40,0) 80%);mix-blend-mode:screen;z-index:3}
+.cap-lampara .reflejo{position:absolute;left:9px;top:12px;width:7px;height:66px;border-radius:6px;background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.08));filter:blur(.6px);z-index:4}
+.cap-lampara .borde{position:absolute;left:-1px;right:-1px;top:-4px;height:10px;border-radius:50%;border:1.5px solid rgba(255,190,170,.6);background:radial-gradient(ellipse,rgba(120,10,14,.35),rgba(120,10,14,0) 70%);z-index:4}
+.cap-lampara .culo{position:absolute;left:3px;right:3px;bottom:-3px;height:12px;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,rgba(255,120,90,.55),rgba(110,8,12,.9) 70%);z-index:1}
+.cap-lampara .brillo{animation:cap-titila 2.4s linear infinite}
+@keyframes cap-llama-viva{
+ 0%{transform:translateX(0) scale(1,1) skewX(0)}
+ 12%{transform:translateX(-.5px) scale(.97,1.05) skewX(-3deg)}
+ 24%{transform:translateX(.4px) scale(1.03,.95) skewX(2deg)}
+ 36%{transform:translateX(.8px) scale(.96,1.07) skewX(4deg)}
+ 47%{transform:translateX(.2px) scale(1.02,.97) skewX(1deg)}
+ 58%{transform:translateX(-.7px) scale(.97,1.06) skewX(-3.5deg)}
+ 69%{transform:translateX(-.2px) scale(1.04,.94) skewX(-1deg)}
+ 81%{transform:translateX(.7px) scale(.96,1.06) skewX(3deg)}
+ 91%{transform:translateX(-.3px) scale(1.01,.99) skewX(-1.5deg)}
+ 100%{transform:translateX(0) scale(1,1) skewX(0)}}
+@keyframes cap-llama-tiron{0%,100%{opacity:1}37%{opacity:.86}41%{opacity:1}73%{opacity:.9}76%{opacity:1}}
+/* Con «Reducir movimiento»: la llama sigue viva, pero solo respira un poco, sin mecerse. */
+@keyframes cap-llama-suave{0%,100%{transform:scale(1,1)}50%{transform:scale(.98,1.04)}}
+@keyframes cap-titila{0%{opacity:.9}11%{opacity:.82}19%{opacity:.95}33%{opacity:.86}47%{opacity:1}58%{opacity:.84}71%{opacity:.93}84%{opacity:.87}100%{opacity:.9}}
+
+/* La entrada se apoya en la foto de vuestra capilla (permiso del párroco, 20 dic); el texto queda siempre sobre el velo, no sobre la foto */
+.capilla{position:relative;isolation:isolate}
+#capIn>.cap-fondo,#capIn>.cap-sello{zoom:1}
+.cap-fondo{position:absolute;left:0;right:0;top:0;height:470px;z-index:-1;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(#000 52%,transparent);mask-image:linear-gradient(#000 52%,transparent)}
+.cap-foto{position:absolute;inset:-12px;background:#1a120b url(capilla-fondo.jpg) no-repeat 47% 0/auto 108%;filter:blur(3px)}
+.cap-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--cap) 45%,transparent) 0,color-mix(in srgb,var(--cap) 55%,transparent) 22%,color-mix(in srgb,var(--cap) 88%,transparent) 34%,var(--cap) 60%)}
+:root[data-theme=dark] .cap-foto::after{background:linear-gradient(to bottom,rgba(13,8,5,.2) 0,rgba(13,8,5,.35) 22%,rgba(13,8,5,.82) 34%,rgba(13,8,5,.95) 60%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-foto::after{background:linear-gradient(to bottom,rgba(13,8,5,.2) 0,rgba(13,8,5,.35) 22%,rgba(13,8,5,.82) 34%,rgba(13,8,5,.95) 60%)}}
+/* Con la letra grande en un móvil estrecho, «Pedir oración» y «Dar gracias» van uno debajo del otro antes que partirse */
+.cap-traes .cap-acciones{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+.cap-traes .cap-acciones .btn{white-space:nowrap}
+.cap-sello{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:2;display:flex;align-items:center;gap:7px;color:#f3e7d3;opacity:.32;pointer-events:none}
+.cap-sello svg{width:22px;height:22px}
+.cap-sello span{font:600 17px Fraunces,Georgia,serif;letter-spacing:.01em}
+.cap-umbral{text-align:center;padding:30px 6px 4px}
+.cap-presencia{text-wrap:balance;max-width:30ch;margin:2px auto 0;font:500 13px Inter,sans-serif;letter-spacing:.02em;color:var(--ink)}
+.cap-frase-dia{font:italic 400 19px/1.4 Fraunces,Georgia,serif;margin:10px auto 2px;max-width:28ch;text-wrap:balance;color:var(--ink)}
+.cap-medio:empty{display:none}
+.cap-traes{margin:18px 0 6px;padding:14px 14px 4px;border-radius:20px;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--line)}
+.cap-traes-t{margin:0;text-align:center;font:italic 400 19px/1.3 Fraunces,Georgia,serif;color:var(--ink)}
+.cap-acompana,.cap-rato-inv{margin:16px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.cap-acompana .cap-texto{font:400 17px/1.45 Fraunces,Georgia,serif;margin:6px 0 12px}
+.cap-despedida{margin:26px 4px 6px;text-align:center}
+.cap-despedida{font:italic 400 16px/1.45 Fraunces,Georgia,serif;color:var(--mute)}
+.cap-desp-cita{display:block;font:500 12px Inter,sans-serif;font-style:normal;margin-top:4px}
+.cap-sin-datos{margin:14px 0;text-align:center}
+/* Cierres: una respuesta que tranquiliza, con la lámpara encendida */
+.cap-cierre{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 8px}
+.cap-cierre h1{font:600 24px/1.25 Fraunces,Georgia,serif;margin:8px 0}
+.cap-cierre p{max-width:30ch;margin:4px 0 14px;color:var(--mute);font-size:16px;line-height:1.45}
+.cap-cierre .btn{width:100%;max-width:300px}
+/* «Un rato por todos»: penumbra, una intención cada vez */
+.cap-rato{min-height:72vh;margin:0 -18px;padding:28px 26px 40px;border-radius:0 0 24px 24px;background:#120d09;color:#f6e7cf;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cap-rato .cap-lampara{transform:scale(.85);margin-bottom:0}
+.cap-rato-paso{font:500 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e9c48f;margin:6px 0}
+.cap-rato-quien{font:italic 400 17px/1.35 Fraunces,Georgia,serif;color:#e9c48f;margin:0;max-width:26ch}
+.cap-rato-texto{font:400 22px/1.4 Fraunces,Georgia,serif;margin:10px 0 18px;max-width:24ch;white-space:pre-line}
+.cap-rato .btn{width:100%;max-width:300px;background:#f6e7cf;color:#120d09;border-color:#f6e7cf}
+.cap-rato .btn.link{background:none;border-color:transparent;color:#e9c48f;text-decoration:underline}
+.cap-rato .cap-estado{color:#e9c48f}
+/* «Llama quieta» (Más) y «Reducir movimiento» del móvil */
+@media (prefers-reduced-motion:reduce){.cap-lampara .llama{animation:cap-llama-suave 4s ease-in-out infinite!important}.cap-lampara .aura,.cap-lampara .brillo{animation:none!important}}
+html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.llama-quieta .cap-lampara .brillo{animation:none!important}

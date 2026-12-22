@@ -1,0 +1,24 @@
+# Crea la base de datos de la comunidad en Cloudflare, con los datos dentro de la Unión Europea.
+# Se ejecuta UNA SOLA VEZ, a mano, desde la pestaña «Actions» → «Crear base de datos» → «Run workflow».
+# El identificador que aparece en el registro se copia en wrangler.jsonc (database_id).
+# Si se vuelve a ejecutar, falla sin tocar nada porque la base de datos ya existe.
+name: Crear base de datos
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          # La jurisdicción solo se puede elegir al crearla: eu = los datos no salen de la UE
+          command: d1 create la-palabra --jurisdiction=eu

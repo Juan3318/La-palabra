@@ -185,5 +185,6 @@ function diocesisBloque(p) {
   const quien = /^Santa /.test(p.nombre) ? 'santa' : 'santo';
   const texto = [`Hoy celebramos a ${p.nombre}, ${quien} de nuestra diócesis de Getafe.`, p.wa, p.frase ? `Su lema: «${p.frase}»` : ''].filter(Boolean).join(' ');
   box.append(botonWa(texto, 'Compartir por WhatsApp'));
+  box.append(elx('p', 'rc-nota', 'La misa de hoy puede tener lecturas propias de la fiesta, distintas de las que trae la app.'));
   return box;
 }

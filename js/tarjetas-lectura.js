@@ -68,7 +68,9 @@ function renderReader(day, mass) {
     if (typeof botonGuardar === 'function') acc.append(botonGuardar(`l:${day.date}:${s.name}`, () => itemLectura(day.date, s), `«${s.name}»`));
     if ('speechSynthesis' in window) acc.append(secPlayBtn(k, s.name));
     const c = card(s.name, k, acc.childNodes.length ? acc : null);
-    const b = elx('div', 'read'); b.append(buildSection(s, k), nav(k)); c.append(b); track.append(c);
+    const b = elx('div', 'read');
+    const av = k === 0 && avisoLecturas(day.date); if (av) b.append(elx('p', 'aviso-lect', av));   // fiesta grande diocesana
+    b.append(buildSection(s, k), nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final
   if (santo) { const c = card('Santo del día', n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }

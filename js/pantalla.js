@@ -82,6 +82,7 @@ function render() {
 /* ---------- portada en bloques ---------- */
 function renderHome(day, mass) {
   const t = todayISO();
+  if (typeof pintarCamino === 'function') pintarCamino(day);   // Adviento y Cuaresma: el camino hasta Navidad o Pascua
   // Lo de la familia (recuerdo, cumpleaños, santo de alguien), justo después de la Palabra del día
   const fam = $('#familia'); fam.innerHTML = '';
   const pd = getPropio(day.date); if (pd && pd.grande) fam.append(diocesisBloque(pd));   // fiesta grande de la diócesis

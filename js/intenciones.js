@@ -20,6 +20,8 @@ function misIntenciones() {
   const lista = (Array.isArray(crudo) ? crudo : []).filter(i => i && typeof i.n === 'string' && i.n.trim()).map(i => {
     const x = { n: i.n.trim().slice(0, 40), m: typeof i.m === 'string' ? i.m.trim().slice(0, 60) : '' };
     if (typeof i.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.g)) x.g = i.g;
+    if (Number.isInteger(i.p) && i.p > 0) x.p = i.p;   // por quién de La capilla es (para no avisar dos veces)
+    if (x.p && i.av === 1) x.av = 1;                  // y ya se le dijo «te tengo presente»
     return x;
   }).filter(i => !i.g || diasEntre(i.g, hoy) <= DIAS_GRACIAS)
     // Las repetidas que pudo haber antes (Luis y luís) cuentan una vez

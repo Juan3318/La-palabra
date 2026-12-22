@@ -39,6 +39,7 @@ function pintarIntenciones(recien) {
   const pido = $('#inPido'), gr = $('#inGracias'); pido.innerHTML = ''; gr.innerHTML = '';
   pidoPor().forEach(i => {
     const li = elx('li'), tx = elx('div', 'in-tx'); tx.append(elx('b', null, i.n)); if (i.m) tx.append(elx('small', null, i.m));
+    if (i.av) tx.append(elx('small', 'in-avisado', 'Sabe que le tienes presente'));   // se le avisó con «Te tengo presente»
     const g = elx('button', 'in-dar', 'Dar gracias'); g.type = 'button'; g.setAttribute('aria-label', 'Dar gracias por ' + i.n);
     g.addEventListener('click', () => { const c = claveIntencion(i); if (agradecerIntencion(c)) { contar('intencion-gracias'); pintarIntenciones(c); } });
     li.append(tx, g, botonQuitar(i, false)); pido.append(li);
@@ -57,7 +58,29 @@ function botonQuitar(i, agradecida) {
   x.addEventListener('click', () => { quitarIntencion(claveIntencion(i), agradecida); pintarIntenciones(); });
   return x;
 }
-function abrirIntenciones() { pintarIntenciones(); inDlg.showModal(); }
+function abrirIntenciones() { pintarIntenciones(); pintarFamiliaIntencion(); inDlg.showModal(); }
+
+/* «Te tengo presente» (La capilla): solo para quien forma parte. Se avisa a la persona elegida de que
+   alguien la tiene presente; el motivo y el texto de la intención nunca salen del móvil. */
+let inFamilia = [];
+function pintarFamiliaIntencion() {
+  const caja = $('#inFam'); if (!caja) return;
+  caja.hidden = true; $('#inPresente').checked = false; $('#inPresenteFila').hidden = true;
+  const sel = $('#inFamQuien'); sel.value = '';
+  if (typeof capillaActiva !== 'function' || !capillaActiva() || localStorage.getItem('pl-capilla-estado') !== 'miembro') return;
+  api('/api/familia').then(r => {
+    if (r.estado !== 200 || !r.datos.length) return;
+    inFamilia = r.datos;
+    sel.replaceChildren(sel.options[0], ...inFamilia.map(f => { const o = document.createElement('option'); o.value = f.id; o.textContent = f.nombre; return o; }));
+    const yo = typeof cap !== 'undefined' && cap.persona && cap.persona.nombre; if (yo) $('#inYo').textContent = yo;
+    caja.hidden = false;
+  }).catch(() => {});
+}
+$('#inFamQuien').addEventListener('change', () => {
+  const f = inFamilia.find(x => String(x.id) === $('#inFamQuien').value);
+  $('#inPresenteFila').hidden = !f; if (!f) $('#inPresente').checked = false;
+  if (f && !$('#inN').value.trim()) $('#inN').value = f.nombre.slice(0, 40);
+});
 
 $('#inX').addEventListener('click', () => inDlg.close());
 inDlg.addEventListener('close', () => { msg(''); if (typeof repintarDia === 'function') repintarDia(); });
@@ -65,6 +88,23 @@ $('#inForm').addEventListener('submit', e => {
   e.preventDefault();
   const n = $('#inN'), m = $('#inM');
   if (!n.value.trim()) { n.focus(); return; }
+  const clave = claveIntencion({ n: n.value.trim().slice(0, 40), m: m.value.trim().slice(0, 60) });
   if (!anadirIntencion(n.value, m.value)) { msg('Ya la tienes en la lista.', true); return; }
-  contar('intencion-nueva'); n.value = m.value = ''; pintarIntenciones(); n.focus();
+  const quien = Number($('#inFamQuien').value) || 0, avisar = quien && $('#inPresente').checked;
+  if (quien) { const l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave); if (i) { i.p = quien; guardarIntenciones(l); } }
+  if (avisar) {
+    // Solo viaja a quién: ni el nombre que escribiste ni el motivo.
+    api('/api/presente', { metodo: 'POST', cuerpo: { a: quien } })
+      .then(r => {
+        if (r.estado === 204) {
+          contar('capilla-presente');
+          const l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave);
+          if (i) { i.av = 1; guardarIntenciones(l); pintarIntenciones(); }
+        }
+        return r;
+      })
+      .then(r => msg(r.estado === 204 ? 'Le llegará que le tienes presente.' : 'Guardada. No se ha podido avisar ahora.', r.estado !== 204))
+      .catch(() => msg('Guardada. No se ha podido avisar ahora.', true));
+  }
+  contar('intencion-nueva'); n.value = m.value = ''; pintarIntenciones(); pintarFamiliaIntencion(); n.focus();
 });

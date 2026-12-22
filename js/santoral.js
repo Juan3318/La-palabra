@@ -25,6 +25,13 @@ function getPropio(iso) {
   return propio.santos[iso.slice(5)] || null;
 }
 
+/* En las fiestas grandes de la diócesis, la misa puede llevar lecturas propias del santo,
+   distintas de las del PDF de Madrid. La app no tiene esos textos: solo lo avisa. */
+function avisoLecturas(iso) {
+  const p = getPropio(iso);
+  return p && p.grande ? `En nuestra diócesis, la misa de hoy puede tener lecturas propias de ${p.nombre}.` : null;
+}
+
 /* Santo de una fecha (AAAA-MM-DD): el diocesano si lo hay, con el general dentro; si no, el general */
 function getSanto(iso) {
   const g = santoGeneral(iso), p = getPropio(iso);

@@ -1,6 +1,8 @@
 # Cada vez que se sube un cambio a main, GitHub:
 #   1. Ejecuta las pruebas automáticas (tests/app.spec.js) en un móvil simulado.
-#   2. Solo si todas pasan, publica la app en GitHub Pages.
+#   2. Solo si todas pasan, publica la app en dos sitios a la vez:
+#      GitHub Pages (juan3318.github.io/La-palabra) y Cloudflare (lapalabradehoy.org).
+#      Son independientes: si uno falla, el otro se publica igual.
 # Si una prueba falla, la app sigue con la versión anterior y GitHub avisa por correo.
 # El informe de la prueba fallida queda en la pestaña «Actions», en «informe-pruebas».
 name: Probar y publicar
@@ -30,6 +32,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Pruebas del servidor de la comunidad (worker/)
+        run: npm run test:worker
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - name: Guardar el informe si algo falla
@@ -50,7 +54,7 @@ jobs:
       - name: Reunir solo los ficheros de la app
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data _site/
+          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data privacidad _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -65,3 +69,33 @@ jobs:
     steps:
       - id: despliegue
         uses: actions/deploy-pages@v4
+
+  # Copia de la app en Cloudflare, en lapalabradehoy.org (configuración en wrangler.jsonc).
+  # Reúne los mismos ficheros que «preparar» y los sube con wrangler.
+  # Necesita los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID
+  # (Settings → Secrets and variables → Actions).
+  publicar-cloudflare:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reunir solo los ficheros de la app
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data privacidad _headers _site/
+      # El servidor (worker/) usa la biblioteca jose: wrangler la empaqueta desde node_modules
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Primero se crean o actualizan las tablas de la base de datos (migrations/) y después se publica
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          command: |
+            d1 migrations apply DB --remote
+            deploy

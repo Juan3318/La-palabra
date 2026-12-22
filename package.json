@@ -1,12 +1,20 @@
 {
   "name": "la-palabra-de-hoy",
   "private": true,
-  "description": "Pruebas automáticas de La Palabra de hoy. La app no necesita instalar nada: esto solo sirve para probarla.",
+  "description": "Pruebas automáticas de La Palabra de hoy y dependencias del servidor de la comunidad (worker/). La app (js/) no necesita instalar nada.",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "test:worker": "vitest run"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "1.63.0"
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@playwright/test": "1.63.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
+    "jose": "^6.3.1"
   }
 }
