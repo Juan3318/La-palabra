@@ -1870,9 +1870,10 @@ test.describe('La capilla', () => {
     await page.goto('/?capilla=1'); await page.locator('#rindex button').first().waitFor();
     await page.click('#navCapilla');
     const intro = page.locator('.cap-intro');
-    await expect(intro).toContainText('una vela por quien lo está pasando mal y un rato rezando por todos.');
-    // El Rosario entre todos aún no existe: solo se anuncia como próximo. Al llegar el Rosario viviente, quitar «Pronto».
-    await expect(intro).toContainText('Pronto, también un Rosario entre todos.');
+    await expect(intro).toContainText('una vela por quien lo está pasando mal, un rato rezando por todos y un Rosario entre todos.');
+    // El Rosario viviente ya existe (23 dic): se nombra sin «Pronto». Las novenas aún no.
+    await expect(intro).toContainText('un rato rezando por todos y un Rosario entre todos.');
+    await expect(intro).not.toContainText('Pronto');
     await expect(intro).not.toContainText('novena');
   });
 
@@ -4609,5 +4610,42 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Dar gracias' }).click();
     await expect(page.locator('#capT')).toHaveText('Tu petición');
     await expect(page.getByRole('button', { name: /Dar gracias/ }).first()).toBeVisible();
+  });
+
+  // ---------- Tarea 6 ----------
+  test('Hoy recuerda con discreción el misterio pendiente', async ({ page }) => {
+    let lista = [{ id: 7, peticion_id: 5, abierto: true, misterio_pendiente: true }];
+    await servidor(page, { 'GET /api/rosarios': () => ({ estado: 200, datos: lista }), 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await comoMiembro(page);
+    await abrir(page);
+    const linea = page.getByRole('button', { name: /Tienes un misterio en La capilla/ });
+    await expect(linea).toBeVisible();
+    await linea.click();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+  });
+
+  test('sin misterio pendiente, sin ser miembro o sin red, Hoy no dice nada', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/rosarios': { estado: 200, datos: [{ id: 7, peticion_id: 5, abierto: true, misterio_pendiente: false }] } });
+    await comoMiembro(page);
+    await abrir(page);
+    await page.waitForTimeout(500);
+    await expect(page.getByText('Tienes un misterio en La capilla')).toHaveCount(0);
+    expect(recibido.some(x => x.clave === 'GET /api/rosarios')).toBe(true);
+  });
+
+  test('quien no es de La capilla no pregunta por los Rosarios', async ({ page }) => {
+    const recibido = await servidor(page);
+    await abrir(page);
+    await page.waitForTimeout(500);
+    expect(recibido.some(x => x.clave === 'GET /api/rosarios')).toBe(false);
+  });
+
+  test('sin red, Hoy sigue igual', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios': 'cortar' });
+    await comoMiembro(page);
+    await abrir(page);
+    await page.waitForTimeout(500);
+    await expect(page.getByText('Tienes un misterio en La capilla')).toHaveCount(0);
+    await expect(page.locator('#home')).not.toContainText(/\b(null|undefined|NaN)\b/);
   });
 });

@@ -444,3 +444,19 @@ function rosConvoca(v, cab, hueco) {
   if (fila.childElementCount) caja.append(fila);
   return caja;
 }
+
+/* ---------- en Hoy: «Tienes un misterio en La capilla» ----------
+   Una línea discreta, sin cuenta atrás ni prisa, solo para quien está en La capilla y solo si es verdad.
+   Sin red o con error no se dice nada: Hoy sigue siendo la oración personal. */
+function rosLineaHoy(box) {
+  if (capLeer('pl-capilla-estado') !== 'miembro') return;
+  api('/api/rosarios').then(r => {
+    if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !box.isConnected) return;
+    const pendiente = r.datos.find(x => x.misterio_pendiente);
+    if (!pendiente || box.querySelector('.ros-hoy')) return;
+    box.append(capEl('button', { type: 'button', clase: 'ros-hoy', on: async () => {
+      await abrirCapilla();
+      if (cap.vista === 'miembro') capIr('rosario', { id: pendiente.id });
+    } }, capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Tienes un misterio en La capilla', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })));
+  }).catch(() => {});
+}

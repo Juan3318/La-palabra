@@ -1244,3 +1244,4 @@ html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.
 .ros-convoca{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0;background:var(--card)}
 .ros-quedan{margin:0;font-weight:600;font-size:17px}
 .ros-alargar{display:grid;gap:8px}
+.ros-hoy{display:flex;align-items:center;gap:4px;width:100%;min-height:48px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:500 16px Inter,sans-serif;text-align:left;cursor:pointer}

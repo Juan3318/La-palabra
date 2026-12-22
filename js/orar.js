@@ -128,6 +128,7 @@ function pintarOrarHome(day, mass) {
   if (typeof filaIntenciones === 'function') par.append(filaIntenciones());
   if (typeof filaRosario === 'function') par.append(filaRosario());
   box.append(par);
+  if (typeof rosLineaHoy === 'function') rosLineaHoy(box);   // «Tienes un misterio en La capilla», si es verdad
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
   const home = $('#home'), palB = $('#palT').closest('section');
   if (hecho && !noche) palB.after(box); else home.insertBefore(box, palB);
