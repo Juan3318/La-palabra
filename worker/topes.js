@@ -1,6 +1,6 @@
 // Topes diarios por persona, para frenar abusos o errores (un móvil que repite una llamada sin parar).
 // Como el de publicar (20 al día), pero para lo demás que escribe en la base de datos.
-export const TOPES = { 'grupo-crear': 10, 'grupo-cambiar': 30, 'texto-cambiar': 30, presente: 20, novedad: 10, reaccion: 60 };
+export const TOPES = { 'grupo-crear': 10, 'grupo-cambiar': 30, 'texto-cambiar': 30, presente: 20, novedad: 10, reaccion: 60, rosario: 60 };
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 

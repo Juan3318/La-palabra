@@ -9,6 +9,7 @@ import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas } from './rato.js';
+import { convocar, listar as listarRosarios, ver as verRosario } from './rosarios.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -52,6 +53,9 @@ const RUTAS = [
   ['PUT', /^\/api\/reacciones$/, reaccionar],
   ['GET', /^\/api\/capilla$/, entrada],
   ['POST', /^\/api\/capilla\/vista$/, vistaEntrada],
+  ['GET', /^\/api\/rosarios$/, listarRosarios],
+  ['POST', /^\/api\/rosarios$/, convocar],
+  ['GET', /^\/api\/rosarios\/(\d+)$/, verRosario],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['POST', /^\/api\/presente$/, presente],

@@ -233,3 +233,11 @@ export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio',
 export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
 export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${admin} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
+
+/* ---------- Rosario viviente (nunca con el texto de la petición) ---------- */
+// La invitación: { rosario, anonima, autor, autor_id, todos, ids }.
+export async function avisarInvitacion(env, x) {
+  const quien = quienEs(x), destino = `rosario:${x.rosario}`;
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar un Rosario 📿`, destino })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino })));
+}
