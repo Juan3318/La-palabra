@@ -1240,3 +1240,7 @@ html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.
 .ros-elegir{display:grid;gap:8px;margin:10px 0}
 .ros-elegir-btn{min-height:52px;text-align:left;justify-content:flex-start;white-space:normal;line-height:1.35}
 .ros-elegir-btn.actual{border-color:var(--cap-ink)}
+.cap-rosario-juntos{width:100%;margin:4px 0 0;min-height:48px;justify-content:center}
+.ros-convoca{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0;background:var(--card)}
+.ros-quedan{margin:0;font-weight:600;font-size:17px}
+.ros-alargar{display:grid;gap:8px}

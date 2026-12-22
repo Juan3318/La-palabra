@@ -336,3 +336,111 @@ CAP_PANTALLAS['ros-cambiar'] = d => {
   })();
   return [capSubCab('Elegir otro misterio'), capMsg(), hueco];
 };
+
+/* ---------- convocar: el paso 3 de «Rezar un Rosario juntos» ----------
+   Tamaño (5 o 20), serie (con 5) y plazo, con la hora real de cierre que da el servidor. */
+const ROS_PLAZOS = [['dia', 'Un día', 24], ['tres', 'Tres días', 72], ['semana', 'Una semana', 168], ['fecha', 'Elegir fecha', null]];
+function rosConvocarPaso3(b) {
+  if (!b.misterios) b.misterios = (b.invitados || 1) >= 10 ? 20 : 5;
+  if (!b.serie) b.serie = misteriosDeHoy();
+  if (!b.plazo) b.plazo = 'dia';
+  const hoy = todayISO(), mas = n => { const d = new Date(hoy + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const cierre = capEl('p', { clase: 'ros-cierre', 'aria-live': 'polite' });
+  const sugerencia = capEl('p', { clase: 'cap-opc-sub', texto: 'Con 20 misterios suele venir bien más tiempo.' });
+  const fecha = capEl('input', { type: 'date', id: 'rosFecha', min: mas(1), max: mas(30) });
+  if (b.fecha) fecha.value = b.fecha;
+  const campoFecha = capCampo('rosFecha', 'Día del cierre', fecha);
+  const series = capEl('div', { clase: 'cap-sub-opc' }, ...ROS_SERIES.map(s => capOpcion('radio', 'rosSerie', `rosS-${s}`, `Misterios ${s}`, b.serie === s, () => { b.serie = s; })));
+  const plazoDe = () => { const p = ROS_PLAZOS.find(x => x[0] === b.plazo); return p[2] ? { horas: p[2] } : b.fecha ? { fecha: b.fecha } : null; };
+  let pedido = 0;
+  const actualizar = async () => {
+    series.hidden = b.misterios !== 5; sugerencia.hidden = b.misterios !== 20; campoFecha.hidden = b.plazo !== 'fecha';
+    const p = plazoDe(), mio = ++pedido;
+    if (!p) { cierre.textContent = 'Elige el día en que termina.'; return; }
+    let r = null;
+    try { r = await api('/api/rosarios/plazo?' + new URLSearchParams(p)); } catch {}
+    if (mio !== pedido) return;
+    cierre.textContent = r && r.estado === 200 ? rosCierreTxt(r.datos.cierre) + '. La noche no cuenta: el tiempo solo corre de día.' : '';
+  };
+  fecha.addEventListener('change', () => { b.fecha = fecha.value; actualizar(); });
+  const enviar = capBoton('Convocar el Rosario', async () => {
+    const plazo = plazoDe();
+    if (!plazo) { capDecir('Elige el día en que termina.', true); fecha.focus(); return; }
+    if (enviar.disabled) return;
+    enviar.disabled = true;
+    const cuerpo = { texto: b.texto, para: b.para, anonima: b.anonima, misterios: b.misterios, ...(b.misterios === 5 ? { serie: b.serie } : {}), plazo };
+    let r = null;
+    try { r = await api('/api/rosarios', { metodo: 'POST', cuerpo }); } catch {}
+    enviar.disabled = false;
+    if (r && r.estado === 201) {
+      contar('capilla-rosario-convocar');
+      capBorrador = capBorradores.rosario = null;
+      // El Rosario ocupa el sitio del formulario: «atrás» vuelve a la entrada.
+      capNav.siguiente = { pantalla: 'rosario', datos: { id: r.datos.id }, aviso: 'Rosario convocado. Ya puedes rezar el primer misterio.' };
+      history.back(); return;
+    }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
+    if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchos-rosarios' ? 'Ya tienes dos Rosarios abiertos. Cuando se cierre uno, podrás convocar otro.'
+      : 'Por hoy ya has compartido bastante. Podrás hacerlo de nuevo mañana; lo escrito sigue aquí.', true); return; }
+    capDecir('No se ha podido convocar. Inténtalo de nuevo.', true);
+  }, true, 'rosConvocar');
+  const nodos = [
+    capSubCab('Rezar un Rosario juntos', () => capPaso(2)),
+    capEl('p', { clase: 'cap-paso', texto: 'Paso 3 de 3' }),
+    capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
+    capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Cuántos misterios?' }),
+      capOpcion('radio', 'rosTam', 'rosT5', 'Un Rosario (5 misterios)', b.misterios === 5, () => { b.misterios = 5; actualizar(); }),
+      series,
+      capOpcion('radio', 'rosTam', 'rosT20', 'El Rosario completo (20 misterios)', b.misterios === 20, () => { b.misterios = 20; actualizar(); }),
+      sugerencia),
+    capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Hasta cuándo?' }),
+      ...ROS_PLAZOS.map(([k, t]) => capOpcion('radio', 'rosPlazo', `rosP-${k}`, t, b.plazo === k, () => { b.plazo = k; actualizar(); })),
+      campoFecha, cierre),
+    capMsg(),
+    capEl('div', { clase: 'cap-pie-fijo' }, capEl('p', { clase: 'cap-resumen', texto: 'Cada uno rezará un misterio desde su casa, cuando pueda.' }),
+      capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+  ];
+  actualizar();
+  return nodos;
+}
+
+/* ---------- lo que ve quien convoca ---------- */
+function rosConvoca(v, cab, hueco) {
+  const c = v.convoca; if (!c) return null;
+  const caja = capEl('section', { clase: 'ros-convoca', 'aria-label': 'Tu Rosario' });
+  if (!v.abierto) {
+    caja.append(capEl('p', { texto: '¿Quieres dar gracias por lo que ha pasado?' }),
+      capEl('button', { type: 'button', clase: 'btn', on: () => capIr('detalle', { id: v.peticion_id }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙌 ' }), 'Dar gracias'));
+    return caja;
+  }
+  if (c.quedan > 0) caja.append(capEl('p', { clase: 'ros-quedan', texto: `Quedan ${capPlural(c.quedan, 'misterio', 'misterios')} por rezar` }),
+    capEl('p', { clase: 'cap-opc-sub', texto: 'Solo lo ves tú. Nadie sabe de quién son.' }));
+  const fila = capEl('div', { clase: 'cap-acciones' });
+  if (c.quedan > 0 && c.puede_ayuda) {
+    const ayuda = capBoton('Pedir ayuda para terminarlo', async () => {
+      if (ayuda.disabled) return;
+      ayuda.disabled = true;
+      let r = null;
+      try { r = await api(`/api/rosarios/${v.id}/ayuda`, { metodo: 'POST', cuerpo: {} }); } catch {}
+      ayuda.disabled = false;
+      if (r && (r.estado === 200 || r.estado === 429)) { if (r.estado === 200) rosPintar(r.datos, cab, hueco); capDecir('Has pedido ayuda. Mañana podrás volver a pedirla.'); return; }
+      capDecir('No se ha podido. Inténtalo de nuevo.', true);
+    }, true);
+    fila.append(ayuda);
+  } else if (c.quedan > 0) caja.append(capEl('p', { clase: 'cap-opc-sub', texto: 'Has pedido ayuda hoy. Mañana podrás volver a pedirla.' }));
+  if (c.puede_alargar) {
+    const alargar = capBoton('Alargar el plazo', () => {
+      const elegir = horas => async () => {
+        let r = null;
+        try { r = await api(`/api/rosarios/${v.id}/alargar`, { metodo: 'POST', cuerpo: { horas } }); } catch {}
+        if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco); capDecir(rosCierreTxt(r.datos.cierre_en) + '.'); return; }
+        capDecir('No se ha podido. Inténtalo de nuevo.', true);
+      };
+      alargar.replaceWith(capEl('div', { clase: 'ros-alargar' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Solo se puede alargar una vez.' }),
+        capBoton('Un día más', elegir(24), false), capBoton('Tres días más', elegir(72), false), capBoton('Una semana más', elegir(168), false)));
+    }, false);
+    fila.append(alargar);
+  }
+  if (fila.childElementCount) caja.append(fila);
+  return caja;
+}
