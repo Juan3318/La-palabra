@@ -1138,8 +1138,9 @@ test.describe('Accesibilidad', () => {
       await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
       await auditar(page, 'portada');
       await page.click('#leerBtn'); await auditar(page, 'lector');
-      await page.click('#backBtn'); await page.click('#moreBtn'); await auditar(page, 'calendario y más');
-      await page.click('#moreX'); await page.locator('.orar-min').first().click(); await page.click('#ovSig'); await auditar(page, 'orar');
+      await page.click('#backBtn'); await page.click('#moreBtn'); await auditar(page, 'calendario');
+      await page.click('#ajustesBtn'); await auditar(page, 'ajustes');
+      await page.goBack(); await page.goBack(); await expect(page.locator('#more')).toBeHidden(); await page.locator('.orar-min').first().click(); await page.click('#ovSig'); await auditar(page, 'orar');
       await page.click('#ovX'); await page.click('.orar-rosario'); await page.click('#ovSig'); await auditar(page, 'rosario');
     });
   }
@@ -2067,6 +2068,7 @@ test.describe('La capilla', () => {
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
     await abrir(page, { ruta: '/?capilla=1' });
     await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
+    await page.click('#ajustesBtn'); await expect(page.locator('#ajustes')).toBeVisible();
   };
   const conAdmin = (extra = {}) => ({ 'GET /api/yo': { estado: 200, datos: JUAN }, 'GET /api/admin/solicitudes': { estado: 200, datos: [SOLICITUD] },
     'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS.map(m => ({ ...m })) }, 'GET /api/admin/bajas': { estado: 200, datos: [] },
@@ -4704,5 +4706,66 @@ test.describe('La capilla · Rosario viviente', () => {
     await abrirRosarioViviente(page);
     await expect(cap(page)).toContainText('Gracias por uniros en oración.');
     await expect(cap(page)).not.toContainText(/0 misterios|ningún misterio/);
+  });
+});
+
+// ---------- Calendario y Ajustes como pantallas (boceto aprobado el 22 dic) ----------
+test.describe('Calendario y Ajustes', () => {
+  test('«Más» abre el calendario como pantalla: la barra sigue a la vista y no hay «×»', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    await expect(page.locator('#moreT')).toHaveText('Calendario');
+    await expect(page.locator('#moreX')).toHaveCount(0);
+    await expect(page.locator('#moreBtn')).toHaveAttribute('aria-current', 'page');
+    // La barra de abajo se ve y se puede tocar: «Hoy» vuelve a la portada.
+    const hoy = page.locator('#navToday'); await expect(hoy).toBeVisible();
+    const caja = await hoy.boundingBox();
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest('#navToday') !== null, [caja.x + caja.width / 2, caja.y + caja.height / 2])).toBe(true);
+    // El calendario ya no lleva los ajustes.
+    await expect(page.locator('#more [data-noche]')).toHaveCount(0);
+    await expect(page.locator('#more #tabRead')).toHaveCount(0);
+    await hoy.click();
+    await expect(page.locator('#more')).toBeHidden();
+    await expect(page.locator('#moreBtn')).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  test('la rueda abre los Ajustes por apartados; «‹» y el «atrás» del móvil vuelven', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn');
+    const rueda = page.getByRole('button', { name: 'Ajustes' });
+    const t = await rueda.boundingBox(); expect(t.width).toBeGreaterThanOrEqual(44); expect(t.height).toBeGreaterThanOrEqual(44);
+    await rueda.click();
+    await expect(page.locator('#ajustesT')).toHaveText('Ajustes');
+    for (const h of ['Lectura', 'Aspecto', 'Lo tuyo, a salvo']) await expect(page.locator('#ajustes').getByRole('heading', { name: h })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Forma de leer' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Modo noche' })).toBeVisible();
+    await page.getByRole('button', { name: 'Volver al calendario' }).click();
+    await expect(page.locator('#ajustes')).toBeHidden();
+    await expect(page.locator('#moreT')).toBeVisible();
+    await page.click('#ajustesBtn');
+    await page.goBack();
+    await expect(page.locator('#ajustes')).toBeHidden();
+    await expect(page.locator('#more')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#more')).toBeHidden();
+    await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('desde Ajustes, la barra lleva a otra parte y cierra las dos pantallas', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await page.click('#shareBtn');
+    await expect(page.locator('#ajustes')).toBeHidden();
+    await expect(page.locator('#more')).toBeHidden();
+    await expect(page.locator('#share')).toBeVisible();
+  });
+
+  test('Escape cierra los Ajustes y después el calendario', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ajustes')).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#more')).toBeHidden();
   });
 });

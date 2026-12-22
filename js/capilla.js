@@ -419,8 +419,8 @@ async function bajaDesdeFicha() {
   });
   if (hecho) { $('#ficha').close(); adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`); }
 }
-function abrirAdmin() {
-  $('#more').close();
+async function abrirAdmin() {
+  await cerrarPantallasMas();
   $('#admin').showModal();
   cargarAdmin();
 }
@@ -431,7 +431,7 @@ async function darmeDeBaja() {
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
   capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null);
   cap.persona = null; cap.edad = false; cap.consiento = false; pintarMasCapilla();
-  $('#more').close();
+  await cerrarPantallasMas();
   await abrirCapilla();
   cap.aviso = 'Te has dado de baja. Se ha borrado todo lo tuyo.'; cap.avisoBien = true; pintarCapilla();
 }
@@ -443,7 +443,7 @@ async function salirTodos() {
   try { r = await api('/api/salir-todos', { metodo: 'POST', cuerpo: {} }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
   cap.persona = null; pintarMasCapilla();
-  $('#more').close();
+  await cerrarPantallasMas();
   await abrirCapilla();
   cap.aviso = 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
 }
@@ -462,7 +462,7 @@ async function salirTodos() {
   $('#navCapilla').addEventListener('click', abrirCapilla);
   $('#navToday').addEventListener('click', cerrarCapilla);
   $('#privX').addEventListener('click', () => $('#privacidad').close());
-  $('#moreBtn').addEventListener('click', capMasAlAbrir);
+  $('#ajustesBtn').addEventListener('click', capMasAlAbrir);
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
   $('#salirTodos').addEventListener('click', salirTodos);

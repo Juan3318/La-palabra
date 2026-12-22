@@ -168,7 +168,7 @@ function proximosBloque(lista) {
     t.append(elx('b', null, `${mayus(cuando(p.dias))} · ${tituloEvento(p.e)}`), elx('small', null, subAviso(p.e, `${p.d} de ${MESES[p.m - 1]}`)));
     btn.append(t);
     const iso = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
-    btn.addEventListener('click', () => { if (hasDay(iso)) goDay(iso); else { cal.key = iso.slice(0, 7); cal.sel = iso; renderCal(); more.showModal(); } });
+    btn.addEventListener('click', () => { if (hasDay(iso)) goDay(iso); else { cal.key = iso.slice(0, 7); cal.sel = iso; renderCal(); abrirCalendario(); } });
     li.append(btn); ul.append(li);
   }
   box.append(ul); return box;

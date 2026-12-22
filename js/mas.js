@@ -11,6 +11,7 @@ const hasDay = iso => allDays().some(d => d.date === iso);
 
 /* Ir a un día: cierra la hoja, lo muestra desde la portada y sube al principio */
 function goDay(iso) {
+  if ($('#ajustes').open) $('#ajustes').close();
   if (more.open) more.close();
   state.date = iso; state.mass = 0; state.alt = false;
   render();
@@ -121,11 +122,23 @@ $('#calNext').addEventListener('click', () => { cal.key = mesDe(cal.key, 1); cal
 $('#goToday').addEventListener('click', () => abrirDia(todayISO()));
 $('#goSunday').addEventListener('click', () => abrirDia(nextSunday()));
 
-$('#moreBtn').addEventListener('click', () => {
-  cal.key = (state.date || todayISO()).slice(0, 7); cal.sel = null;
-  renderCal();
-  more.showModal();
-});
-$('#moreX').addEventListener('click', () => more.close());
-more.addEventListener('click', e => { if (e.target === more) more.close(); });
+// «Más» abre el calendario como pantalla; la rueda de arriba, los Ajustes (boceto del 22 dic).
+function abrirCalendario() {
+  const aj = $('#ajustes'); if (aj.open) aj.close();
+  if (!more.open) { cal.key = (state.date || todayISO()).slice(0, 7); cal.sel = null; renderCal(); }
+  abrirPantallaMas(more);
+  $('#moreBtn').setAttribute('aria-current', 'page');
+}
+$('#moreBtn').addEventListener('click', abrirCalendario);
+more.addEventListener('close', () => { $('#moreBtn').removeAttribute('aria-current'); const aj = $('#ajustes'); if (aj.open) aj.close(); });
+$('#ajustesBtn').addEventListener('click', () => abrirPantallaMas($('#ajustes')));
+$('#ajustesX').addEventListener('click', () => { $('#ajustes').close(); $('#moreT').focus({ preventScroll: true }); });
+// Tocar otra parte de la barra con el calendario o los Ajustes abiertos: primero se cierran (y se
+// deshace su paso en el historial), luego se va adonde se ha tocado.
+$('.tabbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.id === 'moreBtn' || b.dataset.reenvio) return;
+  if (!more.open && !$('#ajustes').open) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  cerrarPantallasMas().then(() => { b.dataset.reenvio = '1'; b.click(); delete b.dataset.reenvio; });
+}, true);
 $('#navToday').addEventListener('click', () => goDay(todayISO()));

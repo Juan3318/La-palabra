@@ -27,7 +27,7 @@ let pdfjsLib = null;
 
 let toastT = null;
 // Avisos: duran 6 segundos (tiempo para leerlos con calma) y se cierran al tocarlos
-const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#recibir', '#eventos', '#intenciones', '#share', '#more'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
+const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#recibir', '#eventos', '#intenciones', '#share', '#ajustes', '#more'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
 $('#toast').addEventListener('click', () => msg(''));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
@@ -57,9 +57,13 @@ async function parseBuffer(buf) {
    Este fichero se carga antes que los demás, así que este oyente va primero y puede frenar a los otros. */
 (() => {
   let ignorar = 0;
-  const abrirModal = HTMLDialogElement.prototype.showModal;
-  HTMLDialogElement.prototype.showModal = function () {
-    const r = abrirModal.apply(this, arguments);
+  const abrirModal = HTMLDialogElement.prototype.showModal, abrirSinModal = HTMLDialogElement.prototype.show;
+  // Las pantallas «Calendario» y «Ajustes» se abren con show() (no modal, para que la barra de abajo
+  // siga a la vista); apuntan su paso en el historial igual que las hojas.
+  HTMLDialogElement.prototype.show = function () { return apuntar(this, abrirSinModal.apply(this, arguments)); };
+  HTMLDialogElement.prototype.showModal = function () { return apuntar(this, abrirModal.apply(this, arguments)); };
+  function apuntar(d, r) {
+    return (function () {
     if (this.classList.contains('sheet') && !this.dataset.paso) {
       this.dataset.paso = '1';
       try { history.pushState({ hoja: this.id }, ''); } catch {}
@@ -70,7 +74,8 @@ async function parseBuffer(buf) {
       }, { once: true });
     }
     return r;
-  };
+    }).call(d);
+  }
   addEventListener('popstate', e => {
     if (ignorar) { ignorar--; e.stopImmediatePropagation(); return; }
     const abiertas = [...document.querySelectorAll('dialog.sheet[open][data-paso]')];
@@ -81,3 +86,27 @@ async function parseBuffer(buf) {
     d.close();
   });
 })();
+
+/* ---------- Pantallas «Calendario» y «Ajustes» (boceto del 22 dic) ----------
+   Son <dialog> no modales a pantalla completa, por encima del contenido y por debajo de la barra:
+   la barra sigue a la vista y se vuelve con «‹», con el «atrás» del móvil o con Escape. */
+function abrirPantallaMas(d) {
+  if (!d.open) d.show();
+  const h = d.querySelector('h2'); if (h) h.focus({ preventScroll: true });
+  d.scrollTop = 0;
+}
+// Cierra las dos pantallas y espera a que su paso en el historial se deshaga, para que lo que se
+// abra después (La capilla, una hoja) no se lo lleve el «atrás» pendiente.
+async function cerrarPantallasMas() {
+  // De una en una: cada cierre deshace su propio paso, y el siguiente espera a que termine.
+  for (const id of ['ajustes', 'more']) {
+    const d = $('#' + id); if (!d || !d.open) continue;
+    d.close();
+    for (let i = 0; i < 30 && history.state && history.state.hoja === id; i++) await new Promise(r => setTimeout(r, 16));
+  }
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const d = ['#ajustes', '#more'].map(s => $(s)).find(x => x && x.open);
+  if (d && !document.querySelector('dialog[open]:modal')) { e.preventDefault(); d.close(); }
+});

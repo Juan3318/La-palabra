@@ -144,9 +144,8 @@
   <h3>Tus derechos</h3><p>Puedes pedir acceso, corrección, borrado, limitación, oposición o portabilidad, y retirar tu consentimiento, hablando con Juan. Lo más rápido para borrarlo todo es «Más» → «Darme de baja y borrar lo mío». Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
   <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app no envía datos a ningún sitio y la puede usar cualquiera.</p>
 </div></dialog>
-<dialog class="sheet" id="more" aria-labelledby="moreT"><div class="sh-in">
-  <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="moreT">Calendario y más</h2><button class="x" id="moreX" aria-label="Cerrar">×</button></div>
+<dialog class="sheet pantalla-mas" id="more" aria-labelledby="moreT"><div class="sh-in">
+  <div class="sh-head"><h2 id="moreT" tabindex="-1">Calendario</h2><button class="ajustes-btn" id="ajustesBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   <section class="cal" aria-label="Calendario">
     <div class="cal-head"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calTitle"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
     <div class="cal-grid" id="calGrid"></div>
@@ -156,31 +155,40 @@
     <div class="cal-eventos" id="calEventos"></div>
     <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button><button class="btn" id="evRecibidos">Añadir los eventos recibidos</button></div>
   </section>
-  <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
-  <div class="noche" role="group" aria-labelledby="llamaT"><span id="llamaT">Llama de La capilla</span><div class="seg"><button data-llama="mueve" aria-pressed="true">Se mueve</button><button data-llama="quieta" aria-pressed="false">Quieta</button></div></div>
-  <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
   <button class="fila-guard" id="verGuardadas"><span><b>Guardadas</b><small></small></span><span aria-hidden="true">›</span></button>
+</div></dialog>
+<dialog class="sheet pantalla-mas" id="ajustes" aria-labelledby="ajustesT"><div class="sh-in">
+  <div class="sh-head aj-head"><button class="aj-volver" id="ajustesX" aria-label="Volver al calendario">‹</button><h2 id="ajustesT" tabindex="-1">Ajustes</h2></div>
+  <h3 class="aj-sec">Lectura</h3>
+  <div class="aj-caja">
+  <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
+  </div>
+  <h3 class="aj-sec">Aspecto</h3>
+  <div class="aj-caja">
+  <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
+  <div class="noche" role="group" aria-labelledby="llamaT"><span id="llamaT">Llama de La capilla</span><div class="seg"><button data-llama="mueve" aria-pressed="true">Se mueve</button><button data-llama="quieta" aria-pressed="false">Quieta</button></div></div>
+  </div>
   <section class="copia" aria-labelledby="copiaT">
-    <h3 id="copiaT">Lo tuyo, a salvo</h3>
+    <h3 id="copiaT" class="aj-sec">Lo tuyo, a salvo</h3>
     <p class="note" id="copiaNota"></p>
     <div class="copia-btns"><button class="btn" id="copiaGuardar">Guardar copia</button><label class="btn">Recuperar copia<input type="file" accept="application/json,.json" id="copiaFile"></label></div>
     <p class="note" id="copiaEstado" aria-live="polite"></p>
   </section>
   <section class="cap-mas" id="capMas" aria-labelledby="capMasT" hidden>
-    <h3 id="capMasT">La capilla</h3>
+    <h3 id="capMasT" class="aj-sec">La capilla</h3>
     <button class="fila-guard" id="abrirAdmin" hidden><span><b>Administrar La capilla</b><small id="adminResumen">Solicitudes y miembros</small></span><span class="num-nov" id="adminNum" hidden></span><span aria-hidden="true">›</span></button>
     <button class="fila-guard" id="abrirAvisos" hidden><span><b>Avisos</b><small id="avisosResumen">Qué te avisa La capilla en este móvil</small></span><span aria-hidden="true">›</span></button>
     <button class="fila-guard" id="misGrupos" hidden><span><b>Mis grupos</b><small>Para elegir rápido a quién va lo que compartes</small></span><span aria-hidden="true">›</span></button>
     <button class="btn link mas-discreto" id="salirTodos" hidden>Cerrar La capilla en todos mis móviles</button>
     <button class="btn link mas-discreto mas-baja" id="darmeDeBaja" hidden>Darme de baja y borrar lo mío</button>
   </section>
-  <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>
   <details class="months hidden" id="months">
     <summary id="monthsSum">Lecturas cargadas</summary>
     <ul id="monthList"></ul>
     <label class="btn">Cargar otro PDF mensual<input type="file" accept="application/pdf,.pdf" class="pick"></label>
     <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
   </details>
+  <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>
 </div></dialog>
 <!-- La capilla: administración, ficha y «Dar paso». Solo se crean si La capilla está activa (js/capilla.js). -->
 <template id="capPlantillas">

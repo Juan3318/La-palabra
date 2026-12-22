@@ -1245,3 +1245,16 @@ html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.
 .ros-quedan{margin:0;font-weight:600;font-size:17px}
 .ros-alargar{display:grid;gap:8px}
 .ros-hoy{display:flex;align-items:center;gap:4px;width:100%;min-height:48px;margin:10px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:500 16px Inter,sans-serif;text-align:left;cursor:pointer}
+/* Calendario y Ajustes como pantallas (boceto del 22 dic): a pantalla completa, por debajo de la barra de abajo */
+dialog.sheet.pantalla-mas{position:fixed;inset:0;z-index:4;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:0;overflow:auto}
+dialog.sheet.pantalla-mas .sh-in{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) calc(110px + env(safe-area-inset-bottom))}
+.pantalla-mas .sh-head{margin:4px 0 12px}
+.pantalla-mas .sh-head h2{font-size:30px;outline:none}
+.ajustes-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ajustes-btn svg{width:22px;height:22px}
+.aj-head{justify-content:flex-start!important}
+.aj-volver{width:44px;height:44px;flex:none;border:0;background:none;color:var(--ink);font-size:30px;line-height:1;cursor:pointer;margin-left:-10px}
+.aj-sec{font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--rub);margin:22px 4px 8px}
+.aj-caja{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 12px}
+.aj-caja .noche:first-child{border-top:0}
+#ajustes .copia,#ajustes .cap-mas{margin-top:0}
