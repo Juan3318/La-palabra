@@ -1,6 +1,6 @@
 # Rosario viviente: catálogo de requisitos (borrador)
 
-Toma de requisitos con Juan, 22 de diciembre de 2026. Estado: **en curso**. Aquí solo hay **requisitos de usuario** (RU), con sus criterios de aceptación. Cuando estén todos se traducirán a requisitos funcionales (RF), no funcionales (RNF) y técnicos (RT), y Juan los aprobará antes del boceto.
+Toma de requisitos con Juan, 22 de diciembre de 2026. Estado: **requisitos de usuario cerrados el 22 dic 2026** (RU-01 a RU-09). Falta traducirlos a RF, RNF y RT y que Juan los apruebe. Aquí solo hay **requisitos de usuario** (RU), con sus criterios de aceptación. Cuando estén todos se traducirán a requisitos funcionales (RF), no funcionales (RNF) y técnicos (RT), y Juan los aprobará antes del boceto.
 
 Formato de cada requisito: *Como [persona], quiero [qué], para [para qué]*, seguido de los **criterios de aceptación**, que son las condiciones que se comprueban para darlo por cumplido.
 
@@ -105,6 +105,24 @@ Criterios de aceptación:
 - Al terminar, mi cuenta se une al Rosario de la familia (RNF-01) y se enciende una vela en la petición de quien convocó.
 - Un cierre que tranquiliza: «Tu misterio está rezado. Ana ya sabe que la acompañas.» (Si se convocó sin nombre: «…Quien lo pidió ya sabe que le acompañas.»)
 
+## RU-09. Avisos al móvil
+
+*Como persona de La capilla, quiero que el móvil me avise solo de lo importante del Rosario viviente, para enterarme sin sentir presión.*
+
+Criterios de aceptación (se respetan siempre la elección de avisos de cada uno, «Todo», «Solo lo que me piden a mí» o «Nada», y la noche de 22:00 a 8:00):
+
+| Momento | Aviso al móvil | Texto |
+|---|---|---|
+| Me invitan a un Rosario | Sí | «Ana te invita a rezar un Rosario por su madre 📿» |
+| Alguien se une a mi Rosario (a quien convoca) | Sí, agrupado: como mucho uno cada 3 horas | «3 personas se han unido a tu Rosario» |
+| Mi misterio sigue sin rezar | **Nunca** | — |
+| «Pedir ayuda para terminarlo» | Sí, como mucho una vez al día | «Ana pide ayuda para terminar el Rosario por su madre. ¿Rezas un misterio más?» |
+| El Rosario se cierra o se completa | Sí, uno solo, a todos los que se unieron | «Entre todos habéis rezado 17 misterios por la madre de Ana» |
+| Alguien añade o cambia su intención | No | — |
+
+- Nunca se dice quién falta.
+- Como mucho dos Rosarios abiertos a la vez por persona que convoca, para que no se acumulen las invitaciones.
+
 ## Requisitos no funcionales
 
 ### RNF-01. Muy visual y que enamore
@@ -122,4 +140,3 @@ Ideas propuestas para el boceto (por decidir):
 ## Pendientes de decidir
 
 - Si el Rosario personal de Hoy puede ofrecerse también por lo que pide la familia (resto del hallazgo 2 de la auditoría del 22 dic). Se decide aparte, sin mezclar Hoy con La capilla.
-- Avisos al móvil del Rosario viviente.
