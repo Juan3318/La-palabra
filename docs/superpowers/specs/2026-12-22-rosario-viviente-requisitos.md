@@ -142,7 +142,7 @@ Criterios de aceptación:
 - **Antes de empezar, la app pregunta cómo rezarlo (Juan, 22 dic):** «¿Cómo quieres rezar el Rosario hoy?» con dos opciones del mismo tamaño:
   - **«Rezarlo yo»**: sigue el Rosario personal de siempre, con la oferta de arriba (por qué peticiones o acciones de gracias, por todas o solo por lo mío). Por defecto es privado: nadie ve que lo rezas; solo llega la vela o la reacción de lo que elijas.
   - **«Rezarlo con la familia»**: lleva a La capilla. Si hay un Rosario viviente abierto al que puedo unirme, lo propone primero («Unirme al Rosario de la familia»); si no, o si prefiero, «Convocar un Rosario» con su paso de tamaño y plazo.
-  - La pregunta solo sale a quien está en La capilla; a los demás se les abre el Rosario como hasta ahora. Se puede recordar la última elección para no preguntar cada día (pendiente de decidir en el boceto).
+  - La pregunta solo sale a quien está en La capilla; a los demás se les abre el Rosario como hasta ahora. **La app recuerda la última elección** y no vuelve a preguntar cada día; junto al Rosario queda a la vista un enlace pequeño para cambiarla («Rezarlo con la familia» / «Rezarlo yo») (Juan, 22 dic). La elección se guarda solo en el móvil.
 
 ## Requisitos no funcionales
 
