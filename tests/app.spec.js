@@ -4452,4 +4452,74 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Rezado' }).click();
     await expect(page.locator('.ros-engarza')).toHaveCSS('animation-name', 'none');
   });
+
+  // ---------- Tarea 4 ----------
+  test('al unirse se ofrece la intención sin obligar', async ({ page }) => {
+    await servidor(page, { 'POST /api/rosarios/7/unirse': { estado: 200, datos: UNIDA() } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Me uno' }).click();
+    await expect(cap(page)).toContainText('¿Quieres añadir tu intención?');
+    await page.getByRole('button', { name: 'Ahora no' }).click();
+    await expect(cap(page)).not.toContainText('¿Quieres añadir tu intención?');
+    await expect(page.getByRole('button', { name: 'Añadir mi intención' })).toBeVisible();
+  });
+
+  test('mi intención: añadir sin nombre, cambiar y retirar', async ({ page }) => {
+    const mia = t => UNIDA({ intenciones: [VISTA().intenciones[0], { texto: t, autor: null, mia: true }] });
+    const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() },
+      'PUT /api/rosarios/7/intencion': r => ({ estado: 200, datos: mia(JSON.parse(r.postData()).texto) }),
+      'DELETE /api/rosarios/7/intencion': { estado: 200, datos: UNIDA() } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click();
+    await page.getByLabel('Tu intención').fill('Por mi entrevista');
+    await page.getByLabel('Sin mi nombre').check();
+    await page.getByRole('button', { name: 'Guardar mi intención' }).click();
+    await expect(cap(page).locator('.ros-rosa')).toHaveCount(2);
+    expect(JSON.parse(recibido.find(x => x.clave === 'PUT /api/rosarios/7/intencion').cuerpo)).toEqual({ texto: 'Por mi entrevista', anonima: true });
+    await page.getByRole('button', { name: 'Cambiar mi intención' }).click();
+    await expect(page.getByLabel('Tu intención')).toHaveValue('Por mi entrevista');
+    await page.getByLabel('Tu intención').fill('Por mi entrevista del lunes');
+    await page.getByRole('button', { name: 'Guardar mi intención' }).click();
+    await expect(cap(page)).toContainText('Por mi entrevista del lunes');
+    await page.getByRole('button', { name: 'Retirar mi intención' }).click();
+    await expect(page.locator('#capConfirmaTxt')).toContainText('Se borrará para todos');
+    await page.locator('#capConfirmaSi').click();
+    await expect(cap(page).locator('.ros-rosa')).toHaveCount(1);
+  });
+
+  test('intención demasiado larga', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click();
+    await page.getByLabel('Tu intención').fill('x'.repeat(281));
+    await expect(cap(page).locator('.cap-contador')).toHaveText('281 de 280');
+    await page.getByRole('button', { name: 'Guardar mi intención' }).click();
+    await expect(cap(page)).toContainText('Es un poco largo: como mucho 280 letras.');
+    expect(recibido.some(x => x.clave === 'PUT /api/rosarios/7/intencion')).toBe(false);
+  });
+
+  test('quien convoca y el Rosario cerrado no tienen botones de intención', async ({ page }) => {
+    let datos = UNIDA({ mio: true, convoca: { quedan: 4, puede_ayuda: true, puede_alargar: true } });
+    await servidor(page, { 'GET /api/rosarios/7': () => ({ estado: 200, datos }) });
+    await abrirRosarioViviente(page);
+    await expect(page.getByRole('button', { name: /mi intención/ })).toHaveCount(0);
+    datos = UNIDA({ abierto: false });
+    await page.evaluate(() => capIr('rosario', { id: 7 }));
+    await expect(cap(page)).toContainText('Entre todos habéis rezado');
+    await expect(page.getByRole('button', { name: /mi intención|Elegir otro misterio/ })).toHaveCount(0);
+  });
+
+  test('cambiar de misterio', async ({ page }) => {
+    let resp = { estado: 400, datos: { error: 'ocupado' } };
+    const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() }, 'POST /api/rosarios/7/misterio': () => resp });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Elegir otro misterio' }).click();
+    await expect(page.getByRole('button', { name: /misterio doloroso/ })).toHaveCount(5);
+    await page.getByRole('button', { name: /^Quinto misterio doloroso/ }).click();
+    await expect(cap(page)).toContainText('Ese misterio ya lo reza otra persona. Elige otro.');
+    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/rosarios/7/misterio').cuerpo)).toEqual({ de: 3, numero: 5 });
+    resp = { estado: 200, datos: UNIDA({ mis: [{ numero: 5, rezado: false, con: [], ya_rezado_por: null }] }) };
+    await page.getByRole('button', { name: /^Quinto misterio doloroso/ }).click();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+  });
 });
