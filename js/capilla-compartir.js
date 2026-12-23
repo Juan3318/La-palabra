@@ -268,9 +268,15 @@ async function capBorrarGrupo(d, nombre) {
 }
 
 // «Más» → «Mis grupos»: abre La capilla y va derecho a la lista.
+// Desde los Ajustes, «atrás» vuelve a los Ajustes (Juan, 23 dic): se marca el paso que queda debajo y,
+// si La capilla estaba cerrada, Mis grupos ocupa su primer paso, para que un «atrás» baste.
 async function abrirMisGrupos() {
+  const desdeAjustes = $('#ajustes').open;
   // Cerrar deshace su paso del historial; cerrarPantallasMas espera a que termine antes de apilar La capilla.
   await cerrarPantallasMas();
-  if (!cap.abierta) await abrirCapilla();
-  if (cap.vista === 'miembro') capIr('grupos');
+  if (desdeAjustes) try { history.replaceState({ ...(history.state || {}), volverAjustes: 1 }, ''); } catch {}
+  const estabaAbierta = cap.abierta;
+  if (!estabaAbierta) await abrirCapilla();
+  if (cap.vista !== 'miembro') return;
+  if (desdeAjustes && !estabaAbierta) capSustituir('grupos'); else capIr('grupos');
 }

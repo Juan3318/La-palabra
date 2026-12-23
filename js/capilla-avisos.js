@@ -132,8 +132,8 @@ function pintarResumenAvisos() {
 const avisosNoche = () => capEl('p', { clase: 'cap-nota' }, capEl('span', { 'aria-hidden': 'true', texto: '🌙 ' }), 'De 22:00 a 8:00 no suena nada: lo de la noche te llega a las 8:00.');
 
 /* ---------- «Más» → «Avisos» ---------- */
+// Se abre encima de los Ajustes, sin cerrarlos: «atrás» y «‹» vuelven a ellos (Juan, 23 dic).
 async function abrirAvisos() {
-  await cerrarPantallasMas();
   $('#avisos').showModal();
   await pintarAvisos();
 }

@@ -62,10 +62,15 @@ async function parseBuffer(buf) {
   // siga a la vista); apuntan su paso en el historial igual que las hojas.
   HTMLDialogElement.prototype.show = function () { return apuntar(this, abrirSinModal.apply(this, arguments)); };
   HTMLDialogElement.prototype.showModal = function () { return apuntar(this, abrirModal.apply(this, arguments)); };
+  // El orden real en que se han abierto, para que «atrás» cierre siempre la de arriba
+  // (una hoja abierta encima de los Ajustes puede estar antes que ellos en la página).
+  const pila = [];
   function apuntar(d, r) {
     return (function () {
     if (this.classList.contains('sheet') && !this.dataset.paso) {
       this.dataset.paso = '1';
+      pila.push(this);
+      this.addEventListener('close', () => { const i = pila.lastIndexOf(this); if (i >= 0) pila.splice(i, 1); }, { once: true });
       try { history.pushState({ hoja: this.id }, ''); } catch {}
       this.addEventListener('close', () => {
         if (!this.dataset.paso) return;
@@ -81,7 +86,7 @@ async function parseBuffer(buf) {
     const abiertas = [...document.querySelectorAll('dialog.sheet[open][data-paso]')];
     if (!abiertas.length) return;
     e.stopImmediatePropagation();
-    const d = abiertas[abiertas.length - 1];
+    const d = [...pila].reverse().find(x => x.open && x.dataset.paso) || abiertas[abiertas.length - 1];
     delete d.dataset.paso;
     d.close();
   });

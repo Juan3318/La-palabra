@@ -81,7 +81,8 @@ function ocultarCapilla() {
   $('#navCapilla').removeAttribute('aria-current');
 }
 // Salir de La capilla vuelve atrás tantas pantallas como se haya entrado (portada incluida).
-function cerrarCapilla() { const s = history.state; if (s && s.capilla) history.go(-((s.n || 0) + 1)); else ocultarCapilla(); }
+let capSaliendoAHoy = false;   // lo lee mas.js: salir con «Hoy» no reabre los Ajustes
+function cerrarCapilla() { const s = history.state; if (s && s.capilla) { capSaliendoAHoy = true; history.go(-((s.n || 0) + 1)); } else ocultarCapilla(); }
 addEventListener('popstate', () => {
   const s = history.state;
   if (!(s && s.capilla)) ocultarCapilla(); else if (cap.abierta) capVolverA(s);
@@ -419,8 +420,8 @@ async function bajaDesdeFicha() {
   });
   if (hecho) { $('#ficha').close(); adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`); }
 }
+// Encima de los Ajustes, sin cerrarlos: «atrás» vuelve a ellos (Juan, 23 dic).
 async function abrirAdmin() {
-  await cerrarPantallasMas();
   $('#admin').showModal();
   cargarAdmin();
 }

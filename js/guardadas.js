@@ -61,8 +61,8 @@ function pintarAccesoGuardadas() {
 }
 
 /* La hoja de Guardadas: de la más reciente a la más antigua; cada una se despliega para releerla */
+// Encima del calendario, sin cerrarlo: «atrás» vuelve a él (Juan, 23 dic).
 async function abrirGuardadas() {
-  await cerrarPantallasMas();
   pintarListaGuardadas();
   $('#guardadas').showModal();
 }
