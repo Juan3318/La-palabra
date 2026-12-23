@@ -44,7 +44,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
     await foto('02-portada-entera', true);
     await intenta('lector', async () => { await p.click('#leerBtn'); await foto('03-lector'); await p.click('#backBtn'); });
     await intenta('compartir', async () => { await p.click('#shareBtn'); await foto('04-compartir'); await p.click('#shareX'); });
-    await intenta('calendario', async () => { await p.click('#moreBtn'); await foto('05-calendario'); await p.click('#ajustesBtn'); await foto('05b-ajustes', true); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); });
+    await intenta('calendario', async () => { await p.click('#moreBtn'); await foto('05-calendario'); await p.click('#ajustesBtn'); await foto('05b-ajustes', true); await p.keyboard.press('Escape'); await p.click('#perfilBtn'); await foto('05c-perfil', true); await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); });
     await intenta('orar', async () => {
       await p.locator('.orar-min').nth(1).click(); await foto('06-orar-respira');
       await p.click('#ovSig'); await p.locator('.ov-chips button').first().click(); await foto('07-orar-temas');
@@ -92,7 +92,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
         return r.fulfill({ status: 204, body: '' });
       });
       await ir('http://app.local/?capilla=1'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
-      await p.click('#moreBtn'); await p.click('#ajustesBtn'); await p.locator('#abrirAdmin').waitFor();
+      await p.click('#moreBtn'); await p.click('#perfilBtn'); await p.locator('#abrirAdmin').waitFor();
       await p.locator('#capMas').scrollIntoViewIfNeeded(); await foto('18-mas-capilla');
       await p.click('#abrirAdmin'); await p.locator('#adminMiembros li').nth(1).waitFor(); await foto('19-administrar');
       await p.locator('#adminSolicitudes li').first().getByRole('button', { name: 'Rechazar' }).click(); await foto('20-confirmar-rechazo');
