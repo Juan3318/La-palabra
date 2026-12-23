@@ -89,6 +89,23 @@ function capSello() {
 }
 
 /* ---------- la entrada ---------- */
+// Un botón de la tarjeta «Deja aquí lo que traes», igual que los de «Orar»: el icono arriba y el nombre debajo.
+function capTile(icono, texto, alPulsar, id) {
+  return capEl('button', { type: 'button', clase: 'cap-tile', ...(id ? { id } : {}), on: alPulsar },
+    capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: icono }), capEl('span', { clase: 'cap-tile-x', texto }));
+}
+
+// «Rezar juntos» lleva un número cuando tengo un misterio por rezar: solo si es verdad, y sin red no se dice nada.
+function capNumeroJuntos(b) {
+  api('/api/rosarios').then(r => {
+    if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !b.isConnected) return;
+    const n = r.datos.filter(x => x.misterio_pendiente).length;
+    if (!n) return;
+    b.append(capEl('span', { clase: 'cap-tile-n', 'aria-hidden': 'true', texto: n > 9 ? '9+' : String(n) }));
+    b.setAttribute('aria-label', n === 1 ? 'Rezar juntos, tienes un misterio por rezar' : `Rezar juntos, tienes ${n} misterios por rezar`);
+  }).catch(() => {});
+}
+
 CAP_PANTALLAS.portada = () => {
   const puerta = (estado, ico, titulo, sub) => {
     const numero = capEl('span', { clase: 'num-nov', hidden: '' });
@@ -102,6 +119,8 @@ CAP_PANTALLAS.portada = () => {
     };
     return b;
   };
+  const juntos = capTile('📿', 'Rezar juntos', () => capIr('juntos'), 'capJuntos');
+  capNumeroJuntos(juntos);
   const pPide = puerta('pide', '🙏', 'Peticiones', 'Lo que pide la familia y lo tuyo');
   const pGracias = puerta('gracias', '🙌', 'Gracias', 'Lo que agradece la familia');
   const puertas = capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' }, pPide, pGracias);
@@ -118,13 +137,14 @@ CAP_PANTALLAS.portada = () => {
       frase),
     cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : null,
     arriba,
+    // Como «Orar» en Hoy (Juan, 23 dic): una línea pequeña, una pregunta y tres botones iguales.
     capEl('section', { clase: 'cap-traes', 'aria-labelledby': 'capTraesT' },
-      capEl('h2', { clase: 'cap-traes-t', id: 'capTraesT', texto: 'Deja aquí lo que traes' }),
-      capEl('div', { clase: 'cap-acciones' },
-        capEl('button', { type: 'button', clase: 'btn primary', on: () => capIr('pedir', { estado: 'pide' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙏 ' }), 'Pedir oración'),
-        capEl('button', { type: 'button', clase: 'btn', on: () => capIr('pedir', { estado: 'gracias' }) }, capEl('span', { 'aria-hidden': 'true', texto: '🙌 ' }), 'Dar gracias')),
-      capEl('button', { type: 'button', clase: 'btn link cap-rosario-juntos', on: () => capIr('pedir', { estado: 'rosario' }) },
-        capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Rezar un Rosario juntos')),
+      capEl('h2', { clase: 'cap-traes-k', id: 'capTraesT', texto: 'Deja aquí lo que traes' }),
+      capEl('p', { clase: 'cap-traes-t', texto: '¿Qué quieres poner en manos de Dios?' }),
+      capEl('div', { clase: 'cap-tiles' },
+        capTile('🙏', 'Pedir oración', () => capIr('pedir', { estado: 'pide' })),
+        capTile('🙌', 'Dar gracias', () => capIr('pedir', { estado: 'gracias' })),
+        juntos)),
     medio,
     abajo,
     despedida ? capEl('p', { clase: 'cap-despedida' }, `«${despedida.texto}»`, capEl('span', { clase: 'cap-desp-cita', texto: despedida.cita })) : null,

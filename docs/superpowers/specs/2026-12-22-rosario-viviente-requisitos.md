@@ -34,6 +34,7 @@ Criterios de aceptación:
 - Si todos los misterios tienen a alguien, recibo uno en segunda vuelta (empezando por el 1.º) y veo con quién lo comparto: «Rezas el 1.º misterio junto con Ana».
 - Al terminar mi misterio, si quedan libres, se me ofrece otro sin insistir: «¿Quieres rezar otro misterio?».
 - Nunca se muestra cuántos faltan a los invitados. Al cerrar se dice lo rezado («Entre todos habéis rezado 17 misterios»), nunca lo que falta.
+  - **Cambio (Juan, 23 dic):** se muestra a todos el avance en positivo, «3 de 5 misterios rezados», con todas las cuentas dibujadas: las rezadas encendidas y las demás muy tenues. Nunca «faltan» ni quién reza cada una.
 
 ## RU-04. Si alguien no reza su misterio a tiempo
 

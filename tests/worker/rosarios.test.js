@@ -62,7 +62,9 @@ describe('convocar y ver un Rosario', () => {
     expect((await pedir(`/api/peticiones/${peticion_id}`, b)).datos.rosario_id).toBe(id);
     expect((await pedir('/api/peticiones', b)).datos.find(p => p.id === peticion_id).rosario_id).toBe(id);
     const lista = (await pedir('/api/rosarios', b)).datos;
-    expect(lista.find(x => x.id === id)).toEqual({ id, peticion_id, abierto: true, misterio_pendiente: false });
+    expect(lista.find(x => x.id === id)).toEqual({ id, peticion_id, abierto: true, misterio_pendiente: false,
+      texto: 'Por mi madre, que la operan el jueves', autor: 'Ana', misterios: 5, serie: 'dolorosos', rezados: 0,
+      mis_rezados: [], cierre_en: expect.any(String), cerrado_en: null });
     expect((await pedir('/api/rosarios', a)).datos.find(x => x.id === id).misterio_pendiente).toBe(true);
   });
 
@@ -445,5 +447,41 @@ describe('hora de cierre prevista', () => {
     expect((await pedir('/api/rosarios/plazo?horas=48', a)).datos.error).toBe('plazo');
     expect((await pedir('/api/rosarios/plazo?fecha=2020-01-01', a)).datos.error).toBe('plazo');
     expect((await llamar('/api/rosarios/plazo?horas=24', { entorno: noche })).estado).toBe(401);
+  });
+});
+
+describe('la lista de Rosarios: avance para todos y memoria (Juan, 23 dic)', () => {
+  it('todos ven «3 de 5»: cuántos se han rezado y cuáles he rezado yo', async () => {
+    const a = await miembro('rl-a1', 'Ana'), b = await miembro('rl-b1'), c = await miembro('rl-c1');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await unirse(c, id);
+    await rezar(a, id, 1); await rezar(b, id, 2); await rezar(c, id, 3);
+    const deB = (await pedir('/api/rosarios', b)).datos.find(x => x.id === id);
+    expect(deB).toMatchObject({ rezados: 3, misterios: 5, mis_rezados: [2], misterio_pendiente: false });
+    const deA = (await pedir('/api/rosarios', a)).datos.find(x => x.id === id);
+    expect(deA.mis_rezados).toEqual([1]);
+  });
+
+  it('sin nombre: la lista no delata a quien convoca', async () => {
+    const a = await miembro('rl-a2', 'Ana'), b = await miembro('rl-b2');
+    const { id } = (await convocar(a, { anonima: true })).datos;
+    const x = (await pedir('/api/rosarios', b)).datos.find(y => y.id === id);
+    expect(x.autor).toBeNull();
+    expect(JSON.stringify(x)).not.toContain('Ana');
+  });
+
+  it('?cerrados=1 da la memoria: solo los terminados, también los antiguos, y nunca los que no veo', async () => {
+    const a = await miembro('rl-a3', 'Ana'), b = await miembro('rl-b3'), c = await miembro('rl-c3');
+    const abierto = (await convocar(a)).datos.id;
+    const viejo = (await convocar(a, { para: { personas: [b.id] } })).datos.id;
+    await unirse(b, viejo); await rezar(b, viejo, 2);
+    await cerrarRosario(env, viejo);
+    await env.DB.prepare('UPDATE rosarios SET cerrado_en = ? WHERE id = ?').bind(new Date(Date.now() - 40 * 864e5).toISOString(), viejo).run();
+    const memB = (await pedir('/api/rosarios?cerrados=1', b)).datos;
+    expect(memB.map(x => x.id)).toContain(viejo);
+    expect(memB.map(x => x.id)).not.toContain(abierto);
+    expect(memB.find(x => x.id === viejo)).toMatchObject({ abierto: false, rezados: 1, mis_rezados: [2] });
+    expect((await pedir('/api/rosarios?cerrados=1', c)).datos.map(x => x.id)).not.toContain(viejo);
+    expect((await pedir('/api/rosarios', b)).datos.map(x => x.id)).not.toContain(viejo);
   });
 });

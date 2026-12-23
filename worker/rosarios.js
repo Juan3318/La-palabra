@@ -1,7 +1,7 @@
 // Rosario viviente: cada uno reza un misterio desde su casa y entre todos se reza el Rosario (RU-01 a RU-09).
 // Cuelga de una petición: quién lo ve, «sin mi nombre», la retirada y las bajas son los de esa petición.
-// Reglas de La capilla: siempre verdad, nunca se señala lo que falta ni quién falta. Solo quien convoca
-// sabe cuántos misterios quedan; a los demás nunca se les da ese número.
+// Reglas de La capilla: siempre verdad, nunca se señala lo que falta ni quién falta. Todos ven el avance en positivo
+// («3 de 5 misterios rezados», Juan, 23 dic); nunca quién reza cada uno ni la palabra «faltan».
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, VISIBLE } from './peticiones.js';
@@ -103,16 +103,32 @@ export async function ver(request, env, _jwks, [id]) {
 }
 
 // GET /api/rosarios: los que puedo ver, abiertos o cerrados hace menos de 7 días.
-// misterio_pendiente: tengo un misterio sin rezar en un Rosario abierto (la línea discreta de Hoy, RU-08).
+// GET /api/rosarios?cerrados=1: la memoria, solo los terminados, también los antiguos.
+// Cada uno con su intención, quién lo pide, cuántos misterios se han rezado (todos ven el avance, «3 de 5»; Juan, 23 dic)
+// y cuáles he rezado yo. misterio_pendiente: tengo uno sin rezar en un Rosario abierto (la línea de Hoy, RU-08).
 export async function listar(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
-  const yo = usuario.id, hace7 = new Date(Date.now() - 7 * 864e5).toISOString();
-  const { results } = await env.DB.prepare(`SELECT r.id, r.peticion_id, r.cerrado_en,
-      EXISTS (SELECT 1 FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NULL) AS pendiente
-    FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
-    WHERE ${VISIBLE} AND (r.cerrado_en IS NULL OR r.cerrado_en > ?) ORDER BY r.inicio_en DESC, r.id DESC LIMIT 50`).bind(yo, yo, yo, hace7).all();
-  return json(results.map(x => ({ id: x.id, peticion_id: x.peticion_id, abierto: !x.cerrado_en, misterio_pendiente: !x.cerrado_en && !!x.pendiente })));
+  const yo = usuario.id, memoria = new URL(request.url).searchParams.get('cerrados') === '1';
+  const cuando = memoria ? 'r.cerrado_en IS NOT NULL' : '(r.cerrado_en IS NULL OR r.cerrado_en > ?)';
+  const orden = memoria ? 'r.cerrado_en DESC, r.id DESC' : 'r.inicio_en DESC, r.id DESC';
+  const binds = memoria ? [yo, yo, yo, yo] : [yo, yo, yo, yo, new Date(Date.now() - 7 * 864e5).toISOString()];
+  const { results } = await env.DB.prepare(`SELECT r.id, r.peticion_id, r.n_misterios, r.serie, r.cierre_en, r.cerrado_en,
+      p.texto, p.anonima, u.nombre AS autor_nombre,
+      EXISTS (SELECT 1 FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NULL) AS pendiente,
+      (SELECT COUNT(DISTINCT m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.rezado_en IS NOT NULL) AS rezados,
+      (SELECT GROUP_CONCAT(m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NOT NULL) AS mios
+    FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id JOIN usuarios u ON u.id = p.autor_id
+    WHERE ${VISIBLE} AND ${cuando} ORDER BY ${orden} LIMIT 50`).bind(...binds).all();
+  const lista = [];
+  for (const x of results) {
+    lista.push({ id: x.id, peticion_id: x.peticion_id, abierto: !x.cerrado_en, misterio_pendiente: !x.cerrado_en && !!x.pendiente,
+      texto: await leerTexto(env, x.texto, x.peticion_id), autor: x.anonima ? null : x.autor_nombre,
+      misterios: x.n_misterios, serie: x.serie, rezados: x.rezados,
+      mis_rezados: x.mios ? [...new Set(String(x.mios).split(',').map(Number))].sort((a, b) => a - b) : [],
+      cierre_en: x.cierre_en, cerrado_en: x.cerrado_en });
+  }
+  return json(lista);
 }
 
 /* ---------- unirse y repartir ---------- */
