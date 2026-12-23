@@ -187,7 +187,7 @@ const HORA = '2026-12-13T10:00';
     await p.click('#inX');
   });
   await paso('mis-grupos', async () => {
-    await p.click('#moreBtn'); await p.click('#ajustesBtn'); await p.locator('#misGrupos').scrollIntoViewIfNeeded(); await shot('55-mas-grupos', '#misGrupos');
+    await p.click('#moreBtn'); await p.click('#perfilBtn'); await p.locator('#misGrupos').scrollIntoViewIfNeeded(); await shot('55-mas-grupos', '#misGrupos');
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
   });
 

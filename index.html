@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=82">
+<link rel="stylesheet" href="css/app.css?v=83">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -145,7 +145,7 @@
   <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app no envía datos a ningún sitio y la puede usar cualquiera.</p>
 </div></dialog>
 <dialog class="sheet pantalla-mas" id="more" aria-labelledby="moreT"><div class="sh-in">
-  <div class="sh-head"><h2 id="moreT" tabindex="-1">Calendario</h2><button class="ajustes-btn" id="ajustesBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="sh-head cal-cab"><h2 id="moreT" tabindex="-1">Calendario</h2><div class="cal-acc"><button class="perfil-btn" id="perfilBtn" aria-label="Mi perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="perfilNombre">Mi perfil</span></button><button class="ajustes-btn" id="ajustesBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
   <section class="cal" aria-label="Calendario">
     <div class="cal-head"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calTitle"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
     <div class="cal-grid" id="calGrid"></div>
@@ -168,20 +168,6 @@
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
   <div class="noche" role="group" aria-labelledby="llamaT"><span id="llamaT">Llama de La capilla</span><div class="seg"><button data-llama="mueve" aria-pressed="true">Se mueve</button><button data-llama="quieta" aria-pressed="false">Quieta</button></div></div>
   </div>
-  <section class="copia" aria-labelledby="copiaT">
-    <h3 id="copiaT" class="aj-sec">Lo tuyo, a salvo</h3>
-    <p class="note" id="copiaNota"></p>
-    <div class="copia-btns"><button class="btn" id="copiaGuardar">Guardar copia</button><label class="btn">Recuperar copia<input type="file" accept="application/json,.json" id="copiaFile"></label></div>
-    <p class="note" id="copiaEstado" aria-live="polite"></p>
-  </section>
-  <section class="cap-mas" id="capMas" aria-labelledby="capMasT" hidden>
-    <h3 id="capMasT" class="aj-sec">La capilla</h3>
-    <button class="fila-guard" id="abrirAdmin" hidden><span><b>Administrar La capilla</b><small id="adminResumen">Solicitudes y miembros</small></span><span class="num-nov" id="adminNum" hidden></span><span aria-hidden="true">›</span></button>
-    <button class="fila-guard" id="abrirAvisos" hidden><span><b>Avisos</b><small id="avisosResumen">Qué te avisa La capilla en este móvil</small></span><span aria-hidden="true">›</span></button>
-    <button class="fila-guard" id="misGrupos" hidden><span><b>Mis grupos</b><small>Para elegir rápido a quién va lo que compartes</small></span><span aria-hidden="true">›</span></button>
-    <button class="btn link mas-discreto" id="salirTodos" hidden>Cerrar La capilla en todos mis móviles</button>
-    <button class="btn link mas-discreto mas-baja" id="darmeDeBaja" hidden>Darme de baja y borrar lo mío</button>
-  </section>
   <details class="months hidden" id="months">
     <summary id="monthsSum">Lecturas cargadas</summary>
     <ul id="monthList"></ul>
@@ -189,6 +175,40 @@
     <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
   </details>
   <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>
+</div></dialog>
+<dialog class="sheet pantalla-mas" id="perfil" aria-labelledby="perfilT"><div class="sh-in">
+  <div class="sh-head aj-head"><button class="aj-volver" id="perfilX" aria-label="Volver al calendario">‹</button><h2 id="perfilT" tabindex="-1">Mi perfil</h2></div>
+  <div class="perfil-quien" id="perfilQuien" hidden><span class="perfil-ini" id="perfilIni" aria-hidden="true"></span><div><b id="perfilQuienN"></b><small>En La capilla</small><span class="perfil-etq" id="perfilEtq" hidden>Administrador</span></div></div>
+  <section class="perfil-invita" id="perfilInvita" aria-labelledby="perfilInvitaT" hidden>
+    <h3 id="perfilInvitaT">La capilla</h3>
+    <p id="perfilInvitaTxt"></p>
+    <button class="btn primary" id="perfilUnirme"></button>
+    <p class="note" id="perfilInvitaNota"></p>
+  </section>
+  <section class="cap-mas" id="capMasAdmin" aria-labelledby="capAdminT" hidden>
+    <h3 id="capAdminT" class="aj-sec">Administrar La capilla</h3>
+    <div class="aj-caja">
+    <button class="fila-guard" id="abrirAdmin"><span><b>Solicitudes y miembros</b><small id="adminResumen">Dar paso, cambiar nombres y bajas</small></span><span class="num-nov" id="adminNum" hidden></span><span aria-hidden="true">›</span></button>
+    <button class="fila-guard" id="perfilPanel"><span><b>Panel de la familia</b><small>Cómo va La capilla, en totales y sin nombres</small></span><span aria-hidden="true">›</span></button>
+    </div>
+  </section>
+  <section class="cap-mas" id="capMas" aria-labelledby="capMasT" hidden>
+    <h3 id="capMasT" class="aj-sec">La capilla</h3>
+    <div class="aj-caja">
+    <button class="fila-guard" id="abrirAvisos"><span><b>Avisos</b><small id="avisosResumen">Qué te avisa La capilla en este móvil</small></span><span aria-hidden="true">›</span></button>
+    <button class="fila-guard" id="misGrupos"><span><b>Mis grupos</b><small>Para elegir rápido a quién va lo que compartes</small></span><span aria-hidden="true">›</span></button>
+    </div>
+  </section>
+  <section class="copia" aria-labelledby="copiaT">
+    <h3 id="copiaT" class="aj-sec">Lo tuyo, a salvo</h3>
+    <p class="note" id="copiaNota"></p>
+    <div class="copia-btns"><button class="btn" id="copiaGuardar">Guardar copia</button><label class="btn">Recuperar copia<input type="file" accept="application/json,.json" id="copiaFile"></label></div>
+    <p class="note" id="copiaEstado" aria-live="polite"></p>
+  </section>
+  <div class="cap-mas" id="capSalir" hidden>
+    <button class="btn link mas-discreto" id="salirTodos" hidden>Cerrar La capilla en todos mis móviles</button>
+    <button class="btn link mas-discreto mas-baja" id="darmeDeBaja" hidden>Darme de baja y borrar lo mío</button>
+  </div>
 </div></dialog>
 <!-- La capilla: administración, ficha y «Dar paso». Solo se crean si La capilla está activa (js/capilla.js). -->
 <template id="capPlantillas">
@@ -357,38 +377,38 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=82"></script>
-<script defer src="js/base.js?v=82"></script>
-<script defer src="js/uso.js?v=82"></script>
-<script defer src="js/datos.js?v=82"></script>
-<script defer src="js/pantalla.js?v=82"></script>
-<script defer src="js/camino.js?v=82"></script>
-<script defer src="js/voz.js?v=82"></script>
-<script defer src="js/meses.js?v=82"></script>
-<script defer src="js/ilustraciones.js?v=82"></script>
-<script defer src="js/tarjetas-imagen.js?v=82"></script>
-<script defer src="js/compartir.js?v=82"></script>
-<script defer src="js/santoral.js?v=82"></script>
-<script defer src="js/recuerdos.js?v=82"></script>
-<script defer src="js/eventos.js?v=82"></script>
-<script defer src="js/tarjetas-lectura.js?v=82"></script>
-<script defer src="js/orar.js?v=82"></script>
-<script defer src="js/intenciones.js?v=82"></script>
-<script defer src="js/intenciones-ui.js?v=82"></script>
-<script defer src="js/rosario.js?v=82"></script>
-<script defer src="js/copia.js?v=82"></script>
-<script defer src="js/hoja-compartir.js?v=82"></script>
-<script defer src="js/mas.js?v=82"></script>
-<script defer src="js/eventos-ui.js?v=82"></script>
-<script defer src="js/guardadas.js?v=82"></script>
-<script defer src="js/capilla.js?v=82"></script>
-<script defer src="js/capilla-peticiones.js?v=82"></script>
-<script defer src="js/capilla-novedades.js?v=82"></script>
-<script defer src="js/capilla-compartir.js?v=82"></script>
-<script defer src="js/capilla-panel.js?v=82"></script>
-<script defer src="js/capilla-avisos.js?v=82"></script>
-<script defer src="js/capilla-entrada.js?v=82"></script>
-<script defer src="js/capilla-rosario.js?v=82"></script>
-<script defer src="js/app.js?v=82"></script>
+<script defer src="js/lector-pdf.js?v=83"></script>
+<script defer src="js/base.js?v=83"></script>
+<script defer src="js/uso.js?v=83"></script>
+<script defer src="js/datos.js?v=83"></script>
+<script defer src="js/pantalla.js?v=83"></script>
+<script defer src="js/camino.js?v=83"></script>
+<script defer src="js/voz.js?v=83"></script>
+<script defer src="js/meses.js?v=83"></script>
+<script defer src="js/ilustraciones.js?v=83"></script>
+<script defer src="js/tarjetas-imagen.js?v=83"></script>
+<script defer src="js/compartir.js?v=83"></script>
+<script defer src="js/santoral.js?v=83"></script>
+<script defer src="js/recuerdos.js?v=83"></script>
+<script defer src="js/eventos.js?v=83"></script>
+<script defer src="js/tarjetas-lectura.js?v=83"></script>
+<script defer src="js/orar.js?v=83"></script>
+<script defer src="js/intenciones.js?v=83"></script>
+<script defer src="js/intenciones-ui.js?v=83"></script>
+<script defer src="js/rosario.js?v=83"></script>
+<script defer src="js/copia.js?v=83"></script>
+<script defer src="js/hoja-compartir.js?v=83"></script>
+<script defer src="js/mas.js?v=83"></script>
+<script defer src="js/eventos-ui.js?v=83"></script>
+<script defer src="js/guardadas.js?v=83"></script>
+<script defer src="js/capilla.js?v=83"></script>
+<script defer src="js/capilla-peticiones.js?v=83"></script>
+<script defer src="js/capilla-novedades.js?v=83"></script>
+<script defer src="js/capilla-compartir.js?v=83"></script>
+<script defer src="js/capilla-panel.js?v=83"></script>
+<script defer src="js/capilla-avisos.js?v=83"></script>
+<script defer src="js/capilla-entrada.js?v=83"></script>
+<script defer src="js/capilla-rosario.js?v=83"></script>
+<script defer src="js/app.js?v=83"></script>
 </body>
 </html>

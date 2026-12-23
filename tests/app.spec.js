@@ -1079,7 +1079,7 @@ test.describe('Copia de seguridad', () => {
       localStorage.setItem('pl-fs', '23');
     });
     await abrir(page);
-    await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
     await expect(page.locator('#copiaNota')).toContainText('2 días de oración, 1 persona en «Rezo por» y lo que llevas en el corazón');
     await expect(page.locator('#copiaEstado')).toHaveText('Te recomendamos guardar una copia de vez en cuando.');
     await expect(page.locator('#copiaEstado')).not.toHaveCSS('color', 'rgb(142, 47, 42)');   // sin reproches en rojo
@@ -1099,7 +1099,7 @@ test.describe('Copia de seguridad', () => {
       localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-02': { min: 10 } }));
     });
     await abrir(p2);
-    await p2.click('#moreBtn'); await p2.click('#ajustesBtn');
+    await p2.click('#moreBtn'); await p2.click('#perfilBtn');
     let pregunta = '';
     p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
@@ -1140,6 +1140,7 @@ test.describe('Accesibilidad', () => {
       await page.click('#leerBtn'); await auditar(page, 'lector');
       await page.click('#backBtn'); await page.click('#moreBtn'); await auditar(page, 'calendario');
       await page.click('#ajustesBtn'); await auditar(page, 'ajustes');
+      await page.goBack(); await page.click('#perfilBtn'); await auditar(page, 'perfil');
       await page.goBack(); await page.goBack(); await expect(page.locator('#more')).toBeHidden(); await page.locator('.orar-min').first().click(); await page.click('#ovSig'); await auditar(page, 'orar');
       await page.click('#ovX'); await page.click('.orar-rosario'); await page.click('#ovSig'); await auditar(page, 'rosario');
     });
@@ -1223,7 +1224,7 @@ test.describe('Mis eventos: datos', () => {
   test('copia con eventos', async ({ page, browser }) => {
     await page.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) { localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'cumple', nombre: 'Leo', fecha: '03-01' }, { id: 'b', tipo: 'boda', nombre: 'Pedro y Lucía', fecha: '06-12' }])); localStorage.setItem('pl-mi-nombre', '"Juan"'); } });
     await abrir(page);
-    await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
     await expect(page.locator('#copiaNota')).toContainText('2 fechas en «Mis eventos»');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]);
     const ruta = await descarga.path();
@@ -1231,7 +1232,7 @@ test.describe('Mis eventos: datos', () => {
     const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage();
     await p2.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'z', tipo: 'cumple', nombre: 'LEO', fecha: '03-01' }])); });
     await abrir(p2);
-    await p2.click('#moreBtn'); await p2.click('#ajustesBtn');
+    await p2.click('#moreBtn'); await p2.click('#perfilBtn');
     let pregunta = ''; p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
@@ -1241,7 +1242,7 @@ test.describe('Mis eventos: datos', () => {
     expect(await p2.evaluate(() => localStorage.getItem('pl-mi-nombre'))).toBe('"Juan"');
     // Una copia antigua, sin eventos, se recupera igual
     const vieja = { app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-11-01', datos: { 'pl-rezo': JSON.stringify([{ n: 'Luis', m: '' }]) } };
-    await p2.click('#moreBtn'); await p2.click('#ajustesBtn');
+    await p2.click('#moreBtn'); await p2.click('#perfilBtn');
     p2.once('dialog', d => d.accept());
     await p2.setInputFiles('#copiaFile', { name: 'vieja.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vieja)) });
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
@@ -2068,7 +2069,7 @@ test.describe('La capilla', () => {
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
     await abrir(page, { ruta: '/?capilla=1' });
     await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
-    await page.click('#ajustesBtn'); await expect(page.locator('#ajustes')).toBeVisible();
+    await page.click('#perfilBtn'); await expect(page.locator('#perfil')).toBeVisible();
   };
   const conAdmin = (extra = {}) => ({ 'GET /api/yo': { estado: 200, datos: JUAN }, 'GET /api/admin/solicitudes': { estado: 200, datos: [SOLICITUD] },
     'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS.map(m => ({ ...m })) }, 'GET /api/admin/bajas': { estado: 200, datos: [] },
@@ -2076,24 +2077,24 @@ test.describe('La capilla', () => {
 
   // Juan, 23 dic: al entrar en una opción desde los Ajustes (o desde el calendario), «atrás» vuelve ahí, no a la portada.
   const CAPILLA0 = { velas_hoy: 0, presentes: { nombres: [], mas: 0 }, acompanar: null, rato: 0, numeros: { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: 0 } };
-  test('desde los Ajustes, Avisos y Administrar vuelven a los Ajustes con «atrás» y con «‹»', async ({ page }) => {
+  test('desde el perfil, Avisos y Administrar vuelven al perfil con «atrás» y con «‹»', async ({ page }) => {
     await servidor(page, conAdmin());
     await abrirMas(page);
     await page.click('#abrirAvisos'); await expect(page.locator('#avisos')).toBeVisible();
     await page.goBack();
     await expect(page.locator('#avisos')).toBeHidden();
-    await expect(page.locator('#ajustes')).toBeVisible();
+    await expect(page.locator('#perfil')).toBeVisible();
     await page.click('#abrirAvisos'); await expect(page.locator('#avisos')).toBeVisible();
     await page.click('#avisosX');
     await expect(page.locator('#avisos')).toBeHidden();
-    await expect(page.locator('#ajustes')).toBeVisible();
+    await expect(page.locator('#perfil')).toBeVisible();
     await expect(page.locator('#abrirAvisos')).toBeFocused();
     await page.click('#abrirAdmin'); await expect(page.locator('#admin')).toBeVisible();
     await page.goBack();
     await expect(page.locator('#admin')).toBeHidden();
-    await expect(page.locator('#ajustes')).toBeVisible();
+    await expect(page.locator('#perfil')).toBeVisible();
     // Y de ahí, como siempre: al calendario y a la portada, sin pasos que no hagan nada.
-    await page.goBack(); await expect(page.locator('#ajustes')).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
+    await page.goBack(); await expect(page.locator('#perfil')).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
     await page.goBack(); await expect(page.locator('#more')).toBeHidden();
     expect(await page.evaluate(() => history.state && (history.state.hoja || history.state.capilla) || null)).toBeNull();
   });
@@ -2108,7 +2109,7 @@ test.describe('La capilla', () => {
     await expect(page.locator('#more')).toBeVisible();
   });
 
-  test('desde los Ajustes, Mis grupos vuelve a los Ajustes; «Hoy» en la barra sigue llevando a Hoy', async ({ page }) => {
+  test('desde el perfil, Mis grupos vuelve al perfil; «Hoy» en la barra sigue llevando a Hoy', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA }, 'GET /api/grupos': { estado: 200, datos: [] }, 'GET /api/familia': { estado: 200, datos: [] },
       'GET /api/capilla': { estado: 200, datos: CAPILLA0 }, 'GET /api/peticiones': { estado: 200, datos: [] }, 'GET /api/rosarios': { estado: 200, datos: [] },
       'POST /api/capilla/vista': { estado: 204 } });
@@ -2117,24 +2118,122 @@ test.describe('La capilla', () => {
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.goBack();
     await expect(page.locator('#capilla')).toBeHidden();
-    await expect(page.locator('#ajustes')).toBeVisible();
+    await expect(page.locator('#perfil')).toBeVisible();
     await page.click('#misGrupos');
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.getByRole('button', { name: 'Volver' }).click();
-    await expect(page.locator('#ajustes')).toBeVisible();
+    await expect(page.locator('#perfil')).toBeVisible();
     await page.click('#misGrupos');
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.click('#navToday');
     await expect(page.locator('#capilla')).toBeHidden();
     await expect(page.locator('#home')).toBeVisible();
     await page.waitForTimeout(300);
-    await expect(page.locator('#ajustes')).toBeHidden();
+    await expect(page.locator('#perfil')).toBeHidden();
     await expect(page.locator('#more')).toBeHidden();
+  });
+
+  // ---------- Mi perfil (boceto del 23 dic): tu nombre arriba y la rueda debajo ----------
+  const abrirPerfil = async (page, estado = 'miembro') => {
+    if (estado) await page.addInitScript(e => { localStorage.setItem('pl-capilla-estado', e); localStorage.setItem('pl-capilla-bienvenida', '1'); }, estado);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
+  };
+  test('perfil del administrador: su nombre arriba y la rueda debajo; administrar primero', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await abrirPerfil(page);
+    const perfil = page.locator('#perfilBtn'), rueda = page.locator('#ajustesBtn');
+    await expect(perfil).toHaveText('Juan');
+    await expect(perfil).toHaveAccessibleName('Juan, mi perfil');
+    const bp = await perfil.boundingBox(), br = await rueda.boundingBox();
+    expect(br.y, 'la rueda va debajo del nombre').toBeGreaterThanOrEqual(bp.y + bp.height - 1);
+    expect(Math.abs((bp.x + bp.width) - (br.x + br.width)), 'los dos a la derecha').toBeLessThan(3);
+    expect(bp.height).toBeGreaterThanOrEqual(44);
+    await perfil.click();
+    await expect(page.locator('#perfilT')).toHaveText('Juan');
+    await expect(page.locator('#perfil .perfil-etq')).toHaveText('Administrador');
+    for (const id of ['#abrirAdmin', '#perfilPanel', '#abrirAvisos', '#misGrupos', '#copiaGuardar', '#salirTodos', '#darmeDeBaja'])
+      await expect(page.locator(`#perfil ${id}`)).toBeVisible();
+    await expect(page.locator('#perfil #adminNum')).toHaveText('1');
+    const y = async sel => (await page.locator(sel).boundingBox()).y;
+    expect(await y('#abrirAdmin')).toBeLessThan(await y('#abrirAvisos'));
+    expect(await y('#abrirAvisos')).toBeLessThan(await y('#copiaGuardar'));
+    expect(await y('#copiaGuardar')).toBeLessThan(await y('#darmeDeBaja'));
+    await auditar(page, 'perfil administrador');
+    await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'perfil administrador noche');
+    await page.click('#perfilPanel'); await expect(page.locator('#panel')).toBeVisible();
+    await page.goBack(); await expect(page.locator('#perfil')).toBeVisible();
+    await page.goBack(); await expect(page.locator('#perfil')).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
+    await expect(perfil).toBeFocused();
+  });
+
+  test('la rueda: solo los ajustes de la app, sin lo tuyo ni La capilla', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await abrirPerfil(page);
+    await page.click('#ajustesBtn'); await expect(page.locator('#ajustes')).toBeVisible();
+    for (const g of ['Forma de leer', 'Modo noche', 'Llama de La capilla']) await expect(page.locator('#ajustes').getByRole('group', { name: g })).toBeVisible();
+    for (const id of ['#copiaGuardar', '#abrirAvisos', '#abrirAdmin', '#misGrupos', '#darmeDeBaja']) await expect(page.locator(`#ajustes ${id}`)).toHaveCount(0);
+  });
+
+  test('perfil de un miembro: lo suyo de La capilla, sin administrar', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
+    await abrirPerfil(page);
+    await expect(page.locator('#perfilBtn')).toHaveText('Ana');
+    await page.click('#perfilBtn');
+    await expect(page.locator('#perfilT')).toHaveText('Ana');
+    await expect(page.locator('#perfil .perfil-etq')).toBeHidden();
+    await expect(page.locator('#abrirAdmin')).toBeHidden();
+    await expect(page.locator('#perfilPanel')).toBeHidden();
+    await expect(page.locator('#perfilInvita')).toBeHidden();
+    for (const id of ['#abrirAvisos', '#misGrupos', '#copiaGuardar']) await expect(page.locator(`#perfil ${id}`)).toBeVisible();
+  });
+
+  test('sin registrar: «Mi perfil», con la invitación a La capilla y su copia', async ({ page }) => {
+    const recibido = await servidor(page);
+    await abrirPerfil(page, null);
+    await expect(page.locator('#perfilBtn')).toHaveText('Mi perfil');
+    await expect(page.locator('#perfilBtn')).toHaveAccessibleName('Mi perfil');
+    await page.click('#perfilBtn');
+    await expect(page.locator('#perfilT')).toHaveText('Mi perfil');
+    await expect(page.locator('#perfilInvita')).toContainText('Un lugar para pedir oración, dar gracias y rezar unos por otros, solo con la familia.');
+    await expect(page.locator('#perfil #copiaGuardar')).toBeVisible();
+    for (const id of ['#abrirAvisos', '#misGrupos', '#darmeDeBaja', '#perfilQuien']) await expect(page.locator(id)).toBeHidden();
+    expect(recibido.some(x => x.clave === 'GET /api/yo'), 'no pregunta al servidor si nunca entró').toBe(false);
+    await auditar(page, 'mi perfil sin registrar');
+    await page.getByRole('button', { name: 'Unirme a La capilla' }).click();
+    await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('#perfil')).toBeHidden();
+  });
+
+  test('esperando paso: «Mi perfil» dice que Juan revisará la solicitud', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Bea', estado: 'pendiente', es_admin: false } } });
+    await abrirPerfil(page, 'pendiente');
+    await page.click('#perfilBtn');
+    await expect(page.locator('#perfilBtn')).toHaveText('Mi perfil');
+    await expect(page.locator('#perfilInvita')).toContainText('Juan revisará tu solicitud. Te avisaremos cuando te dé paso.');
+    await expect(page.getByRole('button', { name: 'Ver mi solicitud' })).toBeVisible();
+    await expect(page.locator('#misGrupos')).toBeHidden();
+  });
+
+  test('el nombre se recuerda sin conexión y uno largo no se sale', async ({ page }) => {
+    let red = true;
+    await servidor(page, { 'GET /api/yo': () => (red ? { estado: 200, datos: { ...ANA, nombre: 'Maximiliano Alejandro de la Cruz' } } : 'cortar') });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrirPerfil(page);
+    await expect(page.locator('#perfilBtn')).toHaveText('Maximiliano');
+    const b = await page.locator('#perfilBtn').boundingBox();
+    expect(b.x + b.width).toBeLessThanOrEqual(360);
+    await expect(page.locator('#moreT')).toBeVisible();
+    red = false;
+    await page.reload(); await page.click('#moreBtn');
+    await expect(page.locator('#perfilBtn')).toHaveText('Maximiliano');
   });
 
   test('«Llama de La capilla: Quieta» para la llama del todo y se recuerda', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
     await abrirMas(page);
+    await page.click('#perfilX'); await page.click('#ajustesBtn');   // la llama es un ajuste de la app: está en la rueda
     await expect(page.getByRole('group', { name: 'Llama de La capilla' })).toBeVisible();
     await expect(page.locator('[data-llama=mueve]')).toHaveAttribute('aria-pressed', 'true');
     await page.locator('[data-llama=quieta]').click();
@@ -2248,7 +2347,7 @@ test.describe('La capilla', () => {
   test('sin novedades no hay número y lo dice con calma', async ({ page }) => {
     await servidor(page, conAdmin({ 'GET /api/admin/solicitudes': { estado: 200, datos: [] }, 'GET /api/admin/resumen': { estado: 200, datos: { solicitudes: 0, bajas: 0 } } }));
     await abrirMas(page);
-    await expect(page.locator('#adminResumen')).toHaveText('Solicitudes y miembros');
+    await expect(page.locator('#adminResumen')).toHaveText('Dar paso, cambiar nombres y bajas');
     await expect(page.locator('#adminNum')).toBeHidden();
     await page.click('#abrirAdmin');
     await expect(page.locator('#adminNovBloque')).toBeHidden();
@@ -2960,7 +3059,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: sin nombre o sin nadie no se guarda', async ({ page }) => {
     const recibido = await servidor(page);
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: '+ Nuevo grupo' }).click();
     await page.getByRole('button', { name: 'Guardar' }).click();
     await expect(page.locator('#capMsg')).toContainText('Ponle un nombre al grupo.');
@@ -2976,7 +3075,7 @@ test.describe('La capilla · peticiones', () => {
       'PATCH /api/grupos/2': { estado: 200, datos: { id: 2 } },
     });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.getByLabel('Luis')).toBeChecked();
     await expect(page.getByLabel('María')).toBeChecked();
@@ -3014,7 +3113,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: la pantalla del grupo explica cómo añadir y quitar, y que es privado', async ({ page }) => {
     await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.locator('#capilla')).toContainText('Marca para añadir a alguien y desmarca para quitarle.');
     await expect(page.locator('#capilla')).toContainText('Solo lo ves tú: nadie sabe que está en este grupo. Los cambios valen para lo que compartas a partir de ahora; lo ya enviado sigue llegando a las mismas personas.');
@@ -3041,7 +3140,7 @@ test.describe('La capilla · peticiones', () => {
   test('grupos: borrar uno pide confirmación', async ({ page }) => {
     const recibido = await servidor(page, { 'DELETE /api/grupos/2': { estado: 204 } });
     await entrarEnCapilla(page);
-    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.click('#misGrupos');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.getByRole('button', { name: /Hermanos/ }).click();
     await expect(page.getByLabel('Nombre del grupo')).toHaveValue('Hermanos');
@@ -4070,7 +4169,7 @@ test.describe('La capilla · avisos al móvil', () => {
   const recordar = (page, estado = 'miembro') => page.addInitScript(e => { localStorage.setItem('pl-capilla-estado', e); localStorage.setItem('pl-capilla-bienvenida', '1'); }, estado);
   const entrar = async (page, ruta = '/') => { await abrir(page, { ruta }); await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); };
   const abrirAvisos = async page => {
-    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
     await page.getByRole('button', { name: /^Avisos/ }).click();
     await expect(page.locator('#avisos')).toBeVisible();
   };
@@ -4095,7 +4194,7 @@ test.describe('La capilla · avisos al móvil', () => {
 
   test('«Más» y La capilla dicen si los avisos están activados en este móvil', async ({ page }) => {
     await servidor(page); await movil(page, { permiso: 'granted', suscrito: true }); await recordar(page);
-    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
     await expect(page.locator('#abrirAvisos')).toContainText('Activados en este móvil');
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await page.click('#navCapilla');
@@ -4105,7 +4204,7 @@ test.describe('La capilla · avisos al móvil', () => {
 
   test('«Más» dice cuando los avisos están apagados', async ({ page }) => {
     await servidor(page); await movil(page); await recordar(page);
-    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
     await expect(page.locator('#abrirAvisos')).toContainText('Apagados en este móvil');
   });
 
@@ -4243,7 +4342,7 @@ test.describe('La capilla · avisos en iPhone sin instalar', () => {
   test('en Safari se explica cómo instalar la app en vez de pedir el permiso', async ({ page }) => {
     await page.route('**/api/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nombre: 'Ana', estado: 'aprobado', es_admin: false }) }));
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); window.Notification = function () {}; window.Notification.requestPermission = () => { window.__pedido = true; }; });
-    await abrir(page); await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
     await page.getByRole('button', { name: /^Avisos/ }).click();
     await expect(page.locator('#avisos')).toContainText('Primero, instala La Palabra de hoy');
     expect(await page.evaluate(() => window.__pedido)).toBeUndefined();
@@ -4946,7 +5045,8 @@ test.describe('Calendario y Ajustes', () => {
     const t = await rueda.boundingBox(); expect(t.width).toBeGreaterThanOrEqual(44); expect(t.height).toBeGreaterThanOrEqual(44);
     await rueda.click();
     await expect(page.locator('#ajustesT')).toHaveText('Ajustes');
-    for (const h of ['Lectura', 'Aspecto', 'Lo tuyo, a salvo']) await expect(page.locator('#ajustes').getByRole('heading', { name: h })).toBeVisible();
+    for (const h of ['Lectura', 'Aspecto']) await expect(page.locator('#ajustes').getByRole('heading', { name: h })).toBeVisible();
+    await expect(page.locator('#ajustes').getByRole('heading', { name: 'Lo tuyo, a salvo' })).toHaveCount(0);   // pasa al perfil (23 dic)
     await expect(page.getByRole('group', { name: 'Forma de leer' })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Modo noche' })).toBeVisible();
     await page.getByRole('button', { name: 'Volver al calendario' }).click();

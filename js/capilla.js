@@ -245,25 +245,47 @@ function pintarCapilla() {
   if (typeof pintarMasCapilla === 'function') pintarMasCapilla();
 }
 
-/* ---------- «Más»: administrar (solo Juan) y darse de baja (Tarea 6) ---------- */
+/* ---------- Mi perfil (boceto del 23 dic): lo tuyo, según quién eres ----------
+   Cuatro perfiles: sin registrar, esperando paso, miembro y administrador. El botón del calendario lleva el
+   nombre de pila registrado en La capilla (recordado en el móvil, para verlo también sin red) o «Mi perfil». */
+const PERFIL_INVITA = {
+  nuevo: { txt: 'Un lugar para pedir oración, dar gracias y rezar unos por otros, solo con la familia. Lo que compartes no es público: solo lo ven las personas que tú eliges.',
+    boton: 'Unirme a La capilla', nota: 'Entrarás con tu cuenta de Google y Juan te dará paso.' },
+  espera: { txt: 'Juan revisará tu solicitud. Te avisaremos cuando te dé paso.', boton: 'Ver mi solicitud', nota: '' },
+};
 function pintarMasCapilla() {
-  const sec = $('#capMas'); if (!sec) return;
-  const p = cap.persona;
-  sec.hidden = !p;
-  $('#abrirAdmin').hidden = !(p && p.es_admin);
-  $('#darmeDeBaja').hidden = !p;
-  $('#salirTodos').hidden = !p;
-  $('#misGrupos').hidden = !(p && p.estado === 'aprobado');
+  if (!$('#perfil')) return;
+  const p = cap.persona, guardado = capLeer('pl-capilla-estado');
+  const miembro = !!(p && p.estado === 'aprobado'), admin = miembro && !!p.es_admin;
+  const espera = p ? p.estado === 'pendiente' : guardado === 'pendiente';
+  if (miembro) capGuardar('pl-capilla-nombre', p.nombre);
+  // Mientras el servidor contesta, quien ya es miembro ve su nombre recordado; nada de La capilla hasta saber quién es.
+  const nombre = miembro ? p.nombre : (!p && guardado === 'miembro' ? capLeer('pl-capilla-nombre') || '' : '');
+  const pila = String(nombre).trim().split(/\s+/)[0] || '';
+  $('#perfilNombre').textContent = pila || 'Mi perfil';
+  $('#perfilBtn').setAttribute('aria-label', pila ? `${pila}, mi perfil` : 'Mi perfil');
+  $('#perfilT').textContent = pila || 'Mi perfil';
+  $('#perfilQuien').hidden = !pila;
+  $('#perfilIni').textContent = pila.charAt(0).toUpperCase(); $('#perfilQuienN').textContent = nombre;
+  $('#perfilEtq').hidden = !admin;
+  $('#capMasAdmin').hidden = !admin;
+  $('#capMas').hidden = !p; $('#capSalir').hidden = !p;
+  $('#darmeDeBaja').hidden = !p; $('#salirTodos').hidden = !p;
+  $('#misGrupos').hidden = !miembro;
   $('#abrirAvisos').hidden = !p;
+  const inv = $('#perfilInvita'), cual = espera ? PERFIL_INVITA.espera : PERFIL_INVITA.nuevo;
+  inv.hidden = miembro || (!p && guardado === 'miembro');
+  $('#perfilInvitaTxt').textContent = cual.txt; $('#perfilUnirme').textContent = cual.boton;
+  $('#perfilInvitaNota').textContent = cual.nota; $('#perfilInvitaNota').hidden = !cual.nota;
   if (typeof pintarResumenAvisos === 'function') pintarResumenAvisos();
-  if (p && p.es_admin) pintarResumen();
+  if (admin) pintarResumen();
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
 async function pintarResumen() {
   let n = 0;
   try { const r = await api('/api/admin/resumen'); if (r.estado === 200) n = r.datos.solicitudes + r.datos.bajas; } catch {}
   const num = $('#adminNum'); num.textContent = n > 9 ? '9+' : String(n); num.hidden = !n;
-  $('#adminResumen').textContent = n ? (n === 1 ? '1 novedad' : `${n} novedades`) : 'Solicitudes y miembros';
+  $('#adminResumen').textContent = n ? (n === 1 ? '1 novedad' : `${n} novedades`) : 'Dar paso, cambiar nombres y bajas';
 }
 // Al abrir «Más» sin haber pasado por La capilla, se pregunta al servidor quién eres (solo si este móvil ya entró alguna vez).
 function capMasAlAbrir() {
@@ -430,7 +452,7 @@ async function darmeDeBaja() {
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
-  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null);
+  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null); capGuardar('pl-capilla-nombre', null);
   cap.persona = null; cap.edad = false; cap.consiento = false; pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
@@ -443,7 +465,7 @@ async function salirTodos() {
   let r;
   try { r = await api('/api/salir-todos', { metodo: 'POST', cuerpo: {} }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
-  cap.persona = null; pintarMasCapilla();
+  cap.persona = null; capGuardar('pl-capilla-nombre', null); pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
   cap.aviso = 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
@@ -463,7 +485,12 @@ async function salirTodos() {
   $('#navCapilla').addEventListener('click', abrirCapilla);
   $('#navToday').addEventListener('click', cerrarCapilla);
   $('#privX').addEventListener('click', () => $('#privacidad').close());
-  $('#ajustesBtn').addEventListener('click', capMasAlAbrir);
+  // El nombre del botón se ve al abrir el calendario; el perfil, al tocarlo.
+  $('#moreBtn').addEventListener('click', capMasAlAbrir);
+  $('#perfilBtn').addEventListener('click', capMasAlAbrir);
+  $('#perfilPanel').addEventListener('click', () => abrirPanel());   // en capilla-panel.js, que carga después
+  $('#perfilUnirme').addEventListener('click', async () => { await cerrarPantallasMas(); await abrirCapilla(); });
+  pintarMasCapilla();
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
   $('#salirTodos').addEventListener('click', salirTodos);

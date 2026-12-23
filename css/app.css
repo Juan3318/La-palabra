@@ -1293,3 +1293,21 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .ros-mem-intro{margin:0 2px 12px;color:var(--mute)}
 .ros-memoria-enl{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;margin-top:16px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:500 16px Inter,sans-serif;cursor:pointer}
 .ros-mini .ros-cuenta.apagada{border-color:color-mix(in srgb,var(--cap-ink) 55%,transparent)}
+
+/* ---------- Mi perfil (boceto del 23 dic): tu nombre arriba y la rueda debajo ---------- */
+.cal-cab{align-items:flex-start!important}
+.cal-cab h2{padding-top:6px;min-width:0}
+.cal-acc{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto;flex:none}
+.perfil-btn{display:flex;align-items:center;gap:6px;min-height:44px;max-width:min(46vw,190px);padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.perfil-btn svg{width:22px;height:22px;flex:none}
+.perfil-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.perfil-quien{display:flex;align-items:center;gap:12px;margin:4px 0 6px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.perfil-quien b{display:block;font:600 19px/1.25 Fraunces,Georgia,serif}
+.perfil-quien small{display:block;color:var(--mute)}
+.perfil-ini{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rub) 16%,var(--card));color:var(--rub);font:600 20px Fraunces,Georgia,serif}
+.perfil-etq{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--rub) 14%,transparent);color:var(--rub);font:600 12px Inter,sans-serif}
+.perfil-invita{margin:4px 0 6px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.perfil-invita h3{margin:0 0 6px;font:600 19px Fraunces,Georgia,serif}
+.perfil-invita p{margin:0 0 10px}
+.perfil-invita .btn{width:100%;min-height:52px}
+.perfil-invita .note{margin:8px 0 0}
