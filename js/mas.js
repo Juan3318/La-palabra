@@ -10,6 +10,18 @@ const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const hasDay = iso => allDays().some(d => d.date === iso);
 
 /* Ir a un día: cierra la hoja, lo muestra desde la portada y sube al principio */
+// Al volver con «atrás» al paso marcado al abrir Mis grupos desde los Ajustes, se reabren los Ajustes.
+addEventListener('popstate', () => {
+  const aHoy = typeof capSaliendoAHoy !== 'undefined' && capSaliendoAHoy;
+  if (aHoy) capSaliendoAHoy = false;
+  const s = history.state;
+  if (!(s && s.volverAjustes) || s.hoja) return;
+  const { volverAjustes, ...resto } = s;
+  try { history.replaceState(Object.keys(resto).length ? resto : null, ''); } catch {}
+  if (aHoy) return;
+  setTimeout(() => { abrirCalendario(); abrirPantallaMas($('#ajustes')); });
+});
+
 async function goDay(iso) {
   // Primero se cierran el calendario y los Ajustes y se deshace su paso en el historial;
   // así closeReader() encuentra el paso del lector y lo quita, sin dejar un «atrás» vacío.

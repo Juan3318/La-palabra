@@ -2074,6 +2074,64 @@ test.describe('La capilla', () => {
     'GET /api/admin/miembros': { estado: 200, datos: MIEMBROS.map(m => ({ ...m })) }, 'GET /api/admin/bajas': { estado: 200, datos: [] },
     'GET /api/admin/resumen': { estado: 200, datos: { solicitudes: 1, bajas: 0 } }, ...extra });
 
+  // Juan, 23 dic: al entrar en una opción desde los Ajustes (o desde el calendario), «atrás» vuelve ahí, no a la portada.
+  const CAPILLA0 = { velas_hoy: 0, presentes: { nombres: [], mas: 0 }, acompanar: null, rato: 0, numeros: { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: 0 } };
+  test('desde los Ajustes, Avisos y Administrar vuelven a los Ajustes con «atrás» y con «‹»', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await abrirMas(page);
+    await page.click('#abrirAvisos'); await expect(page.locator('#avisos')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#avisos')).toBeHidden();
+    await expect(page.locator('#ajustes')).toBeVisible();
+    await page.click('#abrirAvisos'); await expect(page.locator('#avisos')).toBeVisible();
+    await page.click('#avisosX');
+    await expect(page.locator('#avisos')).toBeHidden();
+    await expect(page.locator('#ajustes')).toBeVisible();
+    await expect(page.locator('#abrirAvisos')).toBeFocused();
+    await page.click('#abrirAdmin'); await expect(page.locator('#admin')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#admin')).toBeHidden();
+    await expect(page.locator('#ajustes')).toBeVisible();
+    // Y de ahí, como siempre: al calendario y a la portada, sin pasos que no hagan nada.
+    await page.goBack(); await expect(page.locator('#ajustes')).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
+    await page.goBack(); await expect(page.locator('#more')).toBeHidden();
+    expect(await page.evaluate(() => history.state && (history.state.hoja || history.state.capilla) || null)).toBeNull();
+  });
+
+  test('desde el calendario, Guardadas vuelve al calendario', async ({ page }) => {
+    await servidor(page);
+    await abrir(page);
+    await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
+    await page.click('#verGuardadas'); await expect(page.locator('#guardadas')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#guardadas')).toBeHidden();
+    await expect(page.locator('#more')).toBeVisible();
+  });
+
+  test('desde los Ajustes, Mis grupos vuelve a los Ajustes; «Hoy» en la barra sigue llevando a Hoy', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA }, 'GET /api/grupos': { estado: 200, datos: [] }, 'GET /api/familia': { estado: 200, datos: [] },
+      'GET /api/capilla': { estado: 200, datos: CAPILLA0 }, 'GET /api/peticiones': { estado: 200, datos: [] }, 'GET /api/rosarios': { estado: 200, datos: [] },
+      'POST /api/capilla/vista': { estado: 204 } });
+    await abrirMas(page);
+    await page.click('#misGrupos');
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await page.goBack();
+    await expect(page.locator('#capilla')).toBeHidden();
+    await expect(page.locator('#ajustes')).toBeVisible();
+    await page.click('#misGrupos');
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await page.getByRole('button', { name: 'Volver' }).click();
+    await expect(page.locator('#ajustes')).toBeVisible();
+    await page.click('#misGrupos');
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await page.click('#navToday');
+    await expect(page.locator('#capilla')).toBeHidden();
+    await expect(page.locator('#home')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.locator('#ajustes')).toBeHidden();
+    await expect(page.locator('#more')).toBeHidden();
+  });
+
   test('«Llama de La capilla: Quieta» para la llama del todo y se recuerda', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
     await abrirMas(page);

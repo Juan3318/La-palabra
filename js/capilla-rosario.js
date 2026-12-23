@@ -154,11 +154,7 @@ function rosOtroBoton(v) {
 }
 
 // Cambia la pantalla actual por otra sin apilar: «atrás» vuelve a donde se estaba antes.
-function rosSustituir(pantalla, datos, aviso = '') {
-  capNav.pantalla = pantalla; capNav.datos = datos; capNav.aviso = aviso; capNav.foco = true;
-  try { history.replaceState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
-  pintarCapilla(); scrollTo(0, 0);
-}
+const rosSustituir = (pantalla, datos, aviso = '') => capSustituir(pantalla, datos, aviso);
 
 const rosRezanContigo = v => v.unidos.nombres.length ? capEl('p', { clase: 'ros-contigo', texto: `Rezan contigo: ${capNombres(v.unidos)}` }) : null;
 

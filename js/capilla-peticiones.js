@@ -14,6 +14,12 @@ function capIr(pantalla, datos = {}) {
   capNav.foco = true;
   pintarCapilla(); scrollTo(0, 0);
 }
+// Cambia la pantalla actual por otra sin apilar: «atrás» vuelve a donde se estaba antes.
+function capSustituir(pantalla, datos = {}, aviso = '') {
+  capNav.pantalla = pantalla; capNav.datos = datos; capNav.aviso = aviso; capNav.foco = true;
+  try { history.replaceState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
+  pintarCapilla(); scrollTo(0, 0);
+}
 // Llamada desde el popstate de capilla.js con el estado al que se ha vuelto.
 function capVolverA(s) {
   if (capNav.siguiente && s && s.capilla) {
