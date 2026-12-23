@@ -269,10 +269,8 @@ async function capBorrarGrupo(d, nombre) {
 
 // «Más» → «Mis grupos»: abre La capilla y va derecho a la lista.
 async function abrirMisGrupos() {
-  $('#more').close();
-  // Cerrar la hoja deshace su paso del historial (base.js) sin esperar: hay que dejar que termine
-  // antes de apilar la pantalla nueva, o el «atrás» pendiente se la llevaría.
-  for (let i = 0; i < 30 && history.state && history.state.hoja; i++) await new Promise(r => setTimeout(r, 16));
+  // Cerrar deshace su paso del historial; cerrarPantallasMas espera a que termine antes de apilar La capilla.
+  await cerrarPantallasMas();
   if (!cap.abierta) await abrirCapilla();
   if (cap.vista === 'miembro') capIr('grupos');
 }

@@ -25,7 +25,7 @@ Eres un diseñador UX/UI sénior y desarrollador que conoce esta app a fondo. Tu
 
 ## 3. Cómo está hecha (mapa rápido)
 
-- `index.html`: portada (`#home`), lector (`#lector`), hojas `#share` y `#more` (calendario y ajustes), capa de oración `#orar`.
+- `index.html`: portada (`#home`), lector (`#lector`), hoja `#share`, pantallas `#more` (calendario, con la rueda) y `#ajustes`, capa de oración `#orar`.
 - `js/` con scripts clásicos que comparten ámbito global; **el orden de carga importa**. Claves: `pantalla.js` (portada y navegación), `tarjetas-lectura.js` (lector y tamaño de letra), `orar.js` (Orar), `rosario.js` (Rosario, usa la capa de `orar.js`), `mas.js` (calendario), `hoja-compartir.js`, `santoral.js`, `datos.js` (descarga del PDF), `voz.js` (escuchar).
 - `css/app.css`: paleta «papel» en `:root`, modo noche, y secciones por fase (Orar, Rosario, repaso UX…).
 - `sw.js`: versión (`VERSION`) y lista offline. Al publicar código: `python3 scripts/nueva-version.py`.

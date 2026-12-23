@@ -133,11 +133,12 @@ const HORA = '2026-12-13T10:00';
     await p.click('#evAnadir'); await p.locator('#evForm').waitFor(); await shot('29-evento-nuevo');
     await p.click('#evX'); await p.waitForTimeout(400);
     if (!await p.locator('#more').isVisible()) await p.click('#moreBtn');
+    if (!await p.locator('#ajustes').isVisible()) await p.click('#ajustesBtn');
     await p.locator('[data-noche="si"]').scrollIntoViewIfNeeded(); await shot('30-mas-noche', '[data-noche="si"]');
     await p.click('[data-noche="si"]'); await p.waitForTimeout(400);
     await p.locator('#copiaGuardar').scrollIntoViewIfNeeded(); await shot('31-mas-copia', '#copiaGuardar');
-    await p.click('#moreX'); await p.evaluate(() => scrollTo(0, 0)); await shot('32-noche-portada');
-    await p.click('#moreBtn'); await p.click('[data-noche="auto"]'); await p.click('#moreX');
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await shot('32-noche-portada');
+    await p.click('#moreBtn'); await p.click('#ajustesBtn'); await p.click('[data-noche="auto"]'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
   });
   await paso('capilla-unirse', async () => {
     fase = 'fuera'; await inicio();
@@ -186,8 +187,8 @@ const HORA = '2026-12-13T10:00';
     await p.click('#inX');
   });
   await paso('mis-grupos', async () => {
-    await p.click('#moreBtn'); await p.locator('#misGrupos').scrollIntoViewIfNeeded(); await shot('55-mas-grupos', '#misGrupos');
-    await p.click('#moreX');
+    await p.click('#moreBtn'); await p.click('#ajustesBtn'); await p.locator('#misGrupos').scrollIntoViewIfNeeded(); await shot('55-mas-grupos', '#misGrupos');
+    await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
   });
 
   fs.writeFileSync(path.join(SALIDA, 'manifiesto.json'), JSON.stringify(man, null, 1));

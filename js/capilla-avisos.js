@@ -133,7 +133,7 @@ const avisosNoche = () => capEl('p', { clase: 'cap-nota' }, capEl('span', { 'ari
 
 /* ---------- «Más» → «Avisos» ---------- */
 async function abrirAvisos() {
-  $('#more').close();
+  await cerrarPantallasMas();
   $('#avisos').showModal();
   await pintarAvisos();
 }

@@ -61,8 +61,8 @@ function pintarAccesoGuardadas() {
 }
 
 /* La hoja de Guardadas: de la más reciente a la más antigua; cada una se despliega para releerla */
-function abrirGuardadas() {
-  const more = $('#more'); if (more.open) more.close();
+async function abrirGuardadas() {
+  await cerrarPantallasMas();
   pintarListaGuardadas();
   $('#guardadas').showModal();
 }

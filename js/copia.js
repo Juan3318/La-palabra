@@ -115,7 +115,7 @@ async function recuperarCopia(file) {
 
 $('#copiaGuardar').addEventListener('click', guardarCopia);
 $('#copiaFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) recuperarCopia(f); });
-$('#moreBtn').addEventListener('click', pintarCopia);
+$('#ajustesBtn').addEventListener('click', pintarCopia);
 pintarCopia();
 // Pide al navegador que no borre estos datos por su cuenta (Android lo respeta; iPhone, si la app está instalada)
 try { if (resumenPersonal().hay) navigator.storage?.persist?.(); } catch {}
