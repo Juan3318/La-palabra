@@ -13,7 +13,7 @@ const USO_ACCIONES = new Set([
   'evento-nuevo', 'evento-editado', 'evento-compartido', 'evento-recibido', 'intencion-nueva', 'intencion-gracias',
   // La capilla: solo que la acción ocurrió, nunca qué se pidió, por quién ni quién lo hizo.
   'capilla', 'capilla-solicitud', 'capilla-pedir', 'capilla-dar-gracias', 'capilla-respuesta', 'capilla-vela', 'capilla-presente',
-  'capilla-novedad', 'capilla-reaccion', 'capilla-whatsapp',
+  'capilla-novedad', 'capilla-reaccion', 'capilla-whatsapp', 'capilla-novena-unirme', 'capilla-novena-proponer',
 ]);
 // Dónde se cuenta: la dirección nueva y la antigua (mientras siga abierta). En local y en las pruebas, nada.
 const USO_SITIOS = new Set(['lapalabradehoy.org', 'juan3318.github.io']);

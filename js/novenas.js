@@ -3,13 +3,15 @@
    Lo rezado se guarda solo en este móvil (pl-novenas). Nunca se señala un día sin rezar: no hay
    puntos ni huecos, solo «Día 3 de 9», y se pueden rezar los días pasados. Usa la capa de orar.js. */
 const nv = { textos: {} };
-async function nvTextos(id) {
-  if (id in nv.textos) return nv.textos[id];
-  nv.textos[id] = null;
-  try {
-    const r = await fetch(`data/novenas/${id}.json`);
-    if (r.ok) { const d = await r.json(); if (d && d.revisado === true && Array.isArray(d.dias) && d.dias.length === 9) nv.textos[id] = d; }
-  } catch {}
+// Se guarda la lectura en curso: si Hoy se dibuja dos veces seguidas, las dos esperan a la misma respuesta.
+function nvTextos(id) {
+  if (!(id in nv.textos)) nv.textos[id] = (async () => {
+    try {
+      const r = await fetch(`data/novenas/${id}.json`);
+      if (r.ok) { const d = await r.json(); if (d && d.revisado === true && Array.isArray(d.dias) && d.dias.length === 9) return d; }
+    } catch {}
+    return null;
+  })();
   return nv.textos[id];
 }
 const nvRezadas = () => { const g = guardado('pl-novenas', {}); return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; };
@@ -53,6 +55,34 @@ function nvPlegable(c, titulo, texto) {
   c.append(d);
 }
 
+// Lo rezado de un día, solo en este móvil. La clave es la de la novena: «navidad-2026» o «int-9».
+function nvGuardarRezado(clave, dia) {
+  const r = nvRezadas(), l = Array.isArray(r[clave]) ? r[clave] : [];
+  if (!l.includes(dia)) { r[clave] = [...l, dia].sort((a, b) => a - b); guardar('pl-novenas', r); }
+}
+// El rezo de un día: también lo usa La capilla (capilla-novenas.js), con las intenciones de la familia.
+function nvDiaContenido(c, tx, dia, intenciones, nivel = 'h3') {
+  const d = tx.dias[dia - 1], t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
+  t('p', 'nv-tema', d.tema);
+  nvPlegable(c, 'Oración para empezar', tx.inicio);
+  const q = t('blockquote', 'rs-ev nv-cita'); q.append(elx('p', null, `«${d.cita}»`), elx('cite', null, d.ref));
+  t('p', 'nv-linea', d.linea);
+  if (intenciones && intenciones.length) {
+    const f = t('div', 'ov-tema nv-fam'); f.append(elx(nivel, 'k', 'Rezamos por'));
+    const ul = elx('ul'); intenciones.forEach(x => ul.append(elx('li', null, `«${x}»`))); f.append(ul);
+  }
+  const tu = t('div', 'ov-tema'); tu.append(elx(nivel, 'k', 'Lo tuyo'), elx('p', null, 'En silencio, pon en manos de Dios lo que llevas hoy.'));
+  nvPlegable(c, 'Padre nuestro · Ave María · Gloria', [ORACIONES.padrenuestro, ORACIONES.avemaria, ORACIONES.gloria].join('\n\n'));
+  t('p', 'nv-final', tx.final);
+}
+async function nvConFamilia(n) {
+  const espera = history.state && history.state.orar ? new Promise(ok => addEventListener('popstate', ok, { once: true })) : null;
+  cerrarOrar();
+  if (espera) await espera;
+  await abrirCapilla();
+  capIr('novena', { clave: nvClave(n) });
+}
+
 /* Lo llama paso() de orar.js para los pasos de la novena */
 function pasoNovena(p, c, sig) {
   const N = orar.novena, { n, t: tx } = N, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
@@ -64,17 +94,24 @@ function pasoNovena(p, c, sig) {
     t('p', 'ov-mute izq peq', 'Cada día son unos diez minutos. La encontrarás aquí, en Hoy.');
     const bs = t('div', 'ov-btns'), v = elx('button', 'ov-prim', 'Volver a Hoy'); v.addEventListener('click', () => cerrarOrar()); bs.append(v);
     sig.hidden = true;
+  } else if (p === 'n-dia' && !N.como && typeof rosarioEnCapilla === 'function' && rosarioEnCapilla()) {
+    // Quien está en La capilla elige: a solas, aquí, o con la familia, en La capilla (como el Rosario, RU-10).
+    $('#ovPaso').textContent = tx.nombre;
+    t('h2', 'ov-preg', '¿Cómo quieres rezar la novena hoy?');
+    t('p', 'ov-mute izq', `${tx.nombre} · día ${N.dia} de 9.`);
+    const box = t('div', 'rs-como');
+    const op = (ico, tit, sub, fn) => {
+      const b = elx('button'); b.type = 'button';
+      const i = elx('span', 'rs-como-i', ico); i.setAttribute('aria-hidden', 'true');
+      b.append(i, elx('b', null, tit), elx('small', null, sub)); b.addEventListener('click', fn); box.append(b);
+    };
+    op('🕯️', 'Rezarla yo', 'A tu ritmo, en este momento', () => { N.como = 'yo'; paso(0); });
+    op('🙏', 'Rezarla con la familia', 'Juntos, en La capilla', () => nvConFamilia(n));
+    sig.hidden = true;
   } else if (p === 'n-dia') {
-    const d = tx.dias[N.dia - 1];
     $('#ovPaso').textContent = `Día ${N.dia} de 9`;
     t('h2', 'ov-preg', tx.nombre);
-    t('p', 'nv-tema', d.tema);
-    nvPlegable(c, 'Oración para empezar', tx.inicio);
-    const q = t('blockquote', 'rs-ev nv-cita'); q.append(elx('p', null, `«${d.cita}»`), elx('cite', null, d.ref));
-    t('p', 'nv-linea', d.linea);
-    const tu = t('div', 'ov-tema'); tu.append(elx('h3', 'k', 'Lo tuyo'), elx('p', null, 'En silencio, pon en manos de Dios lo que llevas hoy.'));
-    nvPlegable(c, 'Padre nuestro · Ave María · Gloria', [ORACIONES.padrenuestro, ORACIONES.avemaria, ORACIONES.gloria].join('\n\n'));
-    t('p', 'nv-final', tx.final);
+    nvDiaContenido(c, tx, N.dia);
     // Los días pasados, sin marcar cuáles se rezaron: no hay huecos que señalen lo que falta.
     if (n.dia > 1) {
       t('h3', 'k nv-otros-t', 'Otro día de la novena');
@@ -82,14 +119,13 @@ function pasoNovena(p, c, sig) {
       for (let k = 1; k <= n.dia; k++) {
         if (k === N.dia) continue;
         const b = elx('button', null, `Día ${k}`); b.type = 'button';
-        b.addEventListener('click', () => { N.dia = k; paso(0); c.scrollTop = 0; });
+        b.addEventListener('click', () => { N.dia = k; N.como = 'yo'; paso(0); c.scrollTop = 0; });
         g.append(b);
       }
     }
     sig.textContent = `Amén · Día ${N.dia} rezado`;
   } else if (p === 'n-fin') {
-    const r = nvRezadas(), k = nvClave(n), l = nvHechos(n);
-    if (!l.includes(N.dia)) { r[k] = [...l, N.dia].sort((a, b) => a - b); guardar('pl-novenas', r); }
+    nvGuardarRezado(nvClave(n), N.dia);
     $('#ovPaso').textContent = '';
     const f = t('div', 'nv-fin');
     const ic = elx('div', 'rs-fin-i', '🕯️'); ic.setAttribute('aria-hidden', 'true');

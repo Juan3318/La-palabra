@@ -1354,3 +1354,35 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .nv-fin{text-align:center;padding-top:24px}
 .nv-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
 .nv-fin p{font:400 17px/1.45 Inter,sans-serif}
+
+/* ---------- Novenas, parte 3 (24 dic): en La capilla ---------- */
+.nv-fila-i{font-size:22px;line-height:1;flex:none}
+.nv-sub{margin:4px 2px 0;font:500 16px/1.4 Inter,sans-serif;color:var(--cap-ink)}
+.nv-quien,.nv-cuando,.nv-personas{margin:8px 2px 0;font-size:17px;line-height:1.45}
+.nv-gracias{margin:14px 0;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font:400 17px/1.5 Fraunces,Georgia,serif}
+.nv-unirme,.nv-unido{margin:16px 0;display:flex;flex-direction:column;gap:8px}
+.nv-unirme .btn,.nv-unido .btn{min-height:48px}
+.nv-ok{margin:0;color:var(--cap-ink);font:600 17px Inter,sans-serif}
+.nv-hecho{margin:0;font-size:16px}
+.nv-ints{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nv-ints li{padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.nv-int-t{font:400 17px/1.45 Fraunces,Georgia,serif}
+.nv-int-q{color:var(--mute);font:400 14px Inter,sans-serif}
+.nv-int-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.nv-int-acc .btn{min-height:44px;padding:0 16px}
+.nv-anadir{margin-top:12px;min-height:48px;width:100%}
+.nv-form{display:flex;flex-direction:column;gap:10px}
+.nv-form textarea{width:100%;font:inherit;font-size:17px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.nv-rezo .nv-tema{color:var(--cap-ink)}
+.nv-rezo .nv-cita p{font:italic 400 19px/1.45 Fraunces,Georgia,serif}
+.nv-rezo .nv-linea,.nv-rezo .nv-final{font:400 18px/1.5 Fraunces,Georgia,serif}
+.nv-fam ul{margin:6px 0 0;padding-left:18px}
+.nv-fam li{margin:4px 0;font:400 16px/1.45 Fraunces,Georgia,serif}
+.nv-amen{margin:20px 0 8px}
+.nv-termina{margin:10px 2px 0;font:500 16px/1.4 Inter,sans-serif}
+.nv-rezo .rs-texto summary{color:var(--cap-ink)}
+.nv-rezo .rs-ev p{color:var(--ink)}
+.nv-rezo .rs-ev cite{color:var(--mute)}
+.nv-rezo .ov-tema{background:var(--card);border:1px solid var(--line)}
+.nv-rezo .ov-tema .k{color:var(--cap-ink)}
+.nv-rezo .ov-tema p,.nv-rezo .rs-texto p{color:var(--ink)}
