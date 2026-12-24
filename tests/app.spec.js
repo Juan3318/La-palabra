@@ -2658,6 +2658,14 @@ test.describe('La capilla', () => {
 });
 
 // La capilla, Fase 1B: peticiones, gracias, velas y grupos (y la entrada con números). El servidor se simula.
+// Novenas (24 dic): la app y el servidor calculan las mismas fechas (js/ y worker/novenas-fechas.js).
+test('novenas: las fechas de la app coinciden con las del servidor', async ({ page }) => {
+  const { novenasDelAño } = await import('../worker/novenas-fechas.js');
+  await abrir(page);
+  for (let y = 2026; y <= 2050; y++) expect(await page.evaluate(a => novenasDelAño(a), y), String(y)).toEqual(novenasDelAño(y));
+  expect(await page.evaluate(() => novenasDeHoy('2026-12-18').map(n => [n.id, n.dia]))).toEqual([['navidad', 3]]);
+});
+
 test.describe('La capilla · peticiones', () => {
   const ANA = { nombre: 'Ana', estado: 'aprobado', es_admin: false };
   const HACE = m => new Date(Date.parse('2026-12-13T10:00:00+01:00') - m * 60000).toISOString();

@@ -24,7 +24,7 @@ const PRECACHE = [
   'css/capilla-fondo.jpg',
   'img/rosario-maria.png',
   ...['lector-pdf', 'base', 'datos', 'pantalla', 'voz', 'meses', 'ilustraciones', 'tarjetas-imagen',
-      'uso', 'camino', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-novedades', 'capilla-compartir', 'capilla-panel', 'capilla-avisos', 'capilla-entrada', 'capilla-rosario', 'app'].map(f => `js/${f}.js`),
+      'uso', 'camino', 'novenas-fechas', 'compartir', 'santoral', 'recuerdos', 'eventos', 'tarjetas-lectura', 'orar', 'intenciones', 'intenciones-ui', 'rosario', 'copia', 'guardadas', 'hoja-compartir', 'mas', 'eventos-ui', 'capilla', 'capilla-peticiones', 'capilla-novedades', 'capilla-compartir', 'capilla-panel', 'capilla-avisos', 'capilla-entrada', 'capilla-rosario', 'app'].map(f => `js/${f}.js`),
   'vendor/pdfjs/pdf.min.mjs',
   'vendor/pdfjs/pdf.worker.min.mjs',
   'vendor/fuentes/fuentes.css',
