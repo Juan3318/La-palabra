@@ -1,0 +1,64 @@
+{
+  "id": "medjugorje",
+  "nombre": "Novena a la Reina de la Paz",
+  "revisado": false,
+  "proposito": "Para pedir la paz, en el mundo y en nuestras casas, de la mano de María, Reina de la Paz, antes del 25 de junio.",
+  "inicio": "Santa María, Reina de la Paz, nos ponemos bajo tu manto. Llévanos a tu Hijo, que es nuestra paz, y enséñanos a rezar con el corazón.",
+  "final": "Reina de la Paz, ruega por nosotros.",
+  "dias": [
+    {
+      "tema": "Mi paz os doy",
+      "ref": "Jn 14, 27",
+      "cita": "La paz os dejo, mi paz os doy.",
+      "linea": "María, pide para nosotros la paz de tu Hijo, la que el mundo no puede dar."
+    },
+    {
+      "tema": "Llena de gracia",
+      "ref": "Lc 1, 28",
+      "cita": "Alégrate, llena de gracia, el Señor está contigo.",
+      "linea": "Contigo nos alegramos de que Dios esté cerca. Que también nosotros le abramos la puerta."
+    },
+    {
+      "tema": "Lo guardaba en su corazón",
+      "ref": "Lc 2, 19",
+      "cita": "María conservaba todas estas cosas, meditándolas en su corazón.",
+      "linea": "Enséñanos a guardar en silencio lo que vivimos y a ponerlo delante de Dios."
+    },
+    {
+      "tema": "Haced lo que él os diga",
+      "ref": "Jn 2, 5",
+      "cita": "Haced lo que él os diga.",
+      "linea": "Madre, ayúdanos a escuchar a Jesús y a hacer lo que nos pida, aunque nos cueste."
+    },
+    {
+      "tema": "Los que trabajan por la paz",
+      "ref": "Mt 5, 9",
+      "cita": "Bienaventurados los que trabajan por la paz, porque ellos serán llamados hijos de Dios.",
+      "linea": "Te pedimos por los países en guerra y por las familias divididas. Haznos sembradores de paz."
+    },
+    {
+      "tema": "Orar siempre",
+      "ref": "Lc 18, 1",
+      "cita": "Es necesario orar siempre, sin desfallecer.",
+      "linea": "Que no nos cansemos de rezar unos por otros, también cuando parece que no pasa nada."
+    },
+    {
+      "tema": "Convertíos",
+      "ref": "Mc 1, 15",
+      "cita": "Convertíos y creed en el Evangelio.",
+      "linea": "Ayúdanos a cambiar lo que nos aparta de Dios y a volver a él con confianza."
+    },
+    {
+      "tema": "El pan vivo",
+      "ref": "Jn 6, 51",
+      "cita": "Yo soy el pan vivo que ha bajado del cielo.",
+      "linea": "Que la Eucaristía sea el centro de nuestra semana y la fuerza de nuestra familia."
+    },
+    {
+      "tema": "Ahí tienes a tu madre",
+      "ref": "Jn 19, 27",
+      "cita": "Ahí tienes a tu madre.",
+      "linea": "Gracias, Jesús, por darnos a tu madre. María, cuida de nuestra familia y llévanos a tu Hijo."
+    }
+  ]
+}

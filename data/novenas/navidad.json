@@ -1,0 +1,64 @@
+{
+  "id": "navidad",
+  "nombre": "Novena de Navidad",
+  "revisado": false,
+  "proposito": "Para prepararnos a la Navidad en los nueve días antes de Nochebuena, esperando a Jesús en familia.",
+  "inicio": "Ven, Señor Jesús. En estos días te esperamos como María y José, con el corazón abierto. Prepara nuestra casa para recibirte en Navidad.",
+  "final": "Ven, Señor Jesús, no tardes. Santa María, ruega por nosotros.",
+  "dias": [
+    {
+      "tema": "Una luz grande",
+      "ref": "Is 9, 1",
+      "cita": "El pueblo que caminaba en tinieblas vio una luz grande.",
+      "linea": "En estos días cortos y oscuros, esperamos tu luz. Ilumina lo que nos preocupa."
+    },
+    {
+      "tema": "Preparad el camino",
+      "ref": "Is 40, 3",
+      "cita": "Una voz grita: En el desierto preparadle un camino al Señor.",
+      "linea": "Ayúdanos a quitar del camino lo que estorba: prisas, enfados y rencores."
+    },
+    {
+      "tema": "Brotará un renuevo",
+      "ref": "Is 11, 1",
+      "cita": "Brotará un renuevo del tronco de Jesé, y de su raíz florecerá un vástago.",
+      "linea": "De lo que parecía seco, Dios hace brotar vida. Que también florezca algo nuevo en nosotros."
+    },
+    {
+      "tema": "Le pondrás por nombre Jesús",
+      "ref": "Mt 1, 21",
+      "cita": "Dará a luz un hijo y tú le pondrás por nombre Jesús, porque él salvará a su pueblo de sus pecados.",
+      "linea": "Jesús significa «Dios salva». Que lo esperemos como lo esperó José, con fe y en silencio."
+    },
+    {
+      "tema": "Saltó de alegría",
+      "ref": "Lc 1, 41",
+      "cita": "En cuanto Isabel oyó el saludo de María, saltó la criatura en su vientre.",
+      "linea": "Que nuestras visitas de estos días lleven alegría, como la de María a Isabel."
+    },
+    {
+      "tema": "El sol que nace de lo alto",
+      "ref": "Lc 1, 78-79",
+      "cita": "Nos visitará el sol que nace de lo alto, para iluminar a los que viven en tinieblas.",
+      "linea": "Te pedimos por los que pasarán estas fiestas solos o con pena. Que les llegue tu luz."
+    },
+    {
+      "tema": "Camino de Belén",
+      "ref": "Lc 2, 4",
+      "cita": "También José subió desde Nazaret, en Galilea, a la ciudad de David, que se llama Belén.",
+      "linea": "Acompaña a los que viajan estos días para estar con los suyos, y a los que no tienen casa."
+    },
+    {
+      "tema": "Tú, Belén",
+      "ref": "Mi 5, 1",
+      "cita": "Y tú, Belén de Éfrata, pequeña entre los clanes de Judá, de ti saldrá el que ha de gobernar Israel.",
+      "linea": "Dios elige lo pequeño. Que no busquemos en Navidad lo grande, sino lo sencillo."
+    },
+    {
+      "tema": "Se hizo carne",
+      "ref": "Jn 1, 14",
+      "cita": "El Verbo se hizo carne y habitó entre nosotros.",
+      "linea": "Esta noche nace Jesús. Que encuentre sitio en nuestra casa y en nuestro corazón."
+    }
+  ]
+}
