@@ -120,7 +120,7 @@ function entrarConclusion(cual) {
 
 async function abrirRosario(tipo = misteriosDeHoy()) {
   // RU-10: «como» (yo | null), lo que se ofrece por la familia (empieza siempre en «solo por lo mío») y lo que llegó.
-  Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined },
+  Object.assign(orar, { min: 20, noche: false, novena: null, rosario: { tipo, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined },
     iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO() });
   ponerConclusion(finalElegido());
   contar('rosario');

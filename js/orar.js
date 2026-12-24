@@ -128,6 +128,7 @@ function pintarOrarHome(day, mass) {
   if (typeof filaIntenciones === 'function') par.append(filaIntenciones());
   if (typeof filaRosario === 'function') par.append(filaRosario());
   box.append(par);
+  if (hoy && typeof nvLineaHoy === 'function') nvLineaHoy(box);   // la novena del calendario, desde la víspera
   if (typeof rosLineaHoy === 'function') rosLineaHoy(box);   // «Tienes un misterio en La capilla», si es verdad
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
   const home = $('#home'), palB = $('#palT').closest('section');
@@ -139,7 +140,7 @@ async function abrirOrar(min, noche = false) {
   const day = allDays().find(d => d.date === state.date); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
-  Object.assign(orar, { min, noche, rosario: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
+  Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
   orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
   contar(noche ? 'orar-noche' : 'orar-' + min);
@@ -177,7 +178,7 @@ function vela() {
   const total = orar.min * 60_000, f = Math.min(1, (Date.now() - orar.t0) / total);
   $('#ovCera').style.height = (8 + 62 * (1 - f)) + 'px';
   const fin = $('#ovFin');
-  if (f >= 1 && fin.hidden && !orar.noche && !orar.rosario) { fin.hidden = false; }
+  if (f >= 1 && fin.hidden && !orar.noche && !orar.rosario && !orar.novena) { fin.hidden = false; }
 }
 
 function paso(i) {
@@ -185,11 +186,13 @@ function paso(i) {
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
-  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
+  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
   $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
   if (p.startsWith('r-')) {
     pasoRosario(p, c, sig, alt);
+  } else if (p.startsWith('n-')) {
+    pasoNovena(p, c, sig);
   } else if (p === 'respira') {
     t('div', 'ov-resp').setAttribute('aria-hidden', 'true');
     t('p', 'ov-big', 'Respira despacio.');
