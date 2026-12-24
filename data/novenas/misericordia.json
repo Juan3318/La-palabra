@@ -1,0 +1,19 @@
+{
+  "id": "misericordia",
+  "nombre": "Novena de la Divina Misericordia",
+  "revisado": false,
+  "proposito": "Para prepararnos a la fiesta de la Divina Misericordia, el domingo después de Pascua, rezando cada día por una intención, como enseñó santa Faustina.",
+  "inicio": "Jesús misericordioso, en estos días santos nos acercamos a ti con confianza. Tu amor es más grande que nuestras faltas. Recibe lo que traemos y derrama tu misericordia sobre nosotros y sobre el mundo entero.",
+  "final": "Jesús misericordioso, en ti confío. Ten misericordia de nosotros y del mundo entero.",
+  "dias": [
+    { "tema": "Por todos, y por los pecadores", "ref": "Lc 15, 7", "cita": "Habrá más alegría en el cielo por un solo pecador que se convierta que por noventa y nueve justos que no necesitan convertirse.", "linea": "Jesús misericordioso, abrazamos hoy a toda la humanidad y a quien más lejos está de ti. Que nadie quede fuera de tu perdón." },
+    { "tema": "Por los sacerdotes", "ref": "Jn 21, 17", "cita": "Señor, tú lo sabes todo; tú sabes que te quiero.", "linea": "Te pedimos por los sacerdotes de nuestra parroquia y de toda la Iglesia. Sostenlos con tu misericordia." },
+    { "tema": "Por los que creen y rezan", "ref": "Jn 15, 9", "cita": "Como el Padre me ha amado, así os he amado yo; permaneced en mi amor.", "linea": "Por los que te buscan cada día y rezan con nosotros. Guarda su fe y su alegría." },
+    { "tema": "Por quien no conoce a Dios", "ref": "Jn 10, 16", "cita": "Tengo, además, otras ovejas que no son de este redil; también a esas las tengo que traer.", "linea": "Por los que todavía no te conocen, y por los que te han perdido de vista. Sal a su encuentro." },
+    { "tema": "Por la unidad de los cristianos", "ref": "Jn 17, 21", "cita": "Que todos sean uno, como tú, Padre, en mí, y yo en ti.", "linea": "Que todos los que creemos en ti nos queramos como hermanos y caminemos juntos." },
+    { "tema": "Por los sencillos y los niños", "ref": "Mt 11, 29", "cita": "Aprended de mí, que soy manso y humilde de corazón, y encontraréis descanso para vuestras almas.", "linea": "Por los niños de la familia y por los de corazón sencillo. Que crezcan cerca de ti." },
+    { "tema": "Por quien vive la misericordia", "ref": "Lc 6, 36", "cita": "Sed misericordiosos como vuestro Padre es misericordioso.", "linea": "Enséñanos a perdonar y a tener paciencia con los demás, como tú la tienes con nosotros." },
+    { "tema": "Por nuestros difuntos", "ref": "Jn 11, 25", "cita": "Yo soy la resurrección y la vida: el que cree en mí, aunque haya muerto, vivirá.", "linea": "Recordamos a nuestros difuntos. Llévalos contigo a tu paz y consuela a quienes los echamos de menos." },
+    { "tema": "Por quien se ha enfriado", "ref": "Lc 24, 32", "cita": "¿No ardía nuestro corazón mientras nos hablaba por el camino?", "linea": "Por quien se ha cansado de creer, y por nosotros cuando nos enfriamos. Enciende de nuevo nuestro corazón." }
+  ]
+}
