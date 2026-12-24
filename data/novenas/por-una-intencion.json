@@ -1,0 +1,19 @@
+{
+  "id": "por-una-intencion",
+  "nombre": "Novena por una intención",
+  "revisado": true,
+  "proposito": "Para pedir juntos, durante nueve días, por la intención de alguien de la familia, con la confianza puesta en Dios.",
+  "inicio": "Señor Jesús, desde nuestras casas nos unimos para rezar juntos por esta intención. Tú conoces lo que pedimos mejor que nosotros. Te lo confiamos con fe, sabiendo que nos escuchas y que nunca nos dejas solos.",
+  "final": "Señor, ponemos esta intención en tus manos. Que se haga tu voluntad y que nunca nos falte tu paz.",
+  "dias": [
+    { "tema": "Venid a mí", "ref": "Mt 11, 28", "cita": "Venid a mí todos los que estáis cansados y agobiados, y yo os aliviaré.", "linea": "Señor, quien nos ha pedido esta oración llega cansado. Recíbelo, y danos a todos tu descanso." },
+    { "tema": "Pedid y se os dará", "ref": "Mt 7, 7", "cita": "Pedid y se os dará; buscad y encontraréis; llamad y se os abrirá.", "linea": "Te pedimos con sencillez, como hijos. Sabemos que escuchas, aunque tu respuesta llegue a tu manera y a tu hora." },
+    { "tema": "Vuestro Padre cuida de vosotros", "ref": "Mt 6, 26", "cita": "Mirad los pájaros del cielo: no siembran ni siegan ni almacenan y, sin embargo, vuestro Padre celestial los alimenta.", "linea": "Si cuidas de los pájaros del cielo, cuidarás también de los nuestros. Enséñanos a fiarnos de ti." },
+    { "tema": "No temas", "ref": "Is 41, 10", "cita": "No temas, que yo estoy contigo; no te angusties, que yo soy tu Dios.", "linea": "Cuando el miedo aprieta, recuérdanos que estás aquí. Danos tu fuerza y tu calma." },
+    { "tema": "Tú vas conmigo", "ref": "Sal 23, 4", "cita": "Aunque camine por cañadas oscuras, nada temo, porque tú vas conmigo.", "linea": "En los días oscuros no caminamos solos. Acompaña a quien sufre y a quienes le quieren." },
+    { "tema": "Ayuda mi falta de fe", "ref": "Mc 9, 24", "cita": "Creo, pero ayuda mi falta de fe.", "linea": "Nuestra fe es pequeña, Señor. Hazla crecer mientras rezamos unos por otros." },
+    { "tema": "Hágase en mí", "ref": "Lc 1, 38", "cita": "He aquí la esclava del Señor; hágase en mí según tu palabra.", "linea": "María, enséñanos a decir sí aunque no lo entendamos todo, como tú en Nazaret." },
+    { "tema": "Todo sirve para el bien", "ref": "Rom 8, 28", "cita": "Sabemos que a los que aman a Dios todo les sirve para el bien.", "linea": "Que nada de lo que vivimos se pierda. Saca bien de todo esto, como solo tú sabes hacerlo." },
+    { "tema": "Él se interesa por vosotros", "ref": "1 Pe 5, 7", "cita": "Descargad en él todas vuestras preocupaciones, porque él se interesa por vosotros.", "linea": "Terminamos la novena dejando en tus manos lo que hemos pedido. Gracias por escucharnos todos estos días." }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "id": "asuncion",
+  "nombre": "Novena de la Asunción",
+  "revisado": false,
+  "proposito": "Para prepararnos a la fiesta de la Asunción de la Virgen, el 15 de agosto, con la esperanza del cielo.",
+  "inicio": "Santa María, llevada al cielo en cuerpo y alma, en ti vemos adónde nos lleva Dios. Ayúdanos a vivir con la mirada puesta en él.",
+  "final": "Santa María, Madre de Dios, asunta al cielo, ruega por nosotros.",
+  "dias": [
+    {
+      "tema": "Me felicitarán todas las generaciones",
+      "ref": "Lc 1, 48-49",
+      "cita": "Desde ahora me felicitarán todas las generaciones, porque el Poderoso ha hecho obras grandes por mí.",
+      "linea": "Contigo, María, damos gracias por las obras grandes que Dios hace en lo pequeño."
+    },
+    {
+      "tema": "Se puso en camino",
+      "ref": "Lc 1, 39",
+      "cita": "En aquellos días, María se levantó y se puso en camino de prisa hacia la montaña.",
+      "linea": "Como tú fuiste a ayudar a Isabel, que sepamos acudir a quien nos necesita este verano."
+    },
+    {
+      "tema": "Muchas moradas",
+      "ref": "Jn 14, 2",
+      "cita": "En la casa de mi Padre hay muchas moradas.",
+      "linea": "Hay sitio para todos en la casa del Padre. Que vivamos con esa esperanza."
+    },
+    {
+      "tema": "Primicia de los que han muerto",
+      "ref": "1 Cor 15, 20",
+      "cita": "Cristo ha resucitado de entre los muertos y es primicia de los que han muerto.",
+      "linea": "Recordamos a nuestros difuntos. Que estén ya contigo y con Cristo resucitado."
+    },
+    {
+      "tema": "Ciudadanos del cielo",
+      "ref": "Flp 3, 20",
+      "cita": "Nosotros somos ciudadanos del cielo, de donde aguardamos un Salvador: el Señor Jesucristo.",
+      "linea": "Que lo de cada día no nos haga olvidar hacia dónde caminamos."
+    },
+    {
+      "tema": "Enaltece a los humildes",
+      "ref": "Lc 1, 52",
+      "cita": "Derriba del trono a los poderosos y enaltece a los humildes.",
+      "linea": "Danos un corazón sencillo como el tuyo, que no busca quedar por encima de nadie."
+    },
+    {
+      "tema": "Enjugará las lágrimas",
+      "ref": "Ap 21, 4",
+      "cita": "Enjugará las lágrimas de sus ojos, y ya no habrá muerte, ni duelo, ni llanto, ni dolor.",
+      "linea": "Consuela a quien hoy llora. Que la esperanza del cielo le dé fuerza para seguir."
+    },
+    {
+      "tema": "Levántate, amada mía",
+      "ref": "Cant 2, 10",
+      "cita": "Levántate, amada mía, hermosa mía, y vente.",
+      "linea": "Dios te llamó a su lado, María. Que también nosotros escuchemos su voz cuando nos llame."
+    },
+    {
+      "tema": "A tu derecha, la reina",
+      "ref": "Sal 45, 10",
+      "cita": "De pie a tu derecha está la reina, enjoyada con oro de Ofir.",
+      "linea": "Reina del cielo, gracias por ser también nuestra madre. Llévanos contigo a Dios."
+    }
+  ]
+}

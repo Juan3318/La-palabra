@@ -1,0 +1,64 @@
+{
+  "id": "sagrado-corazon",
+  "nombre": "Novena al Sagrado Corazón",
+  "revisado": false,
+  "proposito": "Para prepararnos a la fiesta del Sagrado Corazón de Jesús, contemplando cada día su amor por nosotros.",
+  "inicio": "Sagrado Corazón de Jesús, que tanto nos amas, venimos a ti con lo que somos y con lo que llevamos. Haz nuestro corazón semejante al tuyo.",
+  "final": "Sagrado Corazón de Jesús, en vos confío.",
+  "dias": [
+    {
+      "tema": "El costado abierto",
+      "ref": "Jn 19, 34",
+      "cita": "Uno de los soldados, con la lanza, le traspasó el costado, y al punto salió sangre y agua.",
+      "linea": "De tu corazón abierto nace todo lo bueno. Que sepamos acudir a él cada día."
+    },
+    {
+      "tema": "Dio la vida por sus amigos",
+      "ref": "Jn 15, 13",
+      "cita": "Nadie tiene amor más grande que el que da la vida por sus amigos.",
+      "linea": "Gracias, Señor, por llamarnos amigos. Enséñanos a dar la vida, poco a poco, por los nuestros."
+    },
+    {
+      "tema": "Sale a buscarnos",
+      "ref": "Lc 15, 4",
+      "cita": "¿Quién de vosotros que tiene cien ovejas y pierde una de ellas, no deja las noventa y nueve y va tras la descarriada?",
+      "linea": "Te pedimos por los que se han alejado de casa o de ti. Sal a buscarlos, como solo tú sabes."
+    },
+    {
+      "tema": "Se compadecía",
+      "ref": "Mt 9, 36",
+      "cita": "Al ver a las muchedumbres, se compadecía de ellas, porque estaban extenuadas y abandonadas, como ovejas que no tienen pastor.",
+      "linea": "Mira con compasión a quien está cansado o solo. Que te sienta cerca a través de nosotros."
+    },
+    {
+      "tema": "Hasta el extremo",
+      "ref": "Jn 13, 1",
+      "cita": "Habiendo amado a los suyos que estaban en el mundo, los amó hasta el extremo.",
+      "linea": "Tu amor no se cansa ni pone condiciones. Que nuestro cariño en casa se parezca al tuyo."
+    },
+    {
+      "tema": "No llores",
+      "ref": "Lc 7, 13",
+      "cita": "Al verla, el Señor se compadeció de ella y le dijo: No llores.",
+      "linea": "Consuela a los que lloran a alguien querido. Que en su pena encuentren tu ternura."
+    },
+    {
+      "tema": "El que tenga sed",
+      "ref": "Jn 7, 37",
+      "cita": "El que tenga sed, que venga a mí y beba.",
+      "linea": "Tenemos sed de paz, de sentido y de cariño. Solo tú puedes saciarnos del todo."
+    },
+    {
+      "tema": "Un corazón nuevo",
+      "ref": "Ez 36, 26",
+      "cita": "Os daré un corazón nuevo y os infundiré un espíritu nuevo.",
+      "linea": "Quita de nuestro corazón lo duro y lo amargo. Danos un corazón nuevo, capaz de perdonar."
+    },
+    {
+      "tema": "Hemos creído en el amor",
+      "ref": "1 Jn 4, 16",
+      "cita": "Nosotros hemos conocido el amor que Dios nos tiene y hemos creído en él.",
+      "linea": "Terminamos la novena dando gracias: nos amas siempre. Que vivamos confiados en ese amor."
+    }
+  ]
+}

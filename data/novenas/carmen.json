@@ -1,0 +1,64 @@
+{
+  "id": "carmen",
+  "nombre": "Novena a la Virgen del Carmen",
+  "revisado": false,
+  "proposito": "Para prepararnos a la fiesta de la Virgen del Carmen, patrona del mar, y ponernos bajo su manto.",
+  "inicio": "Virgen del Carmen, Madre y hermosura del Carmelo, nos acogemos a tu protección. Acompaña a los que navegan por el mar y a los que atraviesan días difíciles.",
+  "final": "Virgen del Carmen, estrella del mar, ruega por nosotros.",
+  "dias": [
+    {
+      "tema": "Una nube pequeña",
+      "ref": "1 Re 18, 44",
+      "cita": "Una nubecilla como la palma de una mano sube del mar.",
+      "linea": "Desde el monte Carmelo se esperaba la lluvia. Que esperemos así lo que Dios nos va a dar."
+    },
+    {
+      "tema": "La que ha creído",
+      "ref": "Lc 1, 45",
+      "cita": "Bienaventurada la que ha creído, porque lo que le ha dicho el Señor se cumplirá.",
+      "linea": "María, enséñanos a fiarnos de Dios como tú, también cuando no vemos el camino."
+    },
+    {
+      "tema": "Escuchar y cumplir",
+      "ref": "Lc 11, 28",
+      "cita": "Bienaventurados los que escuchan la palabra de Dios y la cumplen.",
+      "linea": "Que la Palabra que leemos cada día no se quede en palabras, sino que se note en cómo vivimos."
+    },
+    {
+      "tema": "Proclama mi alma",
+      "ref": "Lc 1, 46-47",
+      "cita": "Proclama mi alma la grandeza del Señor, se alegra mi espíritu en Dios, mi salvador.",
+      "linea": "Contigo damos gracias por todo lo bueno que Dios ha hecho en nuestra familia."
+    },
+    {
+      "tema": "No tienen vino",
+      "ref": "Jn 2, 3",
+      "cita": "No tienen vino.",
+      "linea": "Madre, tú te das cuenta de lo que nos falta. Preséntaselo a tu Hijo antes de que se lo pidamos."
+    },
+    {
+      "tema": "Junto a la cruz",
+      "ref": "Jn 19, 25",
+      "cita": "Junto a la cruz de Jesús estaba su madre.",
+      "linea": "Acompaña a los que sufren y a quienes los cuidan. Que no estén solos en su cruz."
+    },
+    {
+      "tema": "Vino una gran calma",
+      "ref": "Mt 8, 26",
+      "cita": "Se puso en pie, increpó a los vientos y al mar, y vino una gran calma.",
+      "linea": "Te pedimos por los marineros, los pescadores y los que viajan. Y por la calma en nuestras propias tormentas."
+    },
+    {
+      "tema": "Vestidos de salvación",
+      "ref": "Is 61, 10",
+      "cita": "Me ha vestido con vestidos de salvación, me ha envuelto con un manto de justicia.",
+      "linea": "Que tu escapulario nos recuerde que vamos vestidos de tu protección y que somos de Dios."
+    },
+    {
+      "tema": "Una mujer vestida de sol",
+      "ref": "Ap 12, 1",
+      "cita": "Una gran señal apareció en el cielo: una mujer vestida del sol, y la luna bajo sus pies.",
+      "linea": "Virgen del Carmen, guíanos como una estrella hasta llegar a Dios, y no nos sueltes de la mano."
+    }
+  ]
+}

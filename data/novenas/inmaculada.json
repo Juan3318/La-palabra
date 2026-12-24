@@ -1,0 +1,64 @@
+{
+  "id": "inmaculada",
+  "nombre": "Novena de la Inmaculada",
+  "revisado": false,
+  "proposito": "Para prepararnos a la solemnidad de la Inmaculada Concepción, el 8 de diciembre, en el comienzo del Adviento.",
+  "inicio": "Virgen Inmaculada, llena de gracia desde el primer instante, te miramos con alegría. Prepara nuestro corazón para recibir a Jesús en este Adviento.",
+  "final": "Oh María, sin pecado concebida, ruega por nosotros, que recurrimos a ti.",
+  "dias": [
+    {
+      "tema": "La mujer y su descendencia",
+      "ref": "Gén 3, 15",
+      "cita": "Pongo hostilidad entre ti y la mujer, entre tu descendencia y su descendencia.",
+      "linea": "Desde el principio Dios prometió vencer el mal. En ti, María, empezó a cumplirse."
+    },
+    {
+      "tema": "Has encontrado gracia",
+      "ref": "Lc 1, 30",
+      "cita": "No temas, María, porque has encontrado gracia ante Dios.",
+      "linea": "Dios te miró con amor. Que también nosotros nos sepamos mirados así."
+    },
+    {
+      "tema": "Elegidos para ser santos",
+      "ref": "Ef 1, 4",
+      "cita": "Nos eligió en él antes de la creación del mundo para que fuésemos santos e intachables ante él por el amor.",
+      "linea": "Dios nos pensó antes de que existiéramos. Ayúdanos a responder a ese amor."
+    },
+    {
+      "tema": "Toda hermosa",
+      "ref": "Cant 4, 7",
+      "cita": "Eres toda hermosa, amada mía, no hay defecto en ti.",
+      "linea": "Eres toda de Dios, María. Limpia en nosotros lo que nos impide parecernos a ti."
+    },
+    {
+      "tema": "La virgen dará a luz",
+      "ref": "Is 7, 14",
+      "cita": "Mirad: la virgen está encinta y da a luz un hijo, y le pondrá por nombre Enmanuel.",
+      "linea": "Enmanuel, Dios con nosotros. Que en este Adviento lo esperemos con ilusión."
+    },
+    {
+      "tema": "Nada hay imposible",
+      "ref": "Lc 1, 37",
+      "cita": "Para Dios nada hay imposible.",
+      "linea": "Te traemos lo que nos parece sin salida. Para Dios nada es imposible."
+    },
+    {
+      "tema": "Tú eres la gloria",
+      "ref": "Jdt 15, 9",
+      "cita": "Tú eres la gloria de Jerusalén, tú eres el orgullo de Israel.",
+      "linea": "Eres el orgullo de nuestra familia de fe. Gracias por cuidarnos."
+    },
+    {
+      "tema": "Los limpios de corazón",
+      "ref": "Mt 5, 8",
+      "cita": "Bienaventurados los limpios de corazón, porque ellos verán a Dios.",
+      "linea": "Danos un corazón limpio, sin dobleces, para ver a Dios en los demás."
+    },
+    {
+      "tema": "Sobreabundó la gracia",
+      "ref": "Rom 5, 20",
+      "cita": "Donde abundó el pecado, sobreabundó la gracia.",
+      "linea": "Mañana celebramos tu fiesta. Que la gracia de Dios llene nuestra casa como llenó tu vida."
+    }
+  ]
+}
