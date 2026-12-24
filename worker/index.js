@@ -9,6 +9,7 @@ import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas, ofrecido } from './rato.js';
+import { avisarVisperas, listar as listarNovenas, ponerIntencion as ponerIntencionNovena, proponer as proponerNovena, quitarIntencion as quitarIntencionNovena, unirme as unirmeNovena } from './novenas.js';
 import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, plazoPrevisto, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
@@ -67,6 +68,11 @@ const RUTAS = [
   ['POST', /^\/api\/rosarios\/(\d+)\/alargar$/, alargar],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
+  ['GET', /^\/api\/novenas$/, listarNovenas],
+  ['POST', /^\/api\/novenas$/, proponerNovena],
+  ['POST', /^\/api\/novenas\/([a-z0-9-]+)\/unirme$/, unirmeNovena],
+  ['PUT', /^\/api\/novenas\/([a-z0-9-]+)\/intencion$/, ponerIntencionNovena],
+  ['DELETE', /^\/api\/novenas\/([a-z0-9-]+)\/intencion$/, quitarIntencionNovena],
   ['POST', /^\/api\/rosario\/ofrecido$/, ofrecido],
   ['POST', /^\/api\/presente$/, presente],
   ['GET', /^\/api\/avisos\/clave$/, clave],
@@ -93,7 +99,7 @@ export function crearApp({ jwks }) {
     // cada hora sale lo que esperaba del silencio nocturno (solo a partir de las 8:00 de Madrid).
     async scheduled(evento, env, ctx) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
-      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env), avisarUniones(env), cerrarVencidos(env)]));
+      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env), avisarUniones(env), cerrarVencidos(env), avisarVisperas(env)]));
     },
   };
 }
