@@ -2854,7 +2854,10 @@ test.describe('La capilla · peticiones', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    // Se mira la pantalla ya quieta: los pasos de la oración entran con un fundido de un segundo, y a medias el texto aún está tenue.
+    await page.waitForTimeout(400);
+    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+    await page.addScriptTag({ content: AXE });
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
