@@ -242,6 +242,13 @@ export async function avisarInvitacion(env, x) {
   return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino })));
 }
 
+// La invitación a una novena por una intención: { clave, anonima, autor, autor_id, todos, ids }.
+export async function avisarNovena(env, x) {
+  const quien = quienEs(x), destino = `novena:${x.clave}`;
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a una novena 🙏`, destino })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a una novena 🙏`, destino })));
+}
+
 // «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien la pidió. { rosario, peticion }.
 export async function avisarAyuda(env, { rosario, peticion }) {
   const p = await env.DB.prepare('SELECT p.autor_id, p.anonima, p.para_todos, u.nombre FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticion).first();
@@ -257,4 +264,5 @@ export async function avisarAyuda(env, { rosario, peticion }) {
 // Se borran con ella al darse de baja, para que nadie reciba por la mañana un aviso de algo que ya no existe.
 export const borrarColaDeAutor = (env, uid) => env.DB.prepare(`DELETE FROM avisos_pendientes WHERE destino IN (
   SELECT 'detalle:' || id FROM peticiones WHERE autor_id = ?1
-  UNION SELECT 'rosario:' || r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.autor_id = ?1)`).bind(uid);
+  UNION SELECT 'rosario:' || r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.autor_id = ?1
+  UNION SELECT 'novena:' || n.clave FROM novenas n JOIN peticiones p ON p.id = n.peticion_id WHERE p.autor_id = ?1)`).bind(uid);
