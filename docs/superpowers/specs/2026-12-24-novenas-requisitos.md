@@ -35,7 +35,9 @@ Nota: la Virgen de Medjugorje no tiene fiesta en el calendario litúrgico. La Sa
 
 - [propuesta] La novena aparece en Hoy, dentro de «Orar», **desde la víspera** de su primer día y hasta su último día. Es una línea discreta, como la del Rosario: «Novena de Navidad · empieza mañana» o «Novena de Navidad · día 3 de 9».
 - Si no hay ninguna novena, no aparece nada.
-- Nada de avisos al móvil para el anuncio. Está en Hoy, y quien la quiera la encuentra.
+- **Un aviso por novena (Juan, 24 dic: «la novena también debería generar una notificación a todos»).** [propuesta] La víspera, hacia las 18:00, a quien tenga «Todo» en sus avisos: «Mañana empieza la novena de Navidad. ¿La rezamos juntos? 🙏». Al tocarlo se abre la novena de la familia con «Me uno» a la vista. Unirse cuesta un toque dentro de la app, no desde el propio aviso: en las apps web del iPhone los botones dentro de un aviso no son fiables, y así nadie se une sin querer.
+- Nunca un aviso cada día de la novena (regla de calma). Respeta el silencio de 22:00 a 8:00.
+- [propuesta] En la novena no se dibujan los nueve días con los rezados encendidos: los huecos señalarían lo que falta. Solo «Día 3 de 9».
 
 ## RU-N02. Rezar la novena yo solo
 
@@ -78,4 +80,4 @@ Nota: la Virgen de Medjugorje no tiene fiesta en el calendario litúrgico. La Sa
 ## Lo que queda fuera por ahora
 
 - Novenas de la parroquia o de la diócesis de Getafe: Juan no las ha elegido.
-- Avisos diarios («Hoy es el día 4»). Se descartan por la regla de calma: la novena está en Hoy, y quien quiera la encuentra.
+- Avisos diarios («Hoy es el día 4»): se descartan por la regla de calma. Solo hay un aviso, la víspera.
