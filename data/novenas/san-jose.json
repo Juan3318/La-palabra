@@ -1,0 +1,19 @@
+{
+  "id": "san-jose",
+  "nombre": "Novena a San José",
+  "revisado": false,
+  "proposito": "Para prepararnos a la fiesta de San José, esposo de la Virgen María y custodio de la Sagrada Familia.",
+  "inicio": "En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.\n\nSan José, hombre justo y silencioso, que acogiste a María y cuidaste de Jesús: enséñanos a escuchar a Dios como tú lo escuchaste. Hoy ponemos en tus manos nuestra familia y lo que cada uno lleva en el corazón.",
+  "final": "San José, custodio de la Sagrada Familia, cuida de nuestras casas. Ruega por nosotros.",
+  "dias": [
+    { "tema": "Hombre justo", "ref": "Mt 1, 19", "cita": "José, su esposo, como era justo y no quería difamarla, decidió repudiarla en privado.", "linea": "San José, cuando no entendías, callaste y pensaste en el bien de María. Enséñanos a tratar con delicadeza a los nuestros." },
+    { "tema": "No temas", "ref": "Mt 1, 20", "cita": "José, hijo de David, no temas acoger a María, tu mujer.", "linea": "Hoy ponemos en tus manos los miedos que nos quitan la paz. Ayúdanos a oír, como tú, ese «no temas»." },
+    { "tema": "Hizo lo que le mandó el Señor", "ref": "Mt 1, 24", "cita": "Cuando José se despertó, hizo lo que le había mandado el ángel del Señor.", "linea": "San José, que obedeciste sin muchas palabras, danos un corazón disponible para lo que Dios nos pida hoy." },
+    { "tema": "No había sitio", "ref": "Lc 2, 7", "cita": "Lo envolvió en pañales y lo recostó en un pesebre, porque no había sitio para ellos en la posada.", "linea": "Tú buscaste un lugar para Jesús cuando las puertas se cerraban. Que en nuestra casa siempre haya sitio para él y para quien llama." },
+    { "tema": "Lo presentaron al Señor", "ref": "Lc 2, 22", "cita": "Lo llevaron a Jerusalén para presentarlo al Señor.", "linea": "San José, te pedimos por nuestros hijos y nietos: que los presentemos a Dios con confianza, como tú lo hiciste." },
+    { "tema": "Se levantó de noche", "ref": "Mt 2, 14", "cita": "José se levantó, tomó al niño y a su madre, de noche, se fue a Egipto.", "linea": "Protector en la huida, acompaña a quien hoy vive lejos de casa, a quien tiene miedo y a quien empieza de nuevo." },
+    { "tema": "Te buscábamos angustiados", "ref": "Lc 2, 48", "cita": "Mira que tu padre y yo te buscábamos angustiados.", "linea": "Tú conociste la angustia de buscar a Jesús. Te confiamos a los que se han alejado y a los que los esperan." },
+    { "tema": "Bajó con ellos a Nazaret", "ref": "Lc 2, 51", "cita": "Bajó con ellos y fue a Nazaret y estaba sujeto a ellos.", "linea": "San José, en la vida sencilla de Nazaret Dios estaba en casa. Ayúdanos a encontrarlo en lo de cada día." },
+    { "tema": "El hijo del carpintero", "ref": "Mt 13, 55", "cita": "¿No es el hijo del carpintero?", "linea": "Patrono de los trabajadores, te pedimos por nuestro trabajo y por quien lo busca. Que lo hagamos con amor, como tú." }
+  ]
+}

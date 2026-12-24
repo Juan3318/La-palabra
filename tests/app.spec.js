@@ -994,6 +994,148 @@ test.describe('Orar', () => {
   }
 });
 
+// Novenas, parte 1 (24 dic): la novena del calendario rezada a solas desde Hoy.
+test.describe('Novenas: rezarla a solas', () => {
+  // Los textos de San José hacen de relleno para la novena de Navidad (16–24 dic), que tiene lecturas en la app.
+  const SJ = { ...JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'novenas', 'san-jose.json'), 'utf8')), id: 'navidad', nombre: 'Novena de Navidad' };
+  const textos = (page, revisado) => page.route('**/data/novenas/navidad.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ...SJ, revisado }) }));
+  const revisada = page => textos(page, true);
+  const dia = d => new Date(`2026-12-${15 + d}T10:00:00+01:00`);
+  const fila = page => page.locator('.orar-novena');
+
+  test('sin revisar por el párroco no aparece en ningún sitio', async ({ page }) => {
+    await textos(page, false);
+    const errores = await abrir(page, { hoy: dia(3) });
+    await page.waitForTimeout(500);
+    await expect(fila(page)).toHaveCount(0);
+    expect(errores).toEqual([]);
+  });
+
+  test('un fichero dañado tampoco aparece y no rompe Hoy', async ({ page }) => {
+    await page.route('**/data/novenas/navidad.json', r => r.fulfill({ contentType: 'application/json', body: '{"id":"navidad", roto' }));
+    const errores = await abrir(page, { hoy: dia(3) });
+    await page.waitForTimeout(500);
+    await expect(fila(page)).toHaveCount(0);
+    await expect(page.locator('.orar-rosario')).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test('la víspera dice «Empieza mañana» y no deja rezar todavía', async ({ page }) => {
+    await revisada(page);
+    await abrir(page, { hoy: dia(0) });
+    await expect(fila(page)).toContainText('Novena de Navidad');
+    await expect(fila(page)).toContainText('Empieza mañana');
+    await fila(page).click();
+    await expect(page.locator('#orar')).toContainText('Empieza mañana, 16 de diciembre, y dura nueve días.');
+    await expect(page.getByRole('button', { name: /Amén/ })).toHaveCount(0);
+  });
+
+  test('día 3: se reza, se guarda solo en el móvil y Hoy lo agradece', async ({ page }) => {
+    await revisada(page);
+    const errores = await abrir(page, { hoy: dia(3) });
+    await expect(fila(page)).toContainText('Día 3 de 9 · 10 min');
+    await fila(page).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Día 3 de 9');
+    await expect(page.locator('.nv-tema')).toHaveText(SJ.dias[2].tema);
+    await expect(page.locator('.nv-cita')).toContainText(SJ.dias[2].cita);
+    await expect(page.locator('.nv-cita')).toContainText('Mt 1, 24');
+    await expect(page.locator('.nv-linea')).toHaveText(SJ.dias[2].linea);
+    await expect(page.locator('summary', { hasText: 'Oración para empezar' })).toBeVisible();
+    await expect(page.locator('summary', { hasText: 'Padre nuestro · Ave María · Gloria' })).toBeVisible();
+    await expect(page.locator('#ovSig')).toHaveText('Amén · Día 3 rezado');
+    await page.click('#ovSig');
+    await expect(page.locator('.nv-fin h2')).toHaveText('Día 3 rezado');
+    await expect(page.locator('.nv-fin')).toContainText('Mañana, el día 4.');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-novenas')))).toEqual({ 'navidad-2026': [3] });
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
+    await expect(page.locator('#orar')).toBeHidden();
+    await expect(fila(page)).toContainText('Día 3 rezado · gracias');
+    expect(errores).toEqual([]);
+  });
+
+  test('un día sin rezar no se señala; se pueden rezar los pasados', async ({ page }) => {
+    await revisada(page);
+    await page.addInitScript(() => { if (!sessionStorage.getItem('ini')) { sessionStorage.setItem('ini', 1); localStorage.setItem('pl-novenas', JSON.stringify({ 'navidad-2026': [3] })); } });
+    await abrir(page, { hoy: dia(5) });
+    await expect(fila(page)).toContainText('Día 5 de 9');
+    await fila(page).click();
+    await expect(page.locator('#orar')).not.toContainText(/faltan|perdido|sin rezar|no rezaste/i);
+    const otros = page.getByRole('group', { name: 'Otro día de la novena' });
+    await expect(otros.getByRole('button')).toHaveText(['Día 1', 'Día 2', 'Día 3', 'Día 4']);
+    await expect(otros.locator('[aria-pressed=true], .hecho')).toHaveCount(0);   // nada marca los rezados: no hay huecos
+    await otros.getByRole('button', { name: 'Día 4' }).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Día 4 de 9');
+    await expect(page.locator('.nv-tema')).toHaveText(SJ.dias[3].tema);
+    await page.click('#ovSig');
+    await expect(page.locator('.nv-fin h2')).toHaveText('Día 4 rezado');
+    await expect(page.locator('.nv-fin')).toContainText('Hoy toca el día 5.');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-novenas')))).toEqual({ 'navidad-2026': [3, 4] });
+  });
+
+  test('el último día despide la novena; fuera de sus fechas no hay nada', async ({ page }) => {
+    await revisada(page);
+    await abrir(page, { hoy: dia(9) });
+    await fila(page).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Día 9 de 9');
+    await page.click('#ovSig');
+    await expect(page.locator('.nv-fin')).toContainText('Has rezado la novena. Mañana es la fiesta.');
+    const p2 = await page.context().newPage();
+    await revisada(p2);
+    await abrir(p2, { hoy: dia(10) });
+    await p2.waitForTimeout(500);
+    await expect(fila(p2)).toHaveCount(0);
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`accesible a 360 px con la letra al máximo (${esquema === 'light' ? 'claro' : 'noche'})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await page.setViewportSize({ width: 360, height: 780 });
+      await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+      await revisada(page);
+      await abrir(page, { hoy: dia(3) });
+      await expect(fila(page)).toBeVisible(); await page.waitForTimeout(400);   // como auditar(): sin animaciones a medias
+      const b = await fila(page).boundingBox(); expect(b.height).toBeGreaterThanOrEqual(44); expect(b.x + b.width).toBeLessThanOrEqual(360);
+      await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+      // Solo lo nuevo (el bloque «Orar» y la capa): la portada entera ya se audita en «Accesibilidad».
+      const fallos = async sel => page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')), sel);
+      expect(await fallos('#orarHome'), 'Hoy').toEqual([]);
+      await fila(page).click(); await page.waitForTimeout(300);
+      expect(await fallos('#orar'), 'día de la novena').toEqual([]);
+    });
+  }
+});
+
+// Novenas (24 dic): los textos se publican solo revisados por el párroco; esta prueba vigila que estén completos.
+test.describe('Novenas: textos', () => {
+  const dirN = path.join(RAIZ, 'data', 'novenas');
+  const IDS = ['inmaculada', 'navidad', 'san-jose', 'misericordia', 'espiritu-santo', 'sagrado-corazon', 'medjugorje', 'carmen', 'asuncion', 'por-una-intencion'];
+  const palabras = t => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+  const ficheros = fs.existsSync(dirN) ? fs.readdirSync(dirN).filter(f => f.endsWith('.json')) : [];
+  test('hay al menos una novena', () => expect(ficheros.length).toBeGreaterThan(0));
+  for (const f of ficheros) {
+    test(`novena ${f}: completa, sin código y con la longitud adecuada`, () => {
+      const crudo = fs.readFileSync(path.join(dirN, f), 'utf8');
+      expect(crudo, 'sin HTML').not.toMatch(/[<>]/);
+      const n = JSON.parse(crudo);
+      expect(n.id + '.json').toBe(f);
+      expect(IDS).toContain(n.id);
+      expect(typeof n.revisado).toBe('boolean');
+      expect(palabras(n.nombre)).toBeLessThanOrEqual(8);
+      expect(palabras(n.proposito)).toBeLessThanOrEqual(40);
+      expect(palabras(n.inicio)).toBeGreaterThanOrEqual(10); expect(palabras(n.inicio)).toBeLessThanOrEqual(120);
+      expect(palabras(n.final)).toBeGreaterThanOrEqual(5); expect(palabras(n.final)).toBeLessThanOrEqual(120);
+      expect(n.dias).toHaveLength(9);
+      n.dias.forEach((d, i) => {
+        const q = `${f} día ${i + 1}`;
+        expect(palabras(d.tema), `${q}: tema`).toBeLessThanOrEqual(8);
+        expect(d.ref, `${q}: referencia`).toMatch(/^(\d )?[A-ZÁÉÍÓÚ][a-záéíóú]+ \d+, \d+(-\d+)?$/);
+        expect(palabras(d.cita), `${q}: cita`).toBeGreaterThanOrEqual(3); expect(palabras(d.cita), `${q}: cita`).toBeLessThanOrEqual(45);
+        expect(palabras(d.linea), `${q}: línea`).toBeGreaterThanOrEqual(6); expect(palabras(d.linea), `${q}: línea`).toBeLessThanOrEqual(45);
+      });
+    });
+  }
+});
+
 test.describe('Recuento de uso', () => {
   test('cuenta visitas y acciones de la lista, y nunca envía lo que se escribe', async ({ page }) => {
     const enviados = [];
@@ -2658,6 +2800,14 @@ test.describe('La capilla', () => {
 });
 
 // La capilla, Fase 1B: peticiones, gracias, velas y grupos (y la entrada con números). El servidor se simula.
+// Novenas (24 dic): la app y el servidor calculan las mismas fechas (js/ y worker/novenas-fechas.js).
+test('novenas: las fechas de la app coinciden con las del servidor', async ({ page }) => {
+  const { novenasDelAño } = await import('../worker/novenas-fechas.js');
+  await abrir(page);
+  for (let y = 2026; y <= 2050; y++) expect(await page.evaluate(a => novenasDelAño(a), y), String(y)).toEqual(novenasDelAño(y));
+  expect(await page.evaluate(() => novenasDeHoy('2026-12-18').map(n => [n.id, n.dia]))).toEqual([['navidad', 3]]);
+});
+
 test.describe('La capilla · peticiones', () => {
   const ANA = { nombre: 'Ana', estado: 'aprobado', es_admin: false };
   const HACE = m => new Date(Date.parse('2026-12-13T10:00:00+01:00') - m * 60000).toISOString();

@@ -1,0 +1,101 @@
+/* Novenas, parte 1 (24 dic 2026): la novena del calendario, rezada a solas desde Hoy.
+   Solo aparecen las que el párroco ha revisado («revisado»: true en data/novenas/<id>.json).
+   Lo rezado se guarda solo en este móvil (pl-novenas). Nunca se señala un día sin rezar: no hay
+   puntos ni huecos, solo «Día 3 de 9», y se pueden rezar los días pasados. Usa la capa de orar.js. */
+const nv = { textos: {} };
+async function nvTextos(id) {
+  if (id in nv.textos) return nv.textos[id];
+  nv.textos[id] = null;
+  try {
+    const r = await fetch(`data/novenas/${id}.json`);
+    if (r.ok) { const d = await r.json(); if (d && d.revisado === true && Array.isArray(d.dias) && d.dias.length === 9) nv.textos[id] = d; }
+  } catch {}
+  return nv.textos[id];
+}
+const nvRezadas = () => { const g = guardado('pl-novenas', {}); return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; };
+const nvClave = n => `${n.id}-${n.desde.slice(0, 4)}`;
+const nvHechos = n => { const l = nvRezadas()[nvClave(n)]; return Array.isArray(l) ? l : []; };
+const nvFecha = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
+
+/* La línea dentro de «Orar», en Hoy: desde la víspera hasta el último día. Puede haber dos novenas a la vez. */
+function nvLineaHoy(box) {
+  const hoy = novenasDeHoy(todayISO());
+  if (!hoy.length) return;
+  const caja = elx('div', 'orar-novenas'); box.append(caja);
+  hoy.forEach(async n => { const t = await nvTextos(n.id); if (t && caja.isConnected) caja.append(filaNovena(n, t)); });
+}
+function filaNovena(n, t) {
+  const b = elx('button', 'orar-novena'), hecho = nvHechos(n).includes(n.dia);
+  const ic = elx('span', 'orar-novena-i', '🕯️'), fl = elx('span', 'orar-rosario-flecha', '›');
+  ic.setAttribute('aria-hidden', 'true'); fl.setAttribute('aria-hidden', 'true');
+  const tx = elx('span');
+  tx.append(elx('b', null, t.nombre), elx('small', null, n.dia === 0 ? 'Empieza mañana' : hecho ? `Día ${n.dia} rezado · gracias` : `Día ${n.dia} de 9 · 10 min`));
+  b.append(ic, tx, fl);
+  b.addEventListener('click', () => abrirNovena(n, t));
+  return b;
+}
+
+async function abrirNovena(n, t, dia = n.dia) {
+  Object.assign(orar, { min: 10, noche: false, rosario: null, novena: { n, t, dia }, iso: todayISO(), i: 0, t0: Date.now() });
+  orar.pasos = n.dia === 0 ? ['n-vispera'] : ['n-dia', 'n-fin'];
+  contar('novena');
+  abrirCapa();
+  try { history.pushState({ orar: 1 }, ''); } catch {}
+  try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}
+  clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
+  paso(0);
+}
+function nvPlegable(c, titulo, texto) {
+  const d = elx('details', 'rs-texto'); d.open = guardado('pl-novena-texto', false);
+  d.append(elx('summary', null, titulo));
+  texto.split('\n\n').forEach(p => d.append(elx('p', null, p)));
+  d.addEventListener('toggle', () => guardar('pl-novena-texto', d.open));
+  c.append(d);
+}
+
+/* Lo llama paso() de orar.js para los pasos de la novena */
+function pasoNovena(p, c, sig) {
+  const N = orar.novena, { n, t: tx } = N, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
+  if (p === 'n-vispera') {
+    $('#ovPaso').textContent = tx.nombre;
+    t('h2', 'ov-preg', tx.nombre);
+    t('p', 'ov-mute izq', tx.proposito);
+    t('p', 'nv-cuando', `Empieza mañana, ${nvFecha(n.desde)}, y dura nueve días.`);
+    t('p', 'ov-mute izq peq', 'Cada día son unos diez minutos. La encontrarás aquí, en Hoy.');
+    const bs = t('div', 'ov-btns'), v = elx('button', 'ov-prim', 'Volver a Hoy'); v.addEventListener('click', () => cerrarOrar()); bs.append(v);
+    sig.hidden = true;
+  } else if (p === 'n-dia') {
+    const d = tx.dias[N.dia - 1];
+    $('#ovPaso').textContent = `Día ${N.dia} de 9`;
+    t('h2', 'ov-preg', tx.nombre);
+    t('p', 'nv-tema', d.tema);
+    nvPlegable(c, 'Oración para empezar', tx.inicio);
+    const q = t('blockquote', 'rs-ev nv-cita'); q.append(elx('p', null, `«${d.cita}»`), elx('cite', null, d.ref));
+    t('p', 'nv-linea', d.linea);
+    const tu = t('div', 'ov-tema'); tu.append(elx('h3', 'k', 'Lo tuyo'), elx('p', null, 'En silencio, pon en manos de Dios lo que llevas hoy.'));
+    nvPlegable(c, 'Padre nuestro · Ave María · Gloria', [ORACIONES.padrenuestro, ORACIONES.avemaria, ORACIONES.gloria].join('\n\n'));
+    t('p', 'nv-final', tx.final);
+    // Los días pasados, sin marcar cuáles se rezaron: no hay huecos que señalen lo que falta.
+    if (n.dia > 1) {
+      t('h3', 'k nv-otros-t', 'Otro día de la novena');
+      const g = t('div', 'ov-chips nv-otros'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Otro día de la novena');
+      for (let k = 1; k <= n.dia; k++) {
+        if (k === N.dia) continue;
+        const b = elx('button', null, `Día ${k}`); b.type = 'button';
+        b.addEventListener('click', () => { N.dia = k; paso(0); c.scrollTop = 0; });
+        g.append(b);
+      }
+    }
+    sig.textContent = `Amén · Día ${N.dia} rezado`;
+  } else if (p === 'n-fin') {
+    const r = nvRezadas(), k = nvClave(n), l = nvHechos(n);
+    if (!l.includes(N.dia)) { r[k] = [...l, N.dia].sort((a, b) => a - b); guardar('pl-novenas', r); }
+    $('#ovPaso').textContent = '';
+    const f = t('div', 'nv-fin');
+    const ic = elx('div', 'rs-fin-i', '🕯️'); ic.setAttribute('aria-hidden', 'true');
+    f.append(ic, elx('h2', null, `Día ${N.dia} rezado`));
+    f.append(elx('p', null, N.dia < n.dia ? `Hoy toca el día ${n.dia}.` : n.dia < 9 ? `Mañana, el día ${n.dia + 1}.` : 'Has rezado la novena. Mañana es la fiesta.'));
+    const bs = t('div', 'ov-btns'), v = elx('button', 'ov-prim', 'Volver a Hoy'); v.addEventListener('click', () => cerrarOrar()); bs.append(v);
+    sig.hidden = true;
+  }
+}

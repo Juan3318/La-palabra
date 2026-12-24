@@ -1334,3 +1334,23 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rs-fin-res p{margin:8px 0;font:400 17px/1.45 Inter,sans-serif}
 .rs-fin-res .ov-sec{width:100%;margin-top:12px}
 .rs-fam p.ov-mute{font:400 14px/1.45 Inter,sans-serif}
+
+/* ---------- Novenas, parte 1 (24 dic): en Hoy y su rezo ---------- */
+.orar-novenas{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.orar-novenas:empty{display:none}
+.orar-novena{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;min-height:64px;border:0;border-radius:18px;background:rgba(241,226,201,.08);color:#f1e2c9;text-align:left;cursor:pointer;font:inherit}
+.orar-novena:active{background:rgba(241,226,201,.16)}
+.orar-novena-i{font-size:24px;line-height:1;flex:none;width:32px;text-align:center}
+.orar-novena>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.orar-novena b{font:500 19px/1.2 Fraunces,Georgia,serif}
+.orar-novena small{font:500 13px Inter,sans-serif;color:#c4ae8f}
+.nv-tema{font:500 15px Inter,sans-serif;color:#e8a07a;margin:6px 0 0;letter-spacing:.02em}
+.nv-cita p{font:italic 400 19px/1.45 Fraunces,Georgia,serif}
+.nv-linea{font:400 18px/1.5 Fraunces,Georgia,serif;margin:14px 0 0}
+.nv-final{font:400 17px/1.5 Fraunces,Georgia,serif;margin:16px 0 0}
+.nv-cuando{font:500 17px/1.45 Inter,sans-serif;margin:16px 0 0}
+.nv-otros-t{margin-top:26px}
+.nv-otros{margin-top:10px}
+.nv-fin{text-align:center;padding-top:24px}
+.nv-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
+.nv-fin p{font:400 17px/1.45 Inter,sans-serif}
