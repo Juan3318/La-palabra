@@ -89,3 +89,61 @@ describe('Un rato por todos', () => {
     expect((await pedir('/api/rato/velas', cookie, 'POST', { ids: [] })).estado).toBe(403);
   });
 });
+
+// RU-10 (23 dic): el Rosario rezado solo, ofrecido por lo que pide o agradece la familia.
+describe('Rosario personal ofrecido por la familia', () => {
+  const ofrecer = (m, cuerpo) => pedir('/api/rosario/ofrecido', m.cookie, 'POST', cuerpo);
+  const reaccionDe = (m, id) => env.DB.prepare('SELECT r FROM reacciones WHERE peticion_id = ? AND usuario_id = ?').bind(id, m.id).first().then(f => f?.r || null);
+  const velaDe = (m, id) => env.DB.prepare('SELECT COUNT(*) AS n FROM velas WHERE peticion_id = ? AND usuario_id = ? AND dia = ?').bind(id, m.id, hoyMadrid()).first().then(f => f.n);
+
+  it('enciende la vela en lo elegido y pone «¡Gracias a Dios!» en las acciones de gracias', async () => {
+    const a = await miembro('ro-a1', 'Ana'), b = await miembro('ro-b1', 'Bea');
+    const p1 = await publicar(b, { texto: 'Por la operación' }), p2 = await publicar(b, { texto: 'Por el trabajo' });
+    const g = await publicar(b, { estado: 'gracias', texto: 'Ya está en casa' });
+    const r = await ofrecer(a, { pide: [p1], gracias: [g] });
+    expect(r.estado).toBe(200);
+    expect(r.datos).toEqual({ velas: 1, gracias: 1 });
+    expect(await velaDe(a, p1)).toBe(1); expect(await velaDe(a, p2)).toBe(0);
+    expect(await reaccionDe(a, g)).toBe('gracias');
+  });
+
+  it('«por todo lo que pide la familia»: todas las peticiones abiertas que veo, no las mías ni las de gracias', async () => {
+    const a = await miembro('ro-a2', 'Ana'), b = await miembro('ro-b2', 'Bea'), c = await miembro('ro-c2', 'Carla');
+    const p1 = await publicar(b), p2 = await publicar(b, { texto: 'Por la salud' });
+    const soloC = await publicar(b, { para: { personas: [c.id] } }), mia = await publicar(a);
+    const g = await publicar(b, { estado: 'gracias', texto: 'Gracias' });
+    const r = await ofrecer(a, { todas: true });
+    expect(r.datos.velas).toBeGreaterThanOrEqual(2);
+    expect(await velaDe(a, p1)).toBe(1); expect(await velaDe(a, p2)).toBe(1);
+    expect(await velaDe(a, soloC)).toBe(0); expect(await velaDe(a, mia)).toBe(0);
+    expect(await reaccionDe(a, g)).toBeNull();
+  });
+
+  it('no cambia una reacción que ya tenía, ni vale para lo que no veo, ni lo mío', async () => {
+    const a = await miembro('ro-a3', 'Ana'), b = await miembro('ro-b3', 'Bea'), c = await miembro('ro-c3', 'Carla');
+    const g = await publicar(b, { estado: 'gracias', texto: 'Gracias' });
+    await pedir('/api/reacciones', a.cookie, 'PUT', { gracias: g, r: 'acompano' });
+    const ajena = await publicar(b, { para: { personas: [c.id] } }), mia = await publicar(a);
+    const r = await ofrecer(a, { pide: [ajena, mia], gracias: [g] });
+    expect(r.datos).toEqual({ velas: 0, gracias: 0 });
+    expect(await reaccionDe(a, g)).toBe('acompano');
+    expect(await velaDe(a, ajena)).toBe(0);
+  });
+
+  it('dos veces el mismo día no duplica nada; una vela ya encendida hoy cuenta como encendida', async () => {
+    const a = await miembro('ro-a4', 'Ana'), b = await miembro('ro-b4', 'Bea');
+    const p = await publicar(b);
+    await pedir(`/api/peticiones/${p}/vela`, a.cookie, 'POST', {});
+    const antes = await totalVelas();
+    expect((await ofrecer(a, { pide: [p] })).datos).toEqual({ velas: 1, gracias: 0 });
+    expect((await ofrecer(a, { pide: [p] })).datos).toEqual({ velas: 1, gracias: 0 });
+    expect(await totalVelas()).toBe(antes);
+  });
+
+  it('rechaza lo que no vale y pide estar dentro', async () => {
+    const a = await miembro('ro-a5', 'Ana');
+    for (const c of [{}, { pide: 'x' }, { pide: [0] }, { gracias: [1.5] }, { todas: 'si' }, { pide: Array.from({ length: 101 }, (_, i) => i + 1) }])
+      expect((await ofrecer(a, c)).estado).toBe(400);
+    expect((await llamar('/api/rosario/ofrecido', { metodo: 'POST', cuerpo: { todas: true } })).estado).toBe(401);
+  });
+});
