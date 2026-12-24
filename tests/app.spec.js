@@ -2711,6 +2711,112 @@ test.describe('La capilla · peticiones', () => {
   };
   const abrirLista = async page => { await page.getByRole('button', { name: /^Peticiones/ }).click(); await expect(page.locator('.cap-tarjeta').first()).toBeVisible(); };
 
+  // ---------- RU-10 (boceto del 23 dic): ofrecer el Rosario personal por la familia ----------
+  const abrirRosarioHoy = async (page, miembro = true) => {
+    if (miembro) await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.click('.orar-rosario');
+  };
+  const saltarHastaElFinal = async page => { for (let k = 0; k < 6; k++) await page.click('#ovSig'); await expect(page.locator('#ovPaso')).toHaveText('Letanías'); };
+  const cuerpoDe = (recibido, clave) => recibido.filter(x => x.clave === clave).map(x => JSON.parse(x.cuerpo));
+
+  test('RU-10: quien está en La capilla elige cómo rezar; «Y por la familia» empieza en «solo por lo mío»', async ({ page }) => {
+    const recibido = await servidor(page);
+    await abrirRosarioHoy(page);
+    await expect(page.locator('.ov-preg')).toHaveText('¿Cómo quieres rezar el Rosario hoy?');
+    const yo = page.getByRole('button', { name: /^Rezarlo yo/ }), fam = page.getByRole('button', { name: /^Rezarlo con la familia/ });
+    await expect(yo).toBeVisible(); await expect(fam).toBeVisible();
+    const a = await yo.boundingBox(), b = await fam.boundingBox();
+    expect(Math.abs(a.width - b.width)).toBeLessThan(2); expect(Math.abs(a.height - b.height)).toBeLessThan(2);
+    await expect(page.locator('#ovSig')).toBeHidden();
+    await auditar(page, 'rosario: cómo rezarlo');
+    await yo.click();
+    await expect(page.locator('.ov-preg')).toHaveText(/^Misterios /);
+    const grupo = page.getByRole('radiogroup', { name: 'Ofrecer también por la familia' });
+    await expect(grupo.getByRole('radio', { name: 'No, solo por lo mío' })).toHaveAttribute('aria-checked', 'true');
+    await auditar(page, 'rosario: y por la familia');
+    await saltarHastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('#orar')).toBeHidden();
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([]);   // solo por lo mío: nada sale del móvil
+  });
+
+  test('RU-10: elegir qué ofrecer; al terminar llega la vela y el «¡Gracias a Dios!», y se dice de verdad', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/rosario/ofrecido': { estado: 200, datos: { velas: 1, gracias: 1 } } });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Elegir qué ofrecer' }).click();
+    const pide = page.getByRole('group', { name: 'Pedimos por' }), gracias = page.getByRole('group', { name: 'Damos gracias por' });
+    await expect(pide.getByRole('button')).toHaveText(['Por mi padre, que está ingresado', 'Por una situación difícil', 'Petición 7']);   // no salen las mías
+    await expect(gracias.getByRole('button')).toHaveText(['¡Las pruebas han salido bien!']);
+    await pide.getByRole('button', { name: 'Por mi padre, que está ingresado' }).click();
+    await gracias.getByRole('button', { name: '¡Las pruebas han salido bien!' }).click();
+    await expect(pide.getByRole('button', { name: 'Por mi padre, que está ingresado' })).toHaveAttribute('aria-pressed', 'true');
+    await page.click('#ovSig');
+    await expect(page.locator('.rs-fam-ofr')).toHaveText('Y por la familia: «Por mi padre, que está ingresado» y 1 más');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin h2')).toHaveText('Tu Rosario está rezado');
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    await expect(page.locator('.rs-fin')).toContainText('Y tu «🙌 ¡Gracias a Dios!», en 1 acción de gracias.');
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ pide: [5], gracias: [9] }]);
+    await auditar(page, 'rosario: final con la familia');
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
+    await expect(page.locator('#orar')).toBeHidden();
+  });
+
+  test('RU-10: «Por todo lo que pide la familia» y «Ver todas»', async ({ page }) => {
+    const muchas = [...Array.from({ length: 7 }, (_, i) => PET(20 + i, { texto: `Por la familia ${i}` })), LISTA[4]];
+    const recibido = await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: muchas }, 'POST /api/rosario/ofrecido': { estado: 200, datos: { velas: 7, gracias: 0 } } });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Elegir qué ofrecer' }).click();
+    await expect(page.getByRole('group', { name: 'Pedimos por' }).getByRole('button')).toHaveCount(5);
+    await page.getByRole('button', { name: 'Ver todas las peticiones (7)' }).click();
+    await expect(page.getByRole('checkbox')).toHaveCount(7);
+    await page.getByRole('checkbox', { name: /Por la familia 6/ }).check();
+    await page.getByRole('button', { name: /^Listo/ }).click();
+    await expect(page.getByRole('group', { name: 'Pedimos por' })).toContainText('Por la familia 6');
+    await page.getByRole('radio', { name: 'Por todo lo que pide la familia' }).click();
+    await saltarHastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 7 peticiones de la familia.');
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ todas: true }]);
+  });
+
+  test('RU-10: sin conexión al terminar, se dice y se puede reintentar', async ({ page }) => {
+    let red = false;
+    const recibido = await servidor(page, { 'POST /api/rosario/ofrecido': () => (red ? { estado: 200, datos: { velas: 1, gracias: 0 } } : 'cortar') });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Elegir qué ofrecer' }).click();
+    await page.getByRole('group', { name: 'Pedimos por' }).getByRole('button').first().click();
+    await saltarHastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Sin conexión: tu vela no ha llegado todavía a la familia.');
+    await expect(page.locator('.rs-fin')).not.toContainText('encendida');
+    red = true;
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido').length).toBe(2);
+  });
+
+  test('RU-10: «Rezarlo con la familia» lleva a «Rezar juntos»; sin La capilla, el Rosario empieza como siempre', async ({ page, browser }) => {
+    await servidor(page, { 'GET /api/rosarios': { estado: 200, datos: [] } });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo con la familia/ }).click();
+    await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('#capilla')).toBeVisible();
+    await expect(page.locator('#capT')).toHaveText('Rezar juntos');
+    await page.goBack(); await expect(page.locator('#capT')).not.toHaveText('Rezar juntos');
+    const p2 = await browser.newPage();
+    await servidor(p2);
+    await abrirRosarioHoy(p2, false);
+    await expect(p2.locator('.ov-preg')).toHaveText(/^Misterios /);
+    await expect(p2.getByRole('radiogroup', { name: 'Ofrecer también por la familia' })).toHaveCount(0);
+    await p2.close();
+  });
+
   // ---------- Tarea 7 ----------
   test('entrada: dos puertas 🙏 Peticiones y 🙌 Gracias, sin «Para ti»; «Rezar juntos» solo en «Deja aquí lo que traes»', async ({ page }) => {
     await servidor(page);

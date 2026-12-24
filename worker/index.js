@@ -8,7 +8,7 @@ import { cambiar, darGracias, detalle, encenderVela, listar, publicar, retirar, 
 import { contarNovedad, cambiarNovedad, reaccionar } from './novedades.js';
 import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
-import { rato, velasPorTodas } from './rato.js';
+import { rato, velasPorTodas, ofrecido } from './rato.js';
 import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, plazoPrevisto, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
@@ -67,6 +67,7 @@ const RUTAS = [
   ['POST', /^\/api\/rosarios\/(\d+)\/alargar$/, alargar],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
+  ['POST', /^\/api\/rosario\/ofrecido$/, ofrecido],
   ['POST', /^\/api\/presente$/, presente],
   ['GET', /^\/api\/avisos\/clave$/, clave],
   ['POST', /^\/api\/avisos\/suscripcion$/, suscribir],

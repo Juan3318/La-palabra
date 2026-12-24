@@ -111,6 +111,7 @@ const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; 
 function marcarRezado() {
   const R = orar.rosario; if (R.rezado) return;
   R.rezado = true; contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
+  if (famElegido()) enviarFamilia();   // RU-10: la vela llega al terminar, nunca al empezar
 }
 function entrarConclusion(cual) {
   if (orar.i === PASOS_ROSARIO.length) guardar('pl-rosario-final', cual);
@@ -118,7 +119,9 @@ function entrarConclusion(cual) {
 }
 
 async function abrirRosario(tipo = misteriosDeHoy()) {
-  Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0] }, iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO() });
+  // RU-10: «como» (yo | null), lo que se ofrece por la familia (empieza siempre en «solo por lo mío») y lo que llegó.
+  Object.assign(orar, { min: 20, noche: false, rosario: { tipo, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined },
+    iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO() });
   ponerConclusion(finalElegido());
   contar('rosario');
   abrirCapa();
@@ -140,7 +143,9 @@ function oracionPlegable(c, titulo, texto) {
 /* Lo llama paso() de orar.js para los pasos del Rosario */
 function pasoRosario(p, c, sig, alt) {
   const R = orar.rosario, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
-  if (p === 'r-inicio') {
+  if (p === 'r-inicio' && !R.como && rosarioEnCapilla()) {
+    preguntaComo(t, sig);
+  } else if (p === 'r-inicio') {
     $('#ovPaso').textContent = 'Santo Rosario';
     t('h2', 'ov-preg', `Misterios ${R.tipo}`);
     t('p', 'ov-mute izq', `Se rezan los ${DIAS_MISTERIOS[R.tipo]}. Si prefieres otros, elígelos:`);
@@ -151,6 +156,7 @@ function pasoRosario(p, c, sig, alt) {
       box.append(b);
     });
     if (todasParaRosario().length) ofrecidoPor(t('div', 'ov-tema rs-ofrece'));
+    if (R.como === 'yo') familiaRosario(t('div', 'ov-tema rs-fam'));
     const ini = t('div', 'rs-ini');
     [['En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.', 'Se hace la señal de la cruz'],
      ['Abre, Señor, mis labios.', 'Y mi boca proclamará tu alabanza.'],
@@ -167,6 +173,7 @@ function pasoRosario(p, c, sig, alt) {
     t('p', 'rs-linea', linea);
     const ofr = ofrecimientos()[m];
     if (ofr.length) t('p', 'rs-ofr', 'Lo ofreces por ' + ofr.join(', '));
+    const fo = textoFamilia(); if (fo) t('p', 'rs-ofr rs-fam-ofr', fo);
     else { const pe = t('div', 'rs-peticion'); pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
     // Las cuentas: se tocan al terminar cada oración
     const cuentas = t('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
@@ -211,7 +218,7 @@ function pasoRosario(p, c, sig, alt) {
       const l = elx('button', 'ov-prim', 'Continuar con las letanías');
       l.addEventListener('click', () => { orar.pasos.push('r-letanias'); paso(orar.i + 1); }); bs.append(l);
     }
-    const a = elx('button', faltan ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
+    const a = elx('button', faltan ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', terminarRosario); bs.append(a);
     sig.hidden = true;
   } else if (p === 'r-letanias') {
     entrarConclusion('letanias');
@@ -234,14 +241,168 @@ function pasoRosario(p, c, sig, alt) {
     t('p', 'rs-salve', ORACION_LETANIAS);
     const bs = t('div', 'ov-btns');
     if (faltaSalve) { const s_ = elx('button', 'ov-prim', 'Seguir con la Salve'); s_.addEventListener('click', () => paso(orar.i + 1)); bs.append(s_); }
-    const a = elx('button', faltaSalve ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
+    const a = elx('button', faltaSalve ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', terminarRosario); bs.append(a);
     sig.hidden = !faltaSalve;
     // Al llegar al final de la lista ya se ve «Seguir con la Salve»: el botón fijo se retira para no repetirlo
     if (faltaSalve && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver(([e]) => { if (orar.pasos[orar.i] === 'r-letanias') sig.hidden = e.isIntersecting; else io.disconnect(); }, { root: c });
       io.observe(bs);
     }
+  } else if (p === 'r-fin') {
+    $('#ovPaso').textContent = '';
+    const f = t('div', 'rs-fin');
+    f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'));
+    f.firstChild.setAttribute('aria-hidden', 'true');
+    const res = elx('div', 'rs-fin-res'); res.id = 'rsFinRes'; res.setAttribute('aria-live', 'polite'); f.append(res);
+    pintarFinFamilia(res);
+    const bs = t('div', 'ov-btns'), v = elx('button', 'ov-prim', 'Volver a Hoy');
+    v.addEventListener('click', () => cerrarOrar()); bs.append(v);
+    sig.hidden = true;
   }
+}
+
+/* ---------- RU-10 (boceto del 23 dic): ofrecer el Rosario personal por lo que vive la familia ----------
+   Solo para quien está en La capilla. Antes de empezar se pregunta cómo rezarlo; «Rezarlo yo» añade, debajo de
+   «Ofrecido por…», lo que pide o agradece la familia. Nadie ve que se reza: al terminar llega la vela de siempre
+   a lo que pides y «🙌 ¡Gracias a Dios!» a lo que agradeces. Nada sale del móvil con «solo por lo mío». */
+function rosarioEnCapilla() {
+  if (typeof capLeer !== 'function' || typeof cap === 'undefined') return false;
+  return cap.persona ? cap.persona.estado === 'aprobado' : capLeer('pl-capilla-estado') === 'miembro';
+}
+function preguntaComo(t, sig) {
+  const R = orar.rosario;
+  $('#ovPaso').textContent = 'Santo Rosario';
+  t('h2', 'ov-preg', '¿Cómo quieres rezar el Rosario hoy?');
+  t('p', 'ov-mute izq', `Hoy se rezan los misterios ${R.tipo}.`);
+  const box = t('div', 'rs-como');
+  const op = (ico, tit, sub, fn) => {
+    const b = elx('button'); b.type = 'button';
+    const i = elx('span', 'rs-como-i', ico); i.setAttribute('aria-hidden', 'true');
+    b.append(i, elx('b', null, tit), elx('small', null, sub)); b.addEventListener('click', fn); box.append(b);
+  };
+  op('📿', 'Rezarlo yo', 'A tu ritmo, en este momento', () => { R.como = 'yo'; paso(0); });
+  op('🕯️', 'Rezarlo con la familia', 'Cada uno su misterio, en La capilla', rezarConFamilia);
+  sig.hidden = true;
+}
+// Cierra la oración (y deshace su paso en el historial) antes de abrir «Rezar juntos» en La capilla.
+async function rezarConFamilia() {
+  const espera = history.state && history.state.orar ? new Promise(ok => addEventListener('popstate', ok, { once: true })) : null;
+  cerrarOrar();
+  if (espera) await espera;
+  await abrirCapilla();
+  capIr('juntos');
+}
+const famLista = () => (Array.isArray(orar.rosario.fam) ? orar.rosario.fam : []);
+const famDe = estado => famLista().filter(x => x.estado === estado);
+const famElegidas = () => famLista().filter(x => orar.rosario.famSel.has(x.id));
+function famElegido() {
+  const R = orar.rosario;
+  return R.como === 'yo' && (R.famModo === 'todas' || (R.famModo === 'elegir' && famElegidas().length > 0));
+}
+function textoFamilia() {
+  const R = orar.rosario;
+  if (!famElegido()) return '';
+  if (R.famModo === 'todas') return 'Y por todo lo que pide la familia';
+  const e = famElegidas();
+  return `Y por la familia: «${e[0].texto}»` + (e.length > 1 ? ` y ${e.length - 1} más` : '');
+}
+function familiaRosario(f) {
+  const R = orar.rosario;
+  const pinta = () => {
+    f.innerHTML = ''; f.hidden = false;
+    if (R.fam === null) { f.append(elx('p', 'ov-mute izq peq', 'Buscando lo que pide la familia…')); return; }
+    const h = elx('h3', 'k', 'Y por la familia');
+    if (R.fam === 'error') { f.append(h, elx('p', 'ov-mute izq peq', 'Sin conexión: hoy lo ofreces por lo tuyo. Lo de la familia aparecerá al volver a tener red.')); return; }
+    const pide = famDe('pide'), gr = famDe('gracias');
+    if (!pide.length && !gr.length) { f.hidden = true; return; }
+    if (R.famVer) { listaCompleta(R.famVer); return; }
+    f.append(h);
+    const g = elx('div', 'rs-modos'); g.setAttribute('role', 'radiogroup'); g.setAttribute('aria-label', 'Ofrecer también por la familia');
+    [['nada', 'No, solo por lo mío'], ['elegir', 'Elegir qué ofrecer'], ['todas', 'Por todo lo que pide la familia']].forEach(([k, txt]) => {
+      if (k === 'todas' && !pide.length) return;
+      const b = elx('button', null, txt); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', R.famModo === k);
+      b.addEventListener('click', () => { R.famModo = k; pinta(); });
+      g.append(b);
+    });
+    f.append(g);
+    if (R.famModo === 'elegir') {
+      grupo('🙏', 'Pedimos por', pide, 5, 'Ver todas las peticiones', 'pide');
+      grupo('🙌', 'Damos gracias por', gr, 3, 'Ver todas las acciones de gracias', 'gracias');
+    } else if (R.famModo === 'todas') {
+      f.append(elx('p', 'ov-mute izq peq', `Tu vela llegará a todo lo que pide la familia: ${pide.length} ${pide.length === 1 ? 'petición' : 'peticiones'}.`));
+    }
+    f.append(elx('p', 'ov-mute izq peq rs-fam-priv', 'Nadie ve que rezas el Rosario. Al terminar, solo llega tu vela a lo que pides y tu «🙌 ¡Gracias a Dios!» a lo que agradeces.'));
+  };
+  // Cinco peticiones y tres acciones de gracias a la vista (más lo ya elegido); el resto en «Ver todas».
+  const grupo = (ico, titulo, items, max, verTxt, cual) => {
+    if (!items.length) return;
+    const tit = elx('p', 'rs-fam-t'); tit.append(elx('span', null, ico + ' '), titulo); tit.firstChild.setAttribute('aria-hidden', 'true'); f.append(tit);
+    const box = elx('div', 'ov-chips rs-fam-chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', titulo);
+    items.filter((x, i) => i < max || R.famSel.has(x.id)).forEach(x => {
+      const b = elx('button', null, x.texto); b.type = 'button'; b.setAttribute('aria-pressed', R.famSel.has(x.id));
+      b.addEventListener('click', () => { R.famSel.has(x.id) ? R.famSel.delete(x.id) : R.famSel.add(x.id); pinta(); });
+      box.append(b);
+    });
+    f.append(box);
+    if (items.length > max) {
+      const v = elx('button', 'rs-vertodas', `${verTxt} (${items.length})`); v.type = 'button';
+      v.addEventListener('click', () => { R.famVer = cual; pinta(); f.scrollIntoView({ block: 'start' }); });
+      f.append(v);
+    }
+  };
+  const listaCompleta = cual => {
+    const items = famDe(cual), titulo = cual === 'pide' ? 'Pedimos por' : 'Damos gracias por';
+    f.append(elx('h3', 'k', titulo), elx('p', 'ov-mute izq peq', 'Elige por qué ofreces tu Rosario. Puedes elegir varias.'));
+    const ul = elx('div', 'rs-fam-lista');
+    items.forEach(x => {
+      const l = elx('label'), c = elx('input'); c.type = 'checkbox'; c.checked = R.famSel.has(x.id);
+      c.addEventListener('change', () => { c.checked ? R.famSel.add(x.id) : R.famSel.delete(x.id); listo.textContent = listoTxt(); });
+      const tx = elx('span'); tx.append(elx('b', null, x.texto), elx('small', null, x.autor || 'Alguien de la familia'));
+      l.append(c, tx); ul.append(l);
+    });
+    const listoTxt = () => { const n = items.filter(x => R.famSel.has(x.id)).length; return n ? `Listo · ${n} ${n === 1 ? 'elegida' : 'elegidas'}` : 'Listo'; };
+    const listo = elx('button', 'ov-prim rs-fam-listo', listoTxt()); listo.type = 'button';
+    listo.addEventListener('click', () => { R.famVer = null; pinta(); f.scrollIntoView({ block: 'start' }); });
+    f.append(ul, listo);
+  };
+  if (R.fam === null) {
+    api('/api/peticiones?filtro=familia').then(r => { R.fam = r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => !x.mia) : 'error'; })
+      .catch(() => { R.fam = 'error'; }).finally(() => { if (f.isConnected) pinta(); });
+  }
+  pinta();
+}
+function enviarFamilia() {
+  const R = orar.rosario;
+  const cuerpo = R.famModo === 'todas' ? { todas: true } : (() => {
+    const e = famElegidas(), pide = e.filter(x => x.estado === 'pide').map(x => x.id), gracias = e.filter(x => x.estado === 'gracias').map(x => x.id);
+    return { ...(pide.length ? { pide } : {}), ...(gracias.length ? { gracias } : {}) };
+  })();
+  R.famRes = 'enviando';
+  api('/api/rosario/ofrecido', { metodo: 'POST', cuerpo })
+    .then(r => { R.famRes = r.estado === 200 ? r.datos : 'error'; })
+    .catch(() => { R.famRes = 'error'; })
+    .finally(() => { const e = $('#rsFinRes'); if (e) pintarFinFamilia(e); });
+}
+// «Terminar»: si se ofreció por la familia, antes de salir se dice lo que ha llegado; si no, se sale como siempre.
+function terminarRosario() {
+  const R = orar.rosario;
+  if (R && R.famRes !== undefined) { orar.pasos.push('r-fin'); paso(orar.pasos.length - 1); } else cerrarOrar();
+}
+const rsPlural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+function pintarFinFamilia(e) {
+  const r = orar.rosario.famRes; e.innerHTML = '';
+  if (r === undefined) return;
+  if (r === 'enviando') { e.append(elx('p', 'ov-mute', 'Llevando tu vela a la familia…')); return; }
+  if (r === 'error') {
+    e.append(elx('p', null, 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
+    const b = elx('button', 'ov-sec', 'Reintentar'); b.type = 'button';
+    b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
+    e.append(b); return;
+  }
+  if (r.velas) e.append(elx('p', null, `Tu vela ya está encendida en ${rsPlural(r.velas, 'petición', 'peticiones')} de la familia.`));
+  if (r.gracias) e.append(elx('p', null, `${r.velas ? 'Y tu' : 'Tu'} «🙌 ¡Gracias a Dios!», en ${rsPlural(r.gracias, 'acción de gracias', 'acciones de gracias')}.`));
+  if (r.velas) e.append(elx('p', 'ov-mute', 'Quien lo pidió lo verá en su petición, como cualquier vela.'));
+  if (!r.velas && !r.gracias) e.append(elx('p', 'ov-mute', 'Lo que elegiste ya no está en La capilla.'));
 }
 
 /* «Ofrecido por…» al empezar el Rosario */
