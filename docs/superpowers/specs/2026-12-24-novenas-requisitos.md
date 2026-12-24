@@ -19,7 +19,7 @@ Las fechas se calculan con el calendario de la app; las que dependen de la Pascu
 |---|---|---|
 | Inmaculada Concepción | 29 nov – 7 dic | 8 dic |
 | Navidad | 16 – 24 dic | 25 dic |
-| San José | 10 – 18 mar | 19 mar (si cae en Semana Santa, la fiesta se traslada: comprobarlo cada año) |
+| San José | 10 – 18 mar | 19 mar; si cae en Semana Santa (2035, 2046), se adelanta al sábado anterior al Domingo de Ramos (norma de 2008: confirmarla con el párroco) |
 | Divina Misericordia | Viernes Santo – sábado de la octava de Pascua | 2.º domingo de Pascua |
 | Espíritu Santo | los 9 días antes de Pentecostés | Pentecostés |
 | Sagrado Corazón | los 9 días antes de su fiesta | viernes, 19 días después de Pentecostés |
