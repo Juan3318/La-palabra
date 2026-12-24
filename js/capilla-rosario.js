@@ -532,19 +532,23 @@ CAP_PANTALLAS.juntos = () => {
     return abiertos.length ? abiertos.map(rosFila)
       : [capEl('p', { clase: 'ros-invita', texto: 'Cada uno reza un misterio desde su casa, y entre todos se completa el Rosario.' })];
   });
+  // Las novenas (capilla-novenas.js) van delante de los Rosarios, y su «Empezar» entre los dos de siempre.
+  const novenas = capEl('div', { clase: 'nv-lista-marcha' });
+  const tiles = capEl('div', { clase: 'cap-tiles dos' },
+    capEl('button', { type: 'button', clase: 'cap-tile ancho', on: () => capIr('pedir', { estado: 'rosario' }) },
+      capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '📿' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario viviente' }),
+      capEl('span', { clase: 'cap-tile-s', texto: 'Cada uno su misterio, a su ritmo' })),
+    // Aún no existe (Fase 3): se anuncia, pero no es un botón que no haga nada.
+    capEl('div', { clase: 'cap-tile ancho prox' },
+      capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '🕯️' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario a una hora' }),
+      capEl('span', { clase: 'cap-tile-s', texto: 'Todos a la vez · próximamente' })));
+  if (typeof nvEnJuntos === 'function') nvEnJuntos(novenas, tiles);
+  const enlace = (texto, pantalla) => capEl('button', { type: 'button', clase: 'ros-memoria-enl', on: () => capIr(pantalla) },
+    capEl('span', { texto }), capEl('span', { 'aria-hidden': 'true', texto: '›' }));
   return [capSubCab('Rezar juntos'), capMsg(),
-    capEl('section', { 'aria-labelledby': 'rosMarchaT' }, capEl('h2', { clase: 'ros-k', id: 'rosMarchaT', texto: 'En marcha' }), enMarcha),
-    capEl('section', { 'aria-labelledby': 'rosEmpezarT' }, capEl('h2', { clase: 'ros-k', id: 'rosEmpezarT', texto: 'Empezar uno' }),
-      capEl('div', { clase: 'cap-tiles dos' },
-        capEl('button', { type: 'button', clase: 'cap-tile ancho', on: () => capIr('pedir', { estado: 'rosario' }) },
-          capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '📿' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario viviente' }),
-          capEl('span', { clase: 'cap-tile-s', texto: 'Cada uno su misterio, a su ritmo' })),
-        // Aún no existe (Fase 3): se anuncia, pero no es un botón que no haga nada.
-        capEl('div', { clase: 'cap-tile ancho prox' },
-          capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '🕯️' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario a una hora' }),
-          capEl('span', { clase: 'cap-tile-s', texto: 'Todos a la vez · próximamente' })))),
-    capEl('button', { type: 'button', clase: 'ros-memoria-enl', on: () => capIr('ros-memoria') },
-      capEl('span', { texto: 'Rosarios ya rezados' }), capEl('span', { 'aria-hidden': 'true', texto: '›' }))];
+    capEl('section', { 'aria-labelledby': 'rosMarchaT' }, capEl('h2', { clase: 'ros-k', id: 'rosMarchaT', texto: 'En marcha' }), novenas, enMarcha),
+    capEl('section', { 'aria-labelledby': 'rosEmpezarT' }, capEl('h2', { clase: 'ros-k', id: 'rosEmpezarT', texto: 'Empezar uno' }), tiles),
+    enlace('Rosarios ya rezados', 'ros-memoria'), enlace('Novenas ya rezadas', 'nv-memoria')];
 };
 
 // La memoria: lo rezado entre todos y lo mío, para dar gracias. Nunca lo que faltó.

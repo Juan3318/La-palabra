@@ -214,7 +214,7 @@ const AVISOS_VISTAS = {
 };
 
 /* ---------- abrir la app desde un aviso ---------- */
-const AVISO_DESTINO = /^(detalle:\d{1,9}|rosario:\d{1,9}|para-ti|admin|capilla)$/;
+const AVISO_DESTINO = /^(detalle:\d{1,9}|rosario:\d{1,9}|novena:[a-z0-9-]{1,40}|para-ti|admin|capilla)$/;
 async function irAlAviso(destino) {
   if (!AVISO_DESTINO.test(destino || '')) return;
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
@@ -223,6 +223,7 @@ async function irAlAviso(destino) {
   if (cap.vista !== 'miembro') return;
   if (destino.startsWith('detalle:')) capIr('detalle', { id: Number(destino.slice(8)) });
   else if (destino.startsWith('rosario:')) capIr('rosario', { id: Number(destino.slice(8)) });
+  else if (destino.startsWith('novena:')) capIr('novena', { clave: destino.slice(7) });
   // «capilla», y también «para-ti» de avisos enviados antes de retirar «Para ti»: la entrada.
   else if (capNav.pantalla !== 'portada') capIr('portada');
 }

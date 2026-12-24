@@ -21,13 +21,15 @@ const capCampo = (id, etiqueta, control, ayuda) => capEl('div', { clase: 'campo'
 /* ---------- pedir oración / dar gracias ---------- */
 CAP_PANTALLAS.pedir = d => {
   // «rosario»: convocar un Rosario viviente; los pasos 1 y 2 son los de pedir oración y hay un paso 3 (capilla-rosario.js).
-  const estado = d.estado === 'gracias' ? 'gracias' : d.estado === 'rosario' ? 'rosario' : 'pide';
+  // «novena»: proponer una novena por una intención; su paso 3 está en capilla-novenas.js.
+  const estado = ['gracias', 'rosario', 'novena'].includes(d.estado) ? d.estado : 'pide';
   capBorrador = capBorradores[estado] || (capBorradores[estado] = { estado, texto: '', para: { todos: true }, anonima: false });
   if (estado === 'rosario' && d.paso === 3) return rosConvocarPaso3(capBorrador);
+  if (estado === 'novena' && d.paso === 3) return nvProponerPaso3(capBorrador);
   return d.paso === 2 ? capPedirPaso2(estado) : capPedirPaso1(estado);
 };
-const capTituloPedir = estado => estado === 'gracias' ? 'Dar gracias' : estado === 'rosario' ? 'Rezar un Rosario juntos' : 'Pedir oración';
-const capPasos = estado => estado === 'rosario' ? 3 : 2;
+const capTituloPedir = estado => ({ gracias: 'Dar gracias', rosario: 'Rezar un Rosario juntos', novena: 'Rezar una novena juntos' })[estado] || 'Pedir oración';
+const capPasos = estado => estado === 'rosario' || estado === 'novena' ? 3 : 2;
 // Cambia de paso sin apilar otra entrada: el «atrás» del móvil sale de «Pedir»; «‹» vuelve al paso 1.
 function capPaso(paso) {
   capNav.datos = { ...capNav.datos, paso }; capNav.foco = true;
@@ -87,7 +89,8 @@ function capPedirPaso2(estado) {
   const b = capBorrador;
   let grupos = [], familia = [];
   const resumen = capEl('p', { clase: 'cap-resumen', id: 'capResumen', 'aria-live': 'polite' });
-  const enviar = estado === 'rosario'
+  const enviar = estado === 'novena' ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) capPaso(3); }, true, 'capEnviar')
+    : estado === 'rosario'
     ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) { const n = capInvitados(b, grupos, familia); if (n !== b.invitados) b.misterios = null; b.invitados = n; capPaso(3); } }, true, 'capEnviar')
     : capBoton('Enviar', () => capEnviar(estado, grupos, enviar), true, 'capEnviar');
   const anon = capEl('p', { clase: 'cap-aviso-anon', texto: 'En un grupo pequeño, lo que escribes puede dar pistas de quién eres.' });
