@@ -1069,10 +1069,10 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .panel-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .panel-fechas[hidden],#panelCualCaja[hidden]{display:none}
 .panel-resumen{margin:14px 0 4px;font-weight:600}
-.panel-cifras{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.panel-cifras{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));gap:10px}
 .panel-cifra{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .panel-cifra b{display:block;font:600 1.9em Fraunces,serif;line-height:1.1}
-.panel-cifra span{display:block}
+.panel-cifra>span{display:block}
 .panel-cifra small,.panel-familia small{display:block;margin-top:4px;color:var(--mute);font-size:.88em}
 .panel-tarjeta{margin:14px 0;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .panel-tarjeta h3{margin:0 0 8px;font:600 1.05em Inter,sans-serif}
@@ -1082,7 +1082,7 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .pb-barra{height:12px;border-radius:6px;background:linear-gradient(var(--rub),var(--rub)) 0/var(--ancho,0%) 100% no-repeat,var(--soft)}
 .pb-n{text-align:right}
 .panel-cifra .nowrap,.panel-familia .nowrap{white-space:nowrap}
-.panel-familia{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:0}
+.panel-familia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px 12px;margin:0}
 .panel-familia dd{margin:0;text-align:right}
 .panel-acciones{display:grid;gap:10px;margin:18px 0 8px}
 .panel-acciones[hidden]{display:none}

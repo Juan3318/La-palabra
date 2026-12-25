@@ -2637,9 +2637,9 @@ test.describe('La capilla', () => {
   const SOLICITUD = { id: 7, nombre: 'Ana', correo: 'ana@ejemplo.es', creado_en: '2026-12-13T09:30:00Z' };
   const MIEMBROS = [{ id: 1, nombre: 'Juan', nombre_google: 'Juan', correo: 'juan@ejemplo.es', es_admin: true, aprobado_en: '2026-12-13T08:00:00Z' }, { id: 3, nombre: 'Pedro', nombre_google: 'pedrito', correo: 'pedro@ejemplo.es', es_admin: false, aprobado_en: '2026-12-14T08:00:00Z' }];
   // Abre «Más» con La capilla activa y una sesión recordada en el móvil (sin pasar por La capilla).
-  const abrirMas = async page => {
+  const abrirMas = async (page, hoy = HOY) => {
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
-    await abrir(page, { ruta: '/?capilla=1' });
+    await abrir(page, { ruta: '/?capilla=1', hoy });
     await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
     await page.click('#perfilBtn'); await expect(page.locator('#perfil')).toBeVisible();
   };
@@ -3090,16 +3090,18 @@ test.describe('La capilla', () => {
     actual: { desde: q.get('desde'), hasta: q.get('hasta'), ...TOT(q.get('tipo') ? {} : { activos: null }) },
     antes: q.get('cdesde') ? { desde: q.get('cdesde'), hasta: q.get('chasta'), ...TOT({ peticiones: 18, gracias: 3, velas: 121, activos: q.get('tipo') ? 11 : null, peticiones_vistas: 18, peticiones_con_vela: 17, horas_primera_vela: 3, miembros: 15 }) } : null,
     semanas: Array.from({ length: 12 }, (_, k) => ({ inicio: '2026-09-' + String(7 + k).padStart(2, '0'), peticiones: k })),
-    datos_desde: '2026-11-20' } });
+    datos_desde: '2026-09-01' } });
   const conPanel = (extra = {}) => conAdmin({ 'GET /api/admin/panel': r => PANEL(new URL(r.url()).searchParams), ...extra });
-  const abrirPanel = async page => { await abrirMas(page); await page.click('#abrirAdmin'); await page.click('#abrirPanel'); await expect(page.locator('#panel')).toBeVisible(); };
+  // El panel se prueba el 20 de diciembre: con 20 días de mes ya se puede comparar (hacen falta 7).
+  const DIA20 = new Date('2026-12-20T10:00:00+01:00');
+  const abrirPanel = async (page, hoy = DIA20) => { await abrirMas(page, DIA20); await page.clock.setFixedTime(hoy); await page.click('#abrirAdmin'); await page.click('#abrirPanel'); await expect(page.locator('#panel')).toBeVisible(); };
   const consultas = recibido => recibido.filter(r => r.clave === 'GET /api/admin/panel').map(r => Object.fromEntries(new URLSearchParams(r.busqueda)));
 
   test('panel: por defecto, este mes comparado con el anterior', async ({ page }) => {
     const recibido = await servidor(page, conPanel());
     await abrirPanel(page);
-    await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso), comparado con noviembre de 2026.');
-    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'mes', desde: '2026-12-01', hasta: '2027-01-01', cdesde: '2026-11-01', chasta: '2026-12-01' });
+    await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso), comparado con los mismos días de noviembre de 2026 (hasta el 20 de noviembre).');
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'mes', desde: '2026-12-01', hasta: '2027-01-01', cdesde: '2026-11-01', chasta: '2026-11-21' });
     const cifra = n => page.locator('.panel-cifra').nth(n);
     await expect(cifra(0)).toContainText('22'); await expect(cifra(0)).toContainText('peticiones'); await expect(cifra(0)).toContainText('Antes: 18 · +4 (+22 %)');
     await expect(cifra(1)).toContainText('Antes: 3 · +3');
@@ -3116,8 +3118,8 @@ test.describe('La capilla', () => {
     await abrirPanel(page);
     await page.selectOption('#panelTipo', 'año');
     await page.selectOption('#panelComparar', 'año');
-    await expect(page.locator('#panelResumen')).toHaveText('2026 (en curso), comparado con 2025.');
-    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'año', desde: '2026-01-01', hasta: '2027-01-01', cdesde: '2025-01-01', chasta: '2026-01-01' });
+    await expect(page.locator('#panelResumen')).toHaveText('2026 (en curso), comparado con los mismos días de 2025 (hasta el 20 de diciembre).');
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'año', desde: '2026-01-01', hasta: '2027-01-01', cdesde: '2025-01-01', chasta: '2025-12-21' });
     await page.selectOption('#panelTipo', 'trimestre');
     await page.selectOption('#panelCual', { index: 1 });
     await expect(page.locator('#panelResumen')).toHaveText('3.er trimestre de 2026, comparado con 3.er trimestre de 2025.');
@@ -3143,7 +3145,7 @@ test.describe('La capilla', () => {
     await abrirPanel(page);
     await page.selectOption('#panelComparar', 'año');
     await expect(page.locator('.panel-cifra').first()).toContainText('sin datos de entonces');
-    await expect(page.locator('#panel')).toContainText('Hay datos desde el 20 de noviembre de 2026');
+    await expect(page.locator('#panel')).toContainText('Hay datos desde el 1 de septiembre de 2026');
   });
 
   test('panel: exportar a PDF crea el fichero y lo abre en el menú de compartir del móvil', async ({ page }) => {
@@ -3163,7 +3165,7 @@ test.describe('La capilla', () => {
     expect(pdf.nombre).toBe('la-capilla-informe-2026-12-01.pdf');
     expect(pdf.tipo).toBe('application/pdf');
     expect(pdf.texto.startsWith('%PDF-')).toBe(true);
-    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\), comparado con noviembre de 2026.', 'Exportado el 2 de diciembre de 2026',
+    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\), comparado con los mismos días de noviembre de 2026 \\(hasta el 20 de noviembre\\).', 'Exportado el 20 de diciembre de 2026',
       'Peticiones', '+4 \\(+22 %\\)', 'Totales de la familia, sin nombres ni textos', '/DCTDecode', 'Retiradas por su autor', 'Peticiones por semana']) expect(pdf.texto).toContain(t);
     // Con todas las filas no cabe en una hoja: las semanas pasan a la segunda, y las dos llevan el pie.
     expect(pdf.texto).toContain('/Count 2');
@@ -3187,7 +3189,7 @@ test.describe('La capilla', () => {
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
     expect(descarga.suggestedFilename()).toBe('la-capilla-panel-2026-12-01.csv');
     const csv = fs.readFileSync(await descarga.path(), 'utf8');
-    expect(csv).toContain('Cifra;Diciembre de 2026 (en curso);Noviembre de 2026;Diferencia');
+    expect(csv).toContain('Cifra;Diciembre de 2026 (en curso);Noviembre de 2026 (hasta el 20 de noviembre);Diferencia');
     expect(csv).toContain('Peticiones;22;18;4');
     expect(csv).toContain('Bajas;menos de 3;menos de 3;');
     expect(csv).toContain('Para un grupo;5;5;0');
@@ -3207,6 +3209,90 @@ test.describe('La capilla', () => {
     await expect(comparte).toContainText('Retiradas por su autor');
     await expect(p).toContainText('Ya acompañaron el periodo anterior');
     await expect(p).toContainText('Horas hasta dar paso (mediana)');
+  });
+
+  // ---------- Panel: que diga la verdad (revisión del 25 dic 2026) ----------
+  const conDatos = cambia => conPanel({ 'GET /api/admin/panel': r => { const x = PANEL(new URL(r.url()).searchParams); cambia(x.datos); return x; } });
+
+  test('panel: con menos de 7 días de periodo en curso no compara, y dice por qué', async ({ page }) => {
+    const recibido = await servidor(page, conPanel());
+    await abrirPanel(page, HOY);                                          // 2 de diciembre
+    await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso). Se podrá comparar cuando lleve al menos 7 días.');
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'mes', desde: '2026-12-01', hasta: '2027-01-01' });
+    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await expect(page.locator('#panelDatos')).not.toContainText('Antes');
+    await page.selectOption('#panelTipo', 'semana');
+    await expect(page.locator('#panelResumen')).toContainText('(en curso). Se podrá comparar cuando termine.');
+    await page.selectOption('#panelCual', { index: 1 });                  // una semana ya terminada se compara entera
+    await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'semana', desde: '2026-11-23', hasta: '2026-11-30', cdesde: '2026-11-16', chasta: '2026-11-23' });
+  });
+
+  test('panel: el 30 de marzo se compara con febrero entero, sin pasarse a marzo', async ({ page }) => {
+    const recibido = await servidor(page, conPanel());
+    await abrirPanel(page, new Date('2027-03-30T10:00:00+02:00'));
+    await expect.poll(() => consultas(recibido).at(-1)).toMatchObject({ cdesde: '2027-02-01', chasta: '2027-03-01' });
+    await expect(page.locator('#panelResumen')).toHaveText('Marzo de 2027 (en curso), comparado con febrero de 2027.');
+  });
+
+  test('panel: si del periodo anterior solo hay una parte, enseña la cifra pero no la diferencia', async ({ page }) => {
+    await servidor(page, conDatos(d => { d.datos_desde = '2026-11-10'; }));
+    await abrirPanel(page);
+    await expect(page.locator('#panelDatos')).toContainText('Solo hay datos desde el 10 de noviembre de 2026: las cifras de antes están incompletas y no se calcula la diferencia.');
+    await expect(page.locator('.panel-cifra').first()).toContainText('Antes: 18');
+    await expect(page.locator('#panelDatos')).not.toContainText('%');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
+    expect(fs.readFileSync(await descarga.path(), 'utf8')).toContain('Peticiones;22;18;\r\n');
+  });
+
+  test('panel: la gráfica no pinta ceros de cuando no se contaba, y avisa de la semana en curso', async ({ page }) => {
+    const semanas = ['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'].map((inicio, k) => ({ inicio, peticiones: k }));
+    await servidor(page, conDatos(d => { d.datos_desde = '2026-12-03'; d.semanas = semanas; }));
+    await abrirPanel(page);
+    await expect(page.locator('.panel-barras li')).toHaveCount(3);        // fuera la del 23 al 29 de noviembre
+    await expect(page.locator('.panel-barras li').first()).toContainText('30 nov');
+    await expect(page.locator('#panelBarrasT').locator('..')).toContainText('La última semana aún no ha terminado.');
+  });
+
+  test('panel: horas y días con un decimal como mucho, también en la hoja de cálculo', async ({ page }) => {
+    await servidor(page, conDatos(d => { Object.assign(d.actual, { horas_primera_vela: 3.1666666666666665, dias_respuesta: 0.4, horas_paso: 5.216666666666667 }); d.antes.horas_paso = 2.04; }));
+    await abrirPanel(page);
+    const p = page.locator('#panel');
+    await expect(p).toContainText('La mitad recibió la primera vela en 3,2 horas o menos.');
+    await expect(p).toContainText('La mitad dio gracias en menos de un día.');
+    await expect(p).toContainText('Antes: 2 · +3,2');
+    await expect(p).not.toContainText(/\d[.,]\d{2}/);
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
+    expect(fs.readFileSync(await descarga.path(), 'utf8')).toContain('Horas hasta dar paso (mediana);5,2;2;3,2');
+  });
+
+  test('panel: a 360 px y con la letra al máximo, ningún texto se sale de su tarjeta', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await servidor(page, conPanel());
+    await abrirPanel(page);
+    await page.selectOption('#panelComparar', 'año');
+    await expect(page.locator('.panel-cifra').first()).toContainText('sin datos de entonces');
+    for (const letra of ['100%', '150%']) {
+      const fuera = await page.evaluate(l => {
+        document.querySelector('#panel').style.fontSize = l;
+        return [...document.querySelectorAll('.panel-cifra, .panel-tarjeta')].flatMap(t => {
+          const limite = t.getBoundingClientRect().right;
+          const textos = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), mal = [];   // se miden las letras, no las cajas
+          while (textos.nextNode()) { const r = document.createRange(); r.selectNodeContents(textos.currentNode); if (r.getBoundingClientRect().right > limite + 0.5) mal.push(textos.currentNode.data); }
+          return mal;
+        });
+      }, letra);
+      expect(fuera, letra).toEqual([]);
+    }
+  });
+
+  test('uso: toda acción que el código cuenta está en la lista permitida (si no, se pierde sin avisar)', () => {
+    const dir = path.join(RAIZ, 'js');
+    const lista = fs.readFileSync(path.join(dir, 'uso.js'), 'utf8').match(/USO_ACCIONES = new Set\(\[([\s\S]*?)\]\)/)[1];
+    const permitidas = new Set([...lista.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]));
+    const usadas = fs.readdirSync(dir).flatMap(f => [...fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/\bcontar\(([^)]*)\)/g)])
+      .flatMap(m => [...m[1].matchAll(/'([a-z]+(?:-[a-z0-9]+)*)'/g)].map(x => x[1])).filter(a => a !== 'gracias');   // «estado === 'gracias'» es la condición, no una acción
+    expect(usadas.length).toBeGreaterThan(20);
+    expect(usadas.filter(a => !permitidas.has(a))).toEqual([]);
   });
 
   test('panel: sin conexión lo dice y deja reintentar', async ({ page }) => {
