@@ -1,5 +1,5 @@
 /* orar.js — «Orar»: un rato de oración guiada con el Evangelio del día, y «Cerrar el día» por la noche.
-   Pasos: respirar → qué llevas hoy → la Palabra → meditar → para hoy (con silencio) → rezo por → oración final.
+   Pasos: respirar → qué llevas hoy → la Palabra (con el Evangelio entero) → meditar → para hoy (silencio) → rezo por → oración final.
    De noche: respirar → cómo ha ido el día → pedir perdón → buenas noches.
    Las meditaciones están en data/meditaciones/AAAA-MM.json (preparadas con ayuda de IA); si un día no tiene,
    se usa una meditación sencilla con el Evangelio de ese día. Lo personal (lo que llevas, por quién rezas,
@@ -34,11 +34,11 @@ const PETICION = {
   gracias: 'Señor, gracias por todo lo bueno que me has dado.',
   duelo: 'Señor, dale el descanso eterno a quien echo de menos, y consuélame con la esperanza del encuentro.',
 };
-const SILENCIO = { 2: 20, 5: 45, 10: 90 };            // segundos de silencio sugerido en «Para hoy»
+const SILENCIO = { 2: 30, 5: 60, 10: 180 };           // segundos de silencio en «Para hoy»
 const PARRAFOS = { 2: 1, 5: 3, 10: 5 };               // párrafos de la meditación según el tiempo
 
 const repintarAyer = [];   // filas de «Ayer pusiste en sus manos» que se repintan al tocar un tema
-const orar = { meds: {}, pasos: [], i: 0, min: 5, t0: 0, tick: null, lock: null, med: null, noche: false };
+const orar = { meds: {}, pasos: [], i: 0, min: 5, t0: 0, tick: null, lock: null, med: null, noche: false, ev: null, evAbierto: false, enSilencio: false };
 const guardado = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -142,7 +142,8 @@ async function abrirOrar(min, noche = false) {
   const day = allDays().find(d => d.date === state.date); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
-  Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass), iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
+  Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
+    ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: min === 10, iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
   orar.pasos = noche ? ['respira', 'noche', 'perdon', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
   contar(noche ? 'orar-noche' : 'orar-' + min);
@@ -180,11 +181,12 @@ function vela() {
   const total = orar.min * 60_000, f = Math.min(1, (Date.now() - orar.t0) / total);
   $('#ovCera').style.height = (8 + 62 * (1 - f)) + 'px';
   const fin = $('#ovFin');
-  if (f >= 1 && fin.hidden && !orar.noche && !orar.rosario && !orar.novena) { fin.hidden = false; }
+  if (orar.enSilencio) fin.hidden = true;   // nada interrumpe el silencio: el aviso espera al paso siguiente
+  else if (f >= 1 && fin.hidden && !orar.noche && !orar.rosario && !orar.novena) { fin.hidden = false; }
 }
 
 function paso(i) {
-  pararVoz(); clearInterval(orar.sil); orar.alSeguir = null;
+  pararVoz(); clearInterval(orar.sil); orar.enSilencio = false; orar.alSeguir = null;
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
@@ -196,11 +198,19 @@ function paso(i) {
   } else if (p.startsWith('n-')) {
     pasoNovena(p, c, sig);
   } else if (p === 'respira') {
-    t('div', 'ov-resp').setAttribute('aria-hidden', 'true');
-    t('p', 'ov-big', 'Respira despacio.');
-    t('p', 'ov-mute', orar.noche ? 'Ha terminado el día. Estás en presencia de Dios.' : 'Estás en presencia de Dios. No tienes que decir nada todavía.');
-    if (orar.noche) t('p', 'ov-mute', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
-    sig.textContent = 'Estoy listo';
+    const luz = t('div', 'ov-resp'); luz.setAttribute('aria-hidden', 'true');
+    if (orar.noche) {
+      t('p', 'ov-big', 'Respira despacio.');
+      t('p', 'ov-mute', 'Ha terminado el día. Estás en presencia de Dios.');
+      t('p', 'ov-mute', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+      sig.textContent = 'Estoy listo';
+    } else {
+      luz.classList.add('menor');
+      t('p', 'ov-suave', 'Respira despacio. Estás en presencia de Dios.');
+      t('p', 'ov-big', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+      t('p', 'ov-suave', 'Ven, Espíritu Santo. Abre mi corazón a tu Palabra.');
+      sig.textContent = 'Empezar';
+    }
   } else if (p === 'temas') {
     t('h2', 'ov-preg', '¿Qué llevas hoy en el corazón?');
     t('p', 'ov-mute izq', 'Elige lo que quieras. La meditación te hablará también de eso.');
@@ -266,22 +276,22 @@ function paso(i) {
     sig.textContent = 'Seguir';
   } else if (p === 'palabra') {
     t('p', 'ov-ev', `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
-    botonOir(c, [med.frase]);
+    pasoEvangelio(c, med.frase);
     sig.textContent = 'Meditar';
   } else if (p === 'meditar') {
     const ps = med.meditacion.slice(0, PARRAFOS[orar.min] || 3);
     botonOir(c, ps); c.lastChild.classList.add('arriba');
     ps.forEach((x, k) => { const e = t('p', 'ov-med', x); e.style.animationDelay = (k * 0.6) + 's'; });
-    if (med.ia) t('p', 'ov-ia', 'Preparado con ayuda de IA a partir del Evangelio del día.');
-    sig.textContent = 'Seguir';
-  } else if (p === 'hoy') {
-    t('h2', 'ov-preg', med.pregunta);
-    silencio(c, SILENCIO[orar.min] || 45, 'Quédate en silencio con esta pregunta.');
+    // Lo que llevas en el corazón, a la luz de la Palabra. Va aquí para que la pantalla del silencio quede limpia
     const temas = med.temas || TEMA_GENERICO;
     temasDeHoy().forEach(k => {
       const nom = (TEMAS_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
       const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
     });
+    if (med.ia) t('p', 'ov-ia', 'Preparado con ayuda de IA a partir del Evangelio del día.');
+    sig.textContent = 'Seguir';
+  } else if (p === 'hoy') {
+    pantallaSilencio(c, med.pregunta, SILENCIO[orar.min] || 60);
     sig.textContent = 'Seguir';
   } else if (p === 'rezo') {
     rezoPor(c);
@@ -330,8 +340,75 @@ function paso(i) {
   // Puntos discretos de avance y foco al principio del paso (para lectores de pantalla)
   const dots = $('#ovDots'); dots.innerHTML = '';
   orar.pasos.forEach((_, k) => dots.append(elx('i', k === orar.i ? 'on' : k < orar.i ? 'ya' : '')));
-  $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
+  if (!orar.enSilencio) $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
   requestAnimationFrame(() => { c.scrollTop = 0; const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+}
+
+/* La Palabra: la frase y, debajo, el Evangelio entero. En 10 minutos ya está abierto; en 2 y 5 lo abre un botón.
+   Si ese día no hay Evangelio cargado, queda solo la frase. */
+function pasoEvangelio(c, frase) {
+  const ev = orar.ev;
+  // «Escuchar» lee lo que se ve en ese momento. Al oído, el libro sin los números de los versículos.
+  botonOir(c, () => [frase, ...(ev && orar.evAbierto ? [ev.ref.replace(/\s+\d+\s*,.*$/, '') + '.', ...ev.body].flatMap(trozosVoz) : [])]);
+  if (!ev) return;
+  const mostrar = () => {
+    const box = elx('div', 'ov-evangelio'), h = elx('h2', null, ev.ref); box.append(h);
+    let resaltada = false;
+    ev.body.forEach(txt => {
+      const p = elx('p'), i = resaltada ? -1 : buscarFrase(txt, frase);
+      if (i < 0) p.textContent = txt;
+      else { resaltada = true; p.append(txt.slice(0, i), elx('mark', null, txt.slice(i, i + frase.length)), txt.slice(i + frase.length)); }
+      box.append(p);
+    });
+    c.append(box); return h;
+  };
+  if (orar.evAbierto) { mostrar(); return; }
+  const b = elx('button', 'ov-leer', 'Leer el Evangelio entero');
+  b.addEventListener('click', () => {
+    pararVoz(); orar.evAbierto = true; b.remove();   // queda abierto si se vuelve atrás a releerlo
+    const h = mostrar(); h.tabIndex = -1; h.focus({ preventScroll: true });
+    h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  });
+  c.append(b);
+}
+/* Dónde está la frase, palabra por palabra, en un párrafo (-1 si no está). Solo se admite que cambie la mayúscula inicial. */
+function buscarFrase(txt, frase) {
+  const i = txt.indexOf(frase);
+  return i >= 0 ? i : txt.indexOf(frase[0].toLowerCase() + frase.slice(1));
+}
+/* Los párrafos muy largos se leen por partes: algunas voces del móvil se cortan con textos largos */
+function trozosVoz(txt) {
+  const out = [];
+  while (txt.length > 1800) { let k = txt.lastIndexOf('. ', 1800); if (k < 400) k = 1800; out.push(txt.slice(0, k + 1)); txt = txt.slice(k + 1).trim(); }
+  return [...out, txt];
+}
+
+/* Una pantalla solo para el silencio: la pregunta, una luz y un aro que se completa en `seg` segundos.
+   Al terminar no avanza sola: ofrece «Quedarme más» (otro silencio igual) junto a «Seguir», que está siempre.
+   Se puede usar desde cualquier paso de la oración: pantallaSilencio(c, pregunta, segundos). */
+function pantallaSilencio(c, pregunta, seg) {
+  const h = elx('h2', 'ov-preg sil-preg', pregunta), sil = elx('div', 'sil'), txt = elx('p', 'sil-txt'), mas = $('#ovAlt');
+  sil.setAttribute('aria-hidden', 'true'); sil.append(elx('span', 'sil-aro'), elx('span', 'sil-luz'));
+  c.classList.add('ov-silencio'); c.append(h, sil, txt);
+  orar.enSilencio = true; $('#ovFin').hidden = true;
+  const dicho = seg < 60 ? `${seg} segundos` : seg === 60 ? '1 minuto' : `${seg / 60} minutos`;
+  const empezar = () => {
+    const t0 = Date.now();
+    mas.hidden = true; sil.classList.remove('fin');
+    txt.textContent = 'Quédate en silencio con esta pregunta.';
+    $('#ovLive').textContent = `Empieza el silencio: ${dicho}.`;   // al lector de pantalla, solo el principio y el final
+    const pinta = () => {
+      const f = Math.min(1, (Date.now() - t0) / (seg * 1000)); sil.style.setProperty('--f', f);
+      if (f < 1) return;
+      clearInterval(orar.sil); sil.classList.add('fin'); mas.hidden = false;
+      txt.textContent = 'Cuando quieras, sigue.';
+      $('#ovLive').textContent = 'Ha terminado el silencio. Cuando quieras, sigue.';
+    };
+    clearInterval(orar.sil); orar.sil = setInterval(pinta, 250); pinta();
+  };
+  mas.textContent = 'Quedarme más';
+  mas.onclick = () => { empezar(); h.focus({ preventScroll: true }); };   // el botón desaparece: el foco vuelve a la pregunta
+  empezar();
 }
 
 /* Pedir perdón, al cerrar el día. Textos aprobados por el párroco: no se cambia ni una palabra.
@@ -401,14 +478,14 @@ function rezoPor(c) {
   f.addEventListener('submit', e => { e.preventDefault(); const nn = n.value.trim(); if (!nn) { n.focus(); return; } if (!anadirIntencion(nn, m.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = m.value = ''; pinta(); n.focus(); });
 }
 
-/* Escuchar el paso en voz alta, con la voz del móvil */
-function botonOir(c, textos) {
+/* Escuchar el paso en voz alta, con la voz del móvil. `leer`: los textos, o una función que los da al tocar */
+function botonOir(c, leer) {
   if (!('speechSynthesis' in window)) return;
   const b = elx('button', 'ov-oir'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Escuchar</span>';
   b.addEventListener('click', () => {
     if (b.classList.contains('on')) { pararVoz(); return; }
     pararVoz(); b.classList.add('on'); b.querySelector('span').textContent = 'Parar';
-    let i = 0; const v = webVoice();
+    let i = 0; const v = webVoice(), textos = typeof leer === 'function' ? leer() : leer;
     const sig = () => {
       if (!b.classList.contains('on')) return;
       if (i >= textos.length) { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; return; }
