@@ -32,6 +32,7 @@ Solo en los móviles con `pl-solas` = 1. Se activa con `?solas=1` (se quita con 
 > «A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.
 
 ## Límites conocidos
+- El teclado del iPhone solo se puede imitar en las pruebas. La pantalla se ajusta una vez, con el teclado asentado; recolocarla con cada tecla la hacía parpadear (25 dic).
 - El teclado y el dictado son del móvil: la app no controla lo que hacen con lo que se escribe.
 - Al cambiar de app se tapa la hoja, pero no se puede garantizar que el iPhone no guarde antes la miniatura.
 - La pantalla solo se mantiene encendida en los móviles que lo permiten.

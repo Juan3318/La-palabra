@@ -327,12 +327,34 @@ test.describe('A solas con Él · para todos', () => {
     if (letra) await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
     await preparar(page); await entrar(page); await boton(page, 'Con enfado').click(); await page.locator('#asHoja').focus();
     await page.evaluate(v => { Object.defineProperty(visualViewport, 'height', { value: v, configurable: true }); visualViewport.dispatchEvent(new Event('resize')); }, visible);
-    await page.fill('#asHoja', (SECRETO + '\n').repeat(20));
+    await page.fill('#asHoja', (SECRETO + '\n').repeat(20)); await page.waitForTimeout(400);   // la pantalla se ajusta una vez, con el teclado ya asentado
     const b = await boton(page, 'Ponerlo en sus manos').boundingBox(), a = await page.locator('#asHoja').boundingBox();
     expect(b.y + b.height).toBeLessThanOrEqual(visible); expect(b.height).toBeGreaterThanOrEqual(44);
     expect(Math.min(a.y + a.height, b.y) - a.y).toBeGreaterThan(80);   // y queda sitio para ver lo que se escribe
     await page.evaluate(v => { Object.defineProperty(visualViewport, 'height', { value: v, configurable: true }); visualViewport.dispatchEvent(new Event('resize')); }, h);
     await expect(boton(page, 'Prefiero decírselo en silencio')).toBeVisible();
+  });
+
+  // Visto por Juan en su iPhone (25 dic): al escribir, la pantalla parpadeaba. Con cada tecla el iPhone mueve un poco
+  // lo que queda a la vista (visualViewport); si la app se recoloca cada vez, los dos se persiguen. Aquí se imita ese vaivén.
+  test('al escribir con el teclado abierto, la pantalla no se mueve ni parpadea', async ({ page }) => {
+    await preparar(page); await entrar(page); await boton(page, 'Con enfado').click(); await page.locator('#asHoja').focus();
+    const cambios = await page.evaluate(async () => {
+      const vv = visualViewport, poner = (alto, top) => { for (const [k, v] of [['height', alto], ['offsetTop', top]]) Object.defineProperty(vv, k, { value: v, configurable: true });
+        vv.dispatchEvent(new Event('resize')); vv.dispatchEvent(new Event('scroll')); };
+      const espera = ms => new Promise(ok => setTimeout(ok, ms));
+      poner(430, 0); await espera(1000);
+      let n = 0; const o = new MutationObserver(l => { n += l.length; });
+      o.observe(document.querySelector('#orar'), { attributes: true, attributeFilter: ['class', 'style'], subtree: true });
+      const h = document.querySelector('#asHoja'), sitio = () => { const r = h.getBoundingClientRect(); return `${r.top},${r.height}`; }, sitios = new Set([sitio()]);
+      for (let i = 0; i < 20; i++) {   // teclas con pausas normales: a veces asoma la barra de sugerencias, a veces la vista se desplaza
+        h.value += 'a'; h.dispatchEvent(new Event('input', { bubbles: true }));
+        poner(i % 2 ? 474 : 430, i % 3 ? 0 : 30); sitios.add(sitio()); await espera(30); sitios.add(sitio());
+        poner(430, 0); await espera(i % 4 ? 60 : 300); sitios.add(sitio());
+      }
+      return { n, sitios: sitios.size };
+    });
+    expect(cambios).toEqual({ n: 0, sitios: 1 });
   });
 
   for (const [nombre, esquema, w, letra] of [['claro', 'light', 390], ['noche', 'dark', 390], ['360 px y letra al máximo', 'light', 360, '26'], ['360 px, noche y letra al máximo', 'dark', 360, '26']]) test(`WCAG 2.2 AA y nada se sale: ${nombre}`, async ({ page }) => {

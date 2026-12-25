@@ -1462,13 +1462,13 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .as-silencio{margin-top:14px;min-height:54px;padding:8px 14px;border:1px solid rgba(241,226,201,.4);border-radius:18px;background:none;color:#f1e2c9;font:600 16px/1.3 Inter,sans-serif;cursor:pointer}
 .ov-c.as-hoja>:is(:first-child,:last-child){margin-top:0;margin-bottom:0}
 .ov-c.as-hoja{padding-top:22px;-webkit-mask-image:none;mask-image:none}   /* sin velo: recortaría el borde de la hoja */
-.as-hoja>#asHoja{flex:1 0 150px;margin-top:18px;padding:16px 18px;border:0;border-radius:18px;background:#f7efe0;color:#2a2420;font:400 20px/1.5 Fraunces,Georgia,serif;resize:none;animation:none}
+.as-hoja>#asHoja{zoom:1;flex:1 0 150px;margin-top:18px;padding:16px 18px;border:0;border-radius:18px;background:#f7efe0;color:#2a2420;font:400 calc(20px*var(--fsk,1))/1.5 Fraunces,Georgia,serif;resize:none;animation:none}
 .as-pie{display:flex;flex-direction:column;gap:12px;padding:10px 28px 22px}
 .as-pie>*,.as-btns>*{padding:8px 14px;line-height:1.3;text-align:center}
 .as-pie>*{zoom:var(--fsk,1)}
 /* Con el teclado abierto manda la hoja: el título queda solo para el lector de pantalla y el botón, justo encima del teclado */
 .as-teclado .as-hoja .ov-preg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ov.as-teclado{box-shadow:0 0 0 100vmax #140f0b}   /* que no asome La capilla mientras el teclado sube o baja */
+.ov.as-teclado{padding-bottom:max(var(--as-hueco,0px),env(safe-area-inset-bottom))}   /* lo que tapa el teclado; el fondo sigue entero */
 .as-teclado .ov-c.as-hoja{padding-top:4px;padding-bottom:8px}
 .as-teclado .as-hoja .as-exp{margin-top:0;font-size:14px}
 .as-teclado .as-hoja #asHoja{flex-basis:90px;margin-top:8px}
