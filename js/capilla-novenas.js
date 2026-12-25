@@ -234,7 +234,7 @@ const NV_A_QUIEN = [
 function nvProponerAQuien(b) {
   if (!b.textos) b.textos = 'por-una-intencion';
   const opcion = ([id, ico, nombre, sub]) => {
-    const o = capOpcion('radio', 'nvAQuien', `nvQ-${id}`, nombre, b.textos === id, () => { b.textos = id; }, sub);
+    const o = capOpcion('radio', 'nvAQuien', `nvQ-${id}`, nombre, b.textos === id, () => { b.textos = id; pintarVer(); }, sub);
     o.classList.add('nv-quien-op');
     o.insertBefore(capEl('span', { clase: 'nv-quien-i', 'aria-hidden': 'true', texto: ico }), o.lastChild);
     o.hidden = id !== 'por-una-intencion';
@@ -242,12 +242,21 @@ function nvProponerAQuien(b) {
     return o;
   };
   const virgen = capEl('p', { clase: 'nv-quien-g', texto: 'La Virgen' });
+  // Qué se reza en la novena elegida: los nueve días, plegados, para quien quiera mirarlo antes de proponerla.
+  const ver = capEl('details', { clase: 'nv-ver' }), lista = capEl('ol', { clase: 'nv-ver-l' });
+  ver.append(capEl('summary', { texto: 'Ver qué se reza cada día' }), lista);
+  const pintarVer = (id = b.textos) => nvTextos(id).then(t => {
+    if (!t || b.textos !== id) return;   // si se cambió de novena mientras llegaba, manda la última
+    lista.replaceChildren(...t.dias.map(x => capEl('li', {}, capEl('b', { texto: x.tema }), ' · ', capEl('span', { texto: x.ref }))));
+  });
+  pintarVer();
   return [
     capSubCab('Rezar una novena juntos', () => capPaso(2)),
     capEl('p', { clase: 'cap-paso', texto: 'Paso 3 de 4' }),
     capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿A quién rezamos?' }),
       ...NV_A_QUIEN.filter(x => !x[4]).map(opcion), virgen, ...NV_A_QUIEN.filter(x => x[4]).map(opcion)),
+    ver,
     capMsg(),
     capEl('div', { clase: 'cap-pie-fijo' }, capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', () => capPaso(4), true, 'capEnviar'))),
   ];
@@ -304,7 +313,8 @@ function nvProponerPaso4(b) {
 
 /* ---------- la memoria: lo rezado entre todos, para dar gracias ---------- */
 function nvMem(v) {
-  const mes = NV_MESES(v.hasta).toLocaleDateString('es-ES', { month: 'long', timeZone: 'UTC' });
+  const d = NV_MESES(v.hasta), otroAño = v.hasta.slice(0, 4) !== todayISO().slice(0, 4);
+  const mes = d.toLocaleDateString('es-ES', { month: 'long', timeZone: 'UTC', ...(otroAño ? { year: 'numeric' } : {}) });
   const quien = v.tipo === 'intencion' ? (v.autor ? ` · lo pidió ${v.autor}` : ' · lo pidió alguien de la familia') : '';
   const que = v.tipo === 'calendario' ? `la ${nvMinuscula(v.nombre)}` : 'la novena';
   return capEl('button', { type: 'button', clase: 'ros-mem nv-mem', on: () => capIr('novena', { clave: v.clave }) },
