@@ -6348,3 +6348,71 @@ test.describe('Orar: «Y cómo estás»', () => {
     expect(enviados.map(u => new URL(u).searchParams.get('p'))).toEqual(['/navegador', 'orar-5', 'orar-terminada']);
   });
 });
+
+// Mudanza a lapalabradehoy.org (boceto aprobado por Juan, 25 dic 2026): el aviso solo sale en la dirección antigua
+test.describe('Mudanza', () => {
+  const ANTIGUA = 'https://juan3318.github.io/La-palabra/';
+  const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+  const IPHONE = () => Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', configurable: true });
+  // Sirve los ficheros del proyecto en la dirección antigua, sin salir a internet ni contar visitas de verdad
+  const servirAntigua = async page => {
+    await page.route('https://lapalabrs.goatcounter.com/**', r => r.fulfill({ status: 204, body: '' }));
+    await page.route(ANTIGUA + '**', r => {
+      const f = decodeURIComponent(new URL(r.request().url()).pathname.replace('/La-palabra/', '')) || 'index.html', ruta = path.join(RAIZ, f);
+      return fs.existsSync(ruta) && fs.statSync(ruta).isFile() ? r.fulfill({ body: fs.readFileSync(ruta), contentType: TIPOS[path.extname(ruta)] || 'application/octet-stream' }) : r.fulfill({ status: 404, body: '' });
+    });
+  };
+
+  test('en la dirección antigua avisa, lleva a la nueva y no invita a instalar la antigua', async ({ page }) => {
+    await page.addInitScript(IPHONE);
+    await servirAntigua(page);
+    const errores = await abrir(page, { ruta: ANTIGUA });
+    const aviso = page.getByRole('region', { name: 'Nos hemos mudado' });
+    await expect(aviso).toBeVisible();
+    await expect(aviso.locator('p')).toHaveText('La Palabra de hoy está ahora en lapalabradehoy.org. Aquí dejarán de llegar lecturas nuevas.');
+    await expect(aviso.getByRole('link', { name: 'Abrir la nueva' })).toHaveAttribute('href', 'https://lapalabradehoy.org/');
+    await expect(page.locator('#install')).toBeHidden();
+    await page.click('#leerBtn');                                                     // leyendo no estorba
+    await expect(aviso).toBeHidden();
+    await page.click('#backBtn');
+    await expect(aviso).toBeVisible();
+    await page.locator('.orar-min').first().click();                                  // y se puede seguir rezando
+    await expect(page.locator('#orar')).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test('sigue avisando cuando a la antigua ya no le queden lecturas', async ({ page }) => {
+    await servirAntigua(page);
+    await abrir(page, { ruta: ANTIGUA, pdfs: {}, esperar: false, hoy: new Date('2027-03-10T10:00:00+01:00') });
+    await expect(page.locator('#empty')).toBeVisible();
+    await expect(page.locator('#mudanza')).toBeVisible();
+  });
+
+  test('en las demás direcciones no sale, y la × de instalar está dentro de su aviso', async ({ page }) => {
+    await page.addInitScript(IPHONE);
+    await abrir(page);
+    await expect(page.locator('#mudanza')).toBeHidden();
+    const caja = await page.locator('#install').boundingBox(), x = await page.locator('#installX').boundingBox();
+    expect(x.y).toBeGreaterThanOrEqual(caja.y);
+    expect(x.y + x.height).toBeLessThanOrEqual(caja.y + caja.height + 1);
+    expect(x.x + x.width).toBeLessThanOrEqual(caja.x + caja.width + 1);
+    await page.click('#installX');
+    await expect(page.locator('#install')).toBeHidden();
+  });
+
+  for (const esquema of ['light', 'dark']) test(`a 360 px y con la letra al máximo, en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ colorScheme: esquema });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servirAntigua(page);
+    await abrir(page, { ruta: ANTIGUA });
+    await page.waitForTimeout(700);
+    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    const fallos = await page.evaluate(async () => (await axe.run('#mudanza', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
+    expect(fallos).toEqual([]);
+    const b = await page.locator('#mudanza a').boundingBox();
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    expect(b.x + b.width).toBeLessThanOrEqual(360);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  });
+});
