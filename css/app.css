@@ -956,7 +956,7 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-puerta-sub{color:var(--mute);font-size:15px}
 .cap-puerta-ico{font-size:28px;line-height:1}
 /* Entrada: velas de hoy y «te tiene presente» (solo con datos verdaderos; sin ellos no aparecen) */
-.cap-arriba:empty,.cap-abajo:empty{display:none}
+.cap-abajo:empty{display:none}
 .cap-velas-hoy{margin:6px 0 12px;text-align:center;color:var(--mute);font-size:16px}
 .cap-abrazo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;text-align:left;cursor:pointer}
 .cap-abrazo-ico{font-size:26px;line-height:1}
