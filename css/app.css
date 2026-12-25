@@ -1386,3 +1386,8 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .nv-rezo .ov-tema{background:var(--card);border:1px solid var(--line)}
 .nv-rezo .ov-tema .k{color:var(--cap-ink)}
 .nv-rezo .ov-tema p,.nv-rezo .rs-texto p{color:var(--ink)}
+
+/* Novena por una intención: «¿A quién rezamos?» */
+.cap-opciones .nv-quien-op{align-items:center}
+.cap-opciones .nv-quien-op .nv-quien-i{display:block;flex:none;font-size:22px;line-height:1;width:28px;text-align:center}
+.nv-quien-g{margin:14px 4px 2px;font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}

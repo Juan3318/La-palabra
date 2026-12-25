@@ -21,15 +21,16 @@ const capCampo = (id, etiqueta, control, ayuda) => capEl('div', { clase: 'campo'
 /* ---------- pedir oración / dar gracias ---------- */
 CAP_PANTALLAS.pedir = d => {
   // «rosario»: convocar un Rosario viviente; los pasos 1 y 2 son los de pedir oración y hay un paso 3 (capilla-rosario.js).
-  // «novena»: proponer una novena por una intención; su paso 3 está en capilla-novenas.js.
+  // «novena»: proponer una novena por una intención; sus pasos 3 (a quién se reza) y 4 (cuándo) están en capilla-novenas.js.
   const estado = ['gracias', 'rosario', 'novena'].includes(d.estado) ? d.estado : 'pide';
   capBorrador = capBorradores[estado] || (capBorradores[estado] = { estado, texto: '', para: { todos: true }, anonima: false });
   if (estado === 'rosario' && d.paso === 3) return rosConvocarPaso3(capBorrador);
-  if (estado === 'novena' && d.paso === 3) return nvProponerPaso3(capBorrador);
+  if (estado === 'novena' && d.paso === 3) return nvProponerAQuien(capBorrador);
+  if (estado === 'novena' && d.paso === 4) return nvProponerPaso4(capBorrador);
   return d.paso === 2 ? capPedirPaso2(estado) : capPedirPaso1(estado);
 };
 const capTituloPedir = estado => ({ gracias: 'Dar gracias', rosario: 'Rezar un Rosario juntos', novena: 'Rezar una novena juntos' })[estado] || 'Pedir oración';
-const capPasos = estado => estado === 'rosario' || estado === 'novena' ? 3 : 2;
+const capPasos = estado => estado === 'novena' ? 4 : estado === 'rosario' ? 3 : 2;
 // Cambia de paso sin apilar otra entrada: el «atrás» del móvil sale de «Pedir»; «‹» vuelve al paso 1.
 function capPaso(paso) {
   capNav.datos = { ...capNav.datos, paso }; capNav.foco = true;

@@ -244,9 +244,10 @@ export async function avisarInvitacion(env, x) {
 
 // La invitación a una novena por una intención: { clave, anonima, autor, autor_id, todos, ids }.
 export async function avisarNovena(env, x) {
-  const quien = quienEs(x), destino = `novena:${x.clave}`;
-  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a una novena 🙏`, destino })));
-  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a una novena 🙏`, destino })));
+  // x.a: a quién se reza, «» o « a San José»; nunca el texto de la intención.
+  const quien = quienEs(x), destino = `novena:${x.clave}`, a_quien = x.a || '';
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a una novena${a_quien} 🙏`, destino })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a una novena${a_quien} 🙏`, destino })));
 }
 
 // «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien la pidió. { rosario, peticion }.

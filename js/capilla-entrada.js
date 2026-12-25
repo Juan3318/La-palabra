@@ -95,15 +95,18 @@ function capTile(icono, texto, alPulsar, id) {
     capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: icono }), capEl('span', { clase: 'cap-tile-x', texto }));
 }
 
-// «Rezar juntos» lleva un número cuando tengo un misterio por rezar: solo si es verdad, y sin red no se dice nada.
+// «Rezar juntos» lleva un número una sola vez: cuando te toca tu misterio o el primer día de una novena (capContarJuntos).
+// Solo si es verdad, y sin red no se dice nada.
 function capNumeroJuntos(b) {
-  api('/api/rosarios').then(r => {
-    if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !b.isConnected) return;
-    const n = r.datos.filter(x => x.misterio_pendiente).length;
-    if (!n) return;
+  capContarJuntos().then(({ rosarios, novenas }) => {
+    const n = rosarios + novenas;
+    if (!n || !b.isConnected || b.querySelector('.cap-tile-n')) return;
     b.append(capEl('span', { clase: 'cap-tile-n', 'aria-hidden': 'true', texto: n > 9 ? '9+' : String(n) }));
-    b.setAttribute('aria-label', n === 1 ? 'Rezar juntos, tienes un misterio por rezar' : `Rezar juntos, tienes ${n} misterios por rezar`);
-  }).catch(() => {});
+    const partes = [];
+    if (rosarios) partes.push(rosarios === 1 ? 'tienes un misterio por rezar' : `tienes ${rosarios} misterios por rezar`);
+    if (novenas) partes.push(novenas === 1 ? 'hoy empieza una novena' : `hoy empiezan ${novenas} novenas`);
+    b.setAttribute('aria-label', `Rezar juntos, ${partes.join(' y ')}`);
+  });
 }
 
 CAP_PANTALLAS.portada = () => {
