@@ -82,10 +82,10 @@ function capResumen(b, grupos, familia) {
   const lista = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
   return { ok: true, texto: nombres.length === 1 ? `Lo verá ${lista}, ${como}.` : `Lo verán ${nombres.length} personas: ${lista}, ${como}.` };
 }
-// A quién va, para decirlo en el cierre: «toda la familia», «Hermanos» o «2 personas».
-const capAQuien = (b, grupos) => b.para.todos ? 'toda la familia'
+// A quién va, para decirlo en el cierre: «toda la familia», «Hermanos», Luis o «2 personas».
+const capAQuien = (b, grupos, familia) => b.para.todos ? 'toda la familia'
   : 'grupo' in b.para ? `«${(grupos.find(g => g.id === b.para.grupo) || {}).nombre || 'tu grupo'}»`
-  : capPlural(b.para.personas.length, 'persona', 'personas');
+  : (b.para.personas.length === 1 && (familia.find(f => f.id === b.para.personas[0]) || {}).nombre) || capPlural(b.para.personas.length, 'persona', 'personas');
 
 function capPedirPaso2(estado) {
   const b = capBorrador;
@@ -94,7 +94,7 @@ function capPedirPaso2(estado) {
   const enviar = estado === 'novena' ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) capPaso(3); }, true, 'capEnviar')
     : estado === 'rosario'
     ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) { const n = capInvitados(b, grupos, familia); if (n !== b.invitados) b.misterios = null; b.invitados = n; capPaso(3); } }, true, 'capEnviar')
-    : capBoton('Enviar', () => capEnviar(estado, grupos, enviar), true, 'capEnviar');
+    : capBoton('Enviar', () => capEnviar(estado, grupos, familia, enviar), true, 'capEnviar');
   const anon = capEl('p', { clase: 'cap-aviso-anon', texto: 'En un grupo pequeño, lo que escribes puede dar pistas de quién eres.' });
   const subGrupos = capEl('div', { clase: 'cap-sub-opc', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
   const subPersonas = capEl('div', { clase: 'cap-sub-opc', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
@@ -163,7 +163,7 @@ function capParaValido(b, grupos) {
 const capInvitados = (b, grupos, familia) => 1 + (b.para.todos ? familia.length
   : 'grupo' in b.para ? ((grupos.find(g => g.id === b.para.grupo) || {}).miembros || []).length : b.para.personas.length);
 
-async function capEnviar(estado, grupos, boton) {
+async function capEnviar(estado, grupos, familia, boton) {
   const b = capBorrador;
   if (!capParaValido(b, grupos)) return;
   boton.disabled = true;
@@ -172,11 +172,11 @@ async function capEnviar(estado, grupos, boton) {
   boton.disabled = false;
   if (r && r.estado === 201) {
     contar(estado === 'gracias' ? 'capilla-dar-gracias' : 'capilla-pedir');
-    const quien = capAQuien(b, grupos);
-    const texto = estado === 'gracias' ? `Compartido con ${quien}.` : `Se lo has confiado a ${quien}. Descansa: está en buenas manos.`;
+    const quien = capAQuien(b, grupos, familia), todos = !!b.para.todos;
+    const texto = estado === 'gracias' ? `Compartido con ${quien}.${todos ? '' : ' Tu alegría ya es también la suya.'}` : `Se lo has confiado a ${quien}. Descansa: está en buenas manos.`;
     capBorrador = capBorradores[estado] = null;
     // El cierre ocupa el sitio del formulario: «atrás» vuelve a la entrada, no a un formulario vacío.
-    capCierre(estado === 'gracias' ? 'gracias' : 'pedir', texto, { rato: 0, ofrecerAvisos: estado === 'pide' });
+    capCierre(estado === 'gracias' ? 'gracias' : 'pedir', texto, { rato: 0, ofrecerAvisos: estado === 'pide', ...(todos ? {} : { base: '' }) });
     // Solo las intenciones de otros: rezar «por lo que pide la familia» tiene que ser verdad.
     if (estado === 'pide') api('/api/rato').then(x => capCierreRato(x.estado === 200 ? x.datos.intenciones.filter(i => !i.mia).length : 0)).catch(() => {});
     return;

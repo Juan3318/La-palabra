@@ -247,7 +247,8 @@ function capCierre(tipo, texto, extra = {}) {
   pintarCapilla(); scrollTo(0, 0);
 }
 CAP_PANTALLAS.cierre = d => {
-  const [titulo, base] = CAP_CIERRES[d.tipo] || CAP_CIERRES.gracias;
+  const [titulo, frase] = CAP_CIERRES[d.tipo] || CAP_CIERRES.gracias;
+  const base = d.base ?? frase;   // d.base: otra frase (o ninguna) cuando la de siempre no sería verdad
   const pie = capEl('div', { clase: 'cap-cierre-pie' }, ...capPieCierre(d));
   return [capEl('div', { clase: 'cap-cierre' },   // se lee una vez: el foco va a su título
     capLampara(),

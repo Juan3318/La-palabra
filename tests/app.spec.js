@@ -3361,7 +3361,7 @@ test.describe('La capilla · peticiones', () => {
   for (const [caso, elegir, dice] of [
     ['toda la familia', async () => {}, 'Se lo has confiado a toda la familia.'],
     ['un grupo', async page => { await page.getByLabel('Uno de mis grupos').check(); await page.getByLabel(/^Hermanos/).check(); }, 'Se lo has confiado a «Hermanos».'],
-    ['una persona', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); }, 'Se lo has confiado a 1 persona.'],
+    ['una persona', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); }, 'Se lo has confiado a Luis.'],
     ['varias personas', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); await page.getByLabel('Pedro').check(); }, 'Se lo has confiado a 2 personas.'],
   ]) {
     test(`pedir: el cierre dice a quién se lo has confiado (${caso}), una sola vez`, async ({ page }) => {
@@ -3372,6 +3372,23 @@ test.describe('La capilla · peticiones', () => {
       await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo');
       await expect(page.getByText(`${dice} Descansa: está en buenas manos.`, { exact: true })).toHaveCount(1);
       await expect(page.locator('#capilla')).not.toContainText('Compartido con');   // repetiría lo mismo
+    });
+  }
+
+  for (const [caso, elegir, dice] of [
+    ['toda la familia', async () => {}, ['Tu alegría ya es la de toda la familia.', 'Compartido con toda la familia.']],
+    ['un grupo', async page => { await page.getByLabel('Uno de mis grupos').check(); await page.getByLabel(/^Hermanos/).check(); }, ['Compartido con «Hermanos». Tu alegría ya es también la suya.']],
+    ['una persona', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); }, ['Compartido con Luis. Tu alegría ya es también la suya.']],
+  ]) {
+    test(`dar gracias: el cierre solo habla de quien lo ve (${caso})`, async ({ page }) => {
+      await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 1 } } });
+      await entrarEnCapilla(page);
+      await page.getByRole('button', { name: 'Dar gracias' }).click();
+      await page.locator('#capTexto').fill('Por el trabajo nuevo'); await siguiente(page);
+      await elegir(page);
+      await page.click('#capEnviar');
+      await expect(page.locator('#capT')).toHaveText('Gracias a Dios');
+      await expect(page.locator('.cap-cierre > p')).toHaveText(dice);
     });
   }
 
@@ -3431,8 +3448,8 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capResumen')).toContainText('Lo verán 2 personas: Luis y Pedro, con tu nombre');
     await page.click('#capEnviar');
     await expect(page.locator('#capT')).toHaveText('Gracias a Dios');
-    await expect(page.locator('#capilla')).toContainText('Tu alegría ya es la de toda la familia.');
-    await expect(page.locator('.cap-cierre-extra')).toHaveText('Compartido con 2 personas.');
+    await expect(page.locator('.cap-cierre-extra')).toHaveText('Compartido con 2 personas. Tu alegría ya es también la suya.');
+    await expect(page.locator('#capilla')).not.toContainText('toda la familia');   // siempre verdad: solo lo ven dos
     expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([{ estado: 'gracias', texto: 'Por el trabajo nuevo', para: { personas: [2, 4] }, anonima: false }]);
   });
 
@@ -3597,8 +3614,17 @@ test.describe('La capilla · peticiones', () => {
     await page.click('#capGraciasOk');
     await expect(page.locator('#capT')).toHaveText('Gracias a Dios');
     await expect(page.locator('#capT')).toBeFocused();   // el lector de pantalla lo lee
-    await expect(page.locator('.cap-cierre-extra')).toHaveText('Ya está en «Gracias» para que la familia lo celebre contigo.');
+    // La petición 8 es solo para «Hermanos»: no se dice que lo vea toda la familia.
+    await expect(page.locator('.cap-cierre > p')).toHaveText(['Tu alegría ya es también la de quienes te acompañan.', 'Ya está en «Gracias» para que lo celebren contigo.']);
     expect(cuerpos(recibido, 'POST /api/peticiones/8/gracias')).toEqual([{ respuesta: '¡Me han cogido!' }]);
+  });
+
+  test('mi petición: si era para toda la familia, el cierre de dar gracias lo dice', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, para: { todos: true } } }, 'POST /api/peticiones/8/gracias': { estado: 200, datos: { id: 8 } } });
+    await entrarEnCapilla(page); await abrirMia(page);
+    await page.getByRole('button', { name: 'Dar gracias', exact: true }).click();
+    await page.click('#capGraciasOk');
+    await expect(page.locator('.cap-cierre > p')).toHaveText(['Tu alegría ya es la de toda la familia.', 'Ya está en «Gracias» para que la familia lo celebre contigo.']);
   });
 
   test('mi petición: tras dar gracias, «atrás» lleva a la portada sin pasos de más', async ({ page }) => {

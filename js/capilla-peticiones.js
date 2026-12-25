@@ -311,7 +311,9 @@ function capFormGracias(p, hueco, volver) {
     if (r && (r.estado === 200 || r.estado === 409)) {
       if (r.estado === 200) contar('capilla-respuesta');
       // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
-      capCierre('gracias', 'Ya está en «Gracias» para que la familia lo celebre contigo.');
+      // Solo se habla de «la familia» si la petición era para toda la familia.
+      if (p.para && p.para.todos) capCierre('gracias', 'Ya está en «Gracias» para que la familia lo celebre contigo.');
+      else capCierre('gracias', 'Ya está en «Gracias» para que lo celebren contigo.', { base: 'Tu alegría ya es también la de quienes te acompañan.' });
       return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
