@@ -173,7 +173,8 @@ async function capEnviar(estado, grupos, familia, boton) {
   if (r && r.estado === 201) {
     contar(estado === 'gracias' ? 'capilla-dar-gracias' : 'capilla-pedir');
     const quien = capAQuien(b, grupos, familia), todos = !!b.para.todos;
-    const texto = estado === 'gracias' ? `Compartido con ${quien}.${todos ? '' : ' Tu alegría ya es también la suya.'}` : `Se lo has confiado a ${quien}. Descansa: está en buenas manos.`;
+    const texto = estado === 'gracias' ? (todos ? '' : `Compartido con ${quien}. Tu alegría ya es también la suya.`)   // a toda la familia ya lo dice la frase del cierre
+      : `Se lo has confiado a ${quien}. Descansa: está en buenas manos.`;
     capBorrador = capBorradores[estado] = null;
     // El cierre ocupa el sitio del formulario: «atrás» vuelve a la entrada, no a un formulario vacío.
     capCierre(estado === 'gracias' ? 'gracias' : 'pedir', texto, { rato: 0, ofrecerAvisos: estado === 'pide', ...(todos ? {} : { base: '' }) });
