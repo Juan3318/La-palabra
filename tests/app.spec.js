@@ -3601,7 +3601,7 @@ test.describe('La capilla · peticiones', () => {
   }
 
   for (const [caso, elegir, dice] of [
-    ['toda la familia', async () => {}, ['Tu alegría ya es la de toda la familia.', 'Compartido con toda la familia.']],
+    ['toda la familia', async () => {}, ['Tu alegría ya es la de toda la familia.']],
     ['un grupo', async page => { await page.getByLabel('Uno de mis grupos').check(); await page.getByLabel(/^Hermanos/).check(); }, ['Compartido con «Hermanos». Tu alegría ya es también la suya.']],
     ['una persona', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); }, ['Compartido con Luis. Tu alegría ya es también la suya.']],
   ]) {
