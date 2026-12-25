@@ -633,7 +633,7 @@ test.describe('App instalable', () => {
     expect(pag).toContain('Privacidad en La capilla');
     expect(pag).toContain('GoatCounter cuenta de forma anónima');
     expect(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8')).toContain('GoatCounter cuenta de forma anónima');
-    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad( _headers)? _site/g)).toHaveLength(2);
+    expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad( _headers)? _site/g)).toHaveLength(1);
   });
 
   test('la página de privacidad pasa la revisión de accesibilidad', async ({ page }) => {
@@ -6386,6 +6386,12 @@ test.describe('Mudanza', () => {
     await abrir(page, { ruta: ANTIGUA, pdfs: {}, esperar: false, hoy: new Date('2027-03-10T10:00:00+01:00') });
     await expect(page.locator('#empty')).toBeVisible();
     await expect(page.locator('#mudanza')).toBeVisible();
+  });
+
+  test('solo se publica en lapalabradehoy.org: la antigua queda congelada con su aviso', () => {
+    const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
+    expect([...yml.split('\njobs:')[1].matchAll(/^  ([\w-]+):$/gm)].map(m => m[1])).toEqual(['pruebas', 'publicar-cloudflare']);
+    expect(yml).not.toMatch(/deploy-pages|pages: write|id-token: write/);
   });
 
   test('en las demás direcciones no sale, y la × de instalar está dentro de su aviso', async ({ page }) => {
