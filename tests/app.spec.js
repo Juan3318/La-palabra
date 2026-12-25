@@ -5634,6 +5634,34 @@ test.describe('La capilla · Novenas', () => {
     expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo).textos).toBe('san-jose');
   });
 
+  test('acabados: la memoria dice el año si no es este, y al proponer se ve qué se reza cada día', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas?terminadas=1': { estado: 200, datos: [NAV({ dia: null, terminada: true, personas: 4, clave: 'navidad-2025', desde: '2025-12-16', hasta: '2025-12-24' })] } });
+    await comoMiembro(page);
+    await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await page.click('#navCapilla'); await page.locator('#capJuntos').click();
+    await page.getByRole('button', { name: 'Novenas ya rezadas' }).click();
+    await expect(cap(page).locator('.nv-mem .ros-mem-f')).toHaveText('Diciembre de 2025');
+    await page.goBack();
+    await page.getByRole('button', { name: /^Novena Nueve días/ }).click();
+    await page.locator('#capTexto').fill('Por mi padre');
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await cap(page).getByText('Ver qué se reza cada día').click();
+    await expect(cap(page).locator('.nv-ver-l li')).toHaveCount(9);
+    await expect(cap(page).locator('.nv-ver-l li').first()).toContainText(SJ.dias[0].tema);
+    await auditar(page, 'ver qué se reza');
+  });
+
+  test('acabados: «¿Cómo quieres rezar la novena?» usa la vela para «con la familia» y no repite el nombre', async ({ page }) => {
+    await servidor(page);
+    await comoMiembro(page);
+    await abrir(page, { hoy: HOY_NOV });
+    await page.locator('.orar-novena').click();
+    await expect(page.locator('#orar .ov-mute.izq').first()).toHaveText('Día 3 de 9.');
+    await expect(page.getByRole('button', { name: /Rezarla con la familia/ }).locator('.rs-como-i')).toHaveText('🕯️');
+    await expect(page.getByRole('button', { name: /Rezarla yo/ }).locator('.rs-como-i')).toHaveText('🙏');
+  });
+
   test('«Rezar juntos»: con una novena en marcha no sale la invitación, que habla del Rosario y la novena', async ({ page }) => {
     await servidor(page);
     await comoMiembro(page);
