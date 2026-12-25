@@ -18,12 +18,12 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, el propio de la diócesis (`getafe.json`) y sus imágenes en `img/` (ver «Santoral»). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
-| `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en GitHub Pages y en Cloudflare. |
+| `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en Cloudflare (lapalabradehoy.org). |
 | `wrangler.jsonc` | Configuración de la copia en Cloudflare (`lapalabradehoy.org`). Ver «Dónde se publica». |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
 | `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF que falta (primero el del mes en curso, por si llegó tarde; si no, el del mes siguiente) y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
-| `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
+| `.nojekyll` | Indicaba a GitHub Pages que publicara los ficheros tal cual (dirección antigua). |
 
 ## El código, por temas (`js/`)
 
@@ -88,39 +88,22 @@ Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (p
 
 **A tener en cuenta:** el repositorio y la web son públicos, así que cualquiera que dé con la dirección puede descargar estos PDF. Los textos tienen derechos de la Conferencia Episcopal Española. Se aceptó este riesgo por ser una app de uso familiar (decisión del 2 dic 2026). Si la app se difunde más, conviene revisarlo.
 
-## Publicarla (GitHub Pages, gratis)
+## Dónde se publica
 
-1. Crea un repositorio en GitHub (por ejemplo `la-palabra`) y sube estos ficheros a la rama `main`.
-2. En el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Así se publica a través de las pruebas automáticas.
-3. En uno o dos minutos estará en `https://<tu-usuario>.github.io/la-palabra/`.
+Cada subida a `main` que pasa las pruebas se publica en **`https://lapalabradehoy.org`** (Cloudflare): trabajo `publicar-cloudflare` de `publicar.yml`, con la configuración de `wrangler.jsonc`. La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
 
-La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
+**La dirección antigua**, `https://juan3318.github.io/La-palabra/` (GitHub Pages), ya no se actualiza desde el 25 de diciembre de 2026. Sigue abriéndose, con el aviso «Nos hemos mudado», y tiene lecturas hasta el 31 de enero de 2027.
 
-## Dónde se publica: dos sitios
-
-Cada subida a `main` que pasa las pruebas se publica a la vez en dos direcciones, con los mismos ficheros:
-
-| Dirección | Servicio | Cómo se publica |
-|---|---|---|
-| `https://juan3318.github.io/La-palabra/` | GitHub Pages | Trabajos `preparar` y `publicar` de `publicar.yml`. Es la dirección que usa hoy la familia. |
-| `https://lapalabradehoy.org` | Cloudflare Workers (solo ficheros) | Trabajo `publicar-cloudflare` de `publicar.yml`, con la configuración de `wrangler.jsonc`. |
-
-**Por qué dos sitios.** El objetivo es pasar a un dominio propio, más fácil de recordar y que no depende de una cuenta de GitHub. Mientras dura la transición, la dirección de siempre sigue funcionando igual: nadie pierde la app y la nueva se puede probar antes de anunciarla.
-
-**Cómo funciona la copia en Cloudflare.** No hay servidor ni código propio: Cloudflare solo sirve los ficheros de `_site`, que reúne el mismo `cp` que usa GitHub Pages. El trabajo depende solo de las pruebas y va en paralelo a GitHub Pages. Si falla uno, el otro se publica igual. `nueva-version.py` vale para los dos, porque los `?v=N` van en los propios ficheros.
+- **No desactives GitHub Pages ni hagas privado el repositorio** mientras quede alguien entrando por ahí: la antigua dejaría de abrirse y se perdería el aviso.
+- **Para volver a publicar en ella** (por ejemplo, para cambiar el aviso), recupera del historial de `publicar.yml` los trabajos `preparar` y `publicar` y los permisos `pages: write` e `id-token: write`.
+- **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas. Se pueden llevar con la copia de seguridad.
 
 **Lo que necesita.** Dos secretos en el repositorio (**Settings → Secrets and variables → Actions**):
 
 - `CLOUDFLARE_API_TOKEN`: un token de Cloudflare creado con la plantilla «Edit Cloudflare Workers», limitado a esta cuenta y a la zona `lapalabradehoy.org`.
 - `CLOUDFLARE_ACCOUNT_ID`: el identificador de la cuenta, que aparece en el panel de Cloudflare.
 
-Sin ellos, el trabajo `publicar-cloudflare` sale en rojo y GitHub Pages se publica igual. Si el dominio tiene ya un registro DNS en la raíz (por ejemplo, uno de aparcamiento), Cloudflare no lo sustituye y el primer despliegue falla: hay que borrar ese registro. `www.lapalabradehoy.org` no está configurado.
-
-**A tener en cuenta para el día del cambio.**
-
-- **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas: los eventos, las intenciones, los ajustes y los meses guardados de `github.io` no aparecen en `lapalabradehoy.org`. Habrá que instalar la app nueva y pasar los datos con la copia de seguridad.
-- **El recuento de uso** (`js/uso.js`) sigue contando solo en `juan3318.github.io`. Se cambiará ese día.
-- **Los enlaces de «Mis eventos»** llevan la dirección desde la que se comparten: los registros que ve el servidor (ver «Mis eventos») serán los de Cloudflare en lugar de los de GitHub.
+Sin ellos, el trabajo `publicar-cloudflare` sale en rojo y no se publica nada. Si el dominio tiene ya un registro DNS en la raíz (por ejemplo, uno de aparcamiento), Cloudflare no lo sustituye y el primer despliegue falla: hay que borrar ese registro. `www.lapalabradehoy.org` no está configurado.
 
 ## El servidor de la comunidad (`worker/`)
 

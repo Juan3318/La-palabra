@@ -43,7 +43,7 @@ Todo lo que entra en `main` se publica solo y llega a toda la familia. Como pued
 3. **Una publicación cada vez**: antes de fusionar, comprobar que «Probar y publicar» no está en marcha ni en cola. Si lo está, esperar a que termine: GitHub guarda un solo turno de espera, y otra subida cancela la que aguarda.
 4. **El número de versión se pone al final**: justo antes de fusionar, traer `main` a la rama, ejecutar `scripts/nueva-version.py` y repetir las pruebas. Si `main` se mueve después, se repite este paso.
 5. **Al resolver un conflicto se conservan las dos partes.** Si dos decisiones de Juan se contradicen, se le pregunta.
-6. **Publicado es cuando se ve en la web**: se comprueba que lapalabradehoy.org y GitHub Pages sirven la versión nueva (`sw.js`) antes de decir que está publicada.
+6. **Publicado es cuando se ve en la web**: se comprueba que lapalabradehoy.org sirve la versión nueva (`sw.js`) antes de decir que está publicada. La dirección antigua (GitHub Pages) ya no se actualiza.
 
 ## Forma de trabajar
 
