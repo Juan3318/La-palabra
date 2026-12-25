@@ -1385,6 +1385,21 @@ test.describe('Copia de seguridad', () => {
   });
 });
 
+// Con la letra al máximo en un móvil estrecho, «Mis intenciones» se salía de su recuadro (25 dic 2026)
+test.describe('Mis intenciones y Santo Rosario en la portada', () => {
+  for (const ancho of [320, 360, 390]) for (const letra of ['19', '26']) test(`los textos caben en su recuadro a ${ancho} px con letra ${letra}`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 844 });
+    await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+    await abrir(page);
+    await page.evaluate(() => document.fonts.ready);
+    const fuera = await page.evaluate(() => [...document.querySelectorAll('.orar-par>button')].flatMap(b => {
+      const caja = b.getBoundingClientRect(), par = b.parentElement.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(b);
+      return [...r.getClientRects()].some(x => x.width && (x.right > caja.right - 4 || x.left < caja.left)) || caja.right > par.right + 1 ? [b.textContent] : [];
+    }));
+    expect(fuera).toEqual([]);
+  });
+});
+
 // Accesibilidad: auditoría automática (axe, normas WCAG 2.2 AA) de las pantallas principales, en claro y en noche
 test.describe('Accesibilidad', () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
