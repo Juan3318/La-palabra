@@ -97,3 +97,17 @@ La regla que lo ordena todo: **el panel mide si la app cumple su propósito, nun
 - **El uso de la app** (leer, Orar, Rosario) está en GoatCounter. Para traerlo al panel con los mismos periodos y comparaciones hace falta su clave de acceso, guardada como secreto en Cloudflare. Primera versión: enlace al panel de GoatCounter; segunda: integrado.
 
 **Coste revisado:** captura de totales diarios y cierres de periodo, 1 sesión (lo urgente); panel con periodos, comparaciones y PDF, 2 sesiones; uso de GoatCounter integrado, 1 sesión.
+
+## 11. Revisión del panel (25 dic 2026)
+
+**Fase 1, que diga la verdad (aprobada por Juan):**
+
+- Un periodo en curso se compara con **los mismos días** del otro periodo («hasta el 20 de noviembre»), no con el otro entero. Con menos de 7 días no se compara.
+- Si alguno de los dos periodos empezó antes de que hubiera datos, se enseña la cifra pero **no la diferencia**.
+- La gráfica no pinta semanas anteriores a los datos ni semanas que no han llegado, y dice si la última está sin terminar.
+- Horas y días, con un decimal como mucho (también en el PDF y en la hoja de cálculo).
+- Se cuentan «convocar un Rosario viviente» y «activar los avisos», que se perdían por no estar en la lista de `js/uso.js`. Una prueba comprueba ahora que no vuelva a pasar.
+
+**Fase 2 (propuesta, pendiente de que Juan revise el boceto):** el panel en tres preguntas, 48 horas de margen para la primera vela, Rosarios y novenas separados de las peticiones, novedades y reacciones a la vista, y «menos de 3» también en «sin nombre» y «retiradas».
+
+**Descartado:** objetivos, semáforos y alertas de «ha bajado»; medir «Un rato por todos».

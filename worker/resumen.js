@@ -126,7 +126,8 @@ export async function datosPanel(env, q) {
   const compara = cdesde || chasta;
   if (compara && (!valida(cdesde) || !valida(chasta) || dias(cdesde, chasta) < 7 || dias(cdesde, chasta) > 3700)) return { error: 'periodo' };
   // Peticiones de las 12 semanas (de lunes a lunes) que terminan con la semana del último día del periodo.
-  const ultimo = new Date(Date.parse(hasta + 'T00:00:00Z') - 864e5);
+  // Si el periodo sigue en curso, terminan en la semana de hoy: una semana que no ha llegado no es un cero.
+  const ultimo = new Date(Math.min(Date.parse(hasta + 'T00:00:00Z') - 864e5, Date.parse(hoyMadrid() + 'T00:00:00Z')));
   const lunes = new Date(ultimo.getTime() - ((ultimo.getUTCDay() + 6) % 7) * 864e5);
   const semanas = [];
   for (let k = 11; k >= 0; k--) {
