@@ -1375,9 +1375,11 @@ test.describe('Mis eventos: datos', () => {
     await p2.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'z', tipo: 'cumple', nombre: 'LEO', fecha: '03-01' }])); });
     await abrir(p2);
     await p2.click('#moreBtn'); await p2.click('#perfilBtn');
-    let pregunta = ''; p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
+    // La respuesta al diálogo se espera: si no, cerrar la página con ella en camino falla (y pasaba a veces con el equipo cargado).
+    let pregunta = '', acepta; p2.once('dialog', d => { pregunta = d.message(); acepta = d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    await acepta;
     expect(pregunta).toContain('1 fecha a «Mis eventos»');
     await p2.waitForLoadState('load'); await p2.locator('#rindex button').first().waitFor();
     expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).map(e => e.nombre))).toEqual(['LEO', 'Pedro y Lucía']);
@@ -1385,9 +1387,10 @@ test.describe('Mis eventos: datos', () => {
     // Una copia antigua, sin eventos, se recupera igual
     const vieja = { app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-11-01', datos: { 'pl-rezo': JSON.stringify([{ n: 'Luis', m: '' }]) } };
     await p2.click('#moreBtn'); await p2.click('#perfilBtn');
-    p2.once('dialog', d => d.accept());
+    let acepta2; p2.once('dialog', d => { acepta2 = d.accept(); });
     await p2.setInputFiles('#copiaFile', { name: 'vieja.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vieja)) });
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    await acepta2;
     await ctx2.close();
   });
 });
