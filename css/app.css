@@ -57,6 +57,13 @@ body.en-capilla footer{display:none}   /* en La capilla no se repite el pie */
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--lit);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .banner b{display:block}
 .banner .btn{min-height:44px;font-size:15px}
+/* «Nos hemos mudado»: solo en la dirección antigua */
+.mudanza{margin:14px 0 0;padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.mudanza>*{zoom:var(--fsk,1)}
+.mudanza h2{font:500 25px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
+.mudanza p{margin:0 0 16px;font-size:17px;line-height:1.5}
+.mudanza .btn{font-size:17px;text-decoration:none}
+body.leyendo .mudanza,body.en-capilla .mudanza{display:none}
 .strip{display:flex;align-items:center;gap:8px;margin-top:14px}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 8px;scrollbar-width:none;flex:1}
 .days::-webkit-scrollbar{display:none}
@@ -298,7 +305,7 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 #more details.months{margin-top:18px}
 .sh-more{margin-top:6px;border-top:1px solid var(--line)}
 .sh-more summary{cursor:pointer;min-height:48px;padding:12px 0;font:600 15px Inter,sans-serif;list-style-position:inside}
-detailsdetails.install{position:relative;padding-right:44px}
+.install{position:relative;padding-right:44px}
 .install .x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 

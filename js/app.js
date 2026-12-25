@@ -6,7 +6,11 @@
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
 // Pide al navegador que no borre los meses guardados aunque falte espacio.
 navigator.storage?.persist?.().catch(() => {});
+// La dirección antigua ya no se mantiene: allí se avisa de la mudanza y no se invita a instalarla
+const DIRECCION_ANTIGUA = location.hostname === 'juan3318.github.io';
+if (DIRECCION_ANTIGUA) $('#mudanza').classList.remove('hidden');
 (() => {
+  if (DIRECCION_ANTIGUA) return;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   let dismissed = false; try { dismissed = localStorage.getItem('pl-install-x') === '1'; } catch {}
   if (standalone || dismissed) return;
