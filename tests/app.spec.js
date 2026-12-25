@@ -195,19 +195,81 @@ test.describe('Firma', () => {
     await expect(page.locator('footer .credit')).toBeHidden();
   });
 
-  test('el pie firma «jtrifón» en letra de caligrafía antigua', async ({ page }) => {
+  test('el pie firma «jtrifón» en negrita y nombra a los grupos, en caligrafía antigua', async ({ page }) => {
     await abrir(page);
-    const f = page.locator('footer .credit .firma');
-    await expect(f).toHaveText('jtrifón');
-    expect(await f.evaluate(e => getComputedStyle(e).fontFamily)).toContain('Pinyon Script');
+    const pie = page.locator('footer .credit');
+    expect((await pie.innerText()).split('\n').map(l => l.trim())).toEqual(['La Palabra de hoy', 'Hecha por jtrifón para mis grupos de', 'Emaús, Effetá y PAC Valdemoro', 'Lecturas de la Archidiócesis de Madrid']);
+    const letras = await pie.locator('.firma').evaluateAll(es => es.map(e => { const c = getComputedStyle(e); return [e.textContent, c.fontWeight, c.fontFamily.includes('Pinyon Script')]; }));
+    expect(letras).toEqual([['jtrifón', '700', true], ['Emaús', '400', true], ['Effetá', '400', true], ['PAC', '400', true]]);
     await expect(page.locator('footer')).not.toContainText('jTrifón');
   });
 
-  test('el texto para WhatsApp firma «jtrifón» en cursiva', async ({ page }) => {
+  test('«jtrifón» va en negrita en todos los sitios de la página', async ({ page }) => {
+    await abrir(page);
+    const pesos = await page.locator('.firma', { hasText: 'jtrifón' }).evaluateAll(es => es.map(e => getComputedStyle(e).fontWeight));
+    expect(pesos).toEqual(['700', '700', '700']);   // aviso de lecturas, página vacía y pie
+  });
+
+  for (const tema of ['claro', 'noche']) for (const letra of ['normal', 'al máximo']) test(`el pie cabe a 360 px, sin partir líneas (${tema}, letra ${letra})`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.addInitScript(([t, l]) => { localStorage.setItem('pl-noche', t); localStorage.setItem('pl-fs', l); }, [tema === 'noche' ? 'si' : 'no', letra === 'normal' ? '19' : '26']);
+    await abrir(page);
+    const r = await page.locator('footer .credit').evaluate(p => {
+      const rango = document.createRange(); rango.selectNodeContents(p);
+      const cajas = [...rango.getClientRects()], fin = [...p.querySelectorAll('.firma')].map(e => e.getBoundingClientRect());
+      return { izq: Math.min(...cajas.map(c => c.left)), der: Math.max(...cajas.map(c => c.right)), grupos: new Set(fin.slice(1).map(c => Math.round(c.top))).size, ancho: document.documentElement.scrollWidth };
+    });
+    expect(r.izq).toBeGreaterThanOrEqual(0); expect(r.der).toBeLessThanOrEqual(360); expect(r.ancho).toBe(360);
+    expect(r.grupos, 'los tres grupos, en la misma línea').toBe(1);
+    expect((await page.locator('footer .credit').innerText()).split('\n').length).toBe(4);
+  });
+
+  test('el texto para WhatsApp firma «jtrifón» en negrita y cursiva, para los grupos', async ({ page }) => {
     await abrir(page);
     const t = await page.evaluate(() => whatsappText());
-    expect(t).toContain('Preparado por _jtrifón_ para PSVP');
-    expect(t).not.toContain('jTrifón');
+    expect(t).toContain('Preparado por *_jtrifón_* para mis grupos de _Emaús_, _Effetá_ y _PAC_ Valdemoro');
+    expect(t).not.toContain('jTrifón'); expect(t).not.toContain('PSVP');
+  });
+
+  test('las imágenes llevan el pie de tres líneas y no pisa el texto, tampoco con un Evangelio largo', async ({ page }) => {
+    // Se apunta todo lo que se escribe en cada imagen; la raya del pie separa el texto del pie.
+    await page.addInitScript(() => {
+      const P = CanvasRenderingContext2D.prototype, fT = P.fillText, fR = P.fillRect; window.__lienzos = new Map();
+      const de = x => { if (!window.__lienzos.has(x.canvas)) window.__lienzos.set(x.canvas, { alto: x.canvas.height, raya: null, texto: [], pie: [] }); return window.__lienzos.get(x.canvas); };
+      P.fillText = function (t, X, y) { const l = de(this); (l.raya == null ? l.texto : l.pie).push({ t, X, y, font: this.font, der: X + this.measureText(t).width, alin: this.textAlign }); return fT.apply(this, arguments); };
+      P.fillRect = function (X, y, w, h) { if (h === 2 && w === 896) de(this).raya = y; return fR.apply(this, arguments); };
+    });
+    await abrir(page);
+    const lienzos = await page.evaluate(async () => {
+      const dia = allDays().find(d => d.date === state.date), misa = structuredClone(dia.masses[0]);
+      const ev = misa.sections.find(s => s.name.startsWith('Evangelio'));
+      ev.body = Array.from({ length: 14 }, () => 'En aquel tiempo, Jesús subió al monte, se sentó y se acercaron sus discípulos; y él se puso a hablar, enseñándoles con muchas parábolas y diciendo a todos los que le seguían desde Galilea que no tuvieran miedo.');
+      window.__lienzos.clear(); await drawCards(dia, misa);
+      return [...window.__lienzos.values()];
+    });
+    const conPie = lienzos.filter(l => l.raya != null);
+    expect(conPie.length).toBeGreaterThan(4);                                   // el Evangelio ocupa varias imágenes
+    const portada = lienzos.find(l => l.texto.some(x => x.t.startsWith('Color litúrgico')));
+    conPie.forEach((l, i) => {
+      const texto = l.texto.length ? l.texto : portada.texto;                   // la portada se dibuja aparte y se copia
+      expect(Math.max(...texto.map(x => x.y)) + 20, `imagen ${i + 1}: el texto acaba antes de la raya`).toBeLessThan(l.raya);
+      const filas = [...new Set(l.pie.map(x => x.y))].sort((a, b) => a - b);
+      expect(filas.length).toBe(3); expect(filas[0] - 34).toBeGreaterThan(l.raya); expect(filas[2]).toBeLessThan(l.alto - 20);
+      const linea = y => l.pie.filter(x => x.y === y && x.alin !== 'right').map(x => x.t).join('').replace(/\s+/g, ' ').trim();
+      expect(filas.map(linea)).toEqual(['La Palabra de hoy · por jtrifón', 'para mis grupos de Emaús, Effetá y PAC Valdemoro', 'Lecturas: Archidiócesis de Madrid · archimadrid.org']);
+      expect(l.pie.find(x => x.alin === 'right')).toMatchObject({ t: expect.stringMatching(/^\d+ \/ \d+$/), y: filas[0] });
+      const f = t => l.pie.find(x => x.t === t).font;
+      expect(f('jtrifón')).toMatch(/^(bold|700) .*Pinyon Script/);
+      for (const g of ['Emaús', 'Effetá', 'PAC']) { expect(f(g)).toContain('Pinyon Script'); expect(f(g)).not.toMatch(/bold|700/); }
+      for (const x of l.pie.filter(x => x.alin !== 'right')) expect(x.der).toBeLessThanOrEqual(1080 - 92);
+    });
+    const todo = lienzos.flatMap(l => [...l.texto, ...l.pie]).map(x => x.t);
+    expect(todo.filter(t => /PSVP/.test(t) || t === 'para ')).toEqual([]);     // sin etiqueta en la portada
+  });
+
+  test('«PSVP» no queda en ningún fichero de la app', () => {
+    const mirar = d => fs.readdirSync(path.join(RAIZ, d)).filter(f => /\.(js|css|html)$/.test(f)).map(f => path.join(d, f));
+    for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', ...mirar('js'), ...mirar('css'), ...mirar('privacidad'), ...mirar('worker')]) expect(fs.readFileSync(path.join(RAIZ, f), 'utf8'), f).not.toMatch(/psvp/i);
   });
 });
 

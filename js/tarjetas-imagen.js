@@ -3,27 +3,16 @@
 'use strict';
 
 /* ---------- tarjetas en canvas ---------- */
-const W = 1080, PAD = 92, BAND = 176, TOP = 250, BOT = 150, MINH = 1350, MAXH = 1920;
+const W = 1080, PAD = 92, BAND = 176, TOP = 250, BOT = 184, MINH = 1350, MAXH = 1920;
 const F = {
-  label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif', firma: '400 34px "Pinyon Script", cursive',
+  label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif', firma: '400 34px "Pinyon Script", cursive', firmaB: '700 34px "Pinyon Script", cursive',
   title: 'italic 500 50px "EB Garamond", Georgia, serif', body: '400 35px "Source Serif 4", Georgia, serif',
   bodyB: '600 35px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
   cele: '600 50px "EB Garamond", Georgia, serif', quote: 'italic 500 58px "EB Garamond", Georgia, serif', ref: '400 31px "Source Serif 4", Georgia, serif',
   drop: '600 120px "EB Garamond", Georgia, serif'
 };
 const INK = '#1b1a17', MUTE = '#6b675e';
-const AUTOR = 'jtrifón', PARROQUIA = 'PSVP';   // la firma, en caligrafía antigua (Pinyon Script) en el pie
-/* Insignia «para PSVP» dibujada en las imágenes (borde y texto blancos, sobre fondo oscuro) */
-function badge(x, right, y, size) {
-  const t1 = 'para ', t2 = PARROQUIA;
-  const f1 = `500 ${size}px Inter, sans-serif`, f2 = `600 ${Math.round(size * 1.2)}px "EB Garamond", Georgia, serif`;
-  x.font = f1; const w1 = x.measureText(t1).width; x.font = f2; const w2 = x.measureText(t2).width + size * .3;
-  const padX = size * .8, h = size * 2, w = w1 + w2 + padX * 2, X = right - w, Y = y - h * .68;
-  x.save(); x.shadowColor = 'transparent';
-  rrect(x, X, Y, w, h, h / 2); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.stroke();
-  x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = f1; x.fillText(t1, X + padX, y);
-  x.font = f2; x.letterSpacing = '0.08em'; x.fillText(t2, X + padX + w1, y + size * .05); x.letterSpacing = '0px'; x.restore();
-}
+const AUTOR = 'jtrifón';   // la firma, en caligrafía antigua (Pinyon Script) y negrita en el pie
 let fontsReady = null;
 const ensureFonts = () => fontsReady || (fontsReady = Promise.all(Object.values(F).map(f => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready));
 
@@ -90,17 +79,25 @@ function paginate(L) {
   return pages;
 }
 function canvasFor(h) { const c = document.createElement('canvas'); c.width = W; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, h); x.textBaseline = 'alphabetic'; return [c, x]; }
+/* Pie de tres líneas: firma y número de imagen, a quién va dedicada y de dónde son las lecturas */
 function footer(ctx, h, i, n) {
-  ctx.fillStyle = '#e7e2d6'; ctx.fillRect(PAD, h - 118, W - PAD * 2, 2);
+  const y1 = h - 108, y2 = h - 74, y3 = h - 40; let x = PAD;
+  // Escribe un trozo a continuación del anterior; «junta» acerca las letras (para «PAC»).
+  // Los «x +=» dejan aire donde los rasgos de la caligrafía se salen de su hueco y tocarían la palabra vecina.
+  const pon = (t, font, color, junta) => {
+    ctx.font = font; ctx.fillStyle = color; if (junta) ctx.letterSpacing = '-0.1em';
+    ctx.fillText(t, x, y); x += ctx.measureText(t).width; ctx.letterSpacing = '0px';
+  };
+  ctx.fillStyle = '#e7e2d6'; ctx.fillRect(PAD, h - 152, W - PAD * 2, 2);
   ctx.textAlign = 'left';
-  ctx.font = F.footB; ctx.fillStyle = INK; const t1 = 'La Palabra de hoy';
-  ctx.fillText(t1, PAD, h - 74); const w1 = ctx.measureText(t1 + ' ').width;
-  ctx.font = F.foot; ctx.fillStyle = MUTE; let x = PAD + w1;
-  ctx.fillText('· por ', x, h - 74); x += ctx.measureText('· por ').width;
-  ctx.font = F.firma; ctx.fillStyle = INK; ctx.fillText(AUTOR, x, h - 74); x += ctx.measureText(AUTOR + ' ').width;
-  ctx.font = F.foot; ctx.fillStyle = MUTE; ctx.fillText(`para ${PARROQUIA}`, x, h - 74);
-  ctx.fillText('Lecturas: Archidiócesis de Madrid · archimadrid.org', PAD, h - 40);
-  ctx.textAlign = 'right'; ctx.fillText(`${i} / ${n}`, W - PAD, h - 74); ctx.textAlign = 'left';
+  let y = y1;
+  pon('La Palabra de hoy', F.footB, INK); pon(' · por ', F.foot, MUTE); x += 7; pon(AUTOR, F.firmaB, INK);
+  x = PAD; y = y2;
+  pon('para mis grupos de ', F.foot, MUTE); pon('Emaús', F.firma, INK); pon(', ', F.foot, MUTE); pon('Effetá', F.firma, INK);
+  pon(' y ', F.foot, MUTE); pon('PAC', F.firma, INK, true); x += 9; pon(' Valdemoro', F.foot, MUTE);
+  x = PAD; y = y3;
+  pon('Lecturas: Archidiócesis de Madrid · archimadrid.org', F.foot, MUTE);
+  ctx.textAlign = 'right'; ctx.fillText(`${i} / ${n}`, W - PAD, y1); ctx.textAlign = 'left';
 }
 function rrect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 function bandOverlay(x, h, accent) {
@@ -115,7 +112,6 @@ function drawCover(day, mass, accent, colName, sections) {
   x.drawImage(sc0, 0, 0); shadeLeft(x, W, 460, .62); drawVeil(x, W, 460, v0);
   x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 14;
   x.fillStyle = '#fff'; x.font = F.brand; x.fillText('La Palabra de hoy', PAD, 112);
-  badge(x, W - PAD, 108, 26);
   x.fillStyle = '#fff'; x.font = F.big; x.fillText(`${d.getDate()} de ${MESES[d.getMonth()]}`, PAD, 262);
   x.font = F.small; x.fillStyle = 'rgba(255,255,255,.92)';
   x.fillText(`${DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1)} · ${d.getFullYear()} · ${mass.season.replace(/\s*·\s*Ciclo.*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`, PAD, 338);

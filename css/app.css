@@ -50,9 +50,10 @@ h1{font:500 clamp(28px,7.4vw,40px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.
 .rbtns .btn{flex:1 1 140px;min-height:46px;font-size:15px}
 .credit{text-align:center;font-size:14px;color:var(--mute);margin-top:30px}
 .credit b{font:500 16px Fraunces,serif;color:var(--ink)}
-.credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit-t)}
 /* Firma «jtrifón» en caligrafía de plumilla del XIX (decisión de Juan, 15 dic) */
 .firma{font-family:'Pinyon Script',cursive;font-size:1.55em;line-height:1;color:var(--ink);font-weight:400;padding:0 .08em}
+.firma.autor{font-weight:700}   /* Pinyon Script no tiene negrita: la genera el navegador */
+.firma.junta{letter-spacing:-.1em;margin-right:.15em}   /* «PAC»: las mayúsculas, más juntas, se leen como una sola palabra */
 body.en-capilla footer{display:none}   /* en La capilla no se repite el pie */
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--lit);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .banner b{display:block}
@@ -429,7 +430,6 @@ h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em
 /* Un solo color de acento en toda la app: rojo litúrgico para lo elegido, tinta para la acción principal */
 .cal-day[aria-current=date]{background:var(--rub)}
 .btn.primary{background:var(--ink);color:var(--card)}
-.credit b.psvp{color:var(--rub)}
 
 /* ---------- Orar (fase 2) ----------
    En la portada, un bloque oscuro y cálido que invita; al tocarlo, la pantalla entera se vuelve un espacio de oración:
