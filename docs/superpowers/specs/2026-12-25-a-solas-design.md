@@ -1,0 +1,37 @@
+# «A solas con Él»: diseño
+
+**Aprobado por Juan el 25 dic 2026.** Código: `js/a-solas.js`. Pruebas: `tests/a-solas.spec.js`.
+
+## Para qué
+Un rato privado en La capilla para soltar lo que se lleva dentro, callar y recibir una Palabra. Cubre lo que uno no quiere contar a nadie: hasta ahora, todo en La capilla pasaba por los demás. «Orar» parte del Evangelio del día; esto parte de cómo llega cada uno, y casi todo es silencio.
+
+## Reglas que no se negocian
+1. Lo escrito no sale nunca de la pantalla: ni en el móvil, ni en el historial, ni en el servidor, ni en el recuento. Solo en memoria.
+2. Se borra al ponerlo en sus manos, al salir, con «atrás» y al cerrar la app. Salir borra sin preguntar.
+3. Nada de inteligencia artificial ni análisis de lo escrito. La Palabra depende solo de la opción tocada.
+4. Sin reloj en el silencio y sin avisos para volver.
+5. Funciona sin cuenta y sin conexión.
+
+## Decisiones
+- **Con cuenta, la familia primero** (Juan, 25 dic): «A solas con Él» va debajo de los tres botones, en la misma tarjeta y en claro, tras «O si lo prefieres, en privado:».
+- **La lámpara de la entrada es solo para quien tiene cuenta** (Juan, 25 dic). Sin cuenta: cabecera de siempre, la tarjeta solo con «A solas con Él», «Y si quieres, con la familia» y la invitación entera. La lámpara sí aparece durante el silencio, para todos.
+- «Deja aquí lo que traes» va siempre primero: ni los avisos ni las puertas suben por encima.
+- «Volver a mi día, en paz» lleva a Hoy; × y «atrás» vuelven a La capilla.
+- El formulario de la familia se abre vacío, aunque hubiera algo a medias.
+- **Se explica en dos sitios**: la frase del botón y la de «¿Cómo llegas hoy?». Sin pantalla de bienvenida: sería un paso más para quien llega cargado.
+- Recuento anónimo: solo `a-solas`, al abrirlo.
+
+## Cómo se hace, y qué se descartó
+Usa la capa de «Orar» (`#orar`) con sus propias escenas. Se descartó añadir pasos a `paso()` de `js/orar.js` (guarda lo que llevas y pinta los puntos y la vela: habría que esquivarlo) y una pantalla nueva (repetiría el cierre, el foco y el tamaño de letra).
+
+## Estreno discreto
+Solo en los móviles con `pl-solas` = 1. Se activa con `?solas=1` (se quita con `?solas=0`) o con cinco toques en el título «Ajustes», que sirve también dentro de la app instalada en el iPhone. La copia de seguridad no lo incluye.
+
+**Al abrirlo a todos:** quitar `solasActiva()` y la activación, y añadir la frase de privacidad en `privacidad/index.html` y en la hoja `#privacidad` de `index.html`:
+
+> «A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.
+
+## Límites conocidos
+- El teclado y el dictado son del móvil: la app no controla lo que hacen con lo que se escribe.
+- Al cambiar de app se tapa la hoja, pero no se puede garantizar que el iPhone no guarde antes la miniatura.
+- La pantalla solo se mantiene encendida en los móviles que lo permiten.

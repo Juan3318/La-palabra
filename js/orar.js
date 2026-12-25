@@ -183,6 +183,7 @@ function cerrarOrar(desdeAtras = false) {
   const ov = $('#orar'); if (ov.hidden) return;
   pararVoz(); clearInterval(orar.tick); clearInterval(orar.sil);
   try { orar.lock && orar.lock.release(); } catch {} orar.lock = null;
+  if (orar.alCerrar) { const f = orar.alCerrar; orar.alCerrar = null; f(); }   // «A solas con Él» borra aquí lo escrito
   ov.hidden = true; document.body.classList.remove('orando');
   [...document.body.children].forEach(e => e.inert = false);
   if (!desdeAtras && history.state && history.state.orar) history.back();
