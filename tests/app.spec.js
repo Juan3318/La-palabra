@@ -5982,6 +5982,32 @@ test.describe('La capilla · Novenas', () => {
     expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo)).toEqual({ texto: 'Por mi padre, que lo operan', para: { todos: true }, anonima: false, textos: 'por-una-intencion', empieza: '2026-12-19' });
   });
 
+  // Captura de Juan (25 dic): con la letra ampliada, la lista asomaba entre el pie fijo y la barra de abajo.
+  for (const letra of [16, 19, 21, 26]) test(`proponer, con la letra a ${letra}: nada asoma bajo el pie fijo y los títulos quedan dentro de su tarjeta`, async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, bottom: 34 } });   // como un iPhone sin botón
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+    await servidor(page, { 'GET /api/familia': { estado: 200, datos: Array.from({ length: 9 }, (_, i) => ({ id: i + 2, nombre: `Persona ${i + 1}` })) } });
+    await comoMiembro(page);
+    await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await page.click('#navCapilla'); await page.locator('#capJuntos').click();
+    await page.getByRole('button', { name: /^Novena Nueve días/ }).click();
+    await page.locator('#capTexto').fill('Por mi padre'); await page.click('#capSeguir');
+    await page.getByLabel('Elegir personas').check(); await page.getByLabel('Persona 1').check();
+    await page.evaluate(() => scrollTo(0, 0));
+    const m = await page.evaluate(() => {
+      const r = x => x.getBoundingClientRect(), centro = c => c.top + c.height / 2, caja = document.querySelector('.cap-opciones');
+      const texto = document.createRange(); texto.selectNodeContents(caja.querySelector('.cap-casilla span'));
+      return { hueco: r(document.querySelector('.bar')).top - r(document.querySelector('.cap-pie-fijo')).bottom,
+        titulo: r(caja.querySelector('legend')).top - r(caja).top,
+        desvio: Math.abs(centro(r(caja.querySelector('.cap-casilla input'))) - centro(texto.getClientRects()[0])) };
+    });
+    expect(Math.abs(m.hueco), 'hueco entre el pie y la barra').toBeLessThanOrEqual(1);
+    expect(m.titulo, 'el título, dentro de la tarjeta').toBeGreaterThan(0);
+    expect(m.desvio, 'el círculo, a la altura de su texto').toBeLessThanOrEqual(1);
+  });
+
   test('proponer: «¿A quién rezamos?» ofrece solo las novenas para cualquier fecha con sus textos revisados', async ({ page }) => {
     const recibido = await servidor(page, { 'POST /api/novenas': { estado: 201, datos: { clave: 'int-9', peticion_id: 9 } },
       'GET /api/novenas': { estado: 200, datos: [INT({ textos: 'san-jose', nombre: 'Novena a San José', mia: true })] } },
