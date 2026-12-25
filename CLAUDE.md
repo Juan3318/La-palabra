@@ -34,6 +34,17 @@ La experiencia de uso es lo primero: cada pantalla de La capilla se revisa con e
 
 En cada fase, Claude propone por iniciativa propia mejoras que sirvan al propósito de la app, sin esperar a que Juan las pida. Cada propuesta dice a qué parte del propósito sirve (fe e ilusión, descansar en Dios, orar, compartir), cuánto cuesta y si choca con algún criterio. Se proponen pocas y bien pensadas, y se marcan como propuesta hasta que Juan decide. Lo descartado se anota para no volver a proponerlo.
 
+## Publicar de una en una (regla de Juan, 25 dic 2026)
+
+Todo lo que entra en `main` se publica solo y llega a toda la familia. Como puede haber varias sesiones trabajando a la vez:
+
+1. **Nunca se sube nada directamente a `main`**, ni siquiera un arreglo pequeño. Cada tarea va en su rama y entra por pull request.
+2. **Juan decide cuándo se publica**: Claude no fusiona una pull request sin que Juan lo pida para esa en concreto.
+3. **Una publicación cada vez**: antes de fusionar, comprobar que «Probar y publicar» no está en marcha ni en cola. Si lo está, esperar a que termine: GitHub guarda un solo turno de espera, y otra subida cancela la que aguarda.
+4. **El número de versión se pone al final**: justo antes de fusionar, traer `main` a la rama, ejecutar `scripts/nueva-version.py` y repetir las pruebas. Si `main` se mueve después, se repite este paso.
+5. **Al resolver un conflicto se conservan las dos partes.** Si dos decisiones de Juan se contradicen, se le pregunta.
+6. **Publicado es cuando se ve en la web**: se comprueba que lapalabradehoy.org y GitHub Pages sirven la versión nueva (`sw.js`) antes de decir que está publicada.
+
 ## Forma de trabajar
 
 - Cada versión publicada lleva su `?v=N` (`scripts/nueva-version.py`); ver «Publicar cambios» en el README.
