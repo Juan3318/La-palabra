@@ -35,6 +35,8 @@ function pNombre(tipo, { desde, hasta }) {
   if (tipo === 'semana') return `semana del ${pDia(desde, !mismoAño)} al ${pDia(ult)}`;
   return `del ${pDia(desde, !mismoAño)} al ${pDia(ult)}`;
 }
+// Con «de» delante: «de noviembre», «del 3.er trimestre».
+const pDe = (tipo, r) => (tipo === 'trimestre' ? 'del ' : 'de ') + pNombre(tipo, r);
 const pEnCurso = r => r.desde <= pHoy() && pHoy() < r.hasta;
 
 /* ---------- qué ha elegido el administrador ---------- */
@@ -56,12 +58,13 @@ function panelEleccion() {
   if (tipo === 'medida') {
     const d = $('#panelDesde').value, h = $('#panelHasta').value;
     if (!d || !h) return { error: 'Elige las dos fechas.' };
+    if (h > pHoy()) return { error: 'La última fecha no puede ser posterior a hoy.' };
     actual = { desde: d, hasta: pMas(h, 1) };
   } else actual = pPeriodo(tipo, $('#panelCual').value);
   const nd = pDias(actual.desde, actual.hasta);
   if (nd < 7) return { error: 'Elige al menos 7 días: con menos, una cifra podría delatar quién ha hecho algo.' };
   if (nd > 3700) return { error: 'Elige un periodo de menos de diez años.' };
-  let antes = null, nombreAntes = '';
+  let antes = null, nombreAntes = '', parcial = false;
   if (comparar === 'anterior') {
     antes = tipo === 'medida' ? { desde: pMas(actual.desde, -nd), hasta: actual.desde } : pPeriodo(tipo, pMas(actual.desde, -1));
     nombreAntes = tipo === 'medida' ? `los ${nd} días anteriores` : pNombre(tipo, antes);
@@ -76,9 +79,23 @@ function panelEleccion() {
     if (pDias(antes.desde, antes.hasta) < 7) return { error: 'Elige al menos 7 días también para comparar: con menos, una cifra podría delatar quién ha hecho algo.' };
     nombreAntes = pNombre('medida', antes);
   }
+  // Un periodo a medias se compara con los mismos días del otro («del 1 al 12»), no con el otro entero.
+  // Con menos de 7 días no se compara: es el mínimo del panel, para que una cifra no delate a nadie.
+  let fraseAntes = antes ? `, comparado con ${nombreAntes}.` : '.';
+  if (antes && comparar !== 'otro' && tipo !== 'medida' && pEnCurso(actual)) {
+    const llevamos = pDias(actual.desde, pHoy()) + 1, corte = pMas(antes.desde, llevamos);
+    if (llevamos < 7) {
+      antes = null; nombreAntes = '';
+      fraseAntes = tipo === 'semana' ? '. Se podrá comparar cuando termine.' : '. Se podrá comparar cuando lleve al menos 7 días.';
+    } else if (corte < antes.hasta) {
+      const hastaDia = `(hasta el ${pDia(pMas(corte, -1), false)})`;
+      fraseAntes = `, comparado con los mismos días ${pDe(tipo, antes)} ${hastaDia}.`;
+      nombreAntes += ' ' + hastaDia; antes = { desde: antes.desde, hasta: corte }; parcial = true;
+    }
+  }
   const nombre = pNombre(tipo, actual) + (tipo === 'medida' ? ` (${nd} días)` : pEnCurso(actual) ? ' (en curso)' : '');
-  const frase = pMayus(nombre) + (antes ? `, comparado con ${nombreAntes}.` : '.');
-  return { tipo, actual, antes, frase, nombre: pMayus(nombre), nombreAntes: antes ? pMayus(nombreAntes) : '' };
+  const frase = pMayus(nombre) + fraseAntes;
+  return { tipo, actual, antes, parcial, frase, nombre: pMayus(nombre), nombreAntes: antes ? pMayus(nombreAntes) : '' };
 }
 
 /* ---------- pedir los datos ---------- */
@@ -105,32 +122,45 @@ async function cargarPanel() {
     panelAviso(r.estado === 400 ? 'Ese periodo no se puede consultar. Elige otro.' : 'No tienes permiso para ver el panel.');
     return;
   }
+  // «Ya acompañaron el periodo anterior» mira hacia atrás tantos días como dura el periodo: si el otro va recortado, no es comparable.
+  if (el.parcial && r.datos.antes) r.datos.antes.repiten = null;
   panel.datos = r.datos; panel.eleccion = el; pintarPanel();
 }
 
 /* ---------- cifras y comparaciones (neutras: sin colores de «bien» o «mal») ---------- */
 const POCO = 'menos-de-3';
-const pNum = v => v === POCO ? 'menos de 3' : v == null ? '—' : String(v);
+// Como mucho un decimal (horas y días), con coma.
+const pRed = v => Math.round(v * 10) / 10;
+const pTxt = v => String(pRed(v)).replace('.', ',');
+const pNum = v => v === POCO ? 'menos de 3' : v == null ? '—' : pTxt(v);
 function pDiferencia(a, b) {
   if (typeof a !== 'number' || typeof b !== 'number') return '';
-  const n = a - b;
+  const n = pRed(pRed(a) - pRed(b));
   if (n === 0) return 'igual';
   const signo = n > 0 ? '+' : '−';
-  return `${signo}${Math.abs(n)}` + (b >= 10 ? ` (${signo}${Math.round(Math.abs(n) / b * 100)} %)` : '');
+  return `${signo}${pTxt(Math.abs(n))}` + (b >= 10 ? ` (${signo}${Math.round(Math.abs(n) / b * 100)} %)` : '');
 }
 const pSinDatos = () => panel.eleccion.antes && panel.eleccion.antes.hasta <= panel.datos.datos_desde;
+// ¿Alguno de los dos periodos empezó antes de que la app contara? Entonces la diferencia engañaría.
+const pIncompleto = () => !!panel.eleccion.antes && !pSinDatos()
+  && (panel.eleccion.antes.desde < panel.datos.datos_desde || panel.eleccion.actual.desde < panel.datos.datos_desde);
+const pAvisoIncompleto = () => `Solo hay datos desde el ${pDia(panel.datos.datos_desde)}: las cifras ${panel.eleccion.antes.desde < panel.datos.datos_desde ? 'de antes' : 'de este periodo'} están incompletas y no se calcula la diferencia.`;
+const pDif = campo => pIncompleto() ? '' : pDiferencia(panel.datos.actual[campo], panel.datos.antes[campo]);
+// Las semanas de la gráfica en las que ya se contaba (antes de eso no hubo cero: no se sabe).
+const pSemanas = () => panel.datos.semanas.filter(s => pMas(s.inicio, 7) > panel.datos.datos_desde);
+const pSemanaAbierta = () => { const s = pSemanas().at(-1); return !!s && pMas(s.inicio, 7) > pHoy(); };
+const pPlazo = (n, una, varias) => n < 1 ? `en menos de ${una}` : `en ${pTxt(n)} ${pRed(n) === 1 ? varias[0] : varias[1]} o menos`;
 function pAntes(campo) {
   const { antes } = panel.datos;
   if (!panel.eleccion.antes) return '';
   if (pSinDatos()) return 'Antes: sin datos de entonces';
-  const a = panel.datos.actual[campo], b = antes[campo];
-  const dif = pDiferencia(a, b);
-  return `Antes: ${pNum(b)}` + (dif ? ` · ${dif}` : '');
+  const dif = pDif(campo);
+  return `Antes: ${pNum(antes[campo])}` + (dif ? ` · ${dif}` : '');
 }
 // La misma frase, partida en trozos que no se cortan por dentro (para que «%)» no quede sola en una línea).
 function pAntesEl(campo) {
   const t = pAntes(campo); if (!t) return null;
-  return capEl('small', {}, ...t.split(' · ').flatMap((x, k) => [k ? ' · ' : '', capEl('span', { clase: 'nowrap', texto: x })]));
+  return capEl('small', {}, ...t.split(' · ').flatMap((x, k) => [k ? ' · ' : '', capEl('span', { clase: pSinDatos() ? '' : 'nowrap', texto: x })]));
 }
 const PANEL_CIFRAS = [
   ['peticiones', 'peticiones'],
@@ -149,13 +179,12 @@ const PANEL_FILAS = [
   ['solicitudes', 'Solicitudes para entrar'], ['altas', 'Altas'], ['bajas', 'Bajas'], ['miembros', 'Miembros al final'],
   ['repiten', 'Ya acompañaron el periodo anterior'], ['horas_paso', 'Horas hasta dar paso (mediana)'],
 ];
-const pUnidad = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
 
 function pintarPanel() {
   const caja = $('#panelDatos');
   $('#panelAcciones').hidden = !panel.datos;
   if (!panel.datos) { caja.replaceChildren(); $('#panelNota').textContent = ''; return; }
-  const { actual, semanas, datos_desde } = panel.datos;
+  const { actual, datos_desde } = panel.datos, semanas = pSemanas();
   const cifras = capEl('ul', { clase: 'panel-cifras' }, ...PANEL_CIFRAS.map(([campo, texto]) => {
     const li = capEl('li', { clase: 'panel-cifra' },
       capEl('b', { texto: pNum(actual[campo]) }), capEl('span', { texto }));
@@ -166,9 +195,9 @@ function pintarPanel() {
   const solos = capEl('section', { clase: 'panel-tarjeta', 'aria-labelledby': 'panelSolosT' }, capEl('h3', { id: 'panelSolosT', texto: 'Nadie se queda solo' }));
   if (actual.peticiones_vistas) {
     solos.append(capEl('p', { texto: `${actual.peticiones_con_vela} de ${actual.peticiones_vistas} peticiones tuvieron al menos una vela.` }));
-    if (actual.horas_primera_vela != null) solos.append(capEl('p', { clase: 'adm-pista', texto: `La mitad recibió la primera vela en ${actual.horas_primera_vela} ${actual.horas_primera_vela === 1 ? 'hora' : 'horas'} o menos.` }));
+    if (actual.horas_primera_vela != null) solos.append(capEl('p', { clase: 'adm-pista', texto: `La mitad recibió la primera vela ${pPlazo(actual.horas_primera_vela, 'una hora', ['hora', 'horas'])}.` }));
     if (actual.con_3_personas != null) solos.append(capEl('p', { texto: `${actual.con_3_personas} de ${actual.peticiones_vistas} peticiones las acompañaron 3 personas o más.` }));
-    if (actual.dias_respuesta != null) solos.append(capEl('p', { clase: 'adm-pista', texto: `La mitad dio gracias en ${pUnidad(actual.dias_respuesta, 'día', 'días')} o menos.` }));
+    if (actual.dias_respuesta != null) solos.append(capEl('p', { clase: 'adm-pista', texto: `La mitad dio gracias ${pPlazo(actual.dias_respuesta, 'un día', ['día', 'días'])}.` }));
   } else solos.append(capEl('p', { clase: 'adm-pista', texto: 'No hubo peticiones en este periodo.' }));
   const max = Math.max(1, ...semanas.map(s => s.peticiones));
   const barras = capEl('section', { clase: 'panel-tarjeta', 'aria-labelledby': 'panelBarrasT' }, capEl('h3', { id: 'panelBarrasT', texto: 'Peticiones por semana' }),
@@ -181,6 +210,8 @@ function pintarPanel() {
       li.querySelector('.pb-barra').style.setProperty('--ancho', `${Math.round(s.peticiones / max * 100)}%`);
       return li;
     })));
+  if (!semanas.length) barras.append(capEl('p', { clase: 'adm-pista', texto: 'Aún no se contaba en esas semanas.' }));
+  else if (pSemanaAbierta()) barras.append(capEl('p', { clase: 'adm-pista', texto: 'La última semana aún no ha terminado.' }));
   const fila = (texto, campo) => {
     return [capEl('dt', { texto }), capEl('dd', {}, capEl('b', { texto: pNum(actual[campo]) }), pAntesEl(campo))];
   };
@@ -191,7 +222,7 @@ function pintarPanel() {
     capEl('dl', { clase: 'panel-familia' }, ...fila('Para toda la familia', 'a_familia'), ...fila('Para un grupo', 'a_grupo'),
       ...fila('Para personas elegidas', 'a_personas'), ...fila('Sin nombre', 'anonimas'), ...fila('Retiradas por su autor', 'retiradas')));
   familia.querySelector('dl').append(...fila('Ya acompañaron el periodo anterior', 'repiten'), ...fila('Horas hasta dar paso (mediana)', 'horas_paso'));
-  caja.replaceChildren(cifras, solos, comparte, barras, familia);
+  caja.replaceChildren(...(pIncompleto() ? [capEl('p', { clase: 'adm-pista', texto: pAvisoIncompleto() })] : []), cifras, solos, comparte, barras, familia);
   $('#panelNota').textContent = `Hay datos desde el ${pDia(datos_desde)}. Antes de esa fecha la app no contaba nada.`;
 }
 
@@ -200,7 +231,7 @@ function panelTabla() {
   const { actual, antes } = panel.datos, conAntes = !!panel.eleccion.antes, sinDatos = conAntes && pSinDatos();
   return PANEL_FILAS.map(([campo, texto]) => {
     const fila = [texto, pNum(actual[campo])];
-    if (conAntes) fila.push(sinDatos ? 'sin datos' : pNum(antes[campo]), sinDatos ? '' : pDiferencia(actual[campo], antes[campo]));
+    if (conAntes) fila.push(sinDatos ? 'sin datos' : pNum(antes[campo]), sinDatos ? '' : pDif(campo));
     return fila;
   });
 }
@@ -248,26 +279,28 @@ function crearPdf({ logo }) {
   doc.text(`Cómo ha ido: ${el.nombre.replace(/ \(.*\)$/, '').replace(/^./, c => c.toLowerCase())}`, M, y);
   y += 7; doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(...GRIS);
   const hoy = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
-  doc.text(el.frase, M, y);
-  y += 4.5; doc.text(`Exportado el ${hoy}`, M, y);
+  const intro = doc.splitTextToSize(el.frase + (pIncompleto() ? ' ' + pAvisoIncompleto() : ''), ANCHO - 2 * M);
+  doc.text(intro, M, y);
+  y += 4.5 * intro.length; doc.text(`Exportado el ${hoy}`, M, y);
   // Tabla de cifras
   y += 10;
   const cols = conAntes ? [ANCHO - M - 72, ANCHO - M - 40, ANCHO - M] : [ANCHO - M];
   const cab = conAntes ? [el.nombre, el.nombreAntes, 'Diferencia'] : [el.nombre];
   doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(34, 34, 34);
   doc.text('Cifra', M, y); cab.forEach((t, k) => doc.text(doc.splitTextToSize(t, 34), cols[k], y, { align: 'right' }));
-  y += conAntes && cab.some(t => doc.getTextWidth(t) > 34) ? 6 : 2.5;
+  y += 2.5 + 3.5 * (Math.max(...cab.map(t => doc.splitTextToSize(t, 34).length)) - 1);
   doc.setDrawColor(200, 200, 200); doc.line(M, y, ANCHO - M, y);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
   for (const f of panelTabla()) {
     y += 6.2; doc.text(f[0], M, y); f.slice(1).forEach((v, k) => doc.text(pPdfTxt(v), cols[k], y, { align: 'right' }));
     y += 2.3; doc.setDrawColor(225, 225, 225); doc.line(M, y, ANCHO - M, y);
   }
+  const sem = pSemanas();
   // Peticiones por semana: si no caben debajo de la tabla, en una hoja nueva.
-  if (y + 11 + panel.datos.semanas.length * 6 > 272) { pie(); doc.addPage(); y = 14; }
+  if (y + 11 + sem.length * 6 + 6 > 272) { pie(); doc.addPage(); y = 14; }
   y += 11; doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text('Peticiones por semana', M, y);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-  const sem = panel.datos.semanas, max = Math.max(1, ...sem.map(s => s.peticiones)), x0 = M + 20, ancho = ANCHO - M - 10 - x0;
+  const max = Math.max(1, ...sem.map(s => s.peticiones)), x0 = M + 20, ancho = ANCHO - M - 10 - x0;
   for (const s of sem) {
     y += 6; doc.setTextColor(34, 34, 34);
     doc.text(pDia(s.inicio, false).replace(/ de (\w{3})\w*/, ' $1'), M, y);
@@ -275,6 +308,7 @@ function crearPdf({ logo }) {
     if (s.peticiones) { doc.setFillColor(...R); doc.rect(x0, y - 2.8, ancho * s.peticiones / max, 3.2, 'F'); }
     doc.text(String(s.peticiones), ANCHO - M, y, { align: 'right' });
   }
+  if (pSemanaAbierta()) { y += 6; doc.setTextColor(...GRIS); doc.text('La última semana aún no ha terminado.', M, y); }
   pie();
   return new File([doc.output('blob')], `la-capilla-informe-${el.actual.desde}.pdf`, { type: 'application/pdf' });
 }
@@ -302,7 +336,7 @@ function descargarCsv() {
     const a = actual[campo], f = [texto, pNum(a)];
     if (el.antes) {
       const b = sinDatos ? null : antes[campo];
-      f.push(sinDatos ? 'sin datos' : pNum(b), typeof a === 'number' && typeof b === 'number' ? String(a - b) : '');
+      f.push(sinDatos ? 'sin datos' : pNum(b), !pIncompleto() && typeof a === 'number' && typeof b === 'number' ? String(pRed(pRed(a) - pRed(b))).replace('.', ',') : '');
     }
     return f;
   });

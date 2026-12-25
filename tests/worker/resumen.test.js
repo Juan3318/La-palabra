@@ -179,6 +179,14 @@ describe('datos del panel (solo el administrador, solo totales)', () => {
     expect((await panel(a.cookie, { desde: '2026-03-01', hasta: '2026-04-01', cdesde: '2026-02-27', chasta: '2026-03-01' })).estado).toBe(400);
   });
 
+  it('la gráfica termina en la semana de hoy: nunca trae semanas que no han llegado', async () => {
+    const a = await adm(), año = +hoyMadrid().slice(0, 4);
+    const r = await panel(a.cookie, { desde: `${año}-01-01`, hasta: `${año + 2}-01-01` });
+    expect(r.datos.semanas).toHaveLength(12);
+    const ultima = r.datos.semanas.at(-1).inicio, dias = (Date.parse(hoyMadrid()) - Date.parse(ultima)) / 864e5;
+    expect(dias).toBeGreaterThanOrEqual(0); expect(dias).toBeLessThan(7);
+  });
+
   it('dice desde cuándo hay datos y trae las peticiones de las últimas 12 semanas', async () => {
     const a = await adm();
     const r = await panel(a.cookie, { desde: '2026-03-01', hasta: '2026-04-01' });

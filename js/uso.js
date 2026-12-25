@@ -14,6 +14,7 @@ const USO_ACCIONES = new Set([
   // La capilla: solo que la acción ocurrió, nunca qué se pidió, por quién ni quién lo hizo.
   'capilla', 'capilla-solicitud', 'capilla-pedir', 'capilla-dar-gracias', 'capilla-respuesta', 'capilla-vela', 'capilla-presente',
   'capilla-novedad', 'capilla-reaccion', 'capilla-whatsapp', 'capilla-novena-unirme', 'capilla-novena-proponer',
+  'capilla-rosario-convocar', 'capilla-avisos-activar',
   // «A solas con Él»: solo que se ha abierto. Nunca la opción elegida, ni si se ha escrito, ni si se ha terminado.
   'a-solas',
 ]);
