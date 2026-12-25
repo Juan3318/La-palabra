@@ -88,6 +88,16 @@ addEventListener('popstate', () => {
   if (!(s && s.capilla)) ocultarCapilla(); else if (cap.abierta) capVolverA(s);
 });
 
+// Cierra las pantallas de «Más» antes de abrir La capilla. Tarda unas centésimas: si entretanto se toca «Hoy»,
+// devuelve false y La capilla no se abre por encima de lo último que ha pedido la persona.
+async function cerrarMasParaCapilla() {
+  let hoy = false; const alTocar = () => { hoy = true; }, b = $('#navToday');
+  b.addEventListener('click', alTocar);
+  await cerrarPantallasMas();
+  b.removeEventListener('click', alTocar);
+  return !hoy;
+}
+
 /* ---------- qué toca mostrar ---------- */
 function segunPersona(p) {
   cap.persona = p;
@@ -489,7 +499,7 @@ async function salirTodos() {
   $('#moreBtn').addEventListener('click', capMasAlAbrir);
   $('#perfilBtn').addEventListener('click', capMasAlAbrir);
   $('#perfilPanel').addEventListener('click', () => abrirPanel());   // en capilla-panel.js, que carga después
-  $('#perfilUnirme').addEventListener('click', async () => { await cerrarPantallasMas(); await abrirCapilla(); });
+  $('#perfilUnirme').addEventListener('click', async () => { if (await cerrarMasParaCapilla()) await abrirCapilla(); });
   pintarMasCapilla();
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);

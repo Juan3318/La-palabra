@@ -280,10 +280,10 @@ async function capBorrarGrupo(d, nombre) {
 async function abrirMisGrupos() {
   const desdeAjustes = $('#perfil').open;
   // Cerrar deshace su paso del historial; cerrarPantallasMas espera a que termine antes de apilar La capilla.
-  await cerrarPantallasMas();
+  if (!await cerrarMasParaCapilla()) return;
   if (desdeAjustes) try { history.replaceState({ ...(history.state || {}), volverPerfil: 1 }, ''); } catch {}
   const estabaAbierta = cap.abierta;
   if (!estabaAbierta) await abrirCapilla();
-  if (cap.vista !== 'miembro') return;
+  if (!cap.abierta || cap.vista !== 'miembro') return;   // o se ha salido mientras contestaba el servidor
   if (desdeAjustes && !estabaAbierta) capSustituir('grupos'); else capIr('grupos');
 }

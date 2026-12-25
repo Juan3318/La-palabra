@@ -2681,6 +2681,29 @@ test.describe('La capilla', () => {
     await expect(page.locator('#more')).toBeVisible();
   });
 
+  // El hueco entre cerrar el perfil y abrir La capilla dura unas centésimas: aquí se toca «Hoy» justo dentro de él
+  for (const [boton, extra] of [['#misGrupos', {}], ['#perfilUnirme', { 'GET /api/yo': { estado: 401, datos: { error: 'sesion' } } }]]) {
+    test(`si se toca «Hoy» mientras se abre La capilla desde ${boton}, manda «Hoy»`, async ({ page }) => {
+      await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA }, 'GET /api/grupos': { estado: 200, datos: [] }, 'GET /api/familia': { estado: 200, datos: [] },
+        'GET /api/capilla': { estado: 200, datos: CAPILLA0 }, 'GET /api/peticiones': { estado: 200, datos: [] }, 'GET /api/rosarios': { estado: 200, datos: [] },
+        'POST /api/capilla/vista': { estado: 204 }, ...extra });
+      const errores = [];
+      page.on('pageerror', e => errores.push(e.message));
+      await abrirMas(page);
+      await page.evaluate(b => new Promise(fin => {
+        const original = cerrarPantallasMas;
+        cerrarPantallasMas = async () => { cerrarPantallasMas = original; await original(); document.querySelector('#navToday').click(); fin(); };
+        document.querySelector(b).click();
+      }), boton);
+      await page.waitForTimeout(600);
+      await expect(page.locator('#capilla')).toBeHidden();
+      await expect(page.locator('#home')).toBeVisible();
+      await expect(page.locator('#more')).toBeHidden();
+      await expect(page.locator('#perfil')).toBeHidden();
+      expect(errores).toEqual([]);
+    });
+  }
+
   test('desde el perfil, Mis grupos vuelve al perfil; «Hoy» en la barra sigue llevando a Hoy', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA }, 'GET /api/grupos': { estado: 200, datos: [] }, 'GET /api/familia': { estado: 200, datos: [] },
       'GET /api/capilla': { estado: 200, datos: CAPILLA0 }, 'GET /api/peticiones': { estado: 200, datos: [] }, 'GET /api/rosarios': { estado: 200, datos: [] },
