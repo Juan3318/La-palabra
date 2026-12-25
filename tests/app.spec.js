@@ -1632,6 +1632,26 @@ test.describe('Accesibilidad', () => {
       expect(mas, '«Quedarme más» se ve como un botón y cabe en una línea').toEqual({ borde: 'solid', lineas: true });
     });
   }
+  for (const esquema of ['light', 'dark']) for (const letra of ['', '26']) {
+    test(`«Y cómo estás», a 360 px, letra ${letra ? 'al máximo' : 'normal'}, en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.emulateMedia({ colorScheme: esquema });
+      if (letra) await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+      await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+      const revisar = async donde => {
+        await page.waitForTimeout(1200);
+        await auditar(page, donde);
+        const mal = await page.evaluate(() => [...document.querySelectorAll('#orar button, #orar .ov-c *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1 || (e.tagName === 'BUTTON' && (b.height < 44 || b.width < 44)) || (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1)); }).map(e => e.textContent || e.className));
+        expect(mal, donde + ': nada se sale ni se corta, botones de 44 px').toEqual([]);
+      };
+      await page.locator('.orar-min').nth(1).click(); await page.click('#ovSig');
+      await revisar('elegir, en blanco');
+      for (const b of await page.getByRole('group', { name: 'Y cómo estás' }).getByRole('button').all()) await b.click();
+      await revisar('elegir, con las cuatro');
+      await page.click('#ovSig'); await page.click('#ovSig'); await revisar('meditar');
+      await page.click('#ovSig'); await page.click('#ovSig'); await revisar('rezo por');
+    });
+  }
   test('la oración atrapa el foco y al salir lo devuelve al botón que la abrió', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
     await page.locator('.orar-rosario').focus(); await page.keyboard.press('Enter');
@@ -6165,5 +6185,166 @@ test.describe('La capilla · Novenas', () => {
     await expect(page.locator('#capT')).toHaveText('Novenas ya rezadas');
     await expect(cap(page).locator('.nv-mem')).toContainText('Entre todos rezasteis la novena de Navidad. La rezaron 7 personas.');
     await expect(cap(page).locator('.nv-mem')).toContainText('Diciembre');
+  });
+});
+
+// «Y cómo estás»: cuatro estados de ánimo aparte de las nueve opciones (textos aprobados por Juan, 25 dic 2026)
+test.describe('Orar: «Y cómo estás»', () => {
+  const DOMINGO = new Date('2026-12-06T10:00:00+01:00');
+  const NUEVE = ['Trabajo', 'Estudios', 'Salud', 'Familia', 'Amigos', 'Una decisión', 'Algo que me preocupa', 'Dar gracias', 'Alguien que ya no está'];
+  const ESTADOS = [
+    { k: 'cansancio', nom: 'Con cansancio', med: 'Trae también tu cansancio. No tienes que rezar bien ni tener ganas: basta con estar. Deja que hoy sea Él quien te sostenga.', rezo: 'Señor, te doy mi cansancio. Dame descanso y fuerza para lo que toca hoy.' },
+    { k: 'tristeza', nom: 'Con tristeza', med: 'No tienes que esconder la tristeza delante de Dios. Jesús también lloró. Déjate acompañar por Él y por alguien que te quiera.', rezo: 'Señor, quédate conmigo en esta tristeza. Que no me falte tu consuelo.' },
+    { k: 'soledad', nom: 'Con soledad', med: 'Dile al Señor que te pesa la soledad, así, con esas palabras. Él está contigo. Y piensa a quién podrías llamar hoy.', rezo: 'Señor, acompáñame en esta soledad y acércame a quien también la vive.' },
+    { k: 'perdon', nom: 'Con necesidad de perdón', med: 'Hay algo que te pesa y Dios ya lo conoce. No te espera para reñirte, sino para abrazarte. Ponlo en sus manos sin miedo.', rezo: 'Señor, ten misericordia de mí. Dame un corazón nuevo y ayúdame a reparar lo que pueda.' },
+  ];
+  const op = (page, nombre) => page.locator('#ovC').getByRole('button', { name: nombre, exact: true });
+  const abrirTemas = async (page, min) => { await page.click(`#orarHome [aria-label="Orar ${min} minutos"]`); await page.click('#ovSig'); };
+  const aMeditar = async page => { await page.click('#ovSig'); await page.click('#ovSig'); };
+  const aRezo = async page => { await page.click('#ovSig'); await page.click('#ovSig'); };
+  const comprobar = async (page, elegidos) => {
+    await aMeditar(page);
+    const temas = page.locator('.ov-tema');
+    await expect(temas.locator('h3')).toHaveText(elegidos.map(e => 'Lo que llevas · ' + e.nom));
+    for (const [n, e] of elegidos.entries()) if (e.med) await expect(temas.nth(n).locator('p')).toHaveText(e.med);
+    // Van al final del paso: detrás de ellos no queda ningún párrafo de la meditación
+    expect(await page.evaluate(() => [...document.querySelectorAll('.ov-med')].every(m => m.compareDocumentPosition(document.querySelector('.ov-tema')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await aRezo(page);
+    await expect(page.locator('.ov-peticion b')).toHaveText(elegidos.map(e => e.nom));
+    for (const [n, e] of elegidos.entries()) if (e.rezo) await expect(page.locator('.ov-peticion').nth(n).locator('p')).toHaveText(e.rezo);
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-amen')).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].temas)).toEqual(elegidos.map(e => e.k));
+  };
+
+  test('van en un grupo aparte, con su rótulo, después de las nueve de siempre', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    // Como lo oye un lector de pantalla: dos grupos con nombre
+    await expect(page.getByRole('group', { name: 'Lo que llevas hoy' }).getByRole('button')).toHaveText(NUEVE);
+    await expect(page.getByRole('heading', { name: 'Y cómo estás' })).toBeVisible();
+    const grupo = page.getByRole('group', { name: 'Y cómo estás' });
+    await expect(grupo.getByRole('button')).toHaveText(ESTADOS.map(e => e.nom));
+    await expect(page.locator('#ovC').getByRole('button')).toHaveText([...NUEVE, ...ESTADOS.map(e => e.nom)]);
+    const b = grupo.getByRole('button', { name: 'Con tristeza' });
+    await expect(b).toHaveAttribute('aria-pressed', 'false');
+    await b.focus(); await page.keyboard.press('Enter');
+    await expect(b).toHaveAttribute('aria-pressed', 'true');
+    await expect(b).toBeFocused();
+    await expect(page.locator('#ovC button[aria-pressed=true]')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(b).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  for (const min of [2, 5, 10]) {
+    for (const e of ESTADOS) test(`${e.nom}, en ${min} minutos`, async ({ page }) => {
+      const errores = await abrir(page, { hoy: DOMINGO });
+      await abrirTemas(page, min);
+      await op(page, e.nom).click();
+      await comprobar(page, [e]);
+      expect(errores).toEqual([]);
+    });
+    test(`las cuatro a la vez y mezcladas con las de siempre, en ${min} minutos`, async ({ page }) => {
+      const errores = await abrir(page, { hoy: DOMINGO });
+      await abrirTemas(page, min);
+      const mezcla = [{ k: 'salud', nom: 'Salud' }, ...ESTADOS, { k: 'gracias', nom: 'Dar gracias' }];
+      for (const e of mezcla) await op(page, e.nom).click();
+      await comprobar(page, mezcla);
+      expect(errores).toEqual([]);
+    });
+  }
+
+  test('un día sin meditación preparada también las acompaña, y lo concretado vuelve', async ({ page }) => {
+    await abrir(page);                                                                // 2 de diciembre: sin meditación preparada
+    await abrirTemas(page, 2);
+    await op(page, 'Con cansancio').click();
+    await page.getByLabel('Con cansancio').fill('la semana de guardias');
+    await aMeditar(page);
+    await expect(page.locator('.ov-tema')).toContainText(ESTADOS[0].med);
+    await expect(page.locator('.ov-tema-det')).toHaveText('la semana de guardias');
+    await aRezo(page);
+    await expect(page.locator('.ov-peticion b')).toHaveText('Con cansancio · la semana de guardias');
+  });
+
+  test('lo de ayer: «Sigue» y «Dar gracias» marcan la opción que toca, y «Cambiar» la quita', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pl-orar')) localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-05': { min: 5, temas: ['cansancio', 'tristeza', 'soledad', 'perdon'], det: { tristeza: 'la mudanza' } } }));
+    });
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    const filas = page.locator('.ov-ayer-fila'), marcadas = page.locator('#ovC button[aria-pressed=true]');
+    await expect(filas.locator('p')).toHaveText(['Con cansancio', 'Con tristeza · la mudanza', 'Con soledad', 'Con necesidad de perdón']);
+    for (const n of [0, 2, 3]) await filas.nth(n).getByRole('button', { name: 'Sigue' }).click();
+    await expect(marcadas).toHaveText(['Con cansancio', 'Con soledad', 'Con necesidad de perdón']);
+    await filas.nth(1).getByRole('button', { name: 'Dar gracias' }).click();
+    await expect(marcadas).toHaveText(['Dar gracias', 'Con cansancio', 'Con soledad', 'Con necesidad de perdón']);
+    await expect(page.getByLabel('Dar gracias', { exact: true })).toHaveValue('la mudanza');
+    await filas.nth(2).getByRole('button', { name: 'Cambiar' }).click();
+    await expect(marcadas).toHaveText(['Dar gracias', 'Con cansancio', 'Con necesidad de perdón']);
+    // Tocar la opción de abajo repinta su fila de ayer
+    await op(page, 'Con soledad').click();
+    await expect(filas.nth(2)).toContainText('Lo sigues llevando hoy');
+  });
+
+  test('Cerrar el día las recuerda, se puede dar gracias y el paso de pedir perdón sigue siendo el suyo', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('pl-orar')) localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-06': { min: 5, temas: ['cansancio', 'tristeza', 'soledad', 'perdon'], det: {} } }));
+    });
+    const errores = await abrir(page, { hoy: new Date('2026-12-06T22:30:00+01:00') });
+    await page.click('#orarHome .orar-go'); await page.click('#ovSig');
+    const li = page.locator('.ov-recuerda li');
+    await expect(li.locator('> span')).toHaveText(ESTADOS.map(e => e.nom));
+    await li.nth(3).getByRole('button', { name: 'Dar gracias' }).click();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].agradecido)).toEqual(['perdon']);
+    expect(await page.evaluate(() => loDeAyer('2026-12-07').map(x => x.k))).toEqual(['cansancio', 'tristeza', 'soledad']);
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-preg')).toHaveText('¿Hay algo de hoy por lo que quieras pedir perdón?');
+    await expect(page.locator('.ov-jesus')).toBeVisible();
+    await page.click('#ovAlt');
+    await expect(page.locator('.ov-amen')).toContainText('En tus manos, Señor, pongo este día');
+    expect(errores).toEqual([]);
+  });
+
+  test('una copia de seguridad antigua se recupera bien, y una nueva guarda y devuelve los cuatro', async ({ page, browser }) => {
+    const restaurar = async (p, copia) => {
+      await p.click('#moreBtn'); await p.click('#perfilBtn');
+      p.once('dialog', d => d.accept());
+      await Promise.all([p.waitForEvent('load'), p.setInputFiles('#copiaFile', { name: 'copia.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(copia)) })]);
+      await p.locator('#rindex button').first().waitFor();
+    };
+    // Antigua: solo con temas de siempre
+    const orarViejo = { '2026-12-05': { min: 5, temas: ['salud', 'gracias'], det: { salud: 'la operación' } }, '2026-11-01': { min: 2 } };
+    await abrir(page, { hoy: DOMINGO });
+    await restaurar(page, { app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-12-05', datos: { 'pl-orar': JSON.stringify(orarViejo), 'pl-orar-temas': '["salud","gracias"]', 'pl-orar-detalle': '{"salud":"la operación"}' } });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar')))).toEqual(orarViejo);
+    await abrirTemas(page, 5);
+    await expect(page.locator('.ov-ayer-fila p')).toHaveText(['Salud · la operación']);
+    for (const e of ESTADOS) await op(page, e.nom).click();
+    await page.getByLabel('Con soledad').fill('los domingos');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await page.click('.ov-prim');
+    // Nueva: se guarda aquí y se recupera en otro móvil
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]);
+    const copia = JSON.parse(fs.readFileSync(await descarga.path(), 'utf8'));
+    const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage();
+    await abrir(p2, { hoy: new Date('2026-12-07T10:00:00+01:00') });
+    await restaurar(p2, copia);
+    expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].temas)).toEqual(ESTADOS.map(e => e.k));
+    await abrirTemas(p2, 2);
+    await expect(p2.locator('.ov-ayer-fila p')).toHaveText(['Con cansancio', 'Con tristeza', 'Con soledad · los domingos', 'Con necesidad de perdón']);
+    await ctx2.close();
+  });
+
+  test('el recuento de uso no dice qué estado se eligió', async ({ page }) => {
+    const enviados = [];
+    await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });
+    await page.addInitScript(() => localStorage.setItem('pl-uso-prueba', '1'));
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    for (const e of ESTADOS) await op(page, e.nom).click();
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect.poll(() => enviados.length).toBe(3);
+    expect(enviados.map(u => new URL(u).searchParams.get('p'))).toEqual(['/navegador', 'orar-5', 'orar-terminada']);
   });
 });
