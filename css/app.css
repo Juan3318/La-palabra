@@ -1398,3 +1398,8 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .nv-otros-t{margin:14px 0 0}
 .nv-otros{display:flex;flex-wrap:wrap;gap:8px}
 .nv-otros button{min-height:44px;min-width:72px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+
+.nv-ver{margin:14px 2px 0;font-size:16px}
+.nv-ver summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.nv-ver-l{margin:6px 0 0;padding-left:1.4em;line-height:1.5}
+.nv-ver-l li{margin:4px 0}

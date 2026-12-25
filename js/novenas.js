@@ -101,15 +101,15 @@ function pasoNovena(p, c, sig) {
     // Quien está en La capilla elige: a solas, aquí, o con la familia, en La capilla (como el Rosario, RU-10).
     $('#ovPaso').textContent = tx.nombre;
     t('h2', 'ov-preg', '¿Cómo quieres rezar la novena hoy?');
-    t('p', 'ov-mute izq', `${tx.nombre} · día ${N.dia} de 9.`);
+    t('p', 'ov-mute izq', `Día ${N.dia} de 9.`);
     const box = t('div', 'rs-como');
     const op = (ico, tit, sub, fn) => {
       const b = elx('button'); b.type = 'button';
       const i = elx('span', 'rs-como-i', ico); i.setAttribute('aria-hidden', 'true');
       b.append(i, elx('b', null, tit), elx('small', null, sub)); b.addEventListener('click', fn); box.append(b);
     };
-    op('🕯️', 'Rezarla yo', 'A tu ritmo, en este momento', () => { N.como = 'yo'; paso(0); });
-    op('🙏', 'Rezarla con la familia', 'Juntos, en La capilla', () => nvConFamilia(n));
+    op('🙏', 'Rezarla yo', 'A tu ritmo, en este momento', () => { N.como = 'yo'; paso(0); });
+    op('🕯️', 'Rezarla con la familia', 'Juntos, en La capilla', () => nvConFamilia(n));   // la vela, como en el Rosario
     sig.hidden = true;
   } else if (p === 'n-dia') {
     $('#ovPaso').textContent = `Día ${N.dia} de 9`;
