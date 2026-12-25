@@ -110,7 +110,10 @@ const ROTULO_PETICION = 'Por los que rezamos este Rosario';
 // Intenciones que se pueden ofrecer: lo de hoy y la lista «Pido por»
 function todasParaRosario() {
   const det = detalleOrar();
-  const hoy = temasDeHoy().filter(k => typeof nombreTema === 'function').map(k => ({ clave: 't:' + k, texto: nombreTema(k) + (det[k] ? ' · ' + det[k] : '') }));
+  const hoy = temasDeHoy().filter(k => typeof nombreTema === 'function').map(k => {
+    const frase = (ESTADO_ROSARIO[k] || nombreTema(k)) + (det[k] ? ' · ' + det[k] : '');   // dentro de «Lo ofreces por…»
+    return { clave: 't:' + k, texto: frase[0].toUpperCase() + frase.slice(1), frase };
+  });
   return [...hoy, ...pidoPor().map(i => ({ clave: claveIntencion(i), texto: i.n + (i.m ? ' · ' + i.m : '') }))];
 }
 function itemsRosario(modo, elegidas = []) {

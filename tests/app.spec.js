@@ -6398,6 +6398,41 @@ test.describe('Orar: «Y cómo estás»', () => {
     await ctx2.close();
   });
 
+  test('en el Rosario se ofrecen con palabras propias: «Lo ofreces por mi cansancio»', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('pl-orar-temas', JSON.stringify(['cansancio', 'tristeza', 'soledad', 'perdon', 'salud']));
+      localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-06'));
+      localStorage.setItem('pl-orar-detalle', JSON.stringify({ tristeza: 'la mudanza', salud: 'la operación' }));
+    });
+    await abrir(page, { hoy: DOMINGO });
+    await page.click('.orar-rosario');
+    await expect(page.locator('.rs-ofrece .ov-recuerda li')).toHaveText(['Mi cansancio', 'Mi tristeza · la mudanza', 'Mi soledad', 'Mi necesidad de perdón', 'Salud · la operación']);
+    for (const x of ['mi cansancio', 'mi tristeza · la mudanza', 'mi soledad', 'mi necesidad de perdón', 'Salud · la operación']) {
+      await page.click('#ovSig');
+      await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por ' + x);
+    }
+  });
+
+  test('«Con necesidad de perdón» no pide escribir nada; las demás, sí', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    await op(page, 'Con necesidad de perdón').click();
+    await expect(page.locator('.ov-concretar')).toBeEmpty();
+    await op(page, 'Con soledad').click();
+    await expect(page.locator('.ov-concretar label')).toHaveText(['Con soledad']);
+  });
+
+  test('si alguien ya escribió algo en «Con necesidad de perdón», lo ve y puede borrarlo', async ({ page }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-orar-detalle')) localStorage.setItem('pl-orar-detalle', JSON.stringify({ perdon: 'algo mío' })); });
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    await op(page, 'Con necesidad de perdón').click();
+    await expect(page.getByLabel('Con necesidad de perdón')).toHaveValue('algo mío');
+    await page.getByLabel('Con necesidad de perdón').fill('');
+    await page.click('#ovSig'); await page.click('#ovAtras');
+    await expect(page.locator('.ov-concretar')).toBeEmpty();
+  });
+
   test('el recuento de uso no dice qué estado se eligió', async ({ page }) => {
     const enviados = [];
     await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(r.request().url()); r.fulfill({ status: 204, body: '' }); });

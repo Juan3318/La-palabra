@@ -16,6 +16,8 @@ const TEMAS_ORAR = [
 const ESTADOS_ORAR = [
   ['cansancio', 'Con cansancio'], ['tristeza', 'Con tristeza'], ['soledad', 'Con soledad'], ['perdon', 'Con necesidad de perdón'],
 ];
+// Cómo se dicen al ofrecer el Rosario: «Lo ofreces por mi cansancio» (en las listas, con mayúscula)
+const ESTADO_ROSARIO = { cansancio: 'mi cansancio', tristeza: 'mi tristeza', soledad: 'mi soledad', perdon: 'mi necesidad de perdón' };
 const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
 const TEMA_GENERICO = {
   trabajo: 'Pon en manos del Señor tu trabajo de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',
@@ -239,7 +241,8 @@ function paso(i) {
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
     const pintaConcretar = () => {
       concretar.innerHTML = '';
-      const ks = TODO_ORAR.map(x => x[0]).filter(k => sel.has(k));
+      // «Con necesidad de perdón» no pide escribir nada, por delicadeza. Si ya había algo escrito, se ve para poder borrarlo
+      const ks = TODO_ORAR.map(x => x[0]).filter(k => sel.has(k) && (k !== 'perdon' || det[k]));
       if (!ks.length) return;
       concretar.append(elx('p', 'ov-mute izq peq', 'Si quieres, concreta. Lo pondrás en sus manos más adelante.'));
       ks.forEach(k => {
