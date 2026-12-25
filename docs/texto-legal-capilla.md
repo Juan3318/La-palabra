@@ -103,6 +103,8 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 
 **Tus derechos.** Puedes pedir acceso a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o llevártelos, y retirar tu consentimiento. Escribe a [CORREO DE CONTACTO]; responderemos en el plazo de un mes. La forma más rápida de borrar todo es «Más» → «Darme de baja y borrar lo mío». Si crees que no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).
 
+**«A solas con Él».** «A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.
+
 **Menores.** Para unirse hay que ser mayor de edad (18 años o más). Los menores pueden usar la parte personal de la app, que no envía datos a ningún sitio.
 
 **Cambios.** Si esta información cambia de forma importante, la app te lo dirá y, si hace falta, te volverá a pedir el consentimiento.

@@ -24,10 +24,8 @@ Un rato privado en La capilla para soltar lo que se lleva dentro, callar y recib
 ## Cómo se hace, y qué se descartó
 Usa la capa de «Orar» (`#orar`) con sus propias escenas. Se descartó añadir pasos a `paso()` de `js/orar.js` (guarda lo que llevas y pinta los puntos y la vela: habría que esquivarlo) y una pantalla nueva (repetiría el cierre, el foco y el tamaño de letra).
 
-## Estreno discreto
-Solo en los móviles con `pl-solas` = 1. Se activa con `?solas=1` (se quita con `?solas=0`) o con cinco toques en el título «Ajustes», que sirve también dentro de la app instalada en el iPhone. La copia de seguridad no lo incluye.
-
-**Al abrirlo a todos:** quitar `solasActiva()` y la activación, y añadir la frase de privacidad en `privacidad/index.html` y en la hoja `#privacidad` de `index.html`:
+## Para todos
+Se estrenó solo en el iPhone de Juan y se abre a todos por decisión suya (25 dic): ya no hay que activarlo. En la portada, las velas del día, «te tiene presente» y las puertas con novedades quedan para todos debajo de «Deja aquí lo que traes». La privacidad se explica en `privacidad/index.html`, en la hoja `#privacidad` y en `docs/texto-legal-capilla.md`:
 
 > «A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.
 

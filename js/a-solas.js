@@ -5,8 +5,7 @@
    no se guarda en el móvil, ni en el historial, ni en ninguna variable que dure, ni se envía, ni se cuenta. No añadas aquí
    ningún guardar(), localStorage, api() ni contar() que tenga que ver con la opción elegida o con lo escrito.
 
-   Usa la pantalla de «Orar» (#orar, js/orar.js) con sus propias escenas, y las piezas de La capilla (capEl, capLampara…).
-   Estreno discreto: solo aparece en los móviles que lo han activado (solasActiva). */
+   Usa la pantalla de «Orar» (#orar, js/orar.js) con sus propias escenas, y las piezas de La capilla (capEl, capLampara…). */
 'use strict';
 
 /* ---------- textos: citas cotejadas por Juan. No se cambia ni una letra ---------- */
@@ -24,33 +23,7 @@ const SOLAS = {
 };
 const SOLAS_SUBE_MS = 4200;   // lo que tardan las palabras en irse (la animación, en app.css, dura 4 s)
 
-/* ---------- estreno discreto ---------- */
-function solasActiva() { return capLeer('pl-solas') === '1'; }
-(() => {
-  // Con ?solas=1 se activa en este navegador (y con ?solas=0 se quita). La dirección queda limpia.
-  const q = new URLSearchParams(location.search), v = q.get('solas');
-  if (v !== null) {
-    capGuardar('pl-solas', v === '1' ? '1' : null);
-    q.delete('solas');
-    try { history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch {}
-  }
-  // La app instalada en el iPhone no tiene barra de direcciones ni comparte memoria con Safari:
-  // allí se activa con cinco toques seguidos en el título «Ajustes». Es solo para quien prueba el estreno.
-  let toques = [];
-  $('#ajustesT').addEventListener('click', async () => {
-    const ahora = performance.now();
-    toques = [...toques.filter(t => ahora - t < 4000), ahora];
-    if (toques.length < 5) return;
-    toques = [];
-    const estaba = solasActiva();
-    const si = await capConfirmar(estaba ? '¿Quitar «A solas con Él»?' : '¿Probar «A solas con Él»?',
-      estaba ? 'Dejará de verse en La capilla de este móvil.' : 'Aparecerá en La capilla, solo en este móvil. Se quita igual que se activa.', estaba ? 'Quitar' : 'Activar');
-    if (!si) return;
-    capGuardar('pl-solas', estaba ? null : '1');
-    if (cap.abierta) pintarCapilla();
-    msg(estaba ? 'Quitado. La capilla vuelve a estar como antes.' : 'Activado. Lo verás al abrir La capilla.');
-  });
-})();
+capGuardar('pl-solas', null);   // la marca del estreno discreto (25 dic 2026): ya no se usa, se limpia de los móviles que la tenían
 
 /* ---------- en La capilla ---------- */
 // Con cuenta el botón es claro, para no competir con rezar con la familia; sin cuenta es lo único que se puede usar ya.

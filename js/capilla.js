@@ -251,9 +251,7 @@ const CAP_VISTAS = {
 
 function pintarCapilla() {
   const caja = $('#capIn');
-  let nodos = CAP_VISTAS[cap.vista]().filter(Boolean);
-  if (solasActiva()) nodos = solasEnVista(cap.vista, nodos);   // a-solas.js: solo en los móviles que lo han activado
-  caja.replaceChildren(...nodos);
+  caja.replaceChildren(...solasEnVista(cap.vista, CAP_VISTAS[cap.vista]().filter(Boolean)));   // a-solas.js
   if (typeof pintarMasCapilla === 'function') pintarMasCapilla();
 }
 
