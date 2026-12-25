@@ -54,7 +54,7 @@ function meditacionDe(iso, mass) {
   // Sin meditación preparada: una sencilla con el Evangelio del día
   const ev = mass && visSecs(mass).find(s => s.name.startsWith('Evangelio'));
   return {
-    frase: (ev && ev.title) || 'Tu palabra es lámpara para mis pasos', cita: ev && ev.ref ? shortRef(ev.ref) : 'Salmo 118, 105', ia: false,
+    frase: (ev && ev.title) || 'Tu palabra es lámpara para mis pasos', cita: ev && ev.ref ? shortRef(ev.ref) : 'Salmo 119 (118), 105', ia: false,
     meditacion: ['Lee despacio esta Palabra, como quien recibe una carta de alguien que le quiere. Quédate con la frase que más te toque.',
       'No hace falta entenderlo todo. Repite esa frase en voz baja y deja que resuene dentro de ti.',
       'Pregúntale al Señor qué quiere decirte hoy con ella.',
