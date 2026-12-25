@@ -111,14 +111,15 @@ function capNumeroJuntos(b) {
 
 CAP_PANTALLAS.portada = () => {
   const puerta = (estado, ico, titulo, sub) => {
-    const numero = capEl('span', { clase: 'num-nov', hidden: '' });
+    // El lector de pantalla lee lo mismo que se ve: «Peticiones, 3 novedades. Lo que pide la familia y lo tuyo» (el número suelto, no).
+    const numero = capEl('span', { clase: 'num-nov', hidden: '', 'aria-hidden': 'true' }), visto = capEl('span', { texto: titulo }), dicho = capEl('span', { clase: 'sr' });
     const b = capEl('button', { type: 'button', clase: 'cap-puerta', on: () => capIr('peticiones', { pest: estado }) },
       capEl('span', { clase: 'cap-puerta-ico', 'aria-hidden': 'true', texto: ico }),
-      capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', { texto: titulo }), capEl('span', { clase: 'cap-puerta-sub', texto: sub })),
+      capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', {}, visto, dicho), capEl('span', { clase: 'cap-puerta-sub', texto: sub })),
       numero, capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' }));
     b.poner = n => {
       numero.hidden = !n; numero.textContent = n > 9 ? '9+' : String(n || '');
-      if (n) b.setAttribute('aria-label', `${titulo}, ${capNovedadesTxt(n)}`); else b.removeAttribute('aria-label');
+      dicho.textContent = n ? `${titulo}, ${capNovedadesTxt(n)}.` : ''; if (n) visto.setAttribute('aria-hidden', 'true'); else visto.removeAttribute('aria-hidden');
     };
     return b;
   };

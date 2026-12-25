@@ -1804,11 +1804,12 @@ test.describe('Mis eventos: datos', () => {
     await p2.click('#moreBtn'); await p2.click('#perfilBtn');
     // La respuesta al diálogo se espera: si no, cerrar la página con ella en camino falla (y pasaba a veces con el equipo cargado).
     let pregunta = '', acepta; p2.once('dialog', d => { pregunta = d.message(); acepta = d.accept(); });
+    const recargada = p2.waitForEvent('load');   // al recuperar, la app se recarga sola: si no se espera, lo siguiente se haría en la página vieja, con el aviso viejo
     await p2.setInputFiles('#copiaFile', ruta);
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
     await acepta;
     expect(pregunta).toContain('1 fecha a «Mis eventos»');
-    await p2.waitForLoadState('load'); await p2.locator('#rindex button').first().waitFor();
+    await recargada; await p2.locator('#rindex button').first().waitFor();
     expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).map(e => e.nombre))).toEqual(['LEO', 'Pedro y Lucía']);
     expect(await p2.evaluate(() => localStorage.getItem('pl-mi-nombre'))).toBe('"Juan"');
     // Una copia antigua, sin eventos, se recupera igual
@@ -1817,7 +1818,7 @@ test.describe('Mis eventos: datos', () => {
     let acepta2; p2.once('dialog', d => { acepta2 = d.accept(); });
     await p2.setInputFiles('#copiaFile', { name: 'vieja.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vieja)) });
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
-    await acepta2;
+    expect(acepta2, 'la app tiene que haber preguntado también esta vez').toBeDefined(); await acepta2;
     await ctx2.close();
   });
 });
