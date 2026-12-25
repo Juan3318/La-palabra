@@ -36,6 +36,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `datos.js` | Guarda los meses en el móvil, arranque y carga de un PDF nuevo. |
 | `pantalla.js` | Cabecera, días, pestañas y vista de texto seguido. |
 | `camino.js` | Franja «camino» de la portada en Adviento y Cuaresma: semana, días que faltan para Navidad o Pascua y los domingos del tiempo. Las fechas se calculan solas cada año. |
+| `fiestas.js` | La lista única de grandes fiestas: título y felicitación en la portada, misterios del Rosario y fiesta por delante en el santoral. Las fechas que dependen de la Pascua se calculan solas. |
 | `voz.js` | Lectura en voz alta. |
 | `meses.js` | Lista de meses cargados y sus avisos. |
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |

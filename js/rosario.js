@@ -76,7 +76,17 @@ const CUENTA_NOMBRE = n => n === 0 ? 'Padrenuestro' : n === 11 ? 'Gloria' : `Ave
 const CUENTA_TEXTO = n => n === 0 ? ORACIONES.padrenuestro : n === 11 ? ORACIONES.gloria + '\n\n' + ORACIONES.jaculatoria + '\n\n' + ORACIONES.fatima : ORACIONES.avemaria;
 
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const misteriosDeHoy = () => MISTERIOS_DIA[parseISO(todayISO()).getDay()];
+// En las grandes fiestas (fiestas.js) mandan los suyos; el resto de los días, los del día de la semana
+const misteriosDe = iso => { const f = fiestaDe(iso); return f ? f.misterios : MISTERIOS_DIA[parseISO(iso).getDay()]; };
+const misteriosDeHoy = () => misteriosDe(todayISO());
+const CONTEMPLAN = { gozosos: 'la encarnación y la infancia de Jesús', dolorosos: 'la Pasión del Señor', gloriosos: 'la gloria de Jesús y de María' };
+// Por qué se proponen estos misterios: por la fiesta o, un día normal, por el día de la semana
+function porQueMisterios(iso, tipo) {
+  const f = fiestaDe(iso);
+  if (!f) return `Se rezan los ${DIAS_MISTERIOS[tipo]}. Si prefieres otros, elígelos:`;
+  if (tipo !== f.misterios) return `${f.hoy} y se proponen los misterios ${f.misterios}. Has elegido los ${tipo}.`;
+  return `${f.hoy}: se proponen los misterios ${tipo}, que contemplan ${CONTEMPLAN[tipo]}. Si prefieres otros, elígelos:`;
+}
 const rosariosRezados = () => guardado('pl-rosario', {});
 
 // Por quién se ofrece cada misterio: lo que llevas en el corazón y las personas de «Rezo por», repartidos
@@ -148,7 +158,7 @@ function pasoRosario(p, c, sig, alt) {
   } else if (p === 'r-inicio') {
     $('#ovPaso').textContent = 'Santo Rosario';
     t('h2', 'ov-preg', `Misterios ${R.tipo}`);
-    t('p', 'ov-mute izq', `Se rezan los ${DIAS_MISTERIOS[R.tipo]}. Si prefieres otros, elígelos:`);
+    t('p', 'ov-mute izq', porQueMisterios(orar.iso, R.tipo)).id = 'rsPorque';
     const box = t('div', 'ov-chips rs-tipos'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Misterios');
     Object.keys(MISTERIOS).forEach(k => {
       const b = elx('button', null, k[0].toUpperCase() + k.slice(1)); b.setAttribute('aria-pressed', k === R.tipo);
@@ -273,7 +283,8 @@ function preguntaComo(t, sig) {
   const R = orar.rosario;
   $('#ovPaso').textContent = 'Santo Rosario';
   t('h2', 'ov-preg', '¿Cómo quieres rezar el Rosario hoy?');
-  t('p', 'ov-mute izq', `Hoy se rezan los misterios ${R.tipo}.`);
+  const f = fiestaDe(orar.iso);
+  t('p', 'ov-mute izq', f ? `${f.hoy}: se proponen los misterios ${R.tipo}.` : `Hoy se rezan los misterios ${R.tipo}.`).id = 'rsPorque';
   const box = t('div', 'rs-como');
   const op = (ico, tit, sub, fn) => {
     const b = elx('button'); b.type = 'button';
