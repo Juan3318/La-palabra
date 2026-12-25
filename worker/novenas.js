@@ -9,6 +9,7 @@ import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { novenasDelAño, novenasDeHoy } from './novenas-fechas.js';
 import { avisar, avisarNovena, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
+import { sumar } from './resumen.js';
 
 const DIA = 864e5, MAX_ABIERTAS = 2, DIAS_RECUERDO = 7, DIAS_ANTES = 30;
 const atadoIntencion = (novenaId, usuarioId) => `novena:${novenaId}:intencion:${usuarioId}`;
@@ -185,6 +186,7 @@ export async function proponer(request, env, _jwks, _p, ctx) {
       VALUES (?, 'intencion', ?, ?, ?, ?, ?) RETURNING id`).bind(clave, textos, hecha.id, e, isoMas(e, 8), iso).first();
     await unir(env, id, usuario.id);
   } catch (err) { await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run(); throw err; }
+  await sumar(env, 'novenas');
   await despues(ctx, avisarNovena(env, { clave, a: A_QUIEN[textos], anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ clave, peticion_id: hecha.id }, 201);
 }

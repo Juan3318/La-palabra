@@ -236,8 +236,9 @@
 <!-- La capilla: panel del administrador. Solo totales de la familia, nunca por persona (js/capilla-panel.js). -->
 <dialog class="sheet pantalla" id="panel" aria-labelledby="panelT"><div class="sh-in">
   <div class="pa-head"><button class="pa-atras" id="panelX" aria-label="Volver">‹</button><h2 id="panelT" tabindex="-1" autofocus>Panel de la familia</h2></div>
-  <p class="adm-pista">Totales de La capilla. Nunca se ve qué ha hecho cada persona.</p>
-  <div class="panel-filtros">
+  <div class="panel-que"><p class="panel-resumen" id="panelResumen" aria-live="polite"></p>
+    <button class="btn" id="panelCambiar" aria-expanded="false" aria-controls="panelFiltros">Cambiar</button></div>
+  <div class="panel-filtros" id="panelFiltros" hidden>
     <div><label for="panelTipo">Periodo</label>
       <select id="panelTipo"><option value="semana">Semana</option><option value="mes">Mes</option><option value="trimestre">Trimestre</option><option value="año">Año</option><option value="medida">Unas fechas concretas</option></select></div>
     <div id="panelCualCaja"><label for="panelCual">Cuál</label><select id="panelCual"></select></div>
@@ -250,7 +251,6 @@
       <div><label for="panelCDesde">Comparar desde</label><input type="date" id="panelCDesde"></div>
       <div><label for="panelCHasta">Hasta</label><input type="date" id="panelCHasta"></div></div>
   </div>
-  <p class="panel-resumen" id="panelResumen" aria-live="polite"></p>
   <p class="adm-estado" id="panelEstado" role="status" hidden></p>
   <button class="btn" id="panelReintentar" hidden>Reintentar</button>
   <div id="panelDatos"></div>
@@ -259,6 +259,7 @@
     <button class="btn" id="panelCsv">Descargar en una hoja de cálculo</button>
     <a class="link" href="https://lapalabrs.goatcounter.com" target="_blank" rel="noopener">Ver el uso de la app en GoatCounter ›</a>
   </div>
+  <p class="adm-pista">Totales de La capilla. Nunca se ve qué ha hecho cada persona.</p>
   <p class="adm-pista" id="panelNota"></p>
 </div></dialog>
 <!-- La capilla: ficha de una persona (nombre que ve la familia, datos y baja) -->
