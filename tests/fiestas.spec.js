@@ -182,6 +182,7 @@ test.describe('Santoral en las fiestas', () => {
     await expect(fila.locator('small')).toHaveText('Hoy celebramos');
     await expect(fila.locator('b')).toHaveText('La Natividad del Señor');
     await expect(fila.locator('em')).toHaveText('También hoy: Santa Anastasia');
+    await expect.poll(() => fila.locator('img').evaluate(i => i.naturalWidth)).toBeGreaterThan(0);   // la imagen se carga de verdad
     await fila.click();
     const ficha = page.locator('#rtrack .rcard').last();
     await expect(ficha.locator('h2')).toHaveText('Hoy celebramos');
