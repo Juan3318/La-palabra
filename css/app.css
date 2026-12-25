@@ -488,6 +488,11 @@ body.orando .bar{display:none}
 .ov-sil{display:flex;align-items:center;gap:12px;margin-top:18px;font:400 15px/1.4 Inter,sans-serif;color:#b8a387}
 .ov-aro{flex:none;width:28px;height:28px;border-radius:50%;background:conic-gradient(#e8a07a calc(var(--f,0) * 360deg),rgba(241,226,201,.15) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
 .ov-sil.fin .ov-aro{background:#e8a07a;transition:background .6s}
+/* Pedir perdón: el hueco de la última frase está reservado desde el principio, para que nada salte al aparecer */
+.ov-perdon .ov-sil{font-size:17px}
+.ov-jesus{font:400 22px/1.5 Fraunces,Georgia,serif;color:#efdfc4;margin:28px 0 0}
+.ov-misericordia{font:400 18px/1.5 Fraunces,Georgia,serif;color:#e8c9a8;margin:24px 0 0;padding-bottom:22px;transition:opacity 1.2s}
+.ov-misericordia.espera{visibility:hidden;opacity:0}
 .ov-tema{margin-top:22px;padding:18px;border-radius:20px;background:rgba(241,226,201,.08)}
 .ov-tema .k{color:#e8a07a}.ov-tema p{font:400 18px/1.5 Fraunces,Georgia,serif;margin:8px 0 0}
 .ov-lista{list-style:none;margin:20px 0 0;padding:0}

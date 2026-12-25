@@ -1,5 +1,6 @@
 /* orar.js — «Orar»: un rato de oración guiada con el Evangelio del día, y «Cerrar el día» por la noche.
    Pasos: respirar → qué llevas hoy → la Palabra (con el Evangelio entero) → meditar → para hoy (silencio) → rezo por → oración final.
+   De noche: respirar → cómo ha ido el día → pedir perdón → buenas noches.
    Las meditaciones están en data/meditaciones/AAAA-MM.json (preparadas con ayuda de IA); si un día no tiene,
    se usa una meditación sencilla con el Evangelio de ese día. Lo personal (lo que llevas, por quién rezas,
    los días que has orado) se guarda solo en este móvil.
@@ -107,9 +108,9 @@ function pintarOrarHome(day, mass) {
     box.classList.add('compacto');
     box.append(elx('h2', 'k', 'Cerrar el día'), elx('p', 'orar-s', 'Has puesto el día en sus manos. Buenas noches.'), filaMinutos('O un rato con la Palabra'));
   } else if (noche) {
-    box.append(elx('h2', 'k', 'Cerrar el día · 1 min'), elx('p', 'orar-t', med.noche || '¿Dónde has visto hoy a Dios?'),
+    box.append(elx('h2', 'k', 'Cerrar el día · 2 min'), elx('p', 'orar-t', med.noche || '¿Dónde has visto hoy a Dios?'),
       elx('p', 'orar-s', 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.'));
-    const b = elx('button', 'orar-go', 'Cerrar el día'); b.addEventListener('click', () => abrirOrar(1, true)); box.append(b);
+    const b = elx('button', 'orar-go', 'Cerrar el día'); b.addEventListener('click', () => abrirOrar(2, true)); box.append(b);
     box.append(filaMinutos('O un rato con la Palabra'));
   } else if (hecho) {
     box.append(elx('h2', 'k', 'Orar'));
@@ -144,7 +145,7 @@ async function abrirOrar(min, noche = false) {
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
     ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: min === 10, iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
-  orar.pasos = noche ? ['respira', 'noche', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
+  orar.pasos = noche ? ['respira', 'noche', 'perdon', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
   contar(noche ? 'orar-noche' : 'orar-' + min);
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
@@ -185,12 +186,12 @@ function vela() {
 }
 
 function paso(i) {
-  pararVoz(); clearInterval(orar.sil); orar.enSilencio = false;
+  pararVoz(); clearInterval(orar.sil); orar.enSilencio = false; orar.alSeguir = null;
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
   atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
-  $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', buenasnoches: '' }[p];
+  $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
   if (p.startsWith('r-')) {
     pasoRosario(p, c, sig, alt);
@@ -201,6 +202,7 @@ function paso(i) {
     if (orar.noche) {
       t('p', 'ov-big', 'Respira despacio.');
       t('p', 'ov-mute', 'Ha terminado el día. Estás en presencia de Dios.');
+      t('p', 'ov-mute', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
       sig.textContent = 'Estoy listo';
     } else {
       luz.classList.add('menor');
@@ -326,6 +328,9 @@ function paso(i) {
       silencio(c, 30, 'Quédate un momento en silencio.');
     } else silencio(c, 30, 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.');
     sig.textContent = 'Seguir';
+  } else if (p === 'perdon') {
+    pedirPerdon(c, t, alt);
+    sig.textContent = 'Seguir';
   } else if (p === 'buenasnoches') {
     const nc = nochesCerradas(); nc[orar.iso] = true; guardar('pl-orar-noche', nc);
     t('p', 'ov-amen', 'En tus manos, Señor, pongo este día y a los que quiero. Dame una noche tranquila. Amén.');
@@ -406,11 +411,33 @@ function pantallaSilencio(c, pregunta, seg) {
   empezar();
 }
 
-/* Silencio de «Cerrar el día»: un aro pequeño que se completa despacio. No obliga: «Seguir» está siempre disponible */
-function silencio(c, seg, txt) {
+/* Pedir perdón, al cerrar el día. Textos aprobados por el párroco: no se cambia ni una palabra.
+   Aquí no se guarda, no se cuenta y no se envía nada, ni siquiera si se ha saltado: es solo entre cada uno y Dios. */
+function pedirPerdon(c, t, alt) {
+  t('h2', 'ov-preg', '¿Hay algo de hoy por lo que quieras pedir perdón?');
+  const misericordia = elx('p', 'ov-misericordia espera', 'Dios es rico en misericordia y sale a tu encuentro. Si algo te pesa de verdad, te espera en el sacramento de la Reconciliación.');
+  // Sale al terminar el silencio o con el primer «Seguir»: nadie se va sin leerlo. El segundo «Seguir» ya pasa a buenas noches.
+  const mostrar = () => {
+    if (!orar.alSeguir) return;
+    orar.alSeguir = null;
+    misericordia.classList.remove('espera');
+    $('#ovLive').textContent = misericordia.textContent;   // el lector de pantalla lo dice sin mover el foco
+    misericordia.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });   // con letra grande queda abajo
+  };
+  silencio(c, 30, 'Díselo a Dios con tus palabras. No hace falta escribirlo.', mostrar);
+  t('p', 'ov-jesus', 'Señor Jesús, Hijo de Dios, ten compasión de mí, que soy pecador.');
+  c.append(misericordia);
+  orar.alSeguir = mostrar;
+  alt.hidden = false; alt.textContent = 'Hoy no';
+  alt.onclick = () => paso(orar.i + 1);
+}
+
+/* Silencio sugerido: un aro que se completa despacio. No obliga: «Seguir» está siempre disponible.
+   `alTerminar` (opcional) se llama una vez, cuando el aro se completa. */
+function silencio(c, seg, txt, alTerminar) {
   const box = elx('div', 'ov-sil'), aro = elx('span', 'ov-aro'); box.append(aro, elx('span', null, txt)); c.append(box);
   const t0 = Date.now();
-  const pinta = () => { const f = Math.min(1, (Date.now() - t0) / (seg * 1000)); aro.style.setProperty('--f', f); if (f >= 1) { clearInterval(orar.sil); box.classList.add('fin'); } };
+  const pinta = () => { const f = Math.min(1, (Date.now() - t0) / (seg * 1000)); aro.style.setProperty('--f', f); if (f >= 1) { clearInterval(orar.sil); box.classList.add('fin'); if (alTerminar) alTerminar(); } };
   pinta(); orar.sil = setInterval(pinta, 250);
 }
 
@@ -475,7 +502,7 @@ function pararVoz() {
   try { if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) hush(); } catch {}
 }
 
-$('#ovSig').addEventListener('click', () => paso(orar.i + 1));
+$('#ovSig').addEventListener('click', () => orar.alSeguir ? orar.alSeguir() : paso(orar.i + 1));   // un paso puede tener algo que mostrar antes de seguir
 $('#ovAtras').addEventListener('click', () => paso(orar.i - 1));
 $('#ovX').addEventListener('click', () => cerrarOrar());
 // A− y A+ también dentro de la oración: mismo ajuste que en las lecturas

@@ -175,7 +175,7 @@ El día del evento, la portada muestra su tarjeta con un botón para felicitar o
 
 - **Mis intenciones** se abre desde el bloque «Orar» de la portada. «Pido por» es la lista de personas y motivos; «Dar gracias» la pasa a «Doy gracias por», que se borra sola al mes. Se guarda solo en el móvil (clave `pl-rezo`, la de siempre) y entra en la copia de seguridad.
 - **Lo que llevas hoy** empieza en blanco cada día. Lo de la última oración de la semana aparece arriba con «Sigue» o «Dar gracias».
-- **De noche** (de 22:00 a 4:00) «Cerrar el día» va primero y los 2, 5 y 10 minutos siguen disponibles.
+- **De noche** (de 22:00 a 4:00) «Cerrar el día» va primero y los 2, 5 y 10 minutos siguen disponibles. Pasos: respirar, cómo ha ido el día, pedir perdón (30 segundos de silencio; «Hoy no» lo salta) y buenas noches. Del paso de pedir perdón no se guarda, cuenta ni envía nada, y sus textos están aprobados por el párroco: no cambiarlos sin revisión.
 - **Rosario**: al empezar, «Ofrecido por…» (todas, algunas o «por los que rezamos este Rosario»). Las intenciones se reparten entre los misterios sin repetir; el que queda libre lleva su petición fija (`PETICIONES_ROSARIO` en `js/intenciones.js`, revisadas a mano: no cambiarlas sin revisión).
 
 ## Las fechas de cada uno

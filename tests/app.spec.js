@@ -840,15 +840,135 @@ test.describe('Orar', () => {
 
   test('por la noche, «Cerrar el día»', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
-    await expect(page.locator('#orarHome h2')).toHaveText('Cerrar el día · 1 min');
+    await expect(page.locator('#orarHome h2')).toHaveText('Cerrar el día · 2 min');
     await page.click('#orarHome .orar-go');
+    await expect(page.locator('#ovC')).toContainText('Ha terminado el día. Estás en presencia de Dios.');
+    await expect(page.locator('#ovC p').last()).toHaveText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
     await page.click('#ovSig');
     await expect(page.locator('.ov-preg')).toHaveText('¿Has podido quitar hoy alguna piedra del camino?');
-    await page.click('#ovSig'); await page.click('.ov-prim');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-preg')).toHaveText(PERDON.titulo);
+    await page.click('#ovAlt'); await page.click('.ov-prim');
     await expect(page.locator('#orarHome')).toContainText('Buenas noches');
     // La noche suma: tras cerrar el día siguen los minutos
     await expect(page.locator('#orarHome [aria-label^="Orar "]')).toHaveCount(3);
   });
+
+  /* Pedir perdón, dentro de «Cerrar el día». Textos aprobados por el párroco: si una prueba falla por una palabra, se corrige la app. */
+  const NOCHE = new Date('2026-12-06T22:30:00+01:00');
+  const PERDON = {
+    titulo: '¿Hay algo de hoy por lo que quieras pedir perdón?',
+    texto: 'Díselo a Dios con tus palabras. No hace falta escribirlo.',
+    oracion: 'Señor Jesús, Hijo de Dios, ten compasión de mí, que soy pecador.',
+    misericordia: 'Dios es rico en misericordia y sale a tu encuentro. Si algo te pesa de verdad, te espera en el sacramento de la Reconciliación.',
+  };
+  const BUENAS_NOCHES = 'En tus manos, Señor, pongo este día y a los que quiero. Dame una noche tranquila. Amén.';
+  const misericordia = page => page.locator('#ovC').getByText(PERDON.misericordia, { exact: true });
+  async function hastaPerdon(page) {
+    const errores = await abrir(page, { hoy: NOCHE });
+    await page.click('#orarHome .orar-go'); await page.click('#ovSig'); await page.click('#ovSig');
+    await expect(page.locator('#ovC h2')).toHaveText(PERDON.titulo);
+    return errores;
+  }
+
+  test('de día, al empezar a orar no salen los textos de la noche', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await page.locator('#orarHome .orar-min').first().click();
+    await expect(page.locator('#ovC')).toContainText('Ven, Espíritu Santo. Abre mi corazón a tu Palabra.');
+    await expect(page.locator('#ovC')).not.toContainText('Ha terminado el día');
+  });
+
+  test('pedir perdón: tras 30 segundos de silencio aparece la misericordia, y «Seguir» lleva a buenas noches', async ({ page }) => {
+    const errores = await hastaPerdon(page);
+    await expect(page.locator('#ovC').getByText(PERDON.texto, { exact: true })).toBeVisible();
+    await expect(page.locator('#ovC').getByText(PERDON.oracion, { exact: true })).toBeVisible();
+    await expect(page.locator('#ovC .ov-aro')).toBeVisible();
+    await page.clock.setFixedTime(new Date(+NOCHE + 28_000)); await page.waitForTimeout(600);
+    await expect(misericordia(page)).toBeHidden();                                    // aún en silencio
+    await page.clock.setFixedTime(new Date(+NOCHE + 31_000));
+    await expect(misericordia(page)).toBeVisible();
+    await page.click('#ovSig');                                                       // un solo toque: el texto ya se ha visto
+    await expect(page.locator('.ov-amen')).toHaveText(BUENAS_NOCHES);
+    expect(errores).toEqual([]);
+  });
+
+  test('pedir perdón: «Seguir» antes de tiempo muestra primero la misericordia; con otro toque, buenas noches', async ({ page }) => {
+    await hastaPerdon(page);
+    await page.click('#ovSig');
+    await expect(misericordia(page)).toBeVisible();
+    await expect(page.locator('#ovC h2')).toHaveText(PERDON.titulo);
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-amen')).toHaveText(BUENAS_NOCHES);
+  });
+
+  test('pedir perdón: «Hoy no» va directo a buenas noches; y al volver atrás el paso empieza de nuevo', async ({ page }) => {
+    await hastaPerdon(page);
+    await page.click('#ovSig'); await page.click('#ovAtras'); await page.click('#ovSig');
+    await expect(misericordia(page)).toBeHidden();
+    await expect(page.locator('#ovAlt')).toHaveText('Hoy no');
+    await page.click('#ovAlt');
+    await expect(page.locator('.ov-amen')).toHaveText(BUENAS_NOCHES);
+    await expect(page.locator('#ovAlt')).toBeHidden();
+  });
+
+  test('pedir perdón: sin campos ni listas, y no se guarda, cuenta ni envía nada, tampoco si se salta', async ({ page, context }) => {
+    const guardadoEn = p => p.evaluate(async () => JSON.stringify([Object.entries(localStorage).sort(), Object.entries(sessionStorage).sort(), document.cookie, (await indexedDB.databases()).map(d => d.name).sort()]));
+    const recorrer = async (p, saltar) => {
+      await p.addInitScript(() => { window.__contado = []; });
+      await hastaPerdon(p);
+      await p.evaluate(() => { const c = contar; contar = a => { window.__contado.push(a); return c(a); }; });
+      await expect(p.locator('#ovC').locator('input, textarea, select, ul, ol, [contenteditable]')).toHaveCount(0);
+      const antes = await guardadoEn(p), pedidas = [];
+      p.on('request', r => pedidas.push(r.url()));
+      if (!saltar) { await p.click('#ovSig'); await expect(misericordia(p)).toBeVisible(); expect(await guardadoEn(p)).toBe(antes); }
+      await expect(p.locator('#ovC')).not.toContainText(/perdonad[oa]/i);
+      await p.click(saltar ? '#ovAlt' : '#ovSig');
+      await expect(p.locator('.ov-amen')).toHaveText(BUENAS_NOCHES);
+      expect(pedidas).toEqual([]);
+      expect(await p.evaluate(() => window.__contado)).toEqual([]);
+      return p.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+    };
+    const hecho = await recorrer(page, false);
+    await page.evaluate(() => localStorage.clear());
+    const p2 = await context.newPage();
+    expect(await recorrer(p2, true)).toBe(hecho);                                     // en el móvil no se distingue si se ha saltado
+  });
+
+  test('pedir perdón con lector de pantalla: el foco va al título y la misericordia se anuncia sin mover el foco', async ({ page }) => {
+    await hastaPerdon(page);
+    await expect(page.locator('#ovC h2')).toBeFocused();
+    await expect(page.locator('#ovLive')).toContainText(PERDON.titulo);
+    await expect(page.locator('#ovC')).not.toMatchAriaSnapshot(`- paragraph: ${PERDON.misericordia}`);   // antes de tiempo tampoco se lee
+    await page.locator('#ovSig').focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('#ovLive')).toHaveText(PERDON.misericordia);
+    await expect(page.locator('#ovC')).toMatchAriaSnapshot(`- paragraph: ${PERDON.misericordia}`);
+    await expect(page.locator('#ovSig')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Hoy no', exact: true })).toBeVisible();
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`pedir perdón a 360 px con la letra al máximo cumple WCAG 2.2 AA (${esquema === 'dark' ? 'noche' : 'claro'})`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' });
+      await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+      await hastaPerdon(page);
+      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      const revisar = async () => {
+        expect(await page.evaluate(async () => (await axe.run('#orar', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')))).toEqual([]);
+        expect(await page.evaluate(() => { const c = document.querySelector('#ovC'); return Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth); })).toBeLessThanOrEqual(0);
+        for (const b of ['#ovSig', '#ovAlt', '#ovAtras', '#ovX']) {
+          const r = await page.locator(b).boundingBox();
+          expect(Math.min(r.width, r.height), b).toBeGreaterThanOrEqual(44);
+          expect(r.x >= 0 && r.x + r.width <= 360 && r.y + r.height <= 740, b).toBe(true);
+        }
+      };
+      await revisar();
+      await page.click('#ovSig');
+      await expect(misericordia(page)).toBeVisible();
+      await expect.poll(() => misericordia(page).evaluate(e => Math.round(e.getBoundingClientRect().bottom - document.querySelector('#ovC').getBoundingClientRect().bottom))).toBeLessThanOrEqual(0);   // se ve entera sin buscarla
+      await revisar();
+    });
+  }
 
   test('de noche también se puede orar 2, 5 o 10 minutos; a las 21:30 aún es de día', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-06T22:30:00+01:00') });
@@ -1298,10 +1418,11 @@ test.describe('Orar con más hondura', () => {
     await expect(page.locator('#ovSig')).toHaveText('Empezar');
   });
 
-  test('Cerrar el día no cambia: ni su comienzo ni su silencio', async ({ page }) => {
+  test('Cerrar el día conserva su propio comienzo y su silencio', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
     await page.click('#orarHome .orar-go');
-    await expect(page.locator('#ovC p')).toHaveText(['Respira despacio.', 'Ha terminado el día. Estás en presencia de Dios.']);
+    await expect(page.locator('#ovC p')).toHaveText(['Respira despacio.', 'Ha terminado el día. Estás en presencia de Dios.',
+      'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.']);
     expect(await page.locator('.ov-resp').evaluate(e => e.offsetWidth)).toBe(200);
     await expect(page.locator('#ovSig')).toHaveText('Estoy listo');
     await page.click('#ovSig');
