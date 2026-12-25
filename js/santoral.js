@@ -32,11 +32,19 @@ function avisoLecturas(iso) {
   return p && p.grande ? `En nuestra diócesis, la misa de hoy puede tener lecturas propias de ${p.nombre}.` : null;
 }
 
-/* Santo de una fecha (AAAA-MM-DD): el diocesano si lo hay, con el general dentro; si no, el general */
+/* Santo de una fecha (AAAA-MM-DD): el diocesano si lo hay, con el general dentro; si no, el general.
+   En las grandes fiestas (fiestas.js) la fiesta va delante y el santo queda en «general». Su ficha, si la
+   tiene, está en el fichero del mes, en «fiestas»; si el santoral ya trae la fiesta ese día, vale la suya. */
 function getSanto(iso) {
-  const g = santoGeneral(iso), p = getPropio(iso);
+  const g = santoGeneral(iso), p = getPropio(iso), f = granFiesta(iso);
+  if (f && g) {
+    if (f.santoral.test(g.nombre)) return { ...g, fiesta: true, general: p };
+    const fichas = santoral.meses[iso.slice(5, 7)].fiestas || {};
+    return { nombre: f.nombre, ...fichas[f.id], fiesta: true, general: p || g };
+  }
   return p ? { ...p, diocesano: true, general: g } : g;
 }
+const rotuloSanto = s => s.fiesta ? 'Hoy celebramos' : 'Santo del día';
 
 /* Santo general de una fecha si su mes ya está cargado; si no, lo pide y repinta al llegar */
 function santoGeneral(iso) {
@@ -73,7 +81,7 @@ function santoFila(s, irA) {
   const b = elx('button', 'rsanto');
   if (s.imagen) { const im = elx('img'); im.src = santoImg(s); im.alt = ''; im.loading = 'lazy'; b.append(im); }
   else b.append(elx('span', 'rsanto-ph', '✠'));   // sin imagen: círculo con el color litúrgico, nunca un hueco
-  const t = elx('span'); t.append(elx('small', null, s.diocesano ? 'En nuestra diócesis' : 'Santo del día'), elx('b', null, s.nombre));
+  const t = elx('span'); t.append(elx('small', null, s.diocesano ? 'En nuestra diócesis' : rotuloSanto(s)), elx('b', null, s.nombre));
   if (s.general) t.append(elx('em', 'rsanto-tb', `También hoy: ${s.general.nombre}`));
   b.append(t);
   b.addEventListener('click', () => openReader(irA));
@@ -84,7 +92,7 @@ function santoFila(s, irA) {
    Un santo diocesano añade su lema, el enlace a la web de la diócesis y, plegado, el santo general. */
 function santoContenido(s, conTitulo) {
   const sec = elx('section', 'santo');
-  if (conTitulo) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, 'Santo del día')); sec.append(hd); }
+  if (conTitulo) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, rotuloSanto(s))); sec.append(hd); }
   if (s.imagen) {
     const f = elx('figure', 'santo-fig'); const im = elx('img'); im.src = santoImg(s); im.alt = s.nombre; im.loading = 'lazy';
     f.append(im); sec.append(f);

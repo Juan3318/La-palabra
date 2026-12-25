@@ -82,9 +82,10 @@ function capResumen(b, grupos, familia) {
   const lista = nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}`;
   return { ok: true, texto: nombres.length === 1 ? `Lo verá ${lista}, ${como}.` : `Lo verán ${nombres.length} personas: ${lista}, ${como}.` };
 }
-const capCompartidoCon = (b, grupos) => b.para.todos ? 'Compartido con toda la familia.'
-  : 'grupo' in b.para ? `Compartido con «${(grupos.find(g => g.id === b.para.grupo) || {}).nombre || 'tu grupo'}».`
-  : `Compartido con ${capPlural(b.para.personas.length, 'persona', 'personas')}.`;
+// A quién va, para decirlo en el cierre: «toda la familia», «Hermanos» o «2 personas».
+const capAQuien = (b, grupos) => b.para.todos ? 'toda la familia'
+  : 'grupo' in b.para ? `«${(grupos.find(g => g.id === b.para.grupo) || {}).nombre || 'tu grupo'}»`
+  : capPlural(b.para.personas.length, 'persona', 'personas');
 
 function capPedirPaso2(estado) {
   const b = capBorrador;
@@ -171,10 +172,11 @@ async function capEnviar(estado, grupos, boton) {
   boton.disabled = false;
   if (r && r.estado === 201) {
     contar(estado === 'gracias' ? 'capilla-dar-gracias' : 'capilla-pedir');
-    const aviso = capCompartidoCon(b, grupos);
+    const quien = capAQuien(b, grupos);
+    const texto = estado === 'gracias' ? `Compartido con ${quien}.` : `Se lo has confiado a ${quien}. Descansa: está en buenas manos.`;
     capBorrador = capBorradores[estado] = null;
     // El cierre ocupa el sitio del formulario: «atrás» vuelve a la entrada, no a un formulario vacío.
-    capCierre(estado === 'gracias' ? 'gracias' : 'pedir', aviso, { rato: 0, ofrecerAvisos: estado === 'pide' });
+    capCierre(estado === 'gracias' ? 'gracias' : 'pedir', texto, { rato: 0, ofrecerAvisos: estado === 'pide' });
     // Solo las intenciones de otros: rezar «por lo que pide la familia» tiene que ser verdad.
     if (estado === 'pide') api('/api/rato').then(x => capCierreRato(x.estado === 200 ? x.datos.intenciones.filter(i => !i.mia).length : 0)).catch(() => {});
     return;

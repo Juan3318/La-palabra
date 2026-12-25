@@ -1,6 +1,13 @@
 {
- "_nota": "Santoral de diciembre. Un santo por día: el que celebra la liturgia en España o, si no hay celebración, el más conocido de la fecha. Biografías originales; imágenes de Wikimedia Commons con su crédito.",
+ "_nota": "Santoral de diciembre. Un santo por día: el que celebra la liturgia en España o, si no hay celebración, el más conocido de la fecha. Biografías originales; imágenes de Wikimedia Commons con su crédito. «fiestas» guarda la ficha de una gran fiesta (js/fiestas.js) que va por delante del santo de su día.",
  "mes": 12,
+ "fiestas": {
+  "navidad": {
+   "nombre": "La Natividad del Señor",
+   "subtitulo": "Solemnidad",
+   "bio": "La Iglesia celebra el nacimiento de Jesús, el Hijo de Dios hecho hombre. San Lucas cuenta que María y José fueron a Belén para empadronarse y que allí nació el Niño. María lo envolvió en pañales y lo acostó en un pesebre, porque no había sitio para ellos en la posada. Los primeros en recibir la noticia fueron unos pastores que velaban de noche: «Hoy, en la ciudad de David, os ha nacido un Salvador». En Roma ya se celebraba el 25 de diciembre en el siglo IV. La Navidad tiene varias misas: la de la vigilia, la de medianoche, la de la aurora y la del día. Con ella empieza un tiempo de alegría que dura hasta el Bautismo del Señor."
+  }
+ },
  "santos": {
   "01": {
    "nombre": "San Carlos de Foucauld",

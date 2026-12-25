@@ -1248,7 +1248,7 @@ test.describe('Novenas: textos', () => {
       n.dias.forEach((d, i) => {
         const q = `${f} día ${i + 1}`;
         expect(palabras(d.tema), `${q}: tema`).toBeLessThanOrEqual(8);
-        expect(d.ref, `${q}: referencia`).toMatch(/^(\d )?[A-ZÁÉÍÓÚ][a-záéíóú]+ \d+, \d+(-\d+)?$/);
+        expect(d.ref, `${q}: referencia`).toMatch(/^(Sal (\d|\d+ \(\d+\))|(?!Sal )(\d )?[A-ZÁÉÍÓÚ][a-záéíóú]+ \d+), \d+(-\d+)?$/);   // los salmos, con doble numeración: «Sal 23 (22), 4»
         expect(palabras(d.cita), `${q}: cita`).toBeGreaterThanOrEqual(3); expect(palabras(d.cita), `${q}: cita`).toBeLessThanOrEqual(45);
         expect(palabras(d.linea), `${q}: línea`).toBeGreaterThanOrEqual(6); expect(palabras(d.linea), `${q}: línea`).toBeLessThanOrEqual(45);
       });
@@ -1495,9 +1495,11 @@ test.describe('Mis eventos: datos', () => {
     await p2.addInitScript(() => { if (!localStorage.getItem('pl-eventos')) localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'z', tipo: 'cumple', nombre: 'LEO', fecha: '03-01' }])); });
     await abrir(p2);
     await p2.click('#moreBtn'); await p2.click('#perfilBtn');
-    let pregunta = ''; p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
+    // La respuesta al diálogo se espera: si no, cerrar la página con ella en camino falla (y pasaba a veces con el equipo cargado).
+    let pregunta = '', acepta; p2.once('dialog', d => { pregunta = d.message(); acepta = d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    await acepta;
     expect(pregunta).toContain('1 fecha a «Mis eventos»');
     await p2.waitForLoadState('load'); await p2.locator('#rindex button').first().waitFor();
     expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-eventos')).map(e => e.nombre))).toEqual(['LEO', 'Pedro y Lucía']);
@@ -1505,9 +1507,10 @@ test.describe('Mis eventos: datos', () => {
     // Una copia antigua, sin eventos, se recupera igual
     const vieja = { app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-11-01', datos: { 'pl-rezo': JSON.stringify([{ n: 'Luis', m: '' }]) } };
     await p2.click('#moreBtn'); await p2.click('#perfilBtn');
-    p2.once('dialog', d => d.accept());
+    let acepta2; p2.once('dialog', d => { acepta2 = d.accept(); });
     await p2.setInputFiles('#copiaFile', { name: 'vieja.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(vieja)) });
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    await acepta2;
     await ctx2.close();
   });
 });
@@ -3351,9 +3354,26 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capResumen')).toContainText('Lo verán los 5 de «Hermanos», sin tu nombre');
     await page.click('#capEnviar');
     await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo');   // el cierre que tranquiliza
-    await expect(page.locator('.cap-cierre-extra')).toHaveText('Compartido con «Hermanos».');
+    await expect(page.locator('#capilla')).toContainText('Se lo has confiado a «Hermanos».');
     expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([{ estado: 'pide', texto: 'Por mi madre', para: { grupo: 2 }, anonima: true }]);
   });
+
+  for (const [caso, elegir, dice] of [
+    ['toda la familia', async () => {}, 'Se lo has confiado a toda la familia.'],
+    ['un grupo', async page => { await page.getByLabel('Uno de mis grupos').check(); await page.getByLabel(/^Hermanos/).check(); }, 'Se lo has confiado a «Hermanos».'],
+    ['una persona', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); }, 'Se lo has confiado a 1 persona.'],
+    ['varias personas', async page => { await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); await page.getByLabel('Pedro').check(); }, 'Se lo has confiado a 2 personas.'],
+  ]) {
+    test(`pedir: el cierre dice a quién se lo has confiado (${caso}), una sola vez`, async ({ page }) => {
+      await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 20, avisados: 1 } } });
+      await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+      await elegir(page);
+      await page.click('#capEnviar');
+      await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo');
+      await expect(page.getByText(`${dice} Descansa: está en buenas manos.`, { exact: true })).toHaveCount(1);
+      await expect(page.locator('#capilla')).not.toContainText('Compartido con');   // repetiría lo mismo
+    });
+  }
 
   test('pedir: «Sin mi nombre» avisa de que en un grupo pequeño se puede adivinar', async ({ page }) => {
     await servidor(page);
@@ -4148,7 +4168,7 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-fondo')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('.cap-sello')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.getByRole('heading', { level: 1, name: 'La capilla' })).toHaveCount(1);
-    await expect(page.locator('.cap-presencia')).toHaveText('La lámpara siempre está encendida: Dios está aquí.');
+    await expect(page.locator('.cap-presencia')).toHaveText('Dios está contigo, también aquí.');
     const frase = await page.evaluate(() => capFraseDelDia(false));
     await expect(page.locator('.cap-frase-dia')).toHaveText(frase);
     expect(frase).not.toMatch(/★/);
@@ -4168,6 +4188,20 @@ test.describe('La capilla · peticiones', () => {
     expect(r).toEqual({ todas: 30, cotejadas: 30, fil: 'Alegraos siempre en el Señor; os lo repito, alegraos.', luc: 'Tu fe te ha salvado, vete en paz.', otro: true });
   });
 
+  test('salmos: las citas llevan la numeración hebrea y, entre paréntesis, la litúrgica', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    const r = await page.evaluate(async () => {
+      const refs = async n => JSON.stringify(await (await fetch(`data/novenas/${n}.json`)).json()).match(/"Sal \d[^"]*"/g).map(x => x.slice(1, -1));
+      return { despedida: CAP_DESPEDIDAS.filter(d => d.cita.startsWith('Salmo')).map(d => d.cita), orar: meditacionDe('2000-01-01', null).cita,
+        asuncion: await refs('asuncion'), espiritu: await refs('espiritu-santo'), intencion: await refs('por-una-intencion') };
+    });
+    expect(r).toEqual({
+      despedida: ['Salmo 118 (117), 24', 'Salmo 23 (22), 1', 'Salmo 37 (36), 5', 'Salmo 62 (61), 2', 'Salmo 23 (22), 4', 'Salmo 136 (135), 1', 'Salmo 4, 9'],
+      orar: 'Salmo 119 (118), 105', asuncion: ['Sal 45 (44), 10'], espiritu: ['Sal 104 (103), 24', 'Sal 111 (110), 10'], intencion: ['Sal 23 (22), 4'],
+    });
+  });
+
   test('frase del día: cambia cada día y la de las velas solo sale si hoy hay velas', async ({ page }) => {
     await servidor(page);
     await entrarEnCapilla(page);
@@ -4176,12 +4210,13 @@ test.describe('La capilla · peticiones', () => {
       window.capDiaDelAno = () => i; const sin = capFraseDelDia(false), con = capFraseDelDia(true);
       window.capDiaDelAno = () => i + 1; const otra = capFraseDelDia(false);
       window.capDiaDelAno = real;
-      return { sin, con, otra, siguiente: CAP_BIENVENIDAS[i + 1], n: CAP_BIENVENIDAS.length, alguna16: CAP_BIENVENIDAS.some(f => /Alguna también es por ti/.test(f)) };
+      return { sin, con, otra, siguiente: CAP_BIENVENIDAS[i + 1], n: CAP_BIENVENIDAS.length, vengas: CAP_BIENVENIDAS.includes('Vengas como vengas, Él te espera.') && !CAP_BIENVENIDAS.some(f => /siempre está encendida/.test(f)), alguna16: CAP_BIENVENIDAS.some(f => /Alguna también es por ti/.test(f)) };
     });
     expect(r.con).toBe('Hoy ya hay velas encendidas. Puedes sumar la tuya.');
     expect(r.sin).not.toMatch(/velas/); expect(r.sin).not.toBe(r.siguiente);   // sin velas, nunca se dice que las hay, ni se adelanta la de mañana
     expect(r.otra).not.toBe(r.con);
     expect(r.n).toBe(29);
+    expect(r.vengas).toBe(true);
     expect(r.alguna16).toBe(false);     // la 16 espera la revisión de Juan
   });
 
@@ -4227,7 +4262,7 @@ test.describe('La capilla · peticiones', () => {
     await page.click('#capEnviar');
     await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo');
     await expect(page.locator('#capT')).toBeFocused();
-    await expect(page.locator('#capilla')).toContainText('La familia lo sabe y reza contigo. Descansa: está en buenas manos.');
+    await expect(page.locator('#capilla')).toContainText('Se lo has confiado a toda la familia. Descansa: está en buenas manos.');
     await expect(page.locator('#capilla')).toContainText('¿Te quedas un momento? Reza tú también por lo que pide la familia.');
     await expect(page.getByRole('button', { name: 'Un rato por todos' })).toHaveClass(/primary/);
     await page.getByRole('button', { name: 'Volver a la capilla' }).click();
