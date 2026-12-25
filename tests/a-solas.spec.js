@@ -362,9 +362,8 @@ test.describe('A solas con Él · para todos', () => {
     await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' }); await page.setViewportSize({ width: w, height: 740 });
     if (letra) await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
     await preparar(page, { quien: 'miembro' });
-    // Las puertas «Peticiones» y «Gracias» y los A− / A+ de «Orar» ya estaban y aquí no se tocan (su nombre para el lector no coincide con lo que se ve: pendiente aparte).
     const mirar = async donde => {
-      const r = await new AxeBuilder({ page }).include(donde).exclude('.cap-puerta').exclude('.ov-fs').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      const r = await new AxeBuilder({ page }).include(donde).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
       expect(r.violations.map(v => [v.id, v.nodes.map(n => n.target.join())])).toEqual([]);
       expect(await page.evaluate(d => { const e = document.querySelector(d === '#orar' ? '#ovC' : d); return e.scrollWidth - e.clientWidth; }, donde)).toBeLessThanOrEqual(0);
       expect(await page.locator(donde).getByRole('button').evaluateAll(bs => bs.filter(b => b.offsetParent && b.closest('.cap-traes,#orar')).map(b => [b.textContent, b.getBoundingClientRect()]).filter(([, r]) => r.height < 44 || r.right > innerWidth || r.left < 0).map(x => x[0]))).toEqual([]);
