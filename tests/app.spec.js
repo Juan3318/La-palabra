@@ -5514,6 +5514,8 @@ test.describe('La capilla · Rosario viviente', () => {
     await empezarConvocar(page);
     await page.getByRole('button', { name: 'Siguiente' }).click();
     await expect(cap(page)).toContainText('Paso 3 de 3');
+    await expect(cap(page)).toContainText('Cada uno rezará un misterio desde su casa, cuando pueda.');
+    await expect(page.locator('.cap-pie-fijo')).toHaveText('Convocar el Rosario');   // fijo, solo el botón
     await expect(page.getByLabel('El Rosario completo (20 misterios)')).toBeChecked();
     await expect(cap(page)).toContainText('Con 20 misterios suele venir bien más tiempo');
     await page.getByRole('button', { name: 'Volver' }).click();
@@ -5969,6 +5971,8 @@ test.describe('La capilla · Novenas', () => {
     await expect(cap(page)).toContainText('Paso 4 de 4');
     await expect(cap(page).getByLabel('Hoy', { exact: true })).toBeChecked();
     await expect(cap(page)).toContainText('Termina el sábado 26 de diciembre.');
+    await expect(cap(page)).toContainText('Nueve días: cada uno la rezará desde su casa, cuando pueda.');
+    await expect(page.locator('.cap-pie-fijo')).toHaveText('Proponer la novena');   // fijo, solo el botón: con letra grande no tapa las opciones
     await page.getByLabel('Mañana').check();
     await expect(cap(page)).toContainText('Termina el domingo 27 de diciembre.');
     await page.getByLabel('Elegir día').check();

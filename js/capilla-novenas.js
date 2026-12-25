@@ -303,9 +303,10 @@ function nvProponerPaso4(b) {
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Cuándo empieza?' }),
       ...NV_EMPIEZA.map(([k, t]) => capOpcion('radio', 'nvEmpieza', `nvE-${k}`, t, b.empieza === k, () => { b.empieza = k; actualizar(); })),
       campoFecha, termina),
+    capEl('p', { clase: 'cap-resumen', texto: 'Nueve días: cada uno la rezará desde su casa, cuando pueda.' }),
     capMsg(),
-    capEl('div', { clase: 'cap-pie-fijo' }, capEl('p', { clase: 'cap-resumen', texto: 'Nueve días: cada uno la rezará desde su casa, cuando pueda.' }),
-      capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+    // Fijo, solo el botón: con la letra grande, la frase taparía las opciones.
+    capEl('div', { clase: 'cap-pie-fijo' }, capEl('div', { clase: 'cap-pie-btns' }, enviar)),
   ];
   actualizar();
   return nodos;
