@@ -131,6 +131,8 @@ CAP_PANTALLAS.portada = () => {
   // Huecos para lo que llega del servidor: con avisos, las puertas suben bajo la lámpara.
   const arriba = capEl('div', { clase: 'cap-arriba' }), medio = capEl('div', { clase: 'cap-medio' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
   const despedida = capDespedidaDelDia();
+  // Con «A solas con Él» (a-solas.js), «Deja aquí lo que traes» va siempre primero: nada sube por encima, tampoco con novedades.
+  const aSolas = solasActiva();
   const nodos = [
     capFondo(), capSello(),
     capEl('header', { clase: 'cap-umbral' },
@@ -147,7 +149,8 @@ CAP_PANTALLAS.portada = () => {
       capEl('div', { clase: 'cap-tiles' },
         capTile('🙏', 'Pedir oración', () => capIr('pedir', { estado: 'pide' })),
         capTile('🙌', 'Dar gracias', () => capIr('pedir', { estado: 'gracias' })),
-        juntos)),
+        juntos),
+      ...(aSolas ? solasConCuenta() : [])),
     medio,
     abajo,
     despedida ? capEl('p', { clase: 'cap-despedida' }, `«${despedida.texto}»`, capEl('span', { clase: 'cap-desp-cita', texto: despedida.cita })) : null,
@@ -171,12 +174,12 @@ CAP_PANTALLAS.portada = () => {
     if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
     if (r.estado !== 200 || !r.datos || !r.datos.numeros) { sinDatos(true); return; }
     const d = r.datos, t = capTotales(d.numeros), pronto = performance.now() - pintadaEn < CAP_SIN_SALTO_MS;
-    const donde = pronto ? arriba : medio;
+    const donde = pronto && !aSolas ? arriba : medio;
     pPide.poner(t.peticiones); pGracias.poner(t.gracias);
     if (pronto && d.velas_hoy > 0) frase.textContent = capFraseDelDia(true);   // solo si no se ha leído ya otra
     if (d.velas_hoy > 0) donde.append(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),
       `Hoy la familia ha encendido ${capPlural(d.velas_hoy, 'vela', 'velas')}.`));
-    if ((t.peticiones || t.gracias) && pronto) arriba.append(puertas);
+    if ((t.peticiones || t.gracias) && pronto && !aSolas) arriba.append(puertas);
     if (d.presentes && d.presentes.nombres.length) {
       const quien = capNombres(d.presentes), varios = d.presentes.nombres.length + (d.presentes.mas || 0) > 1;
       const titulo = `${quien} ${varios ? 'te tienen' : 'te tiene'} presente`;

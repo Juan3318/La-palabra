@@ -14,6 +14,8 @@ const USO_ACCIONES = new Set([
   // La capilla: solo que la acción ocurrió, nunca qué se pidió, por quién ni quién lo hizo.
   'capilla', 'capilla-solicitud', 'capilla-pedir', 'capilla-dar-gracias', 'capilla-respuesta', 'capilla-vela', 'capilla-presente',
   'capilla-novedad', 'capilla-reaccion', 'capilla-whatsapp', 'capilla-novena-unirme', 'capilla-novena-proponer',
+  // «A solas con Él»: solo que se ha abierto. Nunca la opción elegida, ni si se ha escrito, ni si se ha terminado.
+  'a-solas',
 ]);
 // Dónde se cuenta: la dirección nueva y la antigua (mientras siga abierta). En local y en las pruebas, nada.
 const USO_SITIOS = new Set(['lapalabradehoy.org', 'juan3318.github.io']);
