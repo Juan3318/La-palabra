@@ -96,7 +96,7 @@ const modoOfrece = () => { const m = guardado('pl-rosario-ofrece', 'todas'); ret
 const elegidasRosario = () => { const e = guardado('pl-rosario-elegidas', []); return Array.isArray(e) ? e : []; };
 const guardadoReparto = () => { const r = guardado('pl-rosario-reparto', {}); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
 function ofrecimientos() {
-  const items = itemsRosario(modoOfrece(), elegidasRosario()), texto = Object.fromEntries(items.map(i => [i.clave, i.texto]));
+  const items = itemsRosario(modoOfrece(), elegidasRosario()), texto = Object.fromEntries(items.map(i => [i.clave, i.frase || i.texto]));
   return repartoRosario(items, guardadoReparto()).map(cs => cs.map(c => texto[c]));
 }
 
