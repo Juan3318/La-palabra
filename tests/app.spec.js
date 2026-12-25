@@ -5529,8 +5529,8 @@ test.describe('La capilla · Novenas', () => {
     await expect(filas.nth(0)).toContainText('Novena de Navidad');
     await expect(filas.nth(0)).toContainText('Día 3 de 9 · la rezan 2 · tú, unido');
     await expect(filas.nth(1)).toContainText('Por mi padre, que lo operan');
-    await expect(filas.nth(1)).toContainText('Novena · Día 2 de 9 · la rezan 3 · tú, unido');
-    await expect(page.getByRole('button', { name: /Novena por una intención/ })).toBeVisible();
+    await expect(filas.nth(1)).toContainText('Novena por una intención · Día 2 de 9 · la rezan 3 · tú, unido');
+    await expect(page.getByRole('button', { name: /^Novena Nueve días/ })).toBeVisible();
     await auditar(page, 'rezar juntos con novenas');
     await filas.nth(0).click();
     await expect(page.locator('#capT')).toHaveText('Novena de Navidad');
@@ -5541,7 +5541,7 @@ test.describe('La capilla · Novenas', () => {
     await p2.click('#navCapilla'); await p2.locator('#capJuntos').click();
     await expect(p2.locator('.nv-fila')).toHaveCount(1);
     await p2.waitForTimeout(400);
-    await expect(p2.getByRole('button', { name: /Novena por una intención/ })).toHaveCount(0);
+    await expect(p2.getByRole('button', { name: /^Novena Nueve días/ })).toHaveCount(0);
     await p2.close();
   });
 
@@ -5551,13 +5551,16 @@ test.describe('La capilla · Novenas', () => {
     await comoMiembro(page);
     await abrir(page, { esperar: false, hoy: HOY_NOV });
     await page.click('#navCapilla'); await page.locator('#capJuntos').click();
-    await page.getByRole('button', { name: /Novena por una intención/ }).click();
-    await expect(cap(page)).toContainText('Paso 1 de 3');
+    await page.getByRole('button', { name: /^Novena Nueve días/ }).click();
+    await expect(cap(page)).toContainText('Paso 1 de 4');
     await page.locator('#capTexto').fill('Por mi padre, que lo operan');
     await page.getByRole('button', { name: 'Siguiente' }).click();
-    await expect(cap(page)).toContainText('Paso 2 de 3');
+    await expect(cap(page)).toContainText('Paso 2 de 4');
     await page.getByRole('button', { name: 'Siguiente' }).click();
-    await expect(cap(page)).toContainText('Paso 3 de 3');
+    await expect(cap(page)).toContainText('Paso 3 de 4');
+    await expect(cap(page).getByLabel(/Confianza en Dios/)).toBeChecked();   // a quién se reza: por defecto, la general
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(cap(page)).toContainText('Paso 4 de 4');
     await expect(cap(page).getByLabel('Hoy', { exact: true })).toBeChecked();
     await expect(cap(page)).toContainText('Termina el sábado 26 de diciembre.');
     await page.getByLabel('Mañana').check();
@@ -5570,7 +5573,70 @@ test.describe('La capilla · Novenas', () => {
     await page.getByLabel('Mañana').check();
     await page.getByRole('button', { name: 'Proponer la novena' }).click();
     await expect(page.locator('#capT')).toHaveText('Por mi padre, que lo operan');
-    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo)).toEqual({ texto: 'Por mi padre, que lo operan', para: { todos: true }, anonima: false, empieza: '2026-12-19' });
+    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo)).toEqual({ texto: 'Por mi padre, que lo operan', para: { todos: true }, anonima: false, textos: 'por-una-intencion', empieza: '2026-12-19' });
+  });
+
+  test('proponer: «¿A quién rezamos?» ofrece solo las novenas para cualquier fecha con sus textos revisados', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/novenas': { estado: 201, datos: { clave: 'int-9', peticion_id: 9 } },
+      'GET /api/novenas': { estado: 200, datos: [INT({ textos: 'san-jose', nombre: 'Novena a San José', mia: true })] } },
+      { navidad: true, 'por-una-intencion': true, 'san-jose': true, carmen: true });
+    await comoMiembro(page);
+    await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await page.click('#navCapilla'); await page.locator('#capJuntos').click();
+    await page.getByRole('button', { name: /^Novena Nueve días/ }).click();
+    await page.locator('#capTexto').fill('Por mi padre, que lo operan');
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(cap(page).getByRole('group', { name: '¿A quién rezamos?' })).toBeVisible();
+    await expect(cap(page).getByLabel(/San José/)).toBeVisible();
+    await expect(cap(page).getByLabel(/Virgen del Carmen/)).toBeVisible();
+    await expect(cap(page).getByLabel(/Sagrado Corazón/)).toBeHidden();   // sin textos revisados, no se ofrece
+    await expect(cap(page)).not.toContainText(/Navidad|Espíritu Santo|Asunción/);
+    await auditar(page, 'a quién rezamos');
+    await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'a quién rezamos, noche');
+    await cap(page).getByLabel(/San José/).check();
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.getByRole('button', { name: 'Proponer la novena' }).click();
+    await expect(page.locator('#capT')).toHaveText('Por mi padre, que lo operan');
+    await expect(cap(page)).toContainText('Novena a San José');
+    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo).textos).toBe('san-jose');
+  });
+
+  test('en Hoy, una línea lleva a la novena por una intención si aún no has rezado el día de hoy', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV(), INT(), INT({ clave: 'int-10', unido: false })] } });
+    await comoMiembro(page);
+    await abrir(page, { hoy: HOY_NOV });
+    const linea = page.locator('.nv-hoy');
+    await expect(linea).toHaveCount(1);   // solo la novena a la que te has unido
+    await expect(linea).toHaveText(/Hoy toca el día 2 de tu novena en La capilla/);
+    await linea.click();
+    await expect(page.locator('#capT')).toHaveText('Por mi padre, que lo operan');
+  });
+
+  test('en Hoy no sale la línea si el día de hoy ya está rezado', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV(), INT()] } });
+    await comoMiembro(page);
+    await page.addInitScript(() => localStorage.setItem('pl-novenas', JSON.stringify({ 'int-9': [2] })));
+    await abrir(page, { hoy: HOY_NOV });
+    await expect(page.locator('.orar-novena')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('.nv-hoy')).toHaveCount(0);
+  });
+
+  test('el número avisa una sola vez: tu misterio y el primer día de una novena, hasta entrar en «Rezar juntos»', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV(), INT({ dia: 1 })] },
+      'GET /api/rosarios': { estado: 200, datos: [{ id: 7, abierto: true, misterio_pendiente: true, texto: 'Por la abuela', autor: 'Ana', misterios: 5, rezados: 1, mis_rezados: [], serie: 'gozosos' }] } });
+    await comoMiembro(page);
+    await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('2');   // el día 3 de Navidad no cuenta: solo el primer día
+    await page.click('#navCapilla');
+    await expect(page.locator('#capJuntos .cap-tile-n')).toHaveText('2');
+    await expect(page.locator('#capJuntos')).toHaveAttribute('aria-label', 'Rezar juntos, tienes un misterio por rezar y hoy empieza una novena');
+    await page.locator('#capJuntos').click();
+    await expect(page.locator('#navCapilla .nav-num')).toBeHidden();
+    await page.reload();
+    await page.waitForTimeout(800);
+    await expect(page.locator('#navCapilla .nav-num')).toBeHidden();   // ya visto: no vuelve
   });
 
   test('en Hoy, quien está en La capilla elige «Rezarla yo» o «Rezarla con la familia»', async ({ page }) => {

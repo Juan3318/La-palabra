@@ -155,6 +155,11 @@ export async function quitarIntencion(request, env, _jwks, [clave]) {
 
 // POST /api/novenas { texto, para, anonima, empieza: 'AAAA-MM-DD' }: una novena por una intención, de hoy a 30 días.
 // Cuelga de una petición nueva, como el Rosario viviente; quien la propone queda unido y se avisa a los invitados.
+// Las novenas que se pueden proponer por una intención: las que sirven para cualquier fecha (no las que preparan
+// una fiesta, como Navidad, el Espíritu Santo o la Asunción). Cada una con cómo se nombra en la invitación.
+export const A_QUIEN = { 'por-una-intencion': '', 'san-jose': ' a San José', 'sagrado-corazon': ' al Sagrado Corazón',
+  misericordia: ' de la Divina Misericordia', medjugorje: ' a la Reina de la Paz', carmen: ' a la Virgen del Carmen', inmaculada: ' a la Inmaculada' };
+
 export async function proponer(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
@@ -162,7 +167,9 @@ export async function proponer(request, env, _jwks, _p, ctx) {
   const hoy = hoyDe(env), e = c.empieza;
   const valida = typeof e === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e) && isoMas(e, 0) === e;
   if (!valida || e < hoy || e > isoMas(hoy, DIAS_ANTES)) return error('empieza', 400);
-  if (!await textosDe(env, 'por-una-intencion')) return error('sin-textos', 409);
+  const textos = c.textos === undefined ? 'por-una-intencion' : c.textos;
+  if (typeof textos !== 'string' || !Object.hasOwn(A_QUIEN, textos)) return error('textos', 400);
+  if (!await textosDe(env, textos)) return error('sin-textos', 409);
   const hecha = await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, {
     avisar: false,
     antes: async () => {
@@ -175,10 +182,10 @@ export async function proponer(request, env, _jwks, _p, ctx) {
   const clave = `int-${hecha.id}`, iso = new Date().toISOString();
   try {
     const { id } = await env.DB.prepare(`INSERT INTO novenas (clave, tipo, textos, peticion_id, desde, hasta, creada_en)
-      VALUES (?, 'intencion', 'por-una-intencion', ?, ?, ?, ?) RETURNING id`).bind(clave, hecha.id, e, isoMas(e, 8), iso).first();
+      VALUES (?, 'intencion', ?, ?, ?, ?, ?) RETURNING id`).bind(clave, textos, hecha.id, e, isoMas(e, 8), iso).first();
     await unir(env, id, usuario.id);
   } catch (err) { await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run(); throw err; }
-  await despues(ctx, avisarNovena(env, { clave, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
+  await despues(ctx, avisarNovena(env, { clave, a: A_QUIEN[textos], anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ clave, peticion_id: hecha.id }, 201);
 }
 

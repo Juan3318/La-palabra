@@ -526,6 +526,7 @@ function rosCargarLista(ruta, hueco, pintar) {
 }
 
 CAP_PANTALLAS.juntos = () => {
+  capJuntosVistos();   // lo que avisaba (tu misterio, el primer día de una novena) ya se ha visto
   const enMarcha = capEl('div', { clase: 'ros-lista-marcha' });
   rosCargarLista('/api/rosarios', enMarcha, lista => {
     const abiertos = lista.filter(x => x.abierto);

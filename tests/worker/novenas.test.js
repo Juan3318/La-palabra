@@ -10,10 +10,10 @@ const textos = (revisadas, roto = []) => ({ fetch: async req => {
   const id = new URL(req.url ?? req).pathname.match(/^\/data\/novenas\/([a-z-]+)\.json$/)?.[1];
   if (!id || !(id in revisadas)) return new Response('no', { status: 404 });
   if (roto.includes(id)) return new Response('{"id": roto', { headers: { 'Content-Type': 'application/json' } });
-  const nombre = id === 'por-una-intencion' ? 'Novena por una intención' : 'Novena de Navidad';
+  const nombre = { 'por-una-intencion': 'Novena por una intención', 'san-jose': 'Novena a San José' }[id] || 'Novena de Navidad';
   return Response.json({ id, nombre, revisado: revisadas[id] });
 } });
-const REVISADAS = { navidad: true, 'por-una-intencion': true };
+const REVISADAS = { navidad: true, 'por-una-intencion': true, 'san-jose': true };
 const dia = (hoy, extra = {}) => ({ ...env, AVISOS_HORA: '23', NOVENAS_HOY: hoy, ASSETS: textos(REVISADAS), ...extra });
 const pedir = (m, ruta, { metodo = 'GET', cuerpo, hoy = '2026-12-18', ...extra } = {}) =>
   llamar(ruta, { metodo, cookie: m.cookie, cuerpo, entorno: dia(hoy, extra) });
@@ -130,6 +130,20 @@ describe('la novena por una intención', () => {
     expect(await avisos(b)).toEqual([{ cuerpo: 'Ana te invita a una novena 🙏', destino: `novena:${clave}` }]);
     expect(await avisos(c)).toEqual([]);
     expect(await avisos(a)).toEqual([]);
+  });
+
+  it('se elige a quién se reza: San José; la invitación lo dice, sin el texto', async () => {
+    const a = await miembro('ni-a9', 'Ana'), b = await miembro('ni-b9', 'Bea');
+    const { clave } = (await proponer(a, { para: { personas: [b.id] }, textos: 'san-jose' })).datos;
+    expect((await lista(b)).find(n => n.clave === clave)).toMatchObject({ textos: 'san-jose', nombre: 'Novena a San José' });
+    expect(await avisos(b)).toEqual([{ cuerpo: 'Ana te invita a una novena a San José 🙏', destino: `novena:${clave}` }]);
+  });
+
+  it('solo las novenas que sirven para cualquier fecha, y con sus textos revisados', async () => {
+    const a = await miembro('ni-a10', 'Ana');
+    for (const textos of ['navidad', 'espiritu-santo', 'asuncion', 'otra', 5])
+      expect((await proponer(a, { textos })).estado).toBe(400);
+    expect((await proponer(a, { textos: 'carmen' })).estado).toBe(409);   // sin textos revisados (aquí, sin fichero)
   });
 
   it('a toda la familia y «sin mi nombre»: nadie sabe quién la propone', async () => {
