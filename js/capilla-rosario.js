@@ -527,14 +527,15 @@ function rosCargarLista(ruta, hueco, pintar) {
 
 CAP_PANTALLAS.juntos = () => {
   capJuntosVistos();   // lo que avisaba (tu misterio, el primer día de una novena) ya se ha visto
+  // Las novenas (capilla-novenas.js) van delante de los Rosarios, y su «Empezar» entre los dos de siempre.
+  const novenas = capEl('div', { clase: 'nv-lista-marcha' });
   const enMarcha = capEl('div', { clase: 'ros-lista-marcha' });
   rosCargarLista('/api/rosarios', enMarcha, lista => {
     const abiertos = lista.filter(x => x.abierto);
-    return abiertos.length ? abiertos.map(rosFila)
-      : [capEl('p', { clase: 'ros-invita', texto: 'Cada uno reza un misterio desde su casa, y entre todos se completa el Rosario.' })];
+    // La invitación solo si no hay nada en marcha: ni Rosarios ni novenas (que pueden llegar antes o después).
+    return abiertos.length ? abiertos.map(rosFila) : novenas.childElementCount ? []
+      : [capEl('p', { clase: 'ros-invita', texto: 'Cada uno reza desde su casa, un misterio del Rosario o un día de una novena, y entre todos se completa.' })];
   });
-  // Las novenas (capilla-novenas.js) van delante de los Rosarios, y su «Empezar» entre los dos de siempre.
-  const novenas = capEl('div', { clase: 'nv-lista-marcha' });
   const tiles = capEl('div', { clase: 'cap-tiles dos' },
     capEl('button', { type: 'button', clase: 'cap-tile ancho', on: () => capIr('pedir', { estado: 'rosario' }) },
       capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '📿' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario viviente' }),

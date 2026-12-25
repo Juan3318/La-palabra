@@ -93,6 +93,9 @@ function pasoNovena(p, c, sig) {
     t('p', 'nv-cuando', `Empieza mañana, ${nvFecha(n.desde)}, y dura nueve días.`);
     t('p', 'ov-mute izq peq', 'Cada día son unos diez minutos. La encontrarás aquí, en Hoy.');
     const bs = t('div', 'ov-btns'), v = elx('button', 'ov-prim', 'Volver a Hoy'); v.addEventListener('click', () => cerrarOrar()); bs.append(v);
+    if (typeof rosarioEnCapilla === 'function' && rosarioEnCapilla()) {   // quien está en La capilla puede unirse ya, con la familia
+      const u = elx('button', 'ov-sec', 'Unirme con la familia'); u.type = 'button'; u.addEventListener('click', () => nvConFamilia(n)); bs.append(u);
+    }
     sig.hidden = true;
   } else if (p === 'n-dia' && !N.como && typeof rosarioEnCapilla === 'function' && rosarioEnCapilla()) {
     // Quien está en La capilla elige: a solas, aquí, o con la familia, en La capilla (como el Rosario, RU-10).
