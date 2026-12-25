@@ -762,7 +762,7 @@ test.describe('Orar', () => {
     await expect(page.locator('#orarHome .orar-sem')).toHaveCount(0);                // sin recuento de días: nada de rachas (auditoría de finalidad, 22 dic)
     await page.locator('#orarHome .orar-min').nth(1).click();                        // 5 minutos
     await expect(page.locator('#orar')).toBeVisible();
-    await expect(page.locator('#ovC .ov-big')).toHaveText('Respira despacio.');
+    await expect(page.locator('#ovC .ov-big')).toHaveText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
     await page.click('#ovSig');
     await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
     await expect(page.locator('.ov-chips button', { hasText: 'Salud' })).toHaveAttribute('aria-pressed', 'true');
@@ -774,9 +774,13 @@ test.describe('Orar', () => {
     await page.click('#ovSig');
     await expect(page.locator('.ov-med')).toHaveCount(3);                             // 5 min: tres párrafos
     await expect(page.locator('.ov-ia')).toBeVisible();                               // se dice que hay IA
-    await page.click('#ovSig');
-    await expect(page.locator('.ov-tema').first()).toContainText('Salud');
+    // Lo que llevas, al final de «Meditar» (decisión de Juan, 25 dic): la pantalla del silencio queda limpia
+    await expect(page.locator('.ov-tema')).toHaveCount(2);
+    await expect(page.locator('.ov-tema').first()).toContainText('Lo que llevas · Salud');
     await expect(page.locator('.ov-tema').first()).toContainText('la operación de mi madre');
+    await expect(page.locator('.ov-tema').nth(1)).toContainText('Lo que llevas · Dar gracias');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-tema')).toHaveCount(0);
     await page.click('#ovSig');
     await expect(page.locator('.ov-peticion').first()).toContainText('Salud · la operación de mi madre');   // lo que llevas, en «Rezo por»
     await expect(page.locator('.ov-peticion').first()).toContainText('Da fuerza y alivio');
@@ -867,11 +871,11 @@ test.describe('Orar', () => {
     return errores;
   }
 
-  test('de día, al empezar a orar no sale la señal de la cruz de la noche', async ({ page }) => {
+  test('de día, al empezar a orar no salen los textos de la noche', async ({ page }) => {
     await abrir(page, { hoy: DOMINGO });
     await page.locator('#orarHome .orar-min').first().click();
-    await expect(page.locator('#ovC')).toContainText('No tienes que decir nada todavía.');
-    await expect(page.locator('#ovC')).not.toContainText('En el nombre del Padre');
+    await expect(page.locator('#ovC')).toContainText('Ven, Espíritu Santo. Abre mi corazón a tu Palabra.');
+    await expect(page.locator('#ovC')).not.toContainText('Ha terminado el día');
   });
 
   test('pedir perdón: tras 30 segundos de silencio aparece la misericordia, y «Seguir» lleva a buenas noches', async ({ page }) => {
@@ -1385,6 +1389,163 @@ test.describe('Copia de seguridad', () => {
   });
 });
 
+// Orar con más hondura (boceto aprobado por Juan, 25 dic 2026)
+test.describe('Orar con más hondura', () => {
+  const DOMINGO = new Date('2026-12-06T10:00:00+01:00');
+  const PDF_REAL = { 'Diciembre_2026.pdf': fs.readFileSync(path.join(RAIZ, 'data/pdf/Diciembre_2026.pdf')) };
+  // Abre la oración de `min` minutos y avanza hasta un paso (respira 0, temas 1, palabra 2, meditar 3, hoy 4)
+  const orarHasta = async (page, min, pasoN) => {
+    await page.click(`#orarHome [aria-label="Orar ${min} minutos"]`);
+    for (let k = 0; k < pasoN; k++) await page.click('#ovSig');
+  };
+  const masTarde = (page, seg) => page.clock.setFixedTime(new Date(DOMINGO.getTime() + seg * 1000));
+  // Voz simulada que apunta lo que se le pide leer
+  const VOZ_APUNTA = () => {
+    window.__leido = [];
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: false, pending: false, getVoices: () => [], cancel() {}, pause() {}, resume() {},
+      speak(u) { window.__leido.push(u.text); setTimeout(() => u.onend && u.onend(), 5); } } });
+  };
+
+  test('«respira» empieza en el nombre del Padre, con la señal de la cruz en grande', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, 5, 0);
+    await expect(page.locator('#ovC p')).toHaveText(['Respira despacio. Estás en presencia de Dios.',
+      'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.', 'Ven, Espíritu Santo. Abre mi corazón a tu Palabra.']);
+    const letra = await page.locator('#ovC p').evaluateAll(ps => ps.map(p => parseFloat(getComputedStyle(p).fontSize)));
+    expect(letra[1]).toBeGreaterThan(Math.max(letra[0], letra[2]));
+    expect(await page.locator('.ov-resp').evaluate(e => e.offsetWidth)).toBeLessThan(200);
+    await expect(page.locator('#ovSig')).toHaveText('Empezar');
+  });
+
+  test('Cerrar el día conserva su propio comienzo y su silencio', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
+    await page.click('#orarHome .orar-go');
+    await expect(page.locator('#ovC p')).toHaveText(['Respira despacio.', 'Ha terminado el día. Estás en presencia de Dios.',
+      'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.']);
+    expect(await page.locator('.ov-resp').evaluate(e => e.offsetWidth)).toBe(200);
+    await expect(page.locator('#ovSig')).toHaveText('Estoy listo');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-sil')).toHaveText('Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.');
+    await expect(page.locator('.sil')).toHaveCount(0);
+  });
+
+  for (const min of [2, 5]) test(`en ${min} minutos, la frase y un botón que abre el Evangelio entero`, async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO, pdfs: PDF_REAL });
+    await orarHasta(page, min, 2);
+    await expect(page.locator('.ov-ev')).toHaveText('«Preparad el camino del Señor, enderezad sus senderos»');
+    await expect(page.locator('.ov-evangelio')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Leer el Evangelio entero' }).click();
+    await expect(page.locator('.ov-evangelio h2')).toHaveText('Lectura del santo Evangelio según san Marcos 1, 1-8');
+    await expect(page.locator('.ov-evangelio h2')).toBeFocused();                     // el lector de pantalla sigue por el Evangelio
+    await expect(page.locator('.ov-evangelio p')).toHaveCount(5);
+    await expect(page.locator('.ov-evangelio mark')).toHaveText('Preparad el camino del Señor, enderezad sus senderos');
+    await expect(page.getByRole('button', { name: 'Leer el Evangelio entero' })).toHaveCount(0);
+    await page.click('#ovSig'); await page.click('#ovAtras');                         // al volver atrás para releerlo, sigue abierto
+    await expect(page.locator('.ov-evangelio')).toBeVisible();
+  });
+
+  test('en 10 minutos, el Evangelio ya está abierto; sin la frase literal, no se resalta nada', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });                                              // el PDF de prueba trae otro Evangelio
+    await orarHasta(page, 10, 2);
+    await expect(page.locator('.ov-ev')).toContainText('Preparad el camino del Señor');
+    await expect(page.locator('.ov-evangelio p')).toContainText('En aquella hora, Jesús se llenó de la alegría');
+    await expect(page.locator('.ov-evangelio mark')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Leer el Evangelio entero' })).toHaveCount(0);
+  });
+
+  test('el resaltado admite que la frase empiece en mayúscula y en el texto no', async ({ page }) => {
+    await abrir(page, { hoy: new Date('2026-12-08T10:00:00+01:00'), pdfs: PDF_REAL });
+    await orarHasta(page, 10, 2);
+    await expect(page.locator('.ov-evangelio mark')).toHaveText('hágase en mí según tu palabra');
+  });
+
+  test('«Escuchar» lee lo que se ve: la frase sola, o la frase y el Evangelio', async ({ page }) => {
+    await page.addInitScript(VOZ_APUNTA);
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, 5, 2);
+    const leido = () => page.evaluate(() => window.__leido);
+    await page.click('.ov-oir');
+    await expect.poll(leido).toEqual(['Preparad el camino del Señor, enderezad sus senderos']);
+    await expect(page.locator('.ov-oir')).toHaveText('Escuchar', { timeout: 3000 });
+    await page.getByRole('button', { name: 'Leer el Evangelio entero' }).click();
+    await page.evaluate(() => { window.__leido = []; });
+    await page.click('.ov-oir');
+    await expect.poll(leido).toEqual(['Preparad el camino del Señor, enderezad sus senderos', 'Lectura del santo evangelio según san Lucas.',
+      expect.stringContaining('En aquella hora, Jesús se llenó')]);
+  });
+
+  for (const min of [5, 10]) test(`un día sin Evangelio, en ${min} minutos queda solo la frase, sin botón`, async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.evaluate(() => { allDays().forEach(d => d.masses.forEach(m => { m.sections = m.sections.filter(s => !s.name.startsWith('Evangelio')); })); render(); });
+    await orarHasta(page, min, 2);
+    await expect(page.locator('.ov-ev')).toContainText('Preparad el camino del Señor');
+    await expect(page.locator('.ov-evangelio')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Leer el Evangelio entero' })).toHaveCount(0);
+    expect(errores).toEqual([]);
+  });
+
+  for (const [min, seg, dicho] of [[2, 30, '30 segundos'], [5, 60, '1 minuto'], [10, 180, '3 minutos']]) test(`el silencio de ${min} minutos dura ${dicho}, y no avanza solo`, async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, min, 4);
+    await expect(page.locator('.sil-preg')).toHaveText('¿Qué piedra puedes quitar hoy del camino?');
+    await expect(page.locator('#ovLive')).toHaveText(`Empieza el silencio: ${dicho}.`);
+    await expect(page.locator('#ovSig')).toHaveText('Seguir'); await expect(page.locator('#ovSig')).toBeVisible();
+    await expect(page.locator('#ovFsDown')).toBeVisible(); await expect(page.locator('#ovFsUp')).toBeVisible();
+    await expect(page.locator('#ovX')).toBeVisible();
+    await masTarde(page, seg - 1); await page.waitForTimeout(600);
+    await expect(page.locator('#ovC')).not.toContainText('Cuando quieras, sigue.');
+    await expect(page.locator('#ovAlt')).toBeHidden();
+    await expect(page.locator('#ovLive')).toHaveText(`Empieza el silencio: ${dicho}.`);   // entre medias no se anuncia nada
+    await masTarde(page, seg + 1);
+    await expect(page.locator('.sil-txt')).toHaveText('Cuando quieras, sigue.');
+    await expect(page.locator('#ovLive')).toHaveText('Ha terminado el silencio. Cuando quieras, sigue.');
+    await expect(page.locator('.sil-preg')).toBeVisible();                            // sigue en la misma pantalla
+    await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Rezo por');
+  });
+
+  test('«Quedarme más» empieza otro silencio igual, las veces que se quiera', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, 2, 4);
+    await masTarde(page, 31);
+    await page.getByRole('button', { name: 'Quedarme más' }).click();
+    await expect(page.locator('#ovAlt')).toBeHidden();
+    await expect(page.locator('.sil-txt')).toHaveText('Quédate en silencio con esta pregunta.');
+    await expect(page.locator('#ovLive')).toHaveText('Empieza el silencio: 30 segundos.');
+    await expect(page.locator('.sil-preg')).toBeFocused();                            // el foco no se pierde al irse el botón
+    await masTarde(page, 60); await page.waitForTimeout(600);
+    await expect(page.locator('#ovAlt')).toBeHidden();
+    await masTarde(page, 62);
+    await expect(page.getByRole('button', { name: 'Quedarme más' })).toBeVisible();
+  });
+
+  test('«Tu tiempo ha terminado» no interrumpe el silencio y sale en el paso siguiente', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, 2, 3);
+    await masTarde(page, 125);
+    await expect(page.locator('#ovFin')).toBeVisible();                               // ya había salido antes de llegar al silencio
+    await page.click('#ovSig');
+    await expect(page.locator('#ovFin')).toBeHidden();
+    await page.waitForTimeout(1300);                                                  // la vela se mira cada segundo
+    await expect(page.locator('#ovFin')).toBeHidden();
+    await page.click('#ovSig');
+    await expect(page.locator('#ovFin')).toBeVisible();
+  });
+
+  test('con «Reducir movimiento», ni el círculo ni la luz se mueven', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, 5, 0);
+    const mueve = s => page.locator(s).evaluate(e => getComputedStyle(e).animationName);
+    expect(await mueve('.ov-resp')).toBe('none');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
+    expect(await mueve('.sil-luz')).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    expect(await mueve('.sil-luz')).toBe('respira');                                  // y sin ese ajuste, sí respira
+  });
+});
+
 // Con la letra al máximo en un móvil estrecho, «Mis intenciones» se salía de su recuadro (25 dic 2026)
 test.describe('Mis intenciones y Santo Rosario en la portada', () => {
   for (const ancho of [320, 360, 390]) for (const letra of ['19', '26']) test(`los textos caben en su recuadro a ${ancho} px con letra ${letra}`, async ({ page }) => {
@@ -1420,6 +1581,34 @@ test.describe('Accesibilidad', () => {
       await page.goBack(); await page.click('#perfilBtn'); await auditar(page, 'perfil');
       await page.goBack(); await page.goBack(); await expect(page.locator('#more')).toBeHidden(); await page.locator('.orar-min').first().click(); await page.click('#ovSig'); await auditar(page, 'orar');
       await page.click('#ovX'); await page.click('.orar-rosario'); await page.click('#ovSig'); await auditar(page, 'rosario');
+    });
+  }
+  for (const esquema of ['light', 'dark']) {
+    test(`la oración entera, a 360 px y con la letra al máximo, en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await page.emulateMedia({ colorScheme: esquema });
+      await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+      const T0 = new Date('2026-12-06T10:00:00+01:00');
+      await abrir(page, { hoy: T0, pdfs: { 'Diciembre_2026.pdf': fs.readFileSync(path.join(RAIZ, 'data/pdf/Diciembre_2026.pdf')) } });
+      const revisar = async donde => {
+        await page.waitForTimeout(1200);                                              // fin de la aparición: el contraste se mide con el texto ya visible
+        await auditar(page, donde);
+        const fuera = await page.evaluate(() => [...document.querySelectorAll('#orar button, #orar .ov-c *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.left < -1 || b.right > innerWidth + 1); }).map(e => e.className || e.tagName));
+        expect(fuera, donde + ': nada se sale por los lados').toEqual([]);
+        const chicos = await page.evaluate(() => [...document.querySelectorAll('#orar button')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.height < 44 || b.width < 44); }).map(e => e.id || e.className));
+        expect(chicos, donde + ': botones de 44 px').toEqual([]);
+      };
+      await page.locator('.orar-min').nth(1).click(); await revisar('respira');
+      expect(await page.locator('.ov-resp').evaluate(e => e.offsetWidth - e.offsetHeight), 'el círculo sigue siendo redondo').toBe(0);
+      expect(await page.locator('#ovC').evaluate(e => e.scrollHeight - e.clientHeight), 'el comienzo cabe sin desplazar').toBeLessThanOrEqual(0);
+      await page.click('#ovSig'); await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
+      await page.click('#ovSig'); await revisar('palabra');
+      await page.getByRole('button', { name: 'Leer el Evangelio entero' }).click(); await revisar('palabra con el Evangelio');
+      await page.click('#ovSig'); await revisar('meditar');
+      await page.click('#ovSig'); await revisar('silencio');
+      await page.clock.setFixedTime(new Date(T0.getTime() + 61_000)); await expect(page.locator('#ovAlt')).toBeVisible(); await revisar('fin del silencio');
+      const mas = await page.locator('#ovAlt').evaluate(e => ({ borde: getComputedStyle(e).borderTopStyle, lineas: e.scrollWidth <= e.clientWidth && e.offsetHeight <= 56 }));
+      expect(mas, '«Quedarme más» se ve como un botón y cabe en una línea').toEqual({ borde: 'solid', lineas: true });
     });
   }
   test('la oración atrapa el foco y al salir lo devuelve al botón que la abrió', async ({ page }) => {
