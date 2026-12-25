@@ -480,6 +480,8 @@ body.orando .bar{display:none}
 .ov-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .ov-chips button{min-height:48px;padding:0 16px;border:0;border-radius:24px;background:rgba(241,226,201,.1);color:#efdfc4;font:500 15px Inter,sans-serif;cursor:pointer;transition:background .25s,color .25s}
 .ov-chips button[aria-pressed=true]{background:#f1e2c9;color:#1b1511;font-weight:600}
+.ov-estados-t{margin:26px 0 0;font:500 16px Inter,sans-serif;color:#c4ae8f}
+.ov-estados{margin-top:12px}
 .ov-ev{font:italic 400 clamp(28px,8.4vw,34px)/1.25 Fraunces,Georgia,serif;margin:0}
 .ov-ref{font:500 14px Inter,sans-serif;color:#b8a387;margin:18px 0 0}
 .ov-oir{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:24px;padding:0 18px;border:1px solid rgba(241,226,201,.35);border-radius:23px;background:none;color:#f1e2c9;font:600 14px Inter,sans-serif;cursor:pointer}

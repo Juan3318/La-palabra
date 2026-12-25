@@ -11,6 +11,12 @@ const TEMAS_ORAR = [
   ['trabajo', 'Trabajo'], ['estudios', 'Estudios'], ['salud', 'Salud'], ['familia', 'Familia'], ['amigos', 'Amigos'],
   ['decision', 'Una decisión'], ['preocupa', 'Algo que me preocupa'], ['gracias', 'Dar gracias'], ['duelo', 'Alguien que ya no está'],
 ];
+// «Y cómo estás»: van en su propia línea, aparte de las nueve de arriba. Son temas como los demás.
+// 'perdon' es aquí un tema; no tiene que ver con el paso 'perdon' de «Cerrar el día».
+const ESTADOS_ORAR = [
+  ['cansancio', 'Con cansancio'], ['tristeza', 'Con tristeza'], ['soledad', 'Con soledad'], ['perdon', 'Con necesidad de perdón'],
+];
+const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
 const TEMA_GENERICO = {
   trabajo: 'Pon en manos del Señor tu trabajo de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',
   estudios: 'Pon en manos del Señor tus estudios de hoy: lo que te cuesta entender, los exámenes, los nervios. Pídele constancia y calma.',
@@ -21,6 +27,11 @@ const TEMA_GENERICO = {
   preocupa: 'Nombra ante el Señor lo que te preocupa, sin adornos. Haz hoy lo que esté en tu mano y deja el resto en las suyas.',
   gracias: 'Da gracias por tres cosas buenas de estos días, aunque sean pequeñas.',
   duelo: 'Pon en manos de Dios a quien ya no está. Él guarda su vida, y a ti te consuela.',
+  // Los estados de ánimo no están en data/meditaciones: siempre se usa este texto
+  cansancio: 'Trae también tu cansancio. No tienes que rezar bien ni tener ganas: basta con estar. Deja que hoy sea Él quien te sostenga.',
+  tristeza: 'No tienes que esconder la tristeza delante de Dios. Jesús también lloró. Déjate acompañar por Él y por alguien que te quiera.',
+  soledad: 'Dile al Señor que te pesa la soledad, así, con esas palabras. Él está contigo. Y piensa a quién podrías llamar hoy.',
+  perdon: 'Hay algo que te pesa y Dios ya lo conoce. No te espera para reñirte, sino para abrazarte. Ponlo en sus manos sin miedo.',
 };
 // Petición para cada cosa que se lleva en el corazón: vuelve en «Rezo por» y se recuerda al cerrar el día
 const PETICION = {
@@ -33,6 +44,10 @@ const PETICION = {
   preocupa: 'Señor, dejo en tus manos lo que me preocupa. Haz tú lo que yo no puedo.',
   gracias: 'Señor, gracias por todo lo bueno que me has dado.',
   duelo: 'Señor, dale el descanso eterno a quien echo de menos, y consuélame con la esperanza del encuentro.',
+  cansancio: 'Señor, te doy mi cansancio. Dame descanso y fuerza para lo que toca hoy.',
+  tristeza: 'Señor, quédate conmigo en esta tristeza. Que no me falte tu consuelo.',
+  soledad: 'Señor, acompáñame en esta soledad y acércame a quien también la vive.',
+  perdon: 'Señor, ten misericordia de mí. Dame un corazón nuevo y ayúdame a reparar lo que pueda.',
 };
 const SILENCIO = { 2: 30, 5: 60, 10: 180 };           // segundos de silencio en «Para hoy»
 const PARRAFOS = { 2: 1, 5: 3, 10: 5 };               // párrafos de la meditación según el tiempo
@@ -74,7 +89,7 @@ function marcarOrado(iso, min) {
   d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])), ...(ya.length ? { agradecido: ya } : {}) };   // para recordarlo al cerrar el día
   guardar('pl-orar', d);
 }
-const nombreTema = k => (TEMAS_ORAR.find(x => x[0] === k) || [])[1] || k;
+const nombreTema = k => (TODO_ORAR.find(x => x[0] === k) || [])[1] || k;
 const esNoche = () => new Date().getHours() >= 22 || new Date().getHours() < 4;   // de 22:00 a 4:00
 // De noche se puede seguir orando con la Palabra: la noche suma, no quita
 function filaMinutos(txt) {
@@ -217,11 +232,14 @@ function paso(i) {
     const sel = new Set(temasDeHoy());
     const ayerBox = t('div', 'ov-ayer'), box = t('div', 'ov-chips');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
+    const rotulo = t('h3', 'ov-estados-t', 'Y cómo estás'), estados = t('div', 'ov-chips ov-estados');
+    rotulo.id = 'ovEstadosT'; estados.setAttribute('role', 'group'); estados.setAttribute('aria-labelledby', rotulo.id);
+    const botones = {};   // clave del tema → su botón, esté en el grupo que esté
     const det = detalleOrar(), concretar = t('div', 'ov-concretar');
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
     const pintaConcretar = () => {
       concretar.innerHTML = '';
-      const ks = TEMAS_ORAR.map(x => x[0]).filter(k => sel.has(k));
+      const ks = TODO_ORAR.map(x => x[0]).filter(k => sel.has(k));
       if (!ks.length) return;
       concretar.append(elx('p', 'ov-mute izq peq', 'Si quieres, concreta. Lo pondrás en sus manos más adelante.'));
       ks.forEach(k => {
@@ -232,14 +250,15 @@ function paso(i) {
         l.append(i); concretar.append(l);
       });
     };
-    TEMAS_ORAR.forEach(([k, nom]) => {
+    const opcion = donde => ([k, nom]) => {
       const b = elx('button', null, nom); b.setAttribute('aria-pressed', sel.has(k));
       b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); marcarTemasHoy([...sel]); pintaConcretar(); repintarAyer.forEach(f => f()); });
-      box.append(b);
-    });
+      donde.append(b); botones[k] = b;
+    };
+    TEMAS_ORAR.forEach(opcion(box)); ESTADOS_ORAR.forEach(opcion(estados));
     pintaConcretar();
     // Lo de la última oración: «Sigue» lo vuelve a marcar hoy; «Dar gracias» lo convierte en agradecimiento
-    const refrescar = () => { box.querySelectorAll('button').forEach((b, n) => b.setAttribute('aria-pressed', sel.has(TEMAS_ORAR[n][0]))); marcarTemasHoy([...sel]); guardar('pl-orar-detalle', det); pintaConcretar(); };
+    const refrescar = () => { Object.entries(botones).forEach(([k, b]) => b.setAttribute('aria-pressed', sel.has(k))); marcarTemasHoy([...sel]); guardar('pl-orar-detalle', det); pintaConcretar(); };
     const graciasDe = () => (det.gracias || '').split(' · ').filter(Boolean);
     const ayer = loDeAyer(orar.iso); repintarAyer.length = 0;
     if (ayer.length) {
@@ -285,7 +304,7 @@ function paso(i) {
     // Lo que llevas en el corazón, a la luz de la Palabra. Va aquí para que la pantalla del silencio quede limpia
     const temas = med.temas || TEMA_GENERICO;
     temasDeHoy().forEach(k => {
-      const nom = (TEMAS_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
+      const nom = (TODO_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
       const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
     });
     if (med.ia) t('p', 'ov-ia', 'Preparado con ayuda de IA a partir del Evangelio del día.');
