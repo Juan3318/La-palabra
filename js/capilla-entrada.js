@@ -129,11 +129,9 @@ CAP_PANTALLAS.portada = () => {
   const pGracias = puerta('gracias', '🙌', 'Gracias', 'Lo que agradece la familia');
   const puertas = capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' }, pPide, pGracias);
   const frase = capEl('p', { clase: 'cap-frase-dia', texto: capFraseDelDia(false) });
-  // Huecos para lo que llega del servidor: con avisos, las puertas suben bajo la lámpara.
-  const arriba = capEl('div', { clase: 'cap-arriba' }), medio = capEl('div', { clase: 'cap-medio' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
+  // Huecos para lo que llega del servidor. «Deja aquí lo que traes» va siempre primero (Juan, 25 dic): nada sube por encima, tampoco con novedades.
+  const medio = capEl('div', { clase: 'cap-medio' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
   const despedida = capDespedidaDelDia();
-  // Con «A solas con Él» (a-solas.js), «Deja aquí lo que traes» va siempre primero: nada sube por encima, tampoco con novedades.
-  const aSolas = solasActiva();
   const nodos = [
     capFondo(), capSello(),
     capEl('header', { clase: 'cap-umbral' },
@@ -142,7 +140,6 @@ CAP_PANTALLAS.portada = () => {
       capEl('h1', { id: 'capT', clase: 'sr', texto: 'La capilla', tabindex: '-1' }),
       frase),
     cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : null,
-    arriba,
     // Como «Orar» en Hoy (Juan, 23 dic): una línea pequeña, una pregunta y tres botones iguales.
     capEl('section', { clase: 'cap-traes', 'aria-labelledby': 'capTraesT' },
       capEl('h2', { clase: 'cap-traes-k', id: 'capTraesT', texto: 'Deja aquí lo que traes' }),
@@ -151,7 +148,7 @@ CAP_PANTALLAS.portada = () => {
         capTile('🙏', 'Pedir oración', () => capIr('pedir', { estado: 'pide' })),
         capTile('🙌', 'Dar gracias', () => capIr('pedir', { estado: 'gracias' })),
         juntos),
-      ...(aSolas ? solasConCuenta() : [])),
+      ...solasConCuenta()),
     medio,
     abajo,
     despedida ? capEl('p', { clase: 'cap-despedida' }, `«${despedida.texto}»`, capEl('span', { clase: 'cap-desp-cita', texto: despedida.cita })) : null,
@@ -162,7 +159,6 @@ CAP_PANTALLAS.portada = () => {
     typeof avisosOfertaPortada === 'function' ? avisosOfertaPortada() : null,   // capilla-avisos.js, una vez
   ];
   // Lo del servidor es un añadido: sin red o con error, la entrada sigue sirviendo tal cual.
-  // Si tarda, nada sube por encima de «Pedir oración»: lo que llega va debajo, para no mover el botón bajo el dedo.
   const pintadaEn = performance.now();
   // Sin red o con error del servidor: la entrada sigue sirviendo, con un aviso tranquilo (y «Reintentar» si hay red).
   const sinDatos = conRed => {
@@ -175,16 +171,14 @@ CAP_PANTALLAS.portada = () => {
     if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
     if (r.estado !== 200 || !r.datos || !r.datos.numeros) { sinDatos(true); return; }
     const d = r.datos, t = capTotales(d.numeros), pronto = performance.now() - pintadaEn < CAP_SIN_SALTO_MS;
-    const donde = pronto && !aSolas ? arriba : medio;
     pPide.poner(t.peticiones); pGracias.poner(t.gracias);
     if (pronto && d.velas_hoy > 0) frase.textContent = capFraseDelDia(true);   // solo si no se ha leído ya otra
-    if (d.velas_hoy > 0) donde.append(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),
+    if (d.velas_hoy > 0) medio.append(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),
       `Hoy la familia ha encendido ${capPlural(d.velas_hoy, 'vela', 'velas')}.`));
-    if ((t.peticiones || t.gracias) && pronto && !aSolas) arriba.append(puertas);
     if (d.presentes && d.presentes.nombres.length) {
       const quien = capNombres(d.presentes), varios = d.presentes.nombres.length + (d.presentes.mas || 0) > 1;
       const titulo = `${quien} ${varios ? 'te tienen' : 'te tiene'} presente`;
-      donde.append(capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => capIr('presente', { titulo, varios }) },
+      medio.append(capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => capIr('presente', { titulo, varios }) },
         capEl('span', { clase: 'cap-abrazo-ico', 'aria-hidden': 'true', texto: '❤️' }),
         capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.')));
       capAvisosVistos('/api/capilla/vista', {});   // ya se ha leído aquí: deja de contar en la barra

@@ -28,7 +28,7 @@ const PALABRAS = [
   ['No lo sé', '«El Señor es mi pastor, nada me falta».', 'Salmo 23 (22), 1', 'No hace falta saberlo. Él te conoce.'],
 ];
 
-async function preparar(page, { quien = 'miembro', yo, portada = PORTADA, solas = true, ruta } = {}) {
+async function preparar(page, { quien = 'miembro', yo, portada = PORTADA, ruta } = {}) {
   const red = [], errores = [];
   page.on('request', r => red.push(`${r.method()} ${r.url()} ${r.postData() || ''}`));
   page.on('pageerror', e => errores.push(e.message));
@@ -44,7 +44,7 @@ async function preparar(page, { quien = 'miembro', yo, portada = PORTADA, solas 
   });
   await page.addInitScript(m => { localStorage.setItem('pl-uso-prueba', '1');
     if (m) { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); } }, quien === 'miembro');
-  await page.goto(ruta || (solas ? '/?solas=1' : '/'));
+  await page.goto(ruta || '/');
   await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
   return { red, errores };
 }
@@ -74,43 +74,17 @@ async function sinRastro(page, red) {
   expect(red.filter(x => decodeURIComponent(x).includes('Zarzaparrilla'))).toEqual([]);
 }
 
-test.describe('A solas con Él · estreno discreto', () => {
-  for (const quien of ['miembro', 'espera', 'sin']) test(`sin activarlo, La capilla no cambia (${quien})`, async ({ page }) => {
-    await preparar(page, { quien, solas: false });
-    await capilla(page);
-    await expect(page.locator('#capilla')).toContainText({ miembro: 'Luis te tiene presente', espera: 'Juan revisará tu solicitud', sin: 'Tengo 18 años o más.' }[quien]);
-    await expect(page.locator('#capilla')).not.toContainText('A solas con Él');
-    await expect(page.locator('#capSolas')).toHaveCount(0);
-    if (quien !== 'miembro') return expect(page.locator('#capilla .cap-traes')).toHaveCount(0);
-    // Con novedades, las puertas siguen subiendo por encima de la tarjeta, como siempre
-    const y = async s => (await page.locator(s).first().boundingBox()).y;
-    expect(await y('.cap-puerta')).toBeLessThan(await y('.cap-traes'));
-    expect(await y('.cap-velas-hoy')).toBeLessThan(await y('.cap-traes'));
-  });
-
-  test('?solas=1 se recuerda en el móvil y se quita de la dirección; ?solas=0 lo apaga', async ({ page }) => {
-    await preparar(page);
-    expect(page.url()).not.toContain('solas');
-    await page.goto('/'); await expect(page.locator('#rindex button').first()).toBeVisible();
-    await capilla(page); await expect(page.locator('#capSolas')).toBeVisible();
-    await page.goto('/?solas=0'); await expect(page.locator('#rindex button').first()).toBeVisible();
-    await capilla(page); await expect(page.locator('.cap-puerta').first()).toBeVisible();
-    await expect(page.locator('#capSolas')).toHaveCount(0);
-  });
-
-  test('en la app instalada: cinco toques en el título «Ajustes» lo activan, y otros cinco lo quitan', async ({ page }) => {
-    await preparar(page, { solas: false });
-    const tocar = async n => { await page.click('#moreBtn'); await page.click('#ajustesBtn'); for (let i = 0; i < n; i++) await page.click('#ajustesT'); };
-    await tocar(4); await expect(page.locator('#capConfirma')).toBeHidden();
-    await page.click('#ajustesT'); await expect(page.locator('#capConfirma')).toBeVisible();
-    await page.click('#capConfirmaNo');
+test.describe('A solas con Él · para todos', () => {
+  for (const quien of ['miembro', 'espera', 'sin']) test(`está sin activar nada, y no queda rastro del estreno (${quien})`, async ({ page }) => {
+    await page.addInitScript(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', '1'); localStorage.setItem('pl-solas', '1'); } });
+    await preparar(page, { quien });
+    await capilla(page); await expect(page.locator('#capSolas')).toHaveCount(1); await expect(page.locator('#capSolas')).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem('pl-solas'))).toBeNull();
-    for (let i = 0; i < 5; i++) await page.click('#ajustesT');
-    await page.click('#capConfirmaSi');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('pl-solas'))).toBe('1');
-    for (let i = 0; i < 5; i++) await page.click('#ajustesT');
-    await page.click('#capConfirmaSi');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('pl-solas'))).toBeNull();
+  });
+
+  test('la privacidad lo cuenta igual en la app y en la página pública', async () => {
+    const frase = 'La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.';
+    for (const f of ['index.html', 'privacidad/index.html']) expect(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).toContain(frase);
   });
 });
 
@@ -292,7 +266,7 @@ test.describe('A solas con Él · no queda rastro', () => {
 test.describe('A solas con Él · sin conexión de verdad', () => {
   test.use({ serviceWorkers: 'allow' });
   test('con la app ya guardada en el móvil, abre y se recorre sin red', async ({ page, context }) => {
-    await page.goto('/?solas=1');
+    await page.goto('/');
     await page.evaluate(() => navigator.serviceWorker.ready);
     await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
     await context.setOffline(true); await page.reload();

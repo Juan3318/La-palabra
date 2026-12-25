@@ -51,7 +51,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
 | `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
 | `intenciones-ui.js` | La hoja «Mis intenciones», su fila en el bloque «Orar» y la animación de gratitud. |
-| `a-solas.js` | «A solas con Él», en La capilla: cómo llegas, la hoja, el silencio y la Palabra. **Lo escrito no se guarda ni se envía nunca.** Estreno discreto: `?solas=1` o cinco toques en el título «Ajustes». |
+| `a-solas.js` | «A solas con Él», en La capilla: cómo llegas, la hoja, el silencio y la Palabra. **Lo escrito no se guarda ni se envía nunca.** Está para todos, también sin cuenta y sin conexión. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 
 *Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.

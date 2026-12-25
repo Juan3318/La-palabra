@@ -2588,7 +2588,7 @@ test.describe('La capilla', () => {
     await servidor(page, { 'GET /api/yo': 'cortar' });
     await abrir(page, { ruta: '/?capilla=1' });
     await abrirCapilla(page);
-    await expect(page.locator('#capilla [role=status]')).toHaveText(SIN_RED);
+    await expect(page.locator('#capilla [role=status]')).toHaveText('Sin conexión. Para estar con la familia hace falta internet; «A solas con Él» funciona igual.');
   });
 
   test('un nombre con HTML se muestra como texto', async ({ page }) => {
@@ -3573,7 +3573,7 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-traes #capJuntos')).toBeVisible();
   });
 
-  test('entrada: con avisos las puertas van antes de «Pedir oración» y llevan su número; sin avisos, después', async ({ page }) => {
+  test('entrada: las puertas llevan su número y van siempre debajo de «Pedir oración», con avisos y sin ellos', async ({ page }) => {
     let datos = CAPILLA({ numeros: NUMEROS(2, 1, 0, 0) });
     await servidor(page, { 'GET /api/capilla': () => ({ estado: 200, datos }) });
     await entrarEnCapilla(page);
@@ -3581,7 +3581,7 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-puerta').first().locator('.num-nov')).toHaveText('3');
     await expect(page.locator('.cap-puerta').nth(1).locator('.num-nov')).toBeHidden();
     const y = async sel => (await page.locator(sel).first().boundingBox()).y;
-    expect(await y('.cap-puerta')).toBeLessThan(await y('.cap-traes .cap-tiles'));
+    expect(await y('.cap-puerta')).toBeGreaterThan(await y('.cap-traes .cap-tiles'));   // Juan, 25 dic: «Deja aquí lo que traes» va siempre primero
     datos = CAPILLA();
     await page.getByRole('button', { name: 'Peticiones, 3 novedades' }).click(); await page.goBack();
     await expect(page.locator('.cap-puerta').first()).toBeVisible();
