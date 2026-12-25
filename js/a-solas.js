@@ -101,8 +101,8 @@ function solasBorrar() {
 // La llama cerrarOrar (js/orar.js) salga por donde salga: ×, «atrás», Escape o los botones del final.
 function solasAlCerrar() {
   clearTimeout(solas.reloj); solasBorrar();
-  const ov = $('#orar'); ov.classList.remove('solas', 'as-tapada', 'as-teclado'); ov.setAttribute('aria-label', 'Orar');
-  ov.style.top = ov.style.height = ov.style.bottom = '';
+  const ov = $('#orar'); ov.classList.remove('solas', 'as-tapada'); ov.setAttribute('aria-label', 'Orar');
+  solasSinTeclado();
   $('#ovC').replaceChildren(); const pie = $('#asPie'); if (pie) pie.remove();
   solas.abierta = false; solas.foco = true;
 }
@@ -117,7 +117,7 @@ function solasEscena(clase, nodos, pie) {
   c.className = 'ov-c ' + clase; c.replaceChildren(...nodos.filter(Boolean));
   if (pie) c.after(capEl('div', { id: 'asPie', clase: 'as-pie' }, ...pie));
   solas.pintadoEn = performance.now();
-  c.scrollTop = 0; solasTeclado();
+  c.scrollTop = 0; solasSinTeclado();
   const t = c.querySelector('[data-foco]'); t.tabIndex = -1; t.focus({ preventScroll: true });
 }
 const solasTitulo = (texto, clase = 'ov-preg') => capEl('h2', { clase, texto, 'data-foco': '' });
@@ -139,6 +139,8 @@ function solasLlegar() {
 // 2. La hoja: sin límite, sin corrector ni autocompletar, y sin nombre, para que el navegador no la recuerde
 function solasHoja() {
   const hoja = capEl('textarea', { id: 'asHoja', 'aria-labelledby': 'asHojaT', 'aria-describedby': 'asHojaN', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'sentences', spellcheck: 'false', writingsuggestions: 'false', 'data-gramm': 'false' });
+  hoja.addEventListener('focus', solasAlEscribir);
+  hoja.addEventListener('blur', () => solasTeclado(250));   // con un respiro, para que el botón no se mueva bajo el dedo
   const titulo = solasTitulo('Cuéntaselo como te salga'); titulo.id = 'asHojaT';
   solasEscena('as-hoja', [titulo, capEl('p', { clase: 'as-exp', id: 'asHojaN', texto: 'Nadie lo va a leer y no se guarda en ningún sitio.' }), hoja],
     [solasBtn('Ponerlo en sus manos', solasEntregar, true), solasBtn('Prefiero decírselo en silencio', solasSilencio)]);
@@ -184,15 +186,38 @@ async function solasFamilia(estado) {
 }
 
 /* ---------- teclado, cambio de app y cierre ---------- */
-// El teclado del iPhone no encoge la página, la tapa: la pantalla se ajusta a lo que queda a la vista.
-function solasTeclado() {
-  const vv = window.visualViewport, ov = $('#orar');
-  if (!solas.abierta || !vv) return;
-  const teclado = vv.scale < 1.05 && innerHeight - vv.height > 120 && !!$('#asHoja');   // con la página ampliada con los dedos no se toca nada
-  ov.classList.toggle('as-teclado', teclado);
-  ov.style.top = teclado ? vv.offsetTop + 'px' : ''; ov.style.height = teclado ? vv.height + 'px' : ''; ov.style.bottom = teclado ? 'auto' : '';
+// El teclado del iPhone no encoge la página, la tapa. La pantalla no se mueve ni cambia de tamaño: solo se deja libre,
+// por abajo, lo que tapa el teclado. Y se hace UNA vez, cuando el teclado se ha asentado: si se recolocara con cada tecla,
+// el iPhone y la app se perseguirían y la pantalla parpadearía (le pasó a Juan el 25 dic).
+const tecla = { reloj: 0, hueco: 0, desde: 0, subida: false };
+function solasTeclado(espera = 150) { clearTimeout(tecla.reloj); if (solas.abierta) tecla.reloj = setTimeout(solasAsentar, espera); }
+function solasAsentar() {
+  const vv = window.visualViewport, h = $('#asHoja'), ov = $('#orar');
+  if (!solas.abierta || !h || !vv) return;
+  if (document.activeElement !== h) { solasSinTeclado(); return; }
+  if (vv.scale > 1.05) return;   // página ampliada con los dedos: no se toca nada
+  const tapa = Math.round(ov.getBoundingClientRect().bottom - vv.offsetTop - vv.height);
+  if (tapa < 120) {   // no hay teclado, o aún está subiendo
+    const falta = tecla.desde + 800 - performance.now();
+    if (falta > 0) solasTeclado(falta); else solasSinTeclado();
+    return;
+  }
+  if (!ov.classList.contains('as-teclado')) ov.classList.add('as-teclado');
+  // El hueco solo crece (si asoma la barra de sugerencias, por ejemplo): así no puede haber vaivén
+  if (tapa > tecla.hueco) { tecla.hueco = tapa; ov.style.setProperty('--as-hueco', tapa + 'px'); }
+  // Si el iPhone había subido la página para enseñar la hoja, se baja, una sola vez
+  if (vv.offsetTop > 1 && !tecla.subida) { tecla.subida = true; scrollTo(0, 0); solasTeclado(); }
 }
-if (window.visualViewport) ['resize', 'scroll'].forEach(e => visualViewport.addEventListener(e, solasTeclado));
+function solasSinTeclado() {
+  clearTimeout(tecla.reloj); tecla.hueco = 0; tecla.subida = false;
+  $('#orar').classList.remove('as-teclado'); $('#orar').style.removeProperty('--as-hueco');
+}
+// Al tocar la hoja se recoge el título antes de que suba el teclado: la hoja queda arriba y el iPhone no tiene que mover nada
+function solasAlEscribir() {
+  if (!matchMedia('(pointer:coarse)').matches) return;   // en un ordenador no hay teclado que tape
+  tecla.desde = performance.now(); $('#orar').classList.add('as-teclado'); solasTeclado();
+}
+if (window.visualViewport) ['resize', 'scroll'].forEach(e => visualViewport.addEventListener(e, () => solasTeclado()));
 // Al cambiar de app se tapa la hoja, para que no quede a la vista en la lista de apps abiertas.
 document.addEventListener('visibilitychange', () => {
   if (!solas.abierta) return;
