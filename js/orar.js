@@ -16,8 +16,8 @@ const TEMAS_ORAR = [
 const ESTADOS_ORAR = [
   ['cansancio', 'Con cansancio'], ['tristeza', 'Con tristeza'], ['soledad', 'Con soledad'], ['perdon', 'Con necesidad de perdón'],
 ];
-// Cómo se dicen al ofrecer el Rosario: «Lo ofreces por mi cansancio» (en las listas, con mayúscula)
-const ESTADO_ROSARIO = { cansancio: 'mi cansancio', tristeza: 'mi tristeza', soledad: 'mi soledad', perdon: 'mi necesidad de perdón' };
+// Cómo se dicen al ofrecer el Rosario: «Mi cansancio» en las listas y «Lo ofreces por tu cansancio» en el misterio
+const ESTADO_ROSARIO = { cansancio: 'cansancio', tristeza: 'tristeza', soledad: 'soledad', perdon: 'necesidad de perdón' };
 const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
 const TEMA_GENERICO = {
   trabajo: 'Pon en manos del Señor tu trabajo de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',

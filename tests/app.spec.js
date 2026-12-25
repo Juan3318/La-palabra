@@ -6421,7 +6421,7 @@ test.describe('Orar: «Y cómo estás»', () => {
     await ctx2.close();
   });
 
-  test('en el Rosario se ofrecen con palabras propias: «Lo ofreces por mi cansancio»', async ({ page }) => {
+  test('en el Rosario se ofrecen con palabras propias: «Lo ofreces por tu cansancio»', async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('pl-orar-temas', JSON.stringify(['cansancio', 'tristeza', 'soledad', 'perdon', 'salud']));
       localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-06'));
@@ -6430,7 +6430,7 @@ test.describe('Orar: «Y cómo estás»', () => {
     await abrir(page, { hoy: DOMINGO });
     await page.click('.orar-rosario');
     await expect(page.locator('.rs-ofrece .ov-recuerda li')).toHaveText(['Mi cansancio', 'Mi tristeza · la mudanza', 'Mi soledad', 'Mi necesidad de perdón', 'Salud · la operación']);
-    for (const x of ['mi cansancio', 'mi tristeza · la mudanza', 'mi soledad', 'mi necesidad de perdón', 'Salud · la operación']) {
+    for (const x of ['tu cansancio', 'tu tristeza · la mudanza', 'tu soledad', 'tu necesidad de perdón', 'Salud · la operación']) {
       await page.click('#ovSig');
       await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por ' + x);
     }
