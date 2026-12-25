@@ -790,9 +790,10 @@ button.guardar:active svg{transform:scale(.9)}
 dialog.sheet{overscroll-behavior:contain}
 html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 
-/* Repaso UX dic 2026: Intenciones y Rosario en dos baldosas, una al lado de otra */
-.orar-par{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.orar-par>.orar-rosario,.orar-par>.orar-intenciones{margin-top:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:4px;align-items:center;padding:12px;min-height:0}
+/* Repaso UX dic 2026: Intenciones y Rosario en dos baldosas, una al lado de otra;
+   si los textos no caben (letra grande, móvil estrecho), una debajo de otra */
+.orar-par{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.orar-par>.orar-rosario,.orar-par>.orar-intenciones{flex:1 1 calc(50% - 5px);width:auto;min-width:min-content;margin-top:0;display:grid;grid-template-columns:auto minmax(min-content,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:4px;align-items:center;padding:12px;min-height:0}
 .orar-par .orar-rosario-i{width:24px;height:26px;grid-row:1}
 .orar-par>button>span:nth-child(2){display:contents}
 .orar-par b{font-size:16px;grid-row:1;grid-column:2}
