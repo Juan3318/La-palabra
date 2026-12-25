@@ -342,7 +342,8 @@ detailsdetails.install{position:relative;padding-right:44px}
 .day.today{border-color:var(--lit)}
 .rsanto{border:0;background:var(--soft);border-radius:20px}
 .read .recuerdo,.read .cumple,.read .onom{border-radius:22px}
-.bar{background:color-mix(in srgb,var(--bg) 82%,transparent)}
+/* Casi opaca: con menos, un botón oscuro que pase por debajo quita contraste a los textos (AA pide 4,5) */
+.bar{background:color-mix(in srgb,var(--bg) 97%,transparent)}
 /* Avisos: se pueden tocar para cerrarlos */
 .toast{pointer-events:none;cursor:pointer;border-radius:16px;background:var(--ink);color:var(--bg)}
 .toast.on{pointer-events:auto}
