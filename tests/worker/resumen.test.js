@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { app, entrar, llamar, miembro } from './ayuda.js';
-import { cerrarPeriodos, periodoAnterior, madridAUtc } from '../../worker/resumen.js';
+import { calcularPeriodo, cerrarPeriodos, periodoAnterior, madridAUtc } from '../../worker/resumen.js';
 import { hoyMadrid } from '../../worker/peticiones.js';
 
 const hoy = async () => (await env.DB.prepare('SELECT * FROM resumen_dia WHERE dia = ?').bind(hoyMadrid()).first()) || {};
@@ -121,6 +121,23 @@ describe('cierre de periodos', () => {
     expect(s).toMatchObject({ dias_respuesta: 3, con_3_personas: 1, repiten: 2, horas_paso: 20 });   // repiten: a y b
   });
 
+  it('48 horas de margen: una petición reciente no cuenta como «sin vela», y el periodo se cierra después', async () => {
+    const a = await miembro('g-res-m1'), b = await miembro('g-res-m2');
+    const mete = creada => env.DB.prepare("INSERT INTO peticiones (autor_id, estado, texto, para_todos, anonima, creada_en) VALUES (?, 'pide', 'x', 1, 0, ?) RETURNING id").bind(a.id, creada).first();
+    const vela = (p, u, creada) => env.DB.prepare('INSERT INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)').bind(p, u, creada.slice(0, 10), creada).run();
+    await mete('2028-02-08T08:00:00.000Z');                              // semana del 7 al 13 de febrero de 2028, sin vela
+    const p = await mete('2028-02-13T20:00:00.000Z');                     // domingo por la noche
+    await vela(p.id, b.id, '2028-02-14T09:00:00.000Z');                   // la acompañan el lunes: a tiempo
+    const semana = ahora => calcularPeriodo(env, '2028-02-07', '2028-02-14', new Date(ahora));
+    expect(await semana('2028-02-14T03:00:00Z')).toMatchObject({ peticiones_vistas: 1, peticiones_recientes: 1, peticiones_con_vela: 0 });
+    expect(await semana('2028-02-16T03:00:00Z')).toMatchObject({ peticiones_vistas: 2, peticiones_recientes: 0, peticiones_con_vela: 1 });
+    await vela((await mete('2028-02-09T08:00:00.000Z')).id, b.id, '2028-03-20T09:00:00.000Z');   // semanas después: no cambia aquella semana
+    expect(await semana('2028-04-01T03:00:00Z')).toMatchObject({ peticiones_vistas: 3, peticiones_con_vela: 1 });
+    const guardada = () => env.DB.prepare("SELECT peticiones_con_vela n FROM resumen_periodo WHERE tipo = 'semana' AND inicio = '2028-02-07'").first();
+    await cerrarPeriodos(env, new Date('2028-02-14T03:17:00Z')); expect(await guardada()).toBeNull();
+    await cerrarPeriodos(env, new Date('2028-02-16T03:17:00Z')); expect(await guardada()).toEqual({ n: 1 });
+  });
+
   it('el servidor tiene una tarea programada que cierra los periodos', async () => {
     expect(typeof app.scheduled).toBe('function');
   });
@@ -130,6 +147,14 @@ describe('datos del panel (solo el administrador, solo totales)', () => {
   const adm = () => entrar({ sub: 'g-pan-adm', email: 'admin@ejemplo.es', given_name: 'Juan' });
   const dia = (d, campos) => env.DB.prepare(`INSERT OR REPLACE INTO resumen_dia (dia, ${Object.keys(campos).join(', ')}) VALUES (?, ${Object.keys(campos).map(() => '?').join(', ')})`).bind(d, ...Object.values(campos)).run();
   const panel = (cookie, q) => llamar('/api/admin/panel?' + new URLSearchParams(q), { cookie });
+
+  it('un Rosario viviente cuenta en lo pedido y también aparte', async () => {
+    const m = await miembro('g-pan-ros'), antes = await hoy();
+    const r = await post('/api/rosarios', m.cookie, { texto: 'Por la paz', para: { todos: true }, anonima: false, misterios: 5, serie: 'gozosos', plazo: { horas: 24 } });
+    expect(r.estado).toBe(201);
+    const d = await hoy();
+    expect(d.rosarios - (antes.rosarios || 0)).toBe(1); expect(d.peticiones - (antes.peticiones || 0)).toBe(1); expect(d.novenas - (antes.novenas || 0)).toBe(0);
+  });
 
   it('nadie más que el administrador lo ve', async () => {
     const m = await miembro('g-pan-1');
@@ -154,7 +179,7 @@ describe('datos del panel (solo el administrador, solo totales)', () => {
     await dia('2025-07-07', { peticiones: 4, a_familia: 2, a_grupo: 1, a_personas: 1, anonimas: 1, retiradas: 0 });
     await env.DB.prepare("INSERT OR REPLACE INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso, calculado_en) VALUES ('mes', '2025-07-01', '2025-08-01', 6, 9, 4, 3, 2, 3.5, 2, 2, 12, 'x')").run();
     const r = await panel(a.cookie, { desde: '2025-07-01', hasta: '2025-08-01', tipo: 'mes' });
-    expect(r.datos.actual).toMatchObject({ a_familia: 2, a_grupo: 1, a_personas: 1, anonimas: 1, retiradas: 0, dias_respuesta: 3.5, con_3_personas: 2, repiten: 'menos-de-3', horas_paso: 12 });
+    expect(r.datos.actual).toMatchObject({ a_familia: 2, a_grupo: 1, a_personas: 1, anonimas: 'menos-de-3', retiradas: 'menos-de-3', dias_respuesta: 3.5, con_3_personas: 2, repiten: 'menos-de-3', horas_paso: 12 });
   });
 
   it('las cifras de personas por debajo de 3 se dan como «menos de 3», nunca la cifra', async () => {

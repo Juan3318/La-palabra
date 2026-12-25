@@ -9,6 +9,7 @@ import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { plazoDe, sumarHorasDeDia } from './rosario-tiempo.js';
 import { avisar, avisarAyuda, avisarInvitacion, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
+import { sumar } from './resumen.js';
 
 const SERIES = new Set(['gozosos', 'luminosos', 'dolorosos', 'gloriosos']);
 const MAX_ABIERTOS = 2;
@@ -90,6 +91,7 @@ export async function convocar(request, env, _jwks, _p, ctx) {
       env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (?, 1, ?, ?)').bind(id, usuario.id, iso),
     ]);
   } catch (e) { await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run(); throw e; }
+  await sumar(env, 'rosarios');
   await despues(ctx, avisarInvitacion(env, { rosario: id, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ id, peticion_id: hecha.id }, 201);
 }
