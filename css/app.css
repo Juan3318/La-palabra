@@ -504,6 +504,29 @@ body.orando .bar{display:none}
 .ov-prim{background:#f1e2c9;color:#1b1511}.ov-sec{background:rgba(241,226,201,.12);color:#f1e2c9}
 @media(prefers-reduced-motion:reduce){.ov-resp,.ov-c>*,.ov-vela .ll,.ov-fin{animation:none}}
 .ov-oir.arriba{margin:0 0 22px}
+/* Orar con más hondura: empezar en el nombre del Padre, el Evangelio entero y la pantalla del silencio */
+.ov-resp.menor{flex:none;width:clamp(64px,14vh - 20px,120px);height:auto;aspect-ratio:1;margin-bottom:clamp(14px,3vh,32px);box-shadow:0 0 50px 12px rgba(240,165,58,.1)}
+.ov-suave{font:400 18px/1.5 Inter,sans-serif;color:#d8c3a5;text-align:center;text-wrap:balance;margin:0}
+.ov-suave+.ov-big{margin:clamp(14px,2.6vh,26px) 0;text-wrap:balance}
+.ov-leer{align-self:flex-start;min-height:48px;margin-top:14px;padding:10px 20px;border:0;border-radius:24px;background:rgba(241,226,201,.14);color:#f1e2c9;font:600 15px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
+.ov-evangelio{margin-top:30px;padding-top:24px;border-top:1px solid rgba(241,226,201,.18)}
+.ov-evangelio h2{font:600 15px/1.4 Inter,sans-serif;color:#e8a07a;margin:0 0 14px;scroll-margin-top:28px}
+.ov-evangelio p{font:400 calc(var(--fs) + 2px)/1.6 Fraunces,Georgia,serif;color:#efdfc4;margin:0 0 16px}
+.ov-evangelio mark{background:rgba(232,160,122,.24);color:#fff3df;border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ov-med+.ov-tema{margin-top:8px}.ov-tema+.ov-ia{margin-top:20px}
+/* En el silencio no queda nada más: ni los puntos de avance ni la vela, que también mide el tiempo */
+.ov:has(.ov-silencio) :is(.ov-dots,.ov-vela){visibility:hidden}
+.sil-preg{text-align:center;text-wrap:balance}
+.sil{position:relative;flex:none;width:clamp(140px,26vh,210px);aspect-ratio:1;margin:34px auto 26px}
+.sil>span{position:absolute;border-radius:50%}
+.sil-aro{inset:0;background:conic-gradient(#e8a07a calc(var(--f,0) * 360deg),rgba(241,226,201,.15) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.sil-luz{inset:14%;background:radial-gradient(circle,rgba(240,165,58,.6),rgba(240,165,58,.1) 62%,transparent 70%);animation:respira 10s ease-in-out infinite}
+.sil-txt{font:400 17px/1.5 Inter,sans-serif;color:#d8c3a5;text-align:center;text-wrap:balance;min-height:3em;margin:0}   /* sitio para dos líneas: al cambiar el texto no se mueve nada */
+/* «Quedarme más» se ve como un botón, junto a «Seguir»; en móviles estrechos la fila se aprieta para que quepa */
+.ov-silencio+.ov-nav{padding-left:14px;padding-right:18px;gap:8px}
+.ov-silencio+.ov-nav .ov-alt{flex:0 1 auto;margin-left:auto;min-height:54px;padding:0 14px;border:1px solid rgba(241,226,201,.4);border-radius:27px;color:#f1e2c9;text-align:center;white-space:nowrap}
+.ov-silencio+.ov-nav .ov-alt:not([hidden])+.ov-sig{margin-left:0;padding:0 24px}
+@media(prefers-reduced-motion:reduce){.sil-luz{animation:none}}
 /* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
 .ov-concretar{margin-top:22px;display:flex;flex-direction:column;gap:10px}
 .ov-concretar label{display:flex;flex-direction:column;gap:6px;font:600 13px Inter,sans-serif;color:#e8a07a}
