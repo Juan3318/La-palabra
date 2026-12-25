@@ -3094,20 +3094,23 @@ test.describe('La capilla', () => {
   const conPanel = (extra = {}) => conAdmin({ 'GET /api/admin/panel': r => PANEL(new URL(r.url()).searchParams), ...extra });
   // El panel se prueba el 20 de diciembre: con 20 días de mes ya se puede comparar (hacen falta 7).
   const DIA20 = new Date('2026-12-20T10:00:00+01:00');
-  const abrirPanel = async (page, hoy = DIA20) => { await abrirMas(page, DIA20); await page.clock.setFixedTime(hoy); await page.click('#abrirAdmin'); await page.click('#abrirPanel'); await expect(page.locator('#panel')).toBeVisible(); };
+  const abrirPanel = async (page, hoy = DIA20) => { await abrirMas(page, DIA20); await page.clock.setFixedTime(hoy); await page.click('#abrirAdmin'); await page.click('#abrirPanel'); await expect(page.locator('#panel')).toBeVisible(); await page.click('#panelCambiar'); };
+  // El dato que acompaña a un nombre («Peticiones» → 22 y su comparación) y las tres preguntas.
+  const fila = (page, nombre) => page.locator('#panelDatos dt').filter({ hasText: new RegExp(`^${nombre}$`) }).locator('xpath=following-sibling::dd[1]');
+  const pregunta = (page, id) => page.locator('#' + id).locator('..');
+  const desplegar = (page, titulo) => page.locator('#panelDatos summary', { hasText: titulo }).click();
   const consultas = recibido => recibido.filter(r => r.clave === 'GET /api/admin/panel').map(r => Object.fromEntries(new URLSearchParams(r.busqueda)));
 
   test('panel: por defecto, este mes comparado con el anterior', async ({ page }) => {
     const recibido = await servidor(page, conPanel());
     await abrirPanel(page);
-    await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso), comparado con los mismos días de noviembre de 2026 (hasta el 20 de noviembre).');
+    await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso). Comparado con los mismos días de noviembre de 2026 (hasta el 20 de noviembre).');
     await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'mes', desde: '2026-12-01', hasta: '2027-01-01', cdesde: '2026-11-01', chasta: '2026-11-21' });
-    const cifra = n => page.locator('.panel-cifra').nth(n);
-    await expect(cifra(0)).toContainText('22'); await expect(cifra(0)).toContainText('peticiones'); await expect(cifra(0)).toContainText('Antes: 18 · +4 (+22 %)');
-    await expect(cifra(1)).toContainText('Antes: 3 · +3');
-    await expect(cifra(1)).not.toContainText('%');                       // con menos de 10 antes, sin porcentaje
-    await expect(cifra(3)).toContainText('personas han acompañado');
-    await expect(page.locator('#panel')).toContainText('21 de 22 peticiones tuvieron al menos una vela');
+    await expect(fila(page, 'Peticiones')).toContainText('22'); await expect(fila(page, 'Peticiones')).toContainText('Antes: 18 · +4 (+22 %)');
+    await expect(fila(page, 'Acciones de gracias')).toContainText('Antes: 3 · +3');
+    await expect(fila(page, 'Acciones de gracias')).not.toContainText('%');   // con menos de 10 antes, sin porcentaje
+    await expect(pregunta(page, 'panelVivaT')).toContainText('14 personas'); await expect(pregunta(page, 'panelVivaT')).toContainText('Antes: 11 · +3 (+27 %)');
+    await expect(page.locator('#panel')).toContainText('21 de 22 tuvieron al menos una vela');
     await expect(page.locator('#panel')).toContainText('Bajas');
     await expect(page.locator('#panel')).toContainText('menos de 3');
     await expect(page.locator('#panel')).not.toContainText('menos-de-3');
@@ -3118,14 +3121,14 @@ test.describe('La capilla', () => {
     await abrirPanel(page);
     await page.selectOption('#panelTipo', 'año');
     await page.selectOption('#panelComparar', 'año');
-    await expect(page.locator('#panelResumen')).toHaveText('2026 (en curso), comparado con los mismos días de 2025 (hasta el 20 de diciembre).');
+    await expect(page.locator('#panelResumen')).toHaveText('2026 (en curso). Comparado con los mismos días de 2025 (hasta el 20 de diciembre).');
     await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'año', desde: '2026-01-01', hasta: '2027-01-01', cdesde: '2025-01-01', chasta: '2025-12-21' });
     await page.selectOption('#panelTipo', 'trimestre');
     await page.selectOption('#panelCual', { index: 1 });
-    await expect(page.locator('#panelResumen')).toHaveText('3.er trimestre de 2026, comparado con 3.er trimestre de 2025.');
+    await expect(page.locator('#panelResumen')).toHaveText('3.er trimestre de 2026. Comparado con 3.er trimestre de 2025.');
     await page.selectOption('#panelComparar', 'nada');
     await expect(page.locator('#panelResumen')).toHaveText('3.er trimestre de 2026.');
-    await expect(page.locator('.panel-cifra').first()).not.toContainText('Antes');
+    await expect(fila(page, 'Peticiones')).toContainText('22'); await expect(page.locator('#panelDatos')).not.toContainText('Antes');
   });
 
   test('panel: fechas concretas, al menos 7 días y sin «personas que han acompañado»', async ({ page }) => {
@@ -3135,16 +3138,16 @@ test.describe('La capilla', () => {
     await page.fill('#panelDesde', '2026-11-03'); await page.fill('#panelHasta', '2026-11-05');
     await expect(page.locator('#panelEstado')).toHaveText('Elige al menos 7 días: con menos, una cifra podría delatar quién ha hecho algo.');
     await page.fill('#panelHasta', '2026-11-16');
-    await expect(page.locator('#panelResumen')).toHaveText('Del 3 de noviembre al 16 de noviembre de 2026 (14 días), comparado con los 14 días anteriores.');
+    await expect(page.locator('#panelResumen')).toHaveText('Del 3 de noviembre al 16 de noviembre de 2026 (14 días). Comparado con los 14 días anteriores.');
     await expect.poll(() => consultas(recibido).at(-1)).toEqual({ desde: '2026-11-03', hasta: '2026-11-17', cdesde: '2026-10-20', chasta: '2026-11-03' });
-    await expect(page.locator('.panel-cifra').nth(3)).toContainText('Solo en semanas, meses, trimestres y años completos');
+    await expect(pregunta(page, 'panelVivaT')).toContainText('solo se sabe en semanas, meses, trimestres y años completos');
   });
 
   test('panel: antes de que hubiera datos lo dice, en vez de mostrar ceros', async ({ page }) => {
     await servidor(page, conPanel());
     await abrirPanel(page);
     await page.selectOption('#panelComparar', 'año');
-    await expect(page.locator('.panel-cifra').first()).toContainText('sin datos de entonces');
+    await expect(fila(page, 'Peticiones')).toContainText('sin datos de entonces');
     await expect(page.locator('#panel')).toContainText('Hay datos desde el 1 de septiembre de 2026');
   });
 
@@ -3158,15 +3161,15 @@ test.describe('La capilla', () => {
       window.print = () => { throw new Error('no se debe imprimir'); };
     });
     await abrirPanel(page);
-    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await expect(fila(page, 'Peticiones')).toContainText('22');
     await page.click('#panelPdf');
     await expect.poll(() => page.evaluate(() => window.__compartido.length)).toBe(1);
     const [pdf] = await page.evaluate(() => window.__compartido);
     expect(pdf.nombre).toBe('la-capilla-informe-2026-12-01.pdf');
     expect(pdf.tipo).toBe('application/pdf');
     expect(pdf.texto.startsWith('%PDF-')).toBe(true);
-    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\), comparado con los mismos días de noviembre de 2026 \\(hasta el 20 de noviembre\\).', 'Exportado el 20 de diciembre de 2026',
-      'Peticiones', '+4 \\(+22 %\\)', 'Totales de la familia, sin nombres ni textos', '/DCTDecode', 'Retiradas por su autor', 'Peticiones por semana']) expect(pdf.texto).toContain(t);
+    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\). Comparado con los mismos días de noviembre de 2026 \\(hasta el 20 de noviembre\\).', 'Exportado el 20 de diciembre de 2026',
+      'Peticiones', '+4 \\(+22 %\\)', 'Rosarios entre todos', 'Novedades contadas', 'Totales de la familia, sin nombres ni textos', '/DCTDecode', 'Retiradas por su autor', 'Lo pedido cada semana']) expect(pdf.texto).toContain(t);
     // Con todas las filas no cabe en una hoja: las semanas pasan a la segunda, y las dos llevan el pie.
     expect(pdf.texto).toContain('/Count 2');
     expect(pdf.texto.split('Totales de la familia, sin nombres ni textos').length - 1).toBe(2);
@@ -3176,7 +3179,7 @@ test.describe('La capilla', () => {
     await servidor(page, conPanel());
     await page.addInitScript(() => { navigator.canShare = () => false; });
     await abrirPanel(page);
-    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await expect(fila(page, 'Peticiones')).toContainText('22');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelPdf')]);
     expect(descarga.suggestedFilename()).toBe('la-capilla-informe-2026-12-01.pdf');
     expect(fs.readFileSync(await descarga.path(), 'latin1').startsWith('%PDF-')).toBe(true);
@@ -3185,7 +3188,7 @@ test.describe('La capilla', () => {
   test('panel: descargar en una hoja de cálculo', async ({ page }) => {
     await servidor(page, conPanel());
     await abrirPanel(page);
-    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await expect(fila(page, 'Peticiones')).toContainText('22');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
     expect(descarga.suggestedFilename()).toBe('la-capilla-panel-2026-12-01.csv');
     const csv = fs.readFileSync(await descarga.path(), 'utf8');
@@ -3200,14 +3203,15 @@ test.describe('La capilla', () => {
     await servidor(page, conPanel());
     await abrirPanel(page);
     const p = page.locator('#panel');
-    await expect(p).toContainText('17 de 22 peticiones las acompañaron 3 personas o más.');
-    await expect(p).toContainText('La mitad dio gracias en 6 días o menos.');
-    const comparte = page.locator('#panelComparteT').locator('..');
+    await expect(pregunta(page, 'panelSolosT')).toContainText(/17 de 22\s*peticiones las acompañaron 3 personas o más\./);
+    await desplegar(page, 'Ver más detalle');
+    await expect(fila(page, 'Días hasta dar gracias \\(mediana\\)')).toContainText('6');
+    const comparte = page.locator('section[aria-label="Más detalle"]');
     await expect(comparte).toContainText('Para toda la familia'); await expect(comparte).toContainText('15');
     await expect(comparte).toContainText('Para un grupo'); await expect(comparte).toContainText('Para personas elegidas');
     await expect(comparte).toContainText('Sin nombre'); await expect(comparte).toContainText('menos de 3');
     await expect(comparte).toContainText('Retiradas por su autor');
-    await expect(p).toContainText('Ya acompañaron el periodo anterior');
+    await expect(p).toContainText('Ya participaron el periodo anterior');
     await expect(p).toContainText('Horas hasta dar paso (mediana)');
   });
 
@@ -3219,7 +3223,7 @@ test.describe('La capilla', () => {
     await abrirPanel(page, HOY);                                          // 2 de diciembre
     await expect(page.locator('#panelResumen')).toHaveText('Diciembre de 2026 (en curso). Se podrá comparar cuando lleve al menos 7 días.');
     await expect.poll(() => consultas(recibido).at(-1)).toEqual({ tipo: 'mes', desde: '2026-12-01', hasta: '2027-01-01' });
-    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await expect(fila(page, 'Peticiones')).toContainText('22');
     await expect(page.locator('#panelDatos')).not.toContainText('Antes');
     await page.selectOption('#panelTipo', 'semana');
     await expect(page.locator('#panelResumen')).toContainText('(en curso). Se podrá comparar cuando termine.');
@@ -3231,14 +3235,14 @@ test.describe('La capilla', () => {
     const recibido = await servidor(page, conPanel());
     await abrirPanel(page, new Date('2027-03-30T10:00:00+02:00'));
     await expect.poll(() => consultas(recibido).at(-1)).toMatchObject({ cdesde: '2027-02-01', chasta: '2027-03-01' });
-    await expect(page.locator('#panelResumen')).toHaveText('Marzo de 2027 (en curso), comparado con febrero de 2027.');
+    await expect(page.locator('#panelResumen')).toHaveText('Marzo de 2027 (en curso). Comparado con febrero de 2027.');
   });
 
   test('panel: si del periodo anterior solo hay una parte, enseña la cifra pero no la diferencia', async ({ page }) => {
     await servidor(page, conDatos(d => { d.datos_desde = '2026-11-10'; }));
     await abrirPanel(page);
     await expect(page.locator('#panelDatos')).toContainText('Solo hay datos desde el 10 de noviembre de 2026: las cifras de antes están incompletas y no se calcula la diferencia.');
-    await expect(page.locator('.panel-cifra').first()).toContainText('Antes: 18');
+    await expect(fila(page, 'Peticiones')).toContainText('Antes: 18');
     await expect(page.locator('#panelDatos')).not.toContainText('%');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
     expect(fs.readFileSync(await descarga.path(), 'utf8')).toContain('Peticiones;22;18;\r\n');
@@ -3250,17 +3254,18 @@ test.describe('La capilla', () => {
     await abrirPanel(page);
     await expect(page.locator('.panel-barras li')).toHaveCount(3);        // fuera la del 23 al 29 de noviembre
     await expect(page.locator('.panel-barras li').first()).toContainText('30 nov');
-    await expect(page.locator('#panelBarrasT').locator('..')).toContainText('La última semana aún no ha terminado.');
+    await expect(page.locator('.panel-barras').locator('..')).toContainText('La última semana aún no ha terminado.');
   });
 
   test('panel: horas y días con un decimal como mucho, también en la hoja de cálculo', async ({ page }) => {
     await servidor(page, conDatos(d => { Object.assign(d.actual, { horas_primera_vela: 3.1666666666666665, dias_respuesta: 0.4, horas_paso: 5.216666666666667 }); d.antes.horas_paso = 2.04; }));
     await abrirPanel(page);
     const p = page.locator('#panel');
-    await expect(p).toContainText('La mitad recibió la primera vela en 3,2 horas o menos.');
-    await expect(p).toContainText('La mitad dio gracias en menos de un día.');
+    await expect(p).toContainText('La mitad recibió la primera en 3,2 horas o menos.');
+    await expect(fila(page, 'Días hasta dar gracias \\(mediana\\)')).toContainText('0,4');
     await expect(p).toContainText('Antes: 2 · +3,2');
-    await expect(p).not.toContainText(/\d[.,]\d{2}/);
+    const textos = await p.locator('#panelDatos b, #panelDatos p, #panelDatos small').allTextContents();   // cada texto por separado
+    expect(textos.filter(t => /\d[.,]\d{2}/.test(t))).toEqual([]);
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
     expect(fs.readFileSync(await descarga.path(), 'utf8')).toContain('Horas hasta dar paso (mediana);5,2;2;3,2');
   });
@@ -3270,14 +3275,19 @@ test.describe('La capilla', () => {
     await servidor(page, conPanel());
     await abrirPanel(page);
     await page.selectOption('#panelComparar', 'año');
-    await expect(page.locator('.panel-cifra').first()).toContainText('sin datos de entonces');
-    for (const letra of ['100%', '150%']) {
+    await expect(fila(page, 'Peticiones')).toContainText('sin datos de entonces');
+    await desplegar(page, 'Ver más detalle'); await desplegar(page, 'cada semana');
+    for (const [comparar, letra] of [['año', '100%'], ['año', '150%'], ['anterior', '100%'], ['anterior', '150%']]) {
+      await page.selectOption('#panelComparar', comparar);
+      await expect(fila(page, 'Velas encendidas')).toContainText(comparar === 'año' ? 'sin datos' : '+26 (+21 %)');
       const fuera = await page.evaluate(l => {
         document.querySelector('#panel').style.fontSize = l;
-        return [...document.querySelectorAll('.panel-cifra, .panel-tarjeta')].flatMap(t => {
+        return [...document.querySelectorAll('.panel-tarjeta')].flatMap(t => {
           const limite = t.getBoundingClientRect().right;
           const textos = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), mal = [];   // se miden las letras, no las cajas
           while (textos.nextNode()) { const r = document.createRange(); r.selectNodeContents(textos.currentNode); if (r.getBoundingClientRect().right > limite + 0.5) mal.push(textos.currentNode.data); }
+          const letras = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+          for (const dt of t.querySelectorAll('dt')) if (letras(dt).right > letras(dt.nextElementSibling).left) mal.push('se pisa: ' + dt.textContent);
           return mal;
         });
       }, letra);
@@ -3295,13 +3305,52 @@ test.describe('La capilla', () => {
     expect(usadas.filter(a => !permitidas.has(a))).toEqual([]);
   });
 
+  // ---------- Panel en tres preguntas (fase 2, 25 dic 2026) ----------
+  test('panel: tres preguntas a la vista; los filtros y el detalle, recogidos', async ({ page }) => {
+    await servidor(page, conPanel());
+    await abrirPanel(page);
+    await page.click('#panelCambiar');                                    // abrirPanel los despliega: se vuelven a recoger
+    await expect(page.locator('#panelFiltros')).toBeHidden(); await expect(page.locator('#panelCambiar')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#panelDatos h3')).toHaveText(['¿Se acompaña a quien pide?', '¿Está viva La capilla?', '¿Cómo está la familia?']);
+    await expect(fila(page, 'Velas encendidas')).toBeHidden();
+    await desplegar(page, 'Ver más detalle');
+    await expect(fila(page, 'Velas encendidas')).toContainText('147');
+    await page.click('#panelCambiar'); await page.selectOption('#panelComparar', 'nada');
+    await expect(page.locator('#panelDatos')).not.toContainText('Antes');
+    await expect(fila(page, 'Velas encendidas')).toBeVisible();            // al cambiar el periodo, el detalle sigue abierto
+  });
+
+  test('panel: Rosarios y novenas aparte de las peticiones; novedades y reacciones a la vista', async ({ page }) => {
+    await servidor(page, conDatos(d => { Object.assign(d.actual, { rosarios: 4, novenas: 1, novedades: 8, reacciones: 31 }); Object.assign(d.antes, { rosarios: 3, novenas: 0, novedades: 5, reacciones: 22 }); }));
+    await abrirPanel(page);
+    await expect(fila(page, 'Peticiones')).toContainText('17'); await expect(fila(page, 'Peticiones')).toContainText('Antes: 15 · +2');
+    await expect(fila(page, 'Rosarios entre todos')).toContainText('4'); await expect(fila(page, 'Novenas por una intención')).toContainText('1');
+    await desplegar(page, 'Ver más detalle');
+    await expect(fila(page, 'Novedades contadas')).toContainText('Antes: 5 · +3'); await expect(fila(page, 'Reacciones')).toContainText('31');
+  });
+
+  test('panel: las peticiones de las últimas 48 horas se dicen aparte, sin contarlas como «sin vela»', async ({ page }) => {
+    let datos = { peticiones_vistas: 20, con_3_personas: 16, peticiones_con_vela: 19, peticiones_recientes: 2 };
+    await servidor(page, conDatos(d => { Object.assign(d.actual, datos); }));
+    await abrirPanel(page);
+    const p = pregunta(page, 'panelSolosT');
+    await expect(p).toContainText('Otras 2 son de las últimas 48 horas: aún están a tiempo.');
+    await expect(p.locator('.panel-puntos i')).toHaveCount(20); await expect(p.locator('.panel-puntos i.si')).toHaveCount(16);
+    datos = { peticiones_vistas: 0, con_3_personas: 0, peticiones_con_vela: 0, peticiones_recientes: 1 };
+    await page.selectOption('#panelComparar', 'nada');
+    await expect(p).toContainText('La única petición es de las últimas 48 horas: aún está a tiempo.');
+    datos = { peticiones_vistas: 0, con_3_personas: 0, peticiones_con_vela: 0, peticiones_recientes: 0 };
+    await page.selectOption('#panelComparar', 'anterior');
+    await expect(p).toContainText('No hubo peticiones en este periodo.');
+  });
+
   test('panel: sin conexión lo dice y deja reintentar', async ({ page }) => {
     let corte = true;
     await servidor(page, conPanel({ 'GET /api/admin/panel': r => corte ? 'cortar' : PANEL(new URL(r.url()).searchParams) }));
     await abrirPanel(page);
     await expect(page.locator('#panelEstado')).toHaveText(SIN_RED);
     corte = false; await page.click('#panelReintentar');
-    await expect(page.locator('.panel-cifra').first()).toContainText('22');
+    await expect(fila(page, 'Peticiones')).toContainText('22');
   });
 
   for (const esquema of ['light', 'dark']) {
@@ -3320,7 +3369,8 @@ test.describe('La capilla', () => {
       await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
       await auditar(page, 'ficha');
       await page.click('#fichaX'); await page.click('#abrirPanel');
-      await expect(page.locator('.panel-cifra').first()).toContainText('22');
+      await expect(page.locator('#panelDatos h3')).toHaveCount(3);
+      await page.click('#panelCambiar'); for (const x of await page.locator('#panelDatos summary').all()) await x.click();
       await auditar(page, 'panel');
     });
 

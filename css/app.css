@@ -1063,26 +1063,35 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-crear{width:100%;margin-top:6px}
 
 /* La capilla · panel del administrador */
-.panel-filtros{display:grid;gap:12px;margin:14px 0 6px}
+.panel-filtros{display:grid;gap:12px;margin:14px 0}
+.panel-filtros[hidden]{display:none}
 .panel-filtros label{display:block;font:600 14px Inter,sans-serif;margin-bottom:4px}
 .panel-filtros select,.panel-filtros input{width:100%;min-height:44px;font:inherit;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .panel-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .panel-fechas[hidden],#panelCualCaja[hidden]{display:none}
-.panel-resumen{margin:14px 0 4px;font-weight:600}
-.panel-cifras{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr));gap:10px}
-.panel-cifra{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.panel-cifra b{display:block;font:600 1.9em Fraunces,serif;line-height:1.1}
-.panel-cifra>span{display:block}
-.panel-cifra small,.panel-familia small{display:block;margin-top:4px;color:var(--mute);font-size:.88em}
+.panel-resumen{margin:0}
+.panel-que{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 14px}
+.panel-que .btn{flex:none;width:auto;min-height:44px}
+.panel-resumen b,.panel-resumen small{display:block}
+.panel-resumen small{color:var(--mute);font-size:.88em;font-weight:400}
+.panel-grande{font:600 1.15em Fraunces,serif}
+.panel-grande b{font-size:1.9em;line-height:1.1}
+.panel-tarjeta small{color:var(--mute);font-size:.88em}
+.panel-familia small{display:block;margin-top:4px}
+.panel-puntos{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.panel-puntos i{width:22px;height:12px;border-radius:6px;border:2px solid var(--rub)}
+.panel-puntos i.si{background:var(--rub)}
+.panel-puntos .pb-barra{flex:1}
+.panel-tarjeta summary{cursor:pointer;min-height:44px;padding:10px 0;font:600 15px Inter,sans-serif;font-size:1em;list-style-position:inside;color:var(--rub)}
 .panel-tarjeta{margin:14px 0;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.panel-tarjeta h3{margin:0 0 8px;font:600 1.05em Inter,sans-serif}
+.panel-tarjeta h3{margin:0 0 8px;font:600 1.2em Fraunces,serif}
 .panel-tarjeta p{margin:4px 0}
 .panel-barras{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .panel-barras li{display:grid;grid-template-columns:4.4em 1fr 2em;align-items:center;gap:8px;font-size:.9em}
 .pb-barra{height:12px;border-radius:6px;background:linear-gradient(var(--rub),var(--rub)) 0/var(--ancho,0%) 100% no-repeat,var(--soft)}
 .pb-n{text-align:right}
-.panel-cifra .nowrap,.panel-familia .nowrap{white-space:nowrap}
-.panel-familia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px 12px;margin:0}
+.panel-tarjeta .nowrap{white-space:nowrap}
+.panel-familia{display:grid;grid-template-columns:minmax(min-content,1fr) fit-content(62%);gap:8px 12px;margin:10px 0 0}
 .panel-familia dd{margin:0;text-align:right}
 .panel-acciones{display:grid;gap:10px;margin:18px 0 8px}
 .panel-acciones[hidden]{display:none}

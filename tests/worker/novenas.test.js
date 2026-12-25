@@ -119,6 +119,7 @@ describe('la novena por una intención', () => {
     const r = await proponer(a, { para: { personas: [b.id] } });
     expect(r.estado).toBe(201);
     expect(r.datos).toEqual({ clave: expect.stringMatching(/^int-\d+$/), peticion_id: expect.any(Number) });
+    expect((await env.DB.prepare('SELECT SUM(novenas) AS n FROM resumen_dia').first()).n).toBeGreaterThan(0);   // el panel la cuenta aparte
     const { clave } = r.datos;
     const vb = (await lista(b)).find(n => n.clave === clave);
     expect(vb).toEqual({ clave, tipo: 'intencion', textos: 'por-una-intencion', nombre: 'Novena por una intención', desde: '2026-12-19',

@@ -108,6 +108,12 @@ La regla que lo ordena todo: **el panel mide si la app cumple su propósito, nun
 - Horas y días, con un decimal como mucho (también en el PDF y en la hoja de cálculo).
 - Se cuentan «convocar un Rosario viviente» y «activar los avisos», que se perdían por no estar en la lista de `js/uso.js`. Una prueba comprueba ahora que no vuelva a pasar.
 
-**Fase 2 (propuesta, pendiente de que Juan revise el boceto):** el panel en tres preguntas, 48 horas de margen para la primera vela, Rosarios y novenas separados de las peticiones, novedades y reacciones a la vista, y «menos de 3» también en «sin nombre» y «retiradas».
+**Fase 2, tres preguntas (boceto aprobado por Juan el 25 dic):**
+
+- **¿Se acompaña a quien pide?**, **¿Está viva La capilla?** y **¿Cómo está la familia?** Lo demás, velas incluidas, en «Ver más detalle». Los filtros se recogen tras «Cambiar».
+- **48 horas de margen** antes de contar una petición como «sin vela»; las recientes se dicen aparte. Por eso un periodo se cierra dos días después de terminar, y las velas se miran hasta 48 horas después del periodo. Lo que se cerró antes de este cambio se queda como estaba.
+- **Rosarios vivientes y novenas por una intención**, aparte de las peticiones (`rosarios` y `novenas` en `resumen_dia`; también siguen dentro de `peticiones`, que es el total pedido). Los anteriores se recuperan en la migración 0013, salvo los ya retirados.
+- «Han acompañado» pasa a decir **«han pedido, dado gracias o acompañado»**, que es lo que siempre ha contado.
+- «Menos de 3» también en «sin nombre» y «retiradas».
 
 **Descartado:** objetivos, semáforos y alertas de «ha bajado»; medir «Un rato por todos».
