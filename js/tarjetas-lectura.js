@@ -45,7 +45,7 @@ function renderReader(day, mass) {
   if (key !== reader.key) { reader.key = key; reader.idx = 0; }
   const santo = getSanto(day.date);
   const secs = visSecs(mass), n = secs.length + (santo ? 1 : 0);
-  const names = [...secs.map(s => SHORT[s.name] || s.name), ...(santo ? ['Santo del día'] : [])];
+  const names = [...secs.map(s => SHORT[s.name] || s.name), ...(santo ? [rotuloSanto(santo)] : [])];
   const card = (label, i, extra) => {
     const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
     const band = elx('div', 'rband');
@@ -73,7 +73,7 @@ function renderReader(day, mass) {
     b.append(buildSection(s, k), nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final
-  if (santo) { const c = card('Santo del día', n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
+  if (santo) { const c = card(rotuloSanto(santo), n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
   names.forEach((nm, i) => { const b = elx('button', null, nm); b.addEventListener('click', () => goCard(i)); prog.append(b); });
   if (!prog.dataset.bordes) { prog.dataset.bordes = '1'; prog.addEventListener('scroll', bordesPestanas, { passive: true }); addEventListener('resize', bordesPestanas); }
   requestAnimationFrame(bordesPestanas);

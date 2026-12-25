@@ -17,7 +17,7 @@ function render() {
   const missing = has && !state.booting && !state.months[tKey] && t > days[days.length - 1].date;
   $('#banner').classList.toggle('hidden', !missing);
   if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Aún no han llegado las lecturas de ${MESES[d.getMonth()]}`; }
-  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#frase').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
+  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#frase').classList.add('hidden'); $('#felicita').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
   if (!state.date || !days.find(d => d.date === state.date)) {
     state.date = (days.find(d => d.date === t) || [...days].reverse().find(d => d.date <= t) || days[0]).date; state.mass = 0;
   }
@@ -35,6 +35,14 @@ function render() {
   $('#eyebrow').textContent = day.date === t ? `Hoy · ${mes}${anio}` : mes[0].toUpperCase() + mes.slice(1) + anio;
   $('#title').textContent = `${wd} ${dd0.getDate()}`;
   $('#cele').textContent = mass.celebration.replace(/,\s*feria$/i, '');
+  // En las grandes fiestas (fiestas.js) el título es la fiesta y debajo va la fecha completa
+  const fiesta = granFiesta(day.date);
+  if (fiesta) {
+    $('#eyebrow').textContent = day.date === t ? 'Hoy' : '';
+    $('#title').textContent = fiesta.nombre;
+    $('#cele').textContent = `${wd}, ${longDate(day.date)}`;
+  }
+  $('#felicita').textContent = (fiesta && fiesta.felicitacion) || ''; $('#felicita').classList.toggle('hidden', !(fiesta && fiesta.felicitacion));
   $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${tNom}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`; $('#pill').title = 'Color litúrgico: ' + col[1];
   // La frase del Evangelio del día, bajo la luz de la portada
   const ev = visSecs(mass).find(s => s.name.startsWith('Evangelio'));
@@ -113,7 +121,7 @@ function openReader(i = 0) {
     state.screen = 'leer'; document.body.classList.add('leyendo');
     $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#lector').classList.remove('hidden');
     try { history.pushState({ leer: 1 }, ''); } catch {}
-    $('#lectorT').textContent = 'Lecturas del ' + $('#title').textContent.toLowerCase();
+    const d = parseISO(state.date); $('#lectorT').textContent = `Lecturas del ${DIAS[d.getDay()]} ${d.getDate()}`;
     requestAnimationFrame(() => $('#lectorT').focus({ preventScroll: true }));   // quien usa lector de pantalla sabe dónde está
   }
   scrollTo(0, 0);
