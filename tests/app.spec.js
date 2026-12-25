@@ -1546,6 +1546,27 @@ test.describe('Orar con más hondura', () => {
   });
 });
 
+// La barra de abajo deja ver un poco lo que pasa por debajo: aun con lo más oscuro (o, de noche, lo más claro)
+// detrás, sus textos se tienen que leer (contraste de 4,5, norma AA). 25 dic 2026
+test.describe('Barra de abajo', () => {
+  for (const esquema of ['light', 'dark']) test(`se lee pase lo que pase por debajo, en ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: esquema });
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page);
+    const contrastes = await page.evaluate(debajo => {
+      const lienzo = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const pinta = (...colores) => { colores.forEach(c => { lienzo.fillStyle = c; lienzo.fillRect(0, 0, 1, 1); }); return [...lienzo.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const luz = rgb => { const [r, g, b] = rgb.map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+      const fondo = luz(pinta(debajo, getComputedStyle(document.querySelector('#bar')).backgroundColor));
+      return [...document.querySelectorAll('.tabbar>*')].filter(x => x.offsetWidth).map(x => {
+        const t = luz(pinta(getComputedStyle(x).color)); return [x.textContent.trim(), (Math.max(t, fondo) + .05) / (Math.min(t, fondo) + .05)];
+      });
+    }, esquema === 'light' ? '#000' : '#fff');
+    expect(contrastes.length).toBeGreaterThanOrEqual(3);
+    expect(contrastes.filter(([, c]) => c < 4.5)).toEqual([]);
+  });
+});
+
 // Con la letra al máximo en un móvil estrecho, «Mis intenciones» se salía de su recuadro (25 dic 2026)
 test.describe('Mis intenciones y Santo Rosario en la portada', () => {
   for (const ancho of [320, 360, 390]) for (const letra of ['19', '26']) test(`los textos caben en su recuadro a ${ancho} px con letra ${letra}`, async ({ page }) => {
