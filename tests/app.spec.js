@@ -2519,6 +2519,7 @@ test.describe('La capilla', () => {
     expect(await page.evaluate(() => window.__gsiClientId)).toBe('261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com');
     await page.click('#capPriv'); await expect(page.locator('#privacidad')).toBeVisible();
     await expect(page.locator('#privacidad')).toContainText('Agencia Española de Protección de Datos');
+    await expect(page.locator('#privacidad')).not.toContainText('Borrador');   // revisado por jurídico (Juan, 25 dic)
   });
 
   test('en iPhone sin instalar, primero la guía para añadirla a la pantalla de inicio', async ({ page }) => {

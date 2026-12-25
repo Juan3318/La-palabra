@@ -1,6 +1,6 @@
 ---
 title: "La capilla: textos de privacidad y consentimiento"
-subtitle: "Borrador v0.2 (14 de diciembre de 2026), pendiente de revisión jurídica"
+subtitle: "v0.2 (14 de diciembre de 2026). Revisión jurídica favorable, comunicada por Juan el 25 de diciembre de 2026"
 lang: es-ES
 ---
 
@@ -147,7 +147,7 @@ Cada pregunta lleva el criterio del redactor, que no es un dictamen.
 # 5. Pendiente del responsable antes del estreno
 
 - [ ] Completar los datos entre corchetes: nombre, correo de contacto y fecha.
-- [ ] Revisión jurídica de este borrador e incorporar los cambios.
+- [x] Revisión jurídica de este borrador e incorporar los cambios (Juan, 25 dic 2026: todo correcto, sin cambios).
 - [ ] Revisar en el panel de Cloudflare la aceptación de su acuerdo de tratamiento de datos (DPA) y el plazo de las copias de seguridad de D1.
 - [ ] Hacer un registro de actividades sencillo, si la revisión lo confirma (pregunta 7).
 - [ ] Guardar la clave de cifrado en un lugar seguro fuera de Cloudflare (gestor de contraseñas).
