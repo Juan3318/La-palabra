@@ -12,6 +12,12 @@ const nvMasDias = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e
 const nvPersonas = (n, pasado = false) => pasado ? (n === 1 ? 'La rezó 1 persona' : `La rezaron ${n} personas`) : (n === 1 ? 'La reza 1 persona' : `La rezan ${n} personas`);
 const nvTitulo = v => v.tipo === 'intencion' && v.intenciones[0] ? v.intenciones[0].texto : v.nombre;
 const nvMinuscula = s => s.charAt(0).toLowerCase() + s.slice(1);
+// «Del 16 al 24 de diciembre», o «Del 28 de diciembre al 5 de enero» si cambia de mes.
+function nvDelAl(desde, hasta) {
+  const f = (iso, o) => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', o);
+  return desde.slice(5, 7) === hasta.slice(5, 7) ? `Del ${f(desde, { day: 'numeric' })} al ${f(hasta, { day: 'numeric', month: 'long' })}`
+    : `Del ${f(desde, { day: 'numeric', month: 'long' })} al ${f(hasta, { day: 'numeric', month: 'long' })}`;
+}
 let nvVistas = new Map();   // la última vista de cada novena, para pasar de su pantalla al rezo sin volver a pedirla
 
 // La novena por su clave: entre las de ahora y, si no, entre las ya rezadas. null si ya no está.
@@ -45,7 +51,9 @@ function nvEnJuntos(hueco, tiles) {
   api('/api/novenas').then(r => {
     if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !hueco.isConnected) return;
     r.datos.forEach(v => nvVistas.set(v.clave, v));
-    hueco.replaceChildren(...r.datos.filter(v => !v.terminada).map(nvFila));
+    const filas = r.datos.filter(v => !v.terminada).map(nvFila);
+    hueco.replaceChildren(...filas);
+    if (filas.length) hueco.parentElement?.querySelector('.ros-invita')?.remove();   // ya hay algo en marcha
   }).catch(() => {});
   nvTextos('por-una-intencion').then(t => {
     if (!t || !tiles.isConnected) return;
@@ -118,7 +126,7 @@ function nvIntenciones(v, repintar) {
     });
     const form = capEl('div', { clase: 'nv-form' }, capCampo('nvIntTexto', 'Tu intención', area),
       capOpcion('checkbox', 'nvAnon', 'nvAnon', 'Sin mi nombre', anonima, s => { anonima = s; }),
-      capEl('div', { clase: 'cap-pie-btns' }, capBoton('Cancelar', () => repintar(v), false), guardar));
+      capEl('div', { clase: 'cap-pie-btns' }, guardar, capBoton('Cancelar', () => repintar(v), false)));
     caja.replaceChildren(caja.firstChild, form);
     area.focus();
   }
@@ -131,12 +139,15 @@ function nvPintar(v, cab, hueco) {
   const repintar = nv => nvPintar(nv, cab, hueco);
   const nodos = [];
   const cuando = v.terminada ? null : v.dia === 0 ? `Empieza el ${nvFechaLarga(v.desde)}.` : `Día ${v.dia} de 9`;
+  const proposito = capEl('p', { clase: 'nv-proposito', hidden: '' });
+  nvTextos(v.textos).then(t => { if (t && t.proposito && proposito.isConnected) { proposito.textContent = t.proposito; proposito.hidden = false; } });
   if (v.tipo === 'intencion') {
     nodos.push(capEl('p', { clase: 'nv-sub', texto: v.nombre + (cuando && v.dia ? ` · ${cuando}` : '') }));
     nodos.push(capEl('p', { clase: 'nv-quien', texto: v.mia ? (v.autor ? 'La has propuesto tú' : 'La has propuesto tú, sin tu nombre')
       : v.autor ? `La propone ${v.autor}` : 'La propone alguien de la familia' }));
     if (v.dia === 0) nodos.push(capEl('p', { clase: 'nv-cuando', texto: cuando }));
   } else if (cuando) nodos.push(capEl('p', { clase: v.dia ? 'nv-sub' : 'nv-cuando', texto: cuando }));
+  nodos.push(capEl('p', { clase: 'nv-fechas', texto: nvDelAl(v.desde, v.hasta) }), proposito);
   if (v.terminada) {
     nodos.push(capEl('p', { clase: 'nv-gracias' }, capEl('span', { 'aria-hidden': 'true', texto: '🌹 ' }),
       `Entre todos rezasteis la novena. ${nvPersonas(v.personas, true)}.`));
@@ -159,6 +170,12 @@ function nvPintar(v, cab, hueco) {
       const hechos = (nvRezadas()[v.clave] || []);
       if (v.dia >= 1) caja.append(hechos.includes(v.dia) ? capEl('p', { clase: 'nv-hecho', texto: `Hoy ya has rezado el día ${v.dia}.` })
         : capBoton(`Rezar el día ${v.dia}`, () => capIr('nv-dia', { clave: v.clave, dia: v.dia })));
+      // Los días pasados, sin marcar cuáles se rezaron (como en Hoy): no hay huecos que señalen lo que falta.
+      if (v.dia > 1) {
+        const g = capEl('div', { clase: 'nv-otros', role: 'group', 'aria-labelledby': 'nvOtrosT' });
+        for (let k = 1; k < v.dia; k++) g.append(capEl('button', { type: 'button', on: () => capIr('nv-dia', { clave: v.clave, dia: k }) }, `Día ${k}`));
+        caja.append(capEl('p', { clase: 'ros-k nv-otros-t', id: 'nvOtrosT', texto: 'Otro día de la novena' }), g);
+      }
       else caja.append(capEl('p', { clase: 'cap-opc-sub', texto: 'La rezaréis aquí desde el primer día.' }));
       nodos.push(caja);
     }
@@ -192,7 +209,7 @@ CAP_PANTALLAS['nv-dia'] = d => {
     if (!hueco.isConnected) return;
     hueco.removeAttribute('aria-busy');
     if (!v || !t || !(d.dia >= 1 && d.dia <= 9)) { hueco.replaceChildren(capEstado('Ahora no se puede rezar este día.'), capBoton('Volver a la novena', () => capSustituir('novena', { clave: d.clave }), false)); return; }
-    hueco.replaceChildren(capEl('p', { clase: 'nv-sub', texto: v.tipo === 'intencion' ? 'Novena por una intención' : v.nombre }));
+    hueco.replaceChildren(capEl('p', { clase: 'nv-sub', texto: v.nombre }));
     nvDiaContenido(hueco, t, d.dia, v.intenciones.map(x => x.texto), 'h2');
     const amen = capBoton(`Amén · Día ${d.dia} rezado`, () => {
       nvGuardarRezado(v.clave, d.dia);

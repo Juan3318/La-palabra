@@ -1391,3 +1391,10 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .cap-opciones .nv-quien-op{align-items:center}
 .cap-opciones .nv-quien-op .nv-quien-i{display:block;flex:none;font-size:22px;line-height:1;width:28px;text-align:center}
 .nv-quien-g{margin:14px 4px 2px;font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+/* La novena: fechas, propósito y otro día */
+.nv-fechas{margin:8px 2px 0;font:600 16px/1.4 Inter,sans-serif}
+.nv-proposito{margin:4px 2px 0;font:400 16px/1.5 Fraunces,Georgia,serif;color:var(--mute)}
+.nv-otros-t{margin:14px 0 0}
+.nv-otros{display:flex;flex-wrap:wrap;gap:8px}
+.nv-otros button{min-height:44px;min-width:72px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}

@@ -5012,7 +5012,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await servidor(page);
     await aLaCapilla(page);
     await page.locator('#capJuntos').click();
-    await expect(cap(page)).toContainText('Cada uno reza un misterio desde su casa, y entre todos se completa el Rosario.');
+    await expect(cap(page)).toContainText('Cada uno reza desde su casa, un misterio del Rosario o un día de una novena, y entre todos se completa.');
     await expect(cap(page)).not.toContainText(/no hay|ningún/i);
     await expect(page.locator('#capJuntos .cap-tile-n')).toHaveCount(0);
     await page.getByRole('button', { name: /Rosario viviente/ }).click();
@@ -5600,6 +5600,48 @@ test.describe('La capilla · Novenas', () => {
     await expect(page.locator('#capT')).toHaveText('Por mi padre, que lo operan');
     await expect(cap(page)).toContainText('Novena a San José');
     expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo).textos).toBe('san-jose');
+  });
+
+  test('«Rezar juntos»: con una novena en marcha no sale la invitación, que habla del Rosario y la novena', async ({ page }) => {
+    await servidor(page);
+    await comoMiembro(page);
+    await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await page.click('#navCapilla'); await page.locator('#capJuntos').click();
+    await expect(cap(page).locator('.nv-fila')).toHaveCount(1);
+    await page.waitForTimeout(500);
+    await expect(cap(page).locator('.ros-invita')).toHaveCount(0);
+  });
+
+  test('la novena dice sus fechas y para qué es, y deja rezar un día pasado sin marcar cuáles', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV({ unido: true })] } });
+    await page.addInitScript(() => localStorage.setItem('pl-novenas', JSON.stringify({ 'navidad-2026': [1] })));
+    await abrirNovena(page);
+    await expect(cap(page).locator('.nv-fechas')).toHaveText('Del 16 al 24 de diciembre');
+    await expect(cap(page).locator('.nv-proposito')).toHaveText(SJ.proposito);
+    const otros = cap(page).getByRole('group', { name: 'Otro día de la novena' });
+    await expect(otros.getByRole('button')).toHaveText(['Día 1', 'Día 2']);   // el 1 ya rezado, sin señalarlo
+    await auditar(page, 'novena con fechas y otro día');
+    await otros.getByRole('button', { name: 'Día 2' }).click();
+    await expect(page.locator('#capT')).toHaveText('Día 2 de 9');
+  });
+
+  test('añadir mi intención: «Guardar» va primero', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV({ unido: true })] } });
+    await abrirNovena(page);
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click();
+    await expect(cap(page).locator('.nv-pantalla .cap-pie-btns button')).toHaveText(['Guardar', 'Cancelar']);
+  });
+
+  test('la víspera, en Hoy, quien está en La capilla puede unirse con la familia', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV({ dia: 0 })] } });
+    await comoMiembro(page);
+    await abrir(page, { hoy: new Date('2026-12-15T10:00:00+01:00') });
+    await page.locator('.orar-novena').click();
+    await expect(page.locator('#orar')).toContainText('Empieza mañana, 16 de diciembre, y dura nueve días.');
+    await page.getByRole('button', { name: 'Unirme con la familia' }).click();
+    await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('#capT')).toHaveText('Novena de Navidad');
+    await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible();
   });
 
   test('en Hoy, una línea lleva a la novena por una intención si aún no has rezado el día de hoy', async ({ page }) => {
