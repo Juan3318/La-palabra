@@ -68,7 +68,7 @@ function whatsappText() {
     if (s.kind === 'prose') s.body.forEach(p => out.push(p, ''));
     else s.body.forEach(st => out.push(st.join('\n') + (s.antiphon ? ' *R.*' : ''), ''));
   }
-  out.push(`— Preparado por _${AUTOR}_ para ${PARROQUIA}` + ' · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
+  out.push(`— Preparado por *_${AUTOR}_* para mis grupos de _Emaús_, _Effetá_ y _PAC_ Valdemoro` + ' · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
   return out.join('\n');
 }
 $('#copyTxt').addEventListener('click', async () => {
