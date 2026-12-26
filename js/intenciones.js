@@ -71,7 +71,7 @@ const diaOracion = () => (typeof orar === 'object' && orar.diaTemas) || todayISO
 function temasDeHoy(dia = diaOracion()) {
   if (guardado('pl-orar-temas-dia', '') !== dia) {
     guardar('pl-orar-temas', []); guardar('pl-orar-temas-dia', dia);
-    const det = detalleOrar(); if (det.gracias) { delete det.gracias; guardar('pl-orar-detalle', det); }   // lo agradecido ayer no pasa a hoy
+    guardar('pl-orar-detalle', {});   // lo escrito ayer no pasa a hoy: queda en el registro del día y vuelve solo con «Sigue»
   }
   const t = guardado('pl-orar-temas', []);
   return Array.isArray(t) ? t : [];

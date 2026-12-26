@@ -939,7 +939,7 @@ test.describe('Orar', () => {
     await page.reload(); await page.locator('#rindex button').first().waitFor();
     await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-rezo')))).toEqual([{ n: 'Luis', m: 'Busca trabajo' }]);
-    // Al día siguiente sigue elegido, para no tener que volver a escribirlo
+    // Si se vuelve a orar el mismo día, sigue elegido, para no tener que volver a escribirlo
     await page.locator('#orarHome .orar-min-s').first().click(); await page.click('#ovSig');
     await expect(page.locator('.ov-chips button', { hasText: 'Salud' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByLabel('Salud')).toHaveValue('la operación de mi madre');
@@ -2380,6 +2380,35 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
     await expect(chip(page, 'Salud')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.ov-ayer-fila').nth(0)).toContainText('Lo sigues llevando hoy');
+  });
+
+  test('al elegir un tema otro día, la línea está vacía; lo de ayer solo vuelve con «Sigue»', async ({ page }) => {
+    await page.addInitScript(AYER);
+    await abrir(page);
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
+    const fila = page.locator('.ov-ayer-fila').nth(0);
+    await chip(page, 'Salud').click();
+    await expect(concretar(page, 'Salud')).toHaveValue('');
+    await expect(fila).not.toContainText('Lo sigues llevando hoy');                   // con la línea vacía, lo de ayer aún se puede recuperar
+    await fila.getByRole('button', { name: 'Sigue' }).click();
+    await expect(concretar(page, 'Salud')).toHaveValue('la operación de mi madre');
+    await fila.getByRole('button', { name: 'Cambiar' }).click();
+    await chip(page, 'Salud').click();
+    await expect(concretar(page, 'Salud')).toHaveValue('');
+  });
+
+  test('el mismo día, lo que se dejó sin elegir no vuelve en la oración siguiente', async ({ page }) => {
+    await abrir(page);
+    const temas = async () => { await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig'); };
+    await temas();
+    await chip(page, 'Familia').click(); await concretar(page, 'Familia').fill('el examen de Ana');
+    await chip(page, 'Familia').click(); await chip(page, 'Familia').click();          // un toque sin querer no borra lo escrito
+    await expect(concretar(page, 'Familia')).toHaveValue('el examen de Ana');
+    await page.click('#ovAlt');                                                       // «Nada en especial»
+    await page.goBack();
+    await temas();
+    await chip(page, 'Familia').click();
+    await expect(concretar(page, 'Familia')).toHaveValue('');
   });
 
   test('al cerrar el día se puede dar gracias por lo de esta mañana', async ({ page }) => {
@@ -6969,10 +6998,9 @@ test.describe('Orar: «Y cómo estás»', () => {
   });
 
   test('si alguien ya escribió algo en «Con necesidad de perdón», lo ve y puede borrarlo', async ({ page }) => {
-    await page.addInitScript(() => { if (!localStorage.getItem('pl-orar-detalle')) localStorage.setItem('pl-orar-detalle', JSON.stringify({ perdon: 'algo mío' })); });
+    await page.addInitScript(() => { if (localStorage.getItem('pl-orar-detalle')) return; localStorage.setItem('pl-orar-detalle', JSON.stringify({ perdon: 'algo mío' })); localStorage.setItem('pl-orar-temas', '["perdon"]'); localStorage.setItem('pl-orar-temas-dia', '"2026-12-06"'); });
     await abrir(page, { hoy: DOMINGO });
-    await abrirTemas(page, 5);
-    await op(page, 'Con necesidad de perdón').click();
+    await abrirTemas(page, 5);                                                        // elegido hoy: lo escrito otro día ya no vuelve
     await expect(page.getByLabel('Con necesidad de perdón')).toHaveValue('algo mío');
     await page.getByLabel('Con necesidad de perdón').fill('');
     await page.click('#ovSig'); await page.click('#ovAtras');
