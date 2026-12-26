@@ -1363,6 +1363,10 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .perfil-quien small{display:block;color:var(--mute)}
 .perfil-ini{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rub) 16%,var(--card));color:var(--rub);font:600 20px Fraunces,Georgia,serif}
 .perfil-etq{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--rub) 14%,transparent);color:var(--rub);font:600 12px Inter,sans-serif}
+.publicado{list-style:none;margin:10px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font:500 14px/1.5 Inter,sans-serif;color:var(--mute)}
+.publicado li+li{margin-top:8px}
+.publicado .pub-dato{white-space:nowrap}
+.publicado b{color:var(--ink);font-weight:600}
 .perfil-invita{margin:4px 0 6px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
 .perfil-invita h3{margin:0 0 6px;font:600 19px Fraunces,Georgia,serif}
 .perfil-invita p{margin:0 0 10px}

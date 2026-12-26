@@ -32,7 +32,11 @@ function shortRef(ref) {
   if (/^(Sal|Aleluya|Versículo)\b/.test(head) || head.split(' ').length <= 2) return ref.replace(/^Aleluya\s+/, '');
   const toks = head.split(' '); const book = [];
   for (let i = toks.length - 1; i >= 0 && /^[A-ZÁÉÍÓÚ]/.test(toks[i]); i--) book.unshift(toks[i]);
-  const n = /primera carta/i.test(head) ? '1 ' : /segunda carta/i.test(head) ? '2 ' : /tercera carta/i.test(head) ? '3 ' : '';
+  // Dos títulos no acaban en el nombre del libro: «Hechos de los Apóstoles» y «Cantar de los cantares»
+  if (/hechos de los apóstoles$/i.test(head)) return 'Hechos ' + m[2];
+  if (/cantar de los cantares$/i.test(head)) return 'Cantar de los Cantares ' + m[2];
+  // El número del libro va delante: «primera carta… a los Corintios» → 1 Corintios; «segundo libro de Samuel» → 2 Samuel
+  const n = /(primera carta|primer libro)/i.test(head) ? '1 ' : /(segunda carta|segundo libro)/i.test(head) ? '2 ' : /tercera carta/i.test(head) ? '3 ' : '';
   return (book.length ? n + book.join(' ') : head) + ' ' + m[2];
 }
 

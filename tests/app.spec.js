@@ -115,6 +115,25 @@ test.describe('Lecturas que llegan solas', () => {
     await expect.poll(() => page.evaluate(() => Object.keys(state.months).sort().join(','))).toBe('2026-12,2027-01');
   });
 
+  // Juan, 26 dic: las lecturas llegan en silencio; el estado de cada mes lo ve solo el administrador en su perfil.
+  test('un móvil nuevo que descarga dos meses no ve ningún aviso', async ({ page }) => {
+    await abrir(page, { pdfs: { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf'), 'Enero_2027.pdf': FIX('prueba-enero.pdf') } });
+    await expect.poll(() => page.evaluate(() => Object.keys(state.months).sort().join(','))).toBe('2026-12,2027-01');
+    await page.waitForTimeout(500);
+    await expect(page.locator('#toast')).not.toHaveClass(/on/);
+    await expect(page.locator('#toast')).toHaveText('');
+  });
+
+  test('cuando llega el mes siguiente a un móvil que ya tenía el actual, tampoco hay aviso', async ({ page }) => {
+    const pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') };
+    await abrir(page, { pdfs });
+    pdfs['Enero_2027.pdf'] = FIX('prueba-enero.pdf');
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => Object.keys(state.months).sort().join(','))).toBe('2026-12,2027-01');
+    await page.waitForTimeout(500);
+    await expect(page.locator('#toast')).toHaveText('');
+  });
+
   test('sin nada publicado se explica y se puede cargar a mano', async ({ page }) => {
     await abrir(page, { pdfs: {}, esperar: false });
     await expect(page.locator('#empty h2')).toHaveText('Las lecturas aún no han llegado');
@@ -122,6 +141,54 @@ test.describe('Lecturas que llegan solas', () => {
     await expect(page.locator('#rindex button').first()).toBeVisible();
     await expect(page.locator('#toast')).toContainText('los 31 días están completos');
   });
+});
+
+test.describe('Citas abreviadas', () => {
+  const CITAS = {
+    'Lectura del libro de los Hechos de los Apóstoles 6, 8-10; 7, 54-59': 'Hechos 6, 8-10; 7, 54-59',
+    'Lectura del primer libro de Samuel 1, 24-28': '1 Samuel 1, 24-28',
+    'Lectura del segundo libro de Samuel 7, 1-5. 8b-12. 14a. 16': '2 Samuel 7, 1-5. 8b-12. 14a. 16',
+    'Lectura del primer libro de los Reyes 19, 4-8': '1 Reyes 19, 4-8',
+    'Lectura del segundo libro de los Reyes 5, 14-17': '2 Reyes 5, 14-17',
+    'Lectura del primer libro de las Crónicas 15, 3-4. 15-16': '1 Crónicas 15, 3-4. 15-16',
+    'Lectura del segundo libro de las Crónicas 36, 14-16. 19-23': '2 Crónicas 36, 14-16. 19-23',
+    'Lectura del primer libro de los Macabeos 1, 10-15': '1 Macabeos 1, 10-15',
+    'Lectura del segundo libro de los Macabeos 7, 1-2. 9-14': '2 Macabeos 7, 1-2. 9-14',
+    'Lectura del libro del Cantar de los cantares 2, 8-14': 'Cantar de los Cantares 2, 8-14',
+    'Lectura de la primera carta del apóstol san Pablo a los Corintios 6, 13c-15a. 17-20': '1 Corintios 6, 13c-15a. 17-20',
+    'Lectura de la segunda carta del apóstol san Pedro 3, 8-14': '2 Pedro 3, 8-14',
+    'Lectura de la primera carta del apóstol san Juan 1, 5 — 2, 2': '1 Juan 1, 5 — 2, 2',
+    // Las que ya salían bien siguen igual
+    'Lectura del libro de Isaías 11, 1-10': 'Isaías 11, 1-10',
+    'Lectura de la carta del apóstol san Pablo a los Romanos 16, 25-27': 'Romanos 16, 25-27',
+    'Comienzo de la carta a los Hebreos 1, 1-6': 'Hebreos 1, 1-6',
+    'Lectura del santo Evangelio según san Mateo 9, 35 — 10, 1. 5a. 6-8': 'Mateo 9, 35 — 10, 1. 5a. 6-8',
+    '1 Sam 2, 1. 4-5. 6-7. 8abcd': '1 Sam 2, 1. 4-5. 6-7. 8abcd',
+    'Sal 22, 1b-3a. 3bc-4. 5. 6': 'Sal 22, 1b-3a. 3bc-4. 5. 6',
+    'Aleluya Is 55, 6': 'Is 55, 6',
+  };
+  test('cada libro sale con su nombre corto y su número', async ({ page }) => {
+    await abrir(page);
+    expect(await page.evaluate(l => Object.fromEntries(l.map(r => [r, shortRef(r)])), Object.keys(CITAS))).toEqual(CITAS);
+  });
+
+  for (const letra of ['', '26']) {
+    test(`caben en la lista de «Hoy» a 360 px, con la letra ${letra ? 'al máximo' : 'normal'}`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      if (letra) await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+      const pdfs = { 'Diciembre_2026.pdf': fs.readFileSync(path.join(RAIZ, 'data/pdf/Diciembre_2026.pdf')) };
+      await abrir(page, { hoy: new Date('2026-12-26T10:00:00+01:00'), pdfs });
+      await expect(page.locator('#rindex')).toContainText('Hechos 6, 8-10; 7, 54-59');
+      const fuera = () => page.evaluate(() => [...document.querySelectorAll('#rindex button, #rindex .rx, #rindex small')]
+        .filter(e => { const b = e.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth || e.scrollWidth > e.clientWidth + 1; }).map(e => e.textContent));
+      expect(await fuera()).toEqual([]);
+      for (const [dia, cita] of [['2026-12-21', 'Cantar de los Cantares 2, 8-14'], ['2026-12-20', '2 Samuel 7, 1-5. 8b-12. 14a. 16']]) {
+        await page.evaluate(d => goDay(d), dia);
+        await expect(page.locator('#rindex')).toContainText(cita);
+        expect(await fuera(), dia).toEqual([]);
+      }
+    });
+  }
 });
 
 test.describe('Lectura', () => {
@@ -852,6 +919,7 @@ test.describe('Orar', () => {
     expect(decodeURIComponent(await page.locator('.ov-wa').getAttribute('href'))).toContain('Luis, hoy he rezado por ti. «');
     await page.click('#ovSig');
     await expect(page.locator('.ov-amen')).toContainText('Amén');
+    await expect(page.locator('.ov-prim')).toHaveText('Volver a mi día, en paz');
     await page.click('.ov-prim');
     await expect(page.locator('#orar')).toBeHidden();
     await expect(page.locator('#palT')).toHaveText('Tu palabra de hoy');
@@ -2681,6 +2749,93 @@ test.describe('La capilla', () => {
     await page.goBack();
     await expect(page.locator('#guardadas')).toBeHidden();
     await expect(page.locator('#more')).toBeVisible();
+  });
+
+  /* Lo publicado (Juan, 26 dic): dos líneas en el perfil del administrador, este mes y el siguiente.
+     `medit` dice qué hay en data/meditaciones/ (mes → días sin preparar); lo que no está, da 404. */
+  const DIAS = (mes, sin = []) => { const [y, m] = mes.split('-').map(Number), dias = {};
+    for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) if (!sin.includes(d)) dias[`${mes}-${String(d).padStart(2, '0')}`] = { frase: 'f', meditacion: ['m'] };
+    return JSON.stringify({ mes, dias }); };
+  const conMeditaciones = (page, medit) => page.route('**/data/meditaciones/**', r => {
+    const mes = r.request().url().match(/(\d{4}-\d{2})\.json/)[1];
+    return medit[mes] ? r.fulfill({ contentType: 'application/json', body: DIAS(mes, medit[mes]) }) : r.fulfill({ status: 404, body: '' });
+  });
+  const ENERO = new Date('2027-01-10T10:00:00+01:00');
+  const lineas = page => page.locator('#publicado li');
+  // Lo que se ve, sin el texto que solo oye el lector de pantalla; y lo que se oye, sin el ✓.
+  const seVe = (page, sin = '.sr') => lineas(page).evaluateAll((l, q) => l.map(e => { const c = e.cloneNode(true); c.querySelectorAll(q).forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }), sin);
+  const seOye = page => seVe(page, '[aria-hidden="true"]');
+
+  test('el administrador ve qué hay publicado de este mes y del siguiente, aunque su móvil no lo tenga', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await conMeditaciones(page, { '2027-01': [] });
+    const pdfs = { 'Enero_2027.pdf': FIX('prueba-enero.pdf') };
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1', hoy: ENERO, pdfs });
+    await page.evaluate(() => { state.months = {}; });                         // el móvil, vacío: solo cuenta lo publicado
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
+    await expect.poll(() => seVe(page)).toEqual(['Enero de 2027 · Lecturas ✓ · Meditaciones ✓', 'Febrero de 2027 · Lecturas: aún no · Meditaciones: aún no']);
+    expect(await seOye(page)).toEqual(['Enero de 2027 · Lecturas publicadas · Meditaciones publicadas', 'Febrero de 2027 · Lecturas: aún no · Meditaciones: aún no']);
+  });
+
+  test('las lecturas guardadas en el móvil no cuentan como publicadas', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await conMeditaciones(page, {});
+    const pdfs = { 'Diciembre_2026.pdf': FIX('prueba-diciembre.pdf') };
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1', pdfs });
+    delete pdfs['Diciembre_2026.pdf'];
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
+    await expect.poll(async () => (await seVe(page))[0]).toBe('Diciembre de 2026 · Lecturas: aún no · Meditaciones: aún no');
+  });
+
+  test('si a las meditaciones les faltan días, se dice cuántos; y en diciembre el siguiente es enero', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await conMeditaciones(page, { '2026-12': [3, 4, 9], '2027-01': [31] });
+    await abrirMas(page);
+    await expect.poll(() => seVe(page)).toEqual(['Diciembre de 2026 · Lecturas ✓ · Meditaciones: faltan 3 días', 'Enero de 2027 · Lecturas: aún no · Meditaciones: falta 1 día']);
+  });
+
+  test('sin conexión, o si la web falla, no se afirma nada: «No se puede comprobar ahora»', async ({ page }) => {
+    await servidor(page, conAdmin());
+    await conMeditaciones(page, { '2026-12': [], '2027-01': [] });
+    await abrirMas(page);
+    await expect.poll(async () => (await seVe(page))[0]).toContain('Lecturas ✓');
+    const NO = ['Diciembre de 2026 · No se puede comprobar ahora', 'Enero de 2027 · No se puede comprobar ahora'];
+    const reabrir = async () => { await page.click('#perfilX'); await page.click('#perfilBtn'); };
+    await page.route('**/data/**', r => r.abort('internetdisconnected'));
+    await reabrir(); await expect.poll(() => seVe(page)).toEqual(NO);
+    await page.unroute('**/data/**'); await conMeditaciones(page, { '2026-12': [], '2027-01': [] });
+    await page.route('**/data/pdf/**', r => r.fulfill({ status: 503, body: '' }));
+    await expect(async () => { await reabrir(); await page.waitForTimeout(300); expect(await seVe(page)).toEqual(NO); }).toPass();
+  });
+
+  test.describe('con la copia sin conexión de la app', () => {
+    test.use({ serviceWorkers: 'allow' });
+    test('una copia guardada en el móvil no se hace pasar por lo publicado', async ({ page, context }) => {
+      await servidor(page, conAdmin());
+      await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+      await abrir(page, { ruta: '/?capilla=1' });
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.reload(); await expect(page.locator('#rindex button').first()).toBeVisible();
+      await page.evaluate(() => fetch('data/meditaciones/2026-12.json').then(r => r.text()));   // queda guardada en el móvil
+      await context.setOffline(true);
+      expect(await page.evaluate(() => fetch('data/meditaciones/2026-12.json').then(r => r.ok))).toBe(true);
+      await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: true }));   // con wifi, pero sin internet
+      await page.click('#moreBtn'); await page.click('#perfilBtn');
+      await expect.poll(async () => (await seVe(page))[0]).toBe('Diciembre de 2026 · No se puede comprobar ahora');
+    });
+  });
+
+  test('un miembro normal no ve lo publicado ni se comprueba en su móvil', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
+    const pedidos = []; page.on('request', r => { if (r.method() === 'HEAD') pedidos.push(r.url()); });
+    await abrirMas(page);
+    await expect(page.locator('#capMas')).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('#publicado')).toBeHidden();
+    await expect(lineas(page)).toHaveCount(0);
+    expect(pedidos).toEqual([]);
   });
 
   // El hueco entre cerrar el perfil y abrir La capilla dura unas centésimas: aquí se toca «Hoy» justo dentro de él
