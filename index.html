@@ -299,29 +299,32 @@
   <p id="capConfirmaTxt"></p>
   <div class="copia-btns"><button class="btn" id="capConfirmaNo" value="no">Cancelar</button><button class="btn primary" id="capConfirmaSi" value="si"></button></div>
 </form></dialog>
-<!-- «Mis eventos»: la lista para editar, borrar y compartir -->
+<!-- «Mis intenciones»: la lista, para rezar a solas. Todo se pinta en js/intenciones-ui.js -->
 <dialog class="sheet" id="intenciones" aria-labelledby="inT"><div class="sh-in">
   <div class="sh-grab"></div>
   <div class="sh-head"><h2 id="inT" tabindex="-1" autofocus>Mis intenciones</h2><button class="x" id="inX" aria-label="Cerrar">×</button></div>
-  <p class="sh-sub">Las personas y motivos que llevas a la oración y al Rosario. Cuando algo se cumpla, pásalo a «Dar gracias».</p>
-  <h3 class="in-h">Pido por</h3>
-  <ul class="in-lista" id="inPido"></ul>
-  <h3 class="in-h in-h-gracias" id="inGraciasH">Doy gracias por</h3>
-  <ul class="in-lista in-gracias" id="inGracias"></ul>
-  <p class="note" id="inGraciasNota">Se guarda un mes para recordar lo recibido. Después se borra solo.</p>
-  <form class="in-add" id="inForm">
-    <h3 class="in-h">Añadir una intención</h3>
-    <div class="in-fam" id="inFam" hidden>
-      <label>¿Es por alguien de la familia?<select id="inFamQuien"><option value="">No, o prefiero no decirlo</option></select></label>
-      <div id="inPresenteFila" hidden><label class="cap-casilla in-presente" for="inPresente"><input type="checkbox" id="inPresente" aria-describedby="inPresenteAyuda"><span>Decirle que le tengo presente</span></label>
-      <p class="cap-opc-sub in-presente-ayuda" id="inPresenteAyuda">Le llegará: «<span id="inYo">Tu nombre</span> te tiene presente en su oración». El motivo no sale de tu móvil.</p></div>
-    </div>
-    <label>Por quién o por qué<input id="inN" maxlength="40" autocomplete="off" placeholder="Mamá, el trabajo de Luis…"></label>
-    <label>Motivo (opcional)<input id="inM" maxlength="60" autocomplete="off" placeholder="Por ejemplo: la operación"></label>
-    <button class="btn primary" type="submit">Añadir</button>
-  </form>
+  <p class="sh-sub">Entre Dios y tú. Nadie más las ve.</p>
+  <div class="in-estado" id="inEstado" role="status"></div>
+  <div id="inVacia"></div>
+  <div id="inLlena">
+    <button class="btn primary in-ancho" id="inRezar" type="button">Rezar por ellos</button>
+    <div class="in-cab"><h3 class="in-h">Pido por</h3><button class="in-mas" id="inMas" type="button">+ Añadir</button></div>
+    <ul class="in-lista" id="inPido"></ul>
+  </div>
+  <div id="inGraciasBloque">
+    <h3 class="in-h in-h-gracias">Doy gracias por</h3>
+    <ul class="in-lista in-gracias" id="inGracias"></ul>
+    <p class="note">Se guarda un mes para recordar lo recibido. Después se borra solo.</p>
+  </div>
   <p class="note">Solo en este móvil. Entran en la copia de seguridad.</p>
 </div></dialog>
+<!-- Encima de la lista: añadir una intención, o lo que se puede hacer con una. «Atrás» vuelve a la lista -->
+<dialog class="sheet" id="intencion" aria-labelledby="in1T"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="in1T" tabindex="-1" autofocus></h2><button class="x" id="in1X" aria-label="Volver a mis intenciones">×</button></div>
+  <div id="in1C"></div>
+</div></dialog>
+<!-- «Mis eventos»: la lista para editar, borrar y compartir -->
 <dialog class="sheet" id="eventos" aria-labelledby="evListaT"><div class="sh-in">
   <div class="sh-grab"></div>
   <div class="sh-head"><h2 id="evListaT" tabindex="-1" autofocus>Mis eventos</h2><button class="x" id="evListaX" aria-label="Cerrar">×</button></div>

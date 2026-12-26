@@ -20,7 +20,8 @@ function misIntenciones() {
   const lista = (Array.isArray(crudo) ? crudo : []).filter(i => i && typeof i.n === 'string' && i.n.trim()).map(i => {
     const x = { n: i.n.trim().slice(0, 40), m: typeof i.m === 'string' ? i.m.trim().slice(0, 60) : '' };
     if (typeof i.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.g)) x.g = i.g;
-    if (Number.isInteger(i.p) && i.p > 0) x.p = i.p;   // por quién de La capilla es (para no avisar dos veces)
+    // p y av: de cuando se avisaba desde aquí con «Te tengo presente» (hasta el 26 dic 2026). Se conservan, pero ya no se ven
+    if (Number.isInteger(i.p) && i.p > 0) x.p = i.p;   // por quién de La capilla es
     if (x.p && i.av === 1) x.av = 1;                  // y ya se le dijo «te tengo presente»
     return x;
   }).filter(i => !i.g || diasEntre(i.g, hoy) <= DIAS_GRACIAS)
@@ -44,6 +45,20 @@ function agradecerIntencion(clave) {
   const l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave);
   if (!i) return false;
   i.g = todayISO(); guardarIntenciones(l); return true;
+}
+// Corregir el nombre o el motivo, sin perder su sitio ni lo elegido para el Rosario. false: vacía, o ya hay otra igual
+function cambiarIntencion(clave, n, m = '') {
+  const nueva = { n: String(n || '').trim().slice(0, 40), m: String(m || '').trim().slice(0, 60) }, k = claveIntencion(nueva);
+  const l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave);
+  if (!i || !nueva.n || l.some(x => x !== i && !x.g && claveIntencion(x) === k)) return false;
+  if (normaTexto(i.n) !== normaTexto(nueva.n)) { delete i.p; delete i.av; }   // ya es otra persona
+  Object.assign(i, nueva); guardarIntenciones(l);
+  if (k !== clave) {
+    const e = guardado('pl-rosario-elegidas', []), r = guardado('pl-rosario-reparto', {});
+    if (Array.isArray(e) && e.includes(clave)) guardar('pl-rosario-elegidas', e.map(c => c === clave ? k : c));
+    if (r && typeof r === 'object' && clave in r) { r[k] = r[clave]; delete r[clave]; guardar('pl-rosario-reparto', r); }
+  }
+  return true;
 }
 function quitarIntencion(clave, agradecida = false) {
   const l = misIntenciones(), k = l.findIndex(x => !!x.g === agradecida && claveIntencion(x) === clave);
