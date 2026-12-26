@@ -99,7 +99,7 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 - «5 personas rezan por ti», con los nombres de quienes rezan y las últimas oraciones («Ana ha rezado por ti · hace 10 min»; «Luis la ha ofrecido en el Rosario»).
 - **«Ha llegado la respuesta: dar gracias»**: la petición pasa a acción de gracias, la ven las mismas personas y les llega aviso.
 - Editar y retirar.
-- **Caducidad** [propuesta]: se retira sola a los 14 días de crearse o de renovarse, salvo que se pulse «Mantenerla más tiempo». Lo agradecido se retira a los 30 días, como en «Mis intenciones».
+- *(26 dic: sustituido por `2026-12-26-peticiones-en-reposo-design.md`.)* **Caducidad** [propuesta]: se retira sola a los 14 días de crearse o de renovarse, salvo que se pulse «Mantenerla más tiempo». Lo agradecido se retira a los 30 días, como en «Mis intenciones».
 
 ### 6.6 Mis grupos
 - Cada persona crea **sus propios grupos** con usuarios registrados (decisión de Juan). Solo ella los ve.

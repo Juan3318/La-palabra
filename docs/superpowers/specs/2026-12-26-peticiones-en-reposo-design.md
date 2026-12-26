@@ -1,6 +1,6 @@
 # Peticiones en reposo: diseño
 
-26 de diciembre de 2026. Juan ha aprobado el enfoque y que lo no respondido quede en reposo. **Los bocetos y este documento esperan su visto bueno; no hay nada programado.** Lo marcado [propuesta] lo ha decidido Claude y falta confirmarlo.
+26 de diciembre de 2026. Juan ha aprobado el enfoque y que lo no respondido quede en reposo. **Juan aprobó los bocetos y este documento el mismo día**, con las propuestas de Claude incluidas. Plan: `../plans/2026-12-26-peticiones-en-reposo.md`.
 
 ## Para qué
 Que en La capilla se rece por lo que sigue vivo, y que quien pidió recuerde dar gracias si ya llegó la respuesta. Sustituye a la «caducidad» del apartado 6 de `2026-12-12-comunidad-design.md` (retirar a los 14 días), que no llegó a programarse.
@@ -8,25 +8,26 @@ Que en La capilla se rece por lo que sigue vivo, y que quien pidió recuerde dar
 ## Cómo funciona
 1. A los **14 días** sin novedades, solo su autor ve «¿Seguimos rezando por esto?», al entrar en La capilla y dentro de la petición. Sin aviso al móvil y sin número en la barra.
 2. Tres respuestas: **«Sí, seguid rezando»** (otros 14 días), **«Dar gracias»** y **«Retirarla»** (con la confirmación de siempre).
-3. **Contar cómo va** renueva el plazo. [propuesta] Cambiar el texto, también.
+3. **Contar cómo va** renueva el plazo. Cambiar el texto, también.
 4. Si pasan **7 días más** sin respuesta, queda **en reposo**: los demás dejan de verla; su autor la conserva con sus velas y novedades.
 5. En reposo puede **volver a compartirla** (con los mismos destinatarios), dar gracias o retirarla.
 6. A nadie se le dice que una petición ha pasado a reposo ni que su autor no contestó.
 
-## Casos particulares [propuesta]
+## Casos particulares
 - Con un Rosario viviente o una novena en marcha por ella, ni se pregunta ni pasa a reposo. Los 14 días cuentan desde que terminan.
 - Si hay varias por responder, en la entrada sale una cada vez, la más antigua.
-- Volver a compartirla no envía aviso ni la marca como «Nueva»: no es una petición nueva.
+- Volver a compartirla no envía aviso ni la vuelve a marcar como «Nueva» a quien ya la abrió: no es una petición nueva.
 - La pregunta va debajo de «Deja aquí lo que traes»: primero se acoge (regla de La capilla).
 - Quien abra un aviso o enlace antiguo de una petición en reposo ve lo mismo que si se hubiera retirado.
 - Sin velas, la pregunta no dice cuántas hay.
 - Las acciones de gracias no cambian.
+- **La memoria de «Rezar juntos» se conserva** (añadido al hacer el plan): un Rosario o una novena ya terminados se siguen viendo aunque su petición esté en reposo. Es algo que ya se rezó entre todos.
 
 ## Al estrenarlo
 Las peticiones que ya tengan 14 días reciben los 7 días de margen completos desde la publicación.
 
 ## Privacidad
-El texto se conserva más tiempo que si se borrara, siempre cifrado y mientras la persona sea miembro, como ya dice la página de privacidad. [propuesta] Añadir una frase: «Las peticiones que dejas sin respuesta pasan a reposo: solo las ves tú, hasta que las retires.» Conviene que la vea el área jurídica con el siguiente repaso.
+El texto se conserva más tiempo que si se borrara, siempre cifrado y mientras la persona sea miembro, como ya dice la página de privacidad. Añadir una frase: «Las peticiones que dejas sin respuesta pasan a reposo: solo las ves tú, hasta que las retires.» Conviene que la vea el área jurídica con el siguiente repaso.
 
 ## Enfoques
 - **Elegido: calcular el reposo por fechas.** Cada petición guarda cuándo se renovó por última vez, y el servidor decide al consultarla. No depende de una tarea nocturna que pueda fallar, y volver a compartir es solo cambiar una fecha.
