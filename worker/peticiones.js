@@ -9,7 +9,7 @@ import { miembrosValidos } from './grupos.js';
 import { cifrar, leerCampo, esCifrado, hayClave } from './cifrado.js';
 import { pasaTope } from './topes.js';
 import { novedadesDe, quienReacciona } from './novedades.js';
-import { avisosDe, lineaDe, marcarVista } from './vistas.js';
+import { avisosDe, lineaDe, marcarVista, ultimasMias } from './vistas.js';
 import { avisarPublicacion, avisarRespuesta, avisarVela, despues } from './avisos.js';
 
 const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o errores
@@ -142,7 +142,9 @@ export async function listar(request, env) {
   const { results } = await env.DB.prepare(`${sql} ORDER BY COALESCE(p.gracias_en, p.creada_en) DESC, p.id DESC LIMIT 100`).bind(...binds).all();
   const fichas = (await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean);
   const avisos = await avisosDe(env, usuario, fichas.map(f => f.id));
-  return json(fichas.map(f => ({ ...f, ...(avisos.get(f.id) || { nuevas: 0, nueva: false }) })));
+  // En lo mío, además, quién y qué: la tarjeta explica su número.
+  const mias = await ultimasMias(env, usuario, fichas.filter(f => f.mia && avisos.get(f.id)?.nuevas).map(f => f.id));
+  return json(fichas.map(f => ({ ...f, ...(avisos.get(f.id) || { nuevas: 0, nueva: false }), ...(mias.has(f.id) ? { ultima: mias.get(f.id) } : {}) })));
 }
 
 // GET /api/peticiones/:id  (el autor recibe además quiénes han encendido vela)
