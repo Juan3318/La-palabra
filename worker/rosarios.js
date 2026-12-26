@@ -4,7 +4,7 @@
 // («3 de 5 misterios rezados», Juan, 23 dic); nunca quién reza cada uno ni la palabra «faltan».
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
-import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, VISIBLE } from './peticiones.js';
+import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, ALCANZA } from './peticiones.js';
 import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { plazoDe, sumarHorasDeDia } from './rosario-tiempo.js';
 import { avisar, avisarAyuda, avisarInvitacion, despues } from './avisos.js';
@@ -21,7 +21,7 @@ const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Mad
 export async function cargar(env, id, yo) {
   const r = await env.DB.prepare('SELECT * FROM rosarios WHERE id = ?').bind(id).first();
   if (!r) return null;
-  const p = await puedeVer(env, r.peticion_id, yo);
+  const p = await puedeVer(env, r.peticion_id, yo, ALCANZA);   // lo ya rezado se recuerda aunque la petición repose
   return p ? { r, p } : null;
 }
 
@@ -121,7 +121,7 @@ export async function listar(request, env) {
       (SELECT COUNT(DISTINCT m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.rezado_en IS NOT NULL) AS rezados,
       (SELECT GROUP_CONCAT(m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NOT NULL) AS mios
     FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id JOIN usuarios u ON u.id = p.autor_id
-    WHERE ${VISIBLE} AND ${cuando} ORDER BY ${orden} LIMIT 50`).bind(...binds).all();
+    WHERE ${ALCANZA} AND ${cuando} ORDER BY ${orden} LIMIT 50`).bind(...binds).all();
   const lista = [];
   for (const x of results) {
     lista.push({ id: x.id, peticion_id: x.peticion_id, abierto: !x.cerrado_en, misterio_pendiente: !x.cerrado_en && !!x.pendiente,

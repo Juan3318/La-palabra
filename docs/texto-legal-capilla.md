@@ -89,6 +89,7 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 **Cuánto tiempo.**
 
 - Mientras seas miembro.
+- Si una petición lleva semanas abierta y no dices si seguimos rezando, pasa a reposo: solo la ves tú, hasta que la retires o vuelvas a compartirla.
 - Si te das de baja, o el responsable te da de baja, se borra todo lo tuyo al momento: tu cuenta, lo que compartiste, tus velas y oraciones registradas, tus grupos y tus avisos. Solo queda un aviso para Juan con tu nombre y la fecha de la baja, que se borra cuando lo ve o, como mucho, a los 30 días.
 - Si tu solicitud no se admite, se borra en el momento.
 - Las sesiones caducan a los 180 días.

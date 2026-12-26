@@ -3,7 +3,7 @@
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
-import { VISIBLE, hoyMadrid, leerTexto } from './peticiones.js';
+import { VISIBLE, EN_REPOSO, hoyMadrid, leerTexto } from './peticiones.js';
 import { avisarVelas, despues } from './avisos.js';
 import { sumar } from './resumen.js';
 
@@ -12,7 +12,7 @@ const MAX = 10, MAX_IDS = 20;
 // Primero hasta 10 de otros (recientes primero); al final, hasta 10 mías. Sin las que no se pueden leer.
 export async function intencionesDe(env, yo) {
   const sql = otros => `SELECT p.id, p.texto, p.anonima, p.autor_id, u.nombre AS autor FROM peticiones p JOIN usuarios u ON u.id = p.autor_id
-    WHERE p.estado = 'pide' AND p.autor_id ${otros ? '!=' : '='} ? AND ${VISIBLE} ORDER BY p.creada_en DESC, p.id DESC LIMIT ${MAX * 2}`;
+    WHERE p.estado = 'pide' AND p.autor_id ${otros ? '!=' : '='} ? AND ${VISIBLE} AND NOT ${EN_REPOSO} ORDER BY p.creada_en DESC, p.id DESC LIMIT ${MAX * 2}`;
   const [de, mias] = (await env.DB.batch([env.DB.prepare(sql(true)).bind(yo, yo, yo), env.DB.prepare(sql(false)).bind(yo, yo, yo)])).map(r => r.results);
   const leer = async (filas, mia) => {
     const lista = [];

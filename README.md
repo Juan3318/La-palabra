@@ -51,6 +51,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
 | `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
 | `intenciones-ui.js` | La hoja «Mis intenciones», su fila en el bloque «Orar» y la animación de gratitud. |
+| `capilla-reposo.js` | «¿Seguimos rezando por esto?» a los 14 días y las peticiones en reposo, que solo ve su autor. El plazo lo decide el servidor (`worker/peticiones.js`). |
 | `a-solas.js` | «A solas con Él», en La capilla: cómo llegas, la hoja, el silencio y la Palabra. **Lo escrito no se guarda ni se envía nunca.** Está para todos, también sin cuenta y sin conexión. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 

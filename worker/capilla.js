@@ -3,7 +3,7 @@
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
-import { VISIBLE, hoyMadrid, leerTexto } from './peticiones.js';
+import { VISIBLE, POR_RESPONDER, hoyMadrid, leerTexto } from './peticiones.js';
 import { avisosDe } from './vistas.js';
 import { intencionesDe } from './rato.js';
 
@@ -16,7 +16,7 @@ export async function entrada(request, env) {
   if (!hayClave(env)) return error('sin-clave', 503);
   const yo = usuario.id, hoy = hoyMadrid();
   const desde = [usuario.visto_en || '', new Date(Date.now() - DIAS_PRESENTE * 864e5).toISOString()].sort().pop();
-  const [velasHoy, presentes, visibles, candidatas] = (await env.DB.batch([
+  const [velasHoy, presentes, visibles, candidatas, porResponder] = (await env.DB.batch([
     // Velas de hoy en lo que veo: lo que no veo no se cuenta, para no revelar que existe.
     env.DB.prepare(`SELECT COUNT(*) AS n FROM velas v JOIN peticiones p ON p.id = v.peticion_id WHERE v.dia = ? AND ${VISIBLE}`).bind(hoy, yo, yo),
     env.DB.prepare(`SELECT u.nombre, pr.creado_en FROM presentes pr JOIN usuarios u ON u.id = pr.de_id
@@ -29,6 +29,9 @@ export async function entrada(request, env) {
       WHERE p.estado = 'pide' AND p.autor_id != ? AND ${VISIBLE}
         AND NOT EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?)
       ORDER BY p.creada_en DESC, p.id DESC LIMIT 5`).bind(yo, yo, yo, yo, hoy),
+    // «¿Seguimos rezando por esto?»: las mías con 14 días sin novedades; se pregunta por la más antigua.
+    env.DB.prepare(`SELECT p.id, p.texto, p.creada_en, (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS velas
+      FROM peticiones p WHERE p.autor_id = ? AND ${POR_RESPONDER} ORDER BY p.creada_en, p.id LIMIT 5`).bind(yo),
   ])).map(r => r.results);
 
   const nombres = [...new Set(presentes.map(f => f.nombre))];
@@ -36,6 +39,11 @@ export async function entrada(request, env) {
   for (const f of candidatas) {
     const texto = await leerTexto(env, f.texto, f.id);
     if (texto !== null) { acompanar = { id: f.id, texto: corto(texto), autor: f.anonima ? null : f.autor, velas: f.velas }; break; }
+  }
+  let pregunta = null;
+  for (const f of porResponder) {
+    const texto = await leerTexto(env, f.texto, f.id);
+    if (texto !== null) { pregunta = { id: f.id, texto, velas: f.velas, creada_en: f.creada_en }; break; }
   }
   const avisos = await avisosDe(env, usuario, visibles.map(f => f.id));
   const numeros = { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: presentes.length };
@@ -47,7 +55,7 @@ export async function entrada(request, env) {
   return json({
     velas_hoy: velasHoy[0].n,
     presentes: { nombres: nombres.slice(0, NOMBRES), mas: Math.max(0, nombres.length - NOMBRES) },
-    acompanar, numeros,
+    acompanar, pregunta, numeros,
     rato: (await intencionesDe(env, yo)).length,
   });
 }
