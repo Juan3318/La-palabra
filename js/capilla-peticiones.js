@@ -132,6 +132,34 @@ const capEsNuevo = (p, cuando) => !!(p && p.vista_en !== undefined && cuando && 
 const capEtiquetaNuevo = () => capEl('span', { clase: 'cap-nuevo', texto: 'Nuevo' });
 const capNuevosPrimero = (p, lista, fecha) => [...lista.filter(x => capEsNuevo(p, fecha(x))), ...lista.filter(x => !capEsNuevo(p, fecha(x)))];
 
+/* ---------- la explicación del número de una tarjeta ---------- */
+// Qué ha pasado, en una frase: «Ana ha encendido una vela por ti». Lo más reciente (p.ultima, del servidor);
+// si queda algo de otro tipo, «y 2 novedades más». Sin dato (servidor anterior), solo cuántas.
+function capQueHaPasado(p) {
+  const u = p.ultima, cuantas = capNovedadesTxt(p.nuevas);
+  if (!u) return cuantas;
+  const nombres = u.nombres && u.nombres.length ? capNombres({ nombres: u.nombres, mas: u.mas || 0 }) : null;
+  const personas = nombres ? u.nombres.length + (u.mas || 0) : 0, v = (una, varias) => (personas === 1 ? una : varias);
+  const velas = u.n > personas ? `${u.n} velas` : 'una vela';
+  const frase = {
+    vela: () => nombres && `${nombres} ${v('ha', 'han')} encendido ${velas} por ti`,
+    rezo: () => nombres && `${nombres} ${v('sigue', 'siguen')} rezando por ti`,
+    acompano: () => nombres && `${nombres} te ${v('acompaña', 'acompañan')}`,
+    gracias: () => nombres && `${nombres} ${v('da', 'dan')} gracias a Dios contigo`,
+    novedad: () => (!p.autor ? 'Hay noticias de esta petición' : u.n > 1 ? `${p.autor} ha contado cómo va ${u.n} veces` : `${p.autor} cuenta cómo va`),
+    respuesta: () => (p.autor ? `${p.autor} da gracias` : 'Hay noticias de esta petición'),
+  }[u.tipo];
+  const texto = frase && frase();
+  if (!texto) return cuantas;
+  const resto = p.nuevas - u.n;
+  return resto > 0 ? `${texto}, y ${capPlural(resto, 'novedad', 'novedades')} más` : texto;
+}
+// La franja: el número junto a su explicación. Al tocarla se abre la petición, con lo nuevo resaltado igual.
+const capFranja = p => capEl('button', { type: 'button', clase: 'cap-franja', on: () => capIr('detalle', { id: p.id }) },
+  capEl('span', { clase: 'num-nov cap-tarjeta-num', role: 'img', 'aria-label': `${capNovedadesTxt(p.nuevas)}:`, texto: capNumTexto(p.nuevas) }),
+  capEl('span', { clase: 'cap-franja-t', texto: capQueHaPasado(p) }),
+  capEl('span', { clase: 'cap-franja-f', 'aria-hidden': 'true', texto: '›' }));
+
 /* ---------- tarjeta de una petición ---------- */
 function capTarjeta(p, { detalle = false, extra = null } = {}) {
   // En tu petición, «5 velas de 3 personas»: cada persona puede encender una al día.
@@ -145,16 +173,17 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
   for (const x of [].concat(extra)) if (x) acciones.append(x);
   // La respuesta de otro que llega después de la última vez es nueva; la mía, nunca.
   const graciasNuevas = detalle && !p.mia && capEsNuevo(p, p.gracias_en) && p.gracias_en !== p.creada_en;
-  const aviso = !detalle && capAvisoDe(p) ? (p.nueva ? capEl('span', { clase: 'cap-nueva', texto: 'Nueva' })
-    : capEl('span', { clase: 'num-nov cap-tarjeta-num', role: 'img', 'aria-label': capPlural(p.nuevas, 'novedad', 'novedades'), texto: capNumTexto(p.nuevas) })) : null;
-  return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') + (aviso ? ' con-aviso' : '') },
-    aviso,
+  const nueva = !detalle && p.nueva ? capEl('span', { clase: 'cap-nueva', texto: 'Nueva' }) : null;
+  const franja = !detalle && !p.nueva && p.nuevas ? capFranja(p) : null;
+  return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') + (nueva || franja ? ' con-aviso' : '') + (franja ? ' con-franja' : '') },
+    nueva,
     capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` }),
-      !detalle && p.novedad_en && p.estado === 'pide' ? capEl('span', { clase: 'cap-hay-nov', texto: `Hay novedades · ${capDiaCorto(p.novedad_en)}` }) : null),
+      !detalle && !franja && p.novedad_en && p.estado === 'pide' ? capEl('span', { clase: 'cap-hay-nov', texto: `Hay novedades · ${capDiaCorto(p.novedad_en)}` }) : null),
     capParaTexto(p) ? capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }) : null,
     capEl('p', { clase: 'cap-texto', texto: p.texto }),
     p.respuesta ? capEl('p', { clase: 'cap-respuesta' + (graciasNuevas ? ' cap-es-nuevo' : '') }, graciasNuevas ? capEtiquetaNuevo() : null, p.respuesta) : null,
     p.estado === 'pide' ? velas : null,
+    franja,
     acciones.children.length ? acciones : null);
 }
 // Reinicia una animación CSS aunque ya se hubiera hecho antes.
@@ -217,8 +246,9 @@ CAP_PANTALLAS.peticiones = d => {
     filtros.replaceChildren(...bs);
     if (numeros) {
       const t = capTotales(numeros), de = numeros[pest === 'pide' ? 'peticiones' : 'gracias'];
-      tPide.poner(t.peticiones); tGracias.poner(t.gracias);
-      bs.forEach((b, i) => b.poner(de[CAP_FILTROS[i][0]]));
+      // Solo en lo que no se está viendo: aquí, cada tarjeta ya dice lo suyo.
+      (pest === 'pide' ? tGracias : tPide).poner(pest === 'pide' ? t.gracias : t.peticiones);
+      bs.forEach((b, i) => { const v = CAP_FILTROS[i][0]; if (v !== filtro) b.poner(de[v]); });
     }
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
     if (!lista || !hueco.isConnected) return;
@@ -271,7 +301,9 @@ CAP_PANTALLAS.detalle = d => {
     // Si se reza un Rosario viviente por esta petición, se llega a él desde aquí.
     const ros = p.rosario_id ? capEl('button', { type: 'button', clase: 'btn ros-enlace', on: () => capIr('rosario', { id: p.rosario_id }) },
       capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Rosario de la familia', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })) : null;
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), ros, mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
+    // Con una vela nueva, quién la ha encendido sube justo bajo la petición: es a lo que se viene.
+    const velaNueva = (p.quienes || []).some(q => capEsNuevo(p, q.cuando));
+    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), velaNueva ? mia.velas : null, ros, mia.acciones, capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];

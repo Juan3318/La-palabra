@@ -143,3 +143,42 @@ describe('desde cuándo cuenta lo nuevo (revisión final)', () => {
     expect((await tarjeta(a, mia)).nuevas).toBe(0);
   });
 });
+
+describe('qué ha pasado: la explicación del número de cada tarjeta', () => {
+  it('en lo mío: quién encendió vela, de la más reciente a la más antigua, y cuántas', async () => {
+    const a = await miembro('ul-a1', 'Ana'), b = await miembro('ul-b1', 'Bea'), c = await miembro('ul-c1', 'Carla');
+    const id = await publicar(a);
+    expect(await ficha(a, id)).not.toHaveProperty('ultima');
+    await espera(); await vela(b, id); await espera(); await vela(c, id);
+    expect((await ficha(a, id)).ultima).toEqual({ tipo: 'vela', n: 2, nombres: ['Carla', 'Bea'], mas: 0 });
+    // Otra vela de Bea, de otro día: tres velas de dos personas.
+    await env.DB.prepare('INSERT INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)').bind(id, b.id, '2020-01-01', new Date().toISOString()).run();
+    expect(await ficha(a, id)).toMatchObject({ nuevas: 3, ultima: { tipo: 'vela', n: 3, nombres: ['Bea', 'Carla'], mas: 0 } });
+    await espera(); await abrir(a, id);
+    expect(await ficha(a, id)).not.toHaveProperty('ultima');
+  });
+
+  it('con cosas distintas manda la más reciente; el resto queda en el número', async () => {
+    const a = await miembro('ul-a2', 'Ana'), b = await miembro('ul-b2', 'Bea');
+    const id = await publicar(a), n = await contar(a, id);
+    await espera(); await vela(b, id); await espera(); await reaccionar(b, { novedad: n }, 'acompano');
+    expect(await ficha(a, id)).toMatchObject({ nuevas: 2, ultima: { tipo: 'acompano', n: 1, nombres: ['Bea'], mas: 0 } });
+  });
+
+  it('como mucho tres nombres', async () => {
+    const a = await miembro('ul-a3', 'Ana'), id = await publicar(a);
+    for (const n of [1, 2, 3, 4, 5]) { await espera(); await vela(await miembro(`ul-v${n}`, `V${n}`), id); }
+    expect((await ficha(a, id)).ultima).toEqual({ tipo: 'vela', n: 5, nombres: ['V5', 'V4', 'V3'], mas: 2 });
+  });
+
+  it('en lo de otro: cuenta cómo va o da gracias, sin nombres de nadie', async () => {
+    const a = await miembro('ul-a4', 'Ana'), b = await miembro('ul-b4', 'Bea'), c = await miembro('ul-c4', 'Carla');
+    await espera(); const id = await publicar(b, { anonima: true });
+    await espera(); await abrir(a, id); await vela(a, id); await vela(c, id);
+    expect(await ficha(a, id)).not.toHaveProperty('ultima');   // las velas de otros en lo de otro no se cuentan
+    await espera(); await contar(b, id);
+    expect((await ficha(a, id)).ultima).toEqual({ tipo: 'novedad', n: 1 });
+    await espera(); await pedir(`/api/peticiones/${id}/gracias`, b.cookie, 'POST', {});
+    expect(await ficha(a, id)).toMatchObject({ nuevas: 2, ultima: { tipo: 'respuesta', n: 1 } });
+  });
+});
