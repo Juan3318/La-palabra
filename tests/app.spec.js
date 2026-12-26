@@ -6177,6 +6177,23 @@ test.describe('La capilla · Novenas', () => {
     await expect(page.getByRole('button', { name: 'Añadir mi intención' })).toBeVisible();
   });
 
+  test('en la novena, «Sin mi nombre» también avisa de que, siendo pocos, alguien podría imaginarlo', async ({ page }) => {
+    const sinNombre = NAV({ unido: true, intenciones: [{ texto: 'Por mis hijos', autor: null, mia: true }] });
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV({ unido: true })] }, 'PUT /api/novenas/navidad-2026/intencion': { estado: 200, datos: sinNombre } });
+    await abrirNovena(page);
+    const aviso = page.getByText('No se dirá que es tuya. Si sois pocos en esta novena, alguien podría imaginarlo.'), casilla = page.getByLabel('Sin mi nombre');
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click();
+    await expect(casilla).toBeVisible(); await expect(aviso).toBeHidden();
+    await casilla.check(); await expect(aviso).toBeVisible();
+    await expect(casilla).toHaveAccessibleDescription(/Si sois pocos/);
+    await auditar(page, 'novena, intención sin mi nombre');
+    await casilla.uncheck(); await expect(aviso).toBeHidden();
+    await casilla.check(); await page.getByLabel('Tu intención').fill('Por mis hijos');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Cambiar mi intención' }).click();
+    await expect(aviso).toBeVisible();   // al cambiar una que ya iba sin nombre, desde el principio
+  });
+
   test('la de una intención «sin mi nombre» no delata a quien la propone; quien la propone no añade otra', async ({ page }) => {
     await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [INT({ autor: null, mia: true, intenciones: [{ texto: 'Por mi padre, que lo operan', autor: null, mia: true }] })] } });
     await abrirNovena(page, 'int-9');

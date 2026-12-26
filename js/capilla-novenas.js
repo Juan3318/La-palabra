@@ -112,6 +112,11 @@ function nvIntenciones(v, repintar) {
   function formulario(x) {
     const area = capEl('textarea', { id: 'nvIntTexto', rows: '3', maxlength: '280' }); area.value = x ? x.texto : '';
     let anonima = x ? !x.autor : false;
+    // Como en el Rosario: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
+    const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'nvAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en esta novena, alguien podría imaginarlo.' });
+    aviso.hidden = !anonima;
+    const sinNombre = capOpcion('checkbox', 'nvAnon', 'nvAnon', 'Sin mi nombre', anonima, s => { anonima = s; aviso.hidden = !s; });
+    sinNombre.querySelector('input').setAttribute('aria-describedby', 'nvAvisoAnon');
     const guardar = capBoton('Guardar', async () => {
       const texto = area.value.trim();
       if (!texto) { capDecir('Escribe primero tu intención.', true); area.focus(); return; }
@@ -125,7 +130,7 @@ function nvIntenciones(v, repintar) {
       capDecir(r ? 'No se ha podido guardar. Inténtalo de nuevo.' : 'Sin conexión. Tu intención sigue aquí.', true);
     });
     const form = capEl('div', { clase: 'nv-form' }, capCampo('nvIntTexto', 'Tu intención', area),
-      capOpcion('checkbox', 'nvAnon', 'nvAnon', 'Sin mi nombre', anonima, s => { anonima = s; }),
+      sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso),
       capEl('div', { clase: 'cap-pie-btns' }, guardar, capBoton('Cancelar', () => repintar(v), false)));
     caja.replaceChildren(caja.firstChild, form);
     area.focus();
