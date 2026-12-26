@@ -14,18 +14,15 @@ const isoMas = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).
 // Misma persona y motivo aunque cambien mayúsculas, tildes o espacios
 const normaTexto = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const claveIntencion = i => normaTexto(i.n) + '|' + normaTexto(i.m);
-// Por alguien, por un motivo, o por las dos cosas. Si solo hay motivo, va en «n» (así lo leen igual la oración, el Rosario
-// y las copias) con la marca s: 1, para saber que no es una persona. null: vacía
-const MAX_QUIEN = 40, MAX_MOTIVO = 100;
-function nuevaIntencion(n, m = '') {
-  const q = String(n || '').trim().slice(0, MAX_QUIEN), w = String(m || '').trim().slice(0, MAX_MOTIVO);
-  return q ? { n: q, m: w } : w ? { n: w, m: '', s: 1 } : null;
-}
-
+// Una intención es una frase libre: «la salud de Pepa», «tener más paciencia» (Juan, 26 dic 2026). Va en «n».
+// «m» es el motivo aparte que tenían las de antes, y el texto de las que se traen de La capilla: se conserva y se lee.
+const MAX_INTENCION = 160, MAX_MOTIVO = 100;
+// Sin el «por» del principio, que ya lo pone la pantalla («Pido por la abuela»)
+const fraseIntencion = t => String(t || '').replace(/\s+/g, ' ').trim().replace(/^por\s+(?=\S)/i, '').slice(0, MAX_INTENCION).trim();
 function misIntenciones() {
   const crudo = guardado('pl-rezo', []), hoy = todayISO();
   const lista = (Array.isArray(crudo) ? crudo : []).filter(i => i && typeof i.n === 'string' && i.n.trim()).map(i => {
-    const x = i.s === 1 ? nuevaIntencion('', i.n) : nuevaIntencion(i.n, typeof i.m === 'string' ? i.m : '');
+    const x = { n: i.n.trim().slice(0, MAX_INTENCION), m: typeof i.m === 'string' ? i.m.trim().slice(0, MAX_MOTIVO) : '' };
     if (typeof i.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.g)) x.g = i.g;
     // p y av: de cuando se avisaba desde aquí con «Te tengo presente» (hasta el 26 dic 2026). Se conservan, pero ya no se ven
     if (Number.isInteger(i.p) && i.p > 0) x.p = i.p;   // por quién de La capilla es
@@ -41,26 +38,27 @@ const guardarIntenciones = l => guardar('pl-rezo', l);
 const pidoPor = () => misIntenciones().filter(i => !i.g);
 const doyGracias = () => misIntenciones().filter(i => i.g);
 
-function anadirIntencion(n, m = '') {
-  const nueva = nuevaIntencion(n, m);
-  if (!nueva) return false;
+// gracias: va directa a «Doy gracias por», sin haberla pedido antes
+function anadirIntencion(texto, gracias = false) {
+  const nueva = { n: fraseIntencion(texto), m: '' };
+  if (!nueva.n) return false;
   const l = misIntenciones();
-  if (l.some(i => !i.g && claveIntencion(i) === claveIntencion(nueva))) return false;
-  l.push(nueva); guardarIntenciones(l); return true;
+  if (l.some(i => !!i.g === gracias && claveIntencion(i) === claveIntencion(nueva))) return false;
+  if (gracias) nueva.g = todayISO();
+  l.unshift(nueva); guardarIntenciones(l); return true;   // la última, arriba: se ve que se ha guardado
 }
 function agradecerIntencion(clave) {
   const l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave);
   if (!i) return false;
   i.g = todayISO(); guardarIntenciones(l); return true;
 }
-// Corregir el nombre o el motivo, sin perder su sitio ni lo elegido para el Rosario. false: vacía, o ya hay otra igual
-function cambiarIntencion(clave, n, m = '') {
-  const nueva = nuevaIntencion(n, m); if (!nueva) return false;
-  const k = claveIntencion(nueva), l = misIntenciones(), i = l.find(x => !x.g && claveIntencion(x) === clave);
-  if (!i || l.some(x => x !== i && !x.g && claveIntencion(x) === k)) return false;
-  if (normaTexto(i.n) !== normaTexto(nueva.n)) { delete i.p; delete i.av; }   // ya es otra persona
-  delete i.s; Object.assign(i, nueva); guardarIntenciones(l);
-  if (k !== clave) {
+// Corregir el texto, sin perder su sitio ni lo elegido para el Rosario. false: vacía, o ya hay otra igual
+function cambiarIntencion(clave, texto, gracias = false) {
+  const n = fraseIntencion(texto); if (!n) return false;
+  const k = claveIntencion({ n, m: '' }), l = misIntenciones(), i = l.find(x => !!x.g === gracias && claveIntencion(x) === clave);
+  if (!i || l.some(x => x !== i && !!x.g === gracias && claveIntencion(x) === k)) return false;
+  i.n = n; i.m = ''; delete i.p; delete i.av; guardarIntenciones(l);
+  if (k !== clave && !gracias) {
     const e = guardado('pl-rosario-elegidas', []), r = guardado('pl-rosario-reparto', {});
     if (Array.isArray(e) && e.includes(clave)) guardar('pl-rosario-elegidas', e.map(c => c === clave ? k : c));
     if (r && typeof r === 'object' && clave in r) { r[k] = r[clave]; delete r[clave]; guardar('pl-rosario-reparto', r); }
