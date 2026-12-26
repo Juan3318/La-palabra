@@ -2404,6 +2404,23 @@ test.describe('Mis intenciones: arreglos de la revisión', () => {
 });
 
 test.describe('Hojas', () => {
+  // La × salía con un cuadro rojo (la marca de foco) nada más abrir la hoja (Juan, 26 dic 2026)
+  test('al abrir una hoja, el foco va al título y la × no sale recuadrada', async ({ page }) => {
+    await abrir(page);
+    for (const id of ['share', 'guardadas', 'privacidad', 'intenciones', 'eventos', 'recibir', 'evento']) {
+      const hoja = page.locator('#' + id);
+      await hoja.evaluate(d => d.showModal());
+      const titulo = hoja.locator('.sh-head h2');
+      await expect(titulo, id).toBeFocused();
+      expect(await titulo.evaluate(e => getComputedStyle(e).outlineStyle), id).toBe('none');
+      // Con teclado, la × sigue mostrando su marca
+      await page.keyboard.press('Tab');
+      await expect(hoja.locator('.sh-head .x'), id).toBeFocused();
+      expect(await hoja.locator('.sh-head .x').evaluate(e => getComputedStyle(e).outlineStyle), id).toBe('solid');
+      await hoja.evaluate(d => d.close());
+    }
+  });
+
   test('con una hoja abierta, el fondo no se desplaza', async ({ page }) => {
     await abrir(page);
     const fondo = () => page.evaluate(() => [getComputedStyle(document.documentElement).overflow, getComputedStyle(document.body).overflow]);

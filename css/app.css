@@ -243,6 +243,7 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .sh-grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
 .sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sh-head h2{font:500 25px/1.1 Fraunces,Georgia,serif;margin:0}
+.sh-head h2:focus{outline:none}   /* al abrir, el foco va al título; así la × no sale recuadrada */
 .sh-head .x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:28px;cursor:pointer}
 .sh-sub{margin:0 0 14px;color:var(--mute);font-size:14px}
 .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
