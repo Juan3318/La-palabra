@@ -61,12 +61,15 @@ describe('peticiones en reposo', () => {
 
   it('«Sí, seguid rezando» y «Volver a compartirla» dan otros 14 días, sin avisar a nadie', async () => {
     const [a, b] = await pareja(4);
+    // De noche los avisos esperan en la cola: ahí se ve si «seguir» añade alguno a los de haberla publicado, sea la hora que sea
+    const noche = { ...env, AVISOS_HORA: '23' };
+    const enCola = async id => (await env.DB.prepare('SELECT COUNT(*) n FROM avisos_pendientes WHERE destino = ?').bind(`detalle:${id}`).first()).n;
     for (const dias of [15, 40]) {
-      const id = await publicar(a, dias);
-      expect(await seguir(a, id)).toMatchObject({ estado: 200, datos: { id } });
+      const id = await publicar(a, dias), antes = await enCola(id);
+      expect(await llamar(`/api/peticiones/${id}/seguir`, { metodo: 'POST', cookie: a.cookie, cuerpo: {}, entorno: noche })).toMatchObject({ estado: 200, datos: { id } });
       expect((await ver(a, id)).datos).toMatchObject({ pregunta: false, reposo: false });
       expect((await ver(b, id)).estado).toBe(200);
-      expect((await env.DB.prepare('SELECT COUNT(*) n FROM avisos_pendientes WHERE destino = ?').bind(`detalle:${id}`).first()).n).toBe(0);
+      expect(await enCola(id)).toBe(antes);
     }
   });
 
