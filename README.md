@@ -83,7 +83,7 @@ Cuando archimadrid publique el PDF de un mes nuevo:
 2. En GitHub, entra en la carpeta `data/pdf/` del repositorio.
 3. Pulsa **Add file → Upload files**, elige el PDF y pulsa **Commit changes**. En el iPhone, si no ves «Add file», usa el menú «aA» de Safari → **Solicitar sitio web de escritorio**.
 
-En uno o dos minutos está publicado. Cada móvil busca el PDF del mes en curso y el del siguiente cada vez que se abre con conexión, y avisa con «Ya están las lecturas de…». Puedes subir el del mes siguiente en cuanto salga, y llegará antes de que empiece. No hace falta `nueva-version.py` para esto.
+En uno o dos minutos está publicado. Cada móvil busca el PDF del mes en curso y el del siguiente cada vez que se abre con conexión, y lo guarda sin mostrar ningún aviso. El administrador ve en «Mi perfil» qué hay publicado (lecturas y meditaciones) de este mes y del siguiente. Puedes subir el del mes siguiente en cuanto salga, y llegará antes de que empiece. No hace falta `nueva-version.py` para esto.
 
 Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (por ejemplo `Febrero_2027.pdf`) antes de subirlo.
 

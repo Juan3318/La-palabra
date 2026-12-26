@@ -66,9 +66,10 @@ async function cargarMeditaciones(mes) {
   try { const r = await fetch(`data/meditaciones/${mes}.json`); if (r.ok) orar.meds[mes] = (await r.json()).dias || null; } catch {}
   return orar.meds[mes];
 }
+const meditacionLista = d => !!(d && d.frase && Array.isArray(d.meditacion) && d.meditacion.length);
 function meditacionDe(iso, mass) {
   const m = orar.meds[iso.slice(0, 7)], d = m && m[iso];
-  if (d && d.frase && Array.isArray(d.meditacion) && d.meditacion.length) return { ...d, ia: true };
+  if (meditacionLista(d)) return { ...d, ia: true };
   // Sin meditación preparada: una sencilla con el Evangelio del día
   const ev = mass && visSecs(mass).find(s => s.name.startsWith('Evangelio'));
   return {
@@ -324,7 +325,7 @@ function paso(i) {
     marcarOrado(orar.iso, orar.min);
     t('p', 'ov-amen', med.oracion);
     const bs = t('div', 'ov-btns');
-    const a = elx('button', 'ov-prim', 'Llevarme la palabra hoy'); a.addEventListener('click', () => cerrarOrar());
+    const a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.addEventListener('click', () => cerrarOrar());
     const g = typeof botonGuardar === 'function' ? botonGuardar('p:' + orar.iso, () => itemPalabra(orar.iso), 'esta palabra', true) : '';
     const w = elx('a', 'ov-sec', 'Compartir la palabra por WhatsApp'); w.target = '_blank'; w.rel = 'noopener';
     w.href = 'https://wa.me/?text=' + encodeURIComponent(`«${med.frase}» (${med.cita})\n\nHoy he rezado con esta palabra. Te la regalo.`);

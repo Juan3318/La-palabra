@@ -288,7 +288,55 @@ function pintarMasCapilla() {
   $('#perfilInvitaTxt').textContent = cual.txt; $('#perfilUnirme').textContent = cual.boton;
   $('#perfilInvitaNota').textContent = cual.nota; $('#perfilInvitaNota').hidden = !cual.nota;
   if (typeof pintarResumenAvisos === 'function') pintarResumenAvisos();
-  if (admin) pintarResumen();
+  if (admin) { pintarResumen(); if ($('#perfil').open) pintarPublicado(); }
+  else $('#publicado').replaceChildren();
+}
+
+/* Lo publicado (Juan, 26 dic): qué lecturas y meditaciones hay en la web de este mes y del siguiente.
+   Se pregunta a la web, no al móvil. Primero con HEAD («¿existe?», sin descargar el fichero): la copia sin
+   conexión de la app (sw.js) solo atiende las descargas normales, así que no puede contestar en su lugar. */
+const ESPERA_PUBLICADO = 10_000;
+const pedirPublicado = (ruta, method) => fetch(ruta, { method, cache: method === 'HEAD' ? 'no-store' : 'no-cache', signal: AbortSignal.timeout(ESPERA_PUBLICADO) });
+async function estaPublicado(ruta) {
+  const r = await pedirPublicado(ruta, 'HEAD');
+  if (r.ok) return true;
+  if (r.status === 404) return false;
+  throw new Error('la web contesta ' + r.status);   // un fallo de la web no es un «aún no»
+}
+async function lecturasPublicadas(y, m) {
+  for (const n of pdfNames(y, m)) if (await estaPublicado('data/pdf/' + encodeURIComponent(n))) return true;
+  return false;
+}
+// null: aún no hay fichero; si lo hay, cuántos días del mes están sin preparar (0 = completo).
+async function diasSinMeditacion(y, m) {
+  const mes = `${y}-${String(m).padStart(2, '0')}`, ruta = `data/meditaciones/${mes}.json`;
+  if (!await estaPublicado(ruta)) return null;
+  const r = await pedirPublicado(ruta, 'GET');
+  if (!r.ok) throw new Error('la web contesta ' + r.status);
+  const dias = (await r.json()).dias || {};
+  let faltan = 0;
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) if (!meditacionLista(dias[`${mes}-${String(d).padStart(2, '0')}`])) faltan++;
+  return faltan;
+}
+async function lineaPublicado(y, m) {
+  const nombre = `${mayus(MESES[m - 1])} de ${y}`;
+  // Cada dato va en su trozo para que no se parta entre dos renglones. El ✓ se ve; el lector de pantalla dice «publicadas».
+  const dato = (...t) => ['\u00a0· ', capEl('span', { clase: 'pub-dato' }, ...t)];
+  const hecho = que => dato(`${que} `, capEl('span', { 'aria-hidden': 'true', texto: '✓' }), capEl('span', { clase: 'sr', texto: 'publicadas' }));
+  try {
+    const [lecturas, faltan] = await Promise.all([lecturasPublicadas(y, m), diasSinMeditacion(y, m)]);
+    return [capEl('b', { texto: nombre }), ...(lecturas ? hecho('Lecturas') : dato('Lecturas: aún no')),
+      ...(faltan === 0 ? hecho('Meditaciones') : dato(faltan === null ? 'Meditaciones: aún no' : `Meditaciones: ${faltan === 1 ? 'falta 1 día' : `faltan ${faltan} días`}`))];
+  } catch { return [capEl('b', { texto: nombre }), ...dato('No se puede comprobar ahora')]; }
+}
+let turnoPublicado = 0;
+async function pintarPublicado() {
+  const turno = ++turnoPublicado, ul = $('#publicado'), hoy = parseISO(todayISO());
+  const meses = [0, 1].map(k => new Date(hoy.getFullYear(), hoy.getMonth() + k, 1)).map(f => [f.getFullYear(), f.getMonth() + 1]);
+  if (!ul.children.length) ul.replaceChildren(...meses.map(([y, m]) => capEl('li', {}, capEl('b', { texto: `${mayus(MESES[m - 1])} de ${y}` }), ' · Comprobando…')));
+  const lineas = await Promise.all(meses.map(([y, m]) => lineaPublicado(y, m)));
+  if (turno !== turnoPublicado || !(cap.persona && cap.persona.es_admin)) return;   // otra comprobación más reciente, o ya ha salido
+  ul.replaceChildren(...lineas.map(l => capEl('li', {}, ...l)));
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
 async function pintarResumen() {

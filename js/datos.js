@@ -94,7 +94,7 @@ async function autoMonths() {
   autoLast = Date.now();
   const t = parseISO(todayISO());
   const wanted = [0, 1].map(k => new Date(t.getFullYear(), t.getMonth() + k, 1));
-  const nuevos = [];
+  let llegan = false;
   for (const d of wanted) {
     const y = d.getFullYear(), m = d.getMonth() + 1, key = `${y}-${String(m).padStart(2, '0')}`;
     if (state.months[key]) continue;   // ya lo tiene (descargado o cargado a mano)
@@ -110,17 +110,13 @@ async function autoMonths() {
         addMonth(days, { id, created });
         const warns = LM.check(days); state.months[real].warns = warns;
         idb.put(real, { id, created, days, warns });
-        nuevos.push(real);
+        llegan = true;
         break;
       } catch (e) { console.warn('Descarga automática de', name, e); }
     }
   }
-  if (nuevos.length) {
-    state.booting = false; render();
-    if (nuevos.length === 1 && nuevos[0] === todayISO().slice(0, 7)) return;   // la primera vez que se abre, no hace falta avisar
-    const [y, m] = nuevos.sort().pop().split('-').map(Number);
-    msg(`Ya están las lecturas de ${MESES[m - 1]} de ${y}.`);
-  }
+  // Llegan en silencio, sin aviso (Juan, 26 dic 2026). Qué meses hay publicados lo ve el administrador en su perfil.
+  if (llegan) { state.booting = false; render(); }
 }
 // Si la app se queda abierta en segundo plano, vuelve a mirar al recuperarla (como mucho cada 6 horas)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - autoLast > 6 * 3600e3) autoMonths(); });
