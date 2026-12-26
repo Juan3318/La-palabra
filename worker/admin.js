@@ -6,13 +6,16 @@ import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
 import { avisarPaso, despues } from './avisos.js';
 
+// Los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto. También cada hora (index.js).
+export const limpiarAvisosAdmin = env => env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?')
+  .bind(new Date(Date.now() - 30 * 864e5).toISOString()).run();
+
 // Devuelve la persona administradora, o la respuesta de error que corresponda.
 async function soloAdmin(request, env) {
   const usuario = await leerSesion(env, request);
   if (!usuario) return { respuesta: error('sin-sesion', 401) };
   if (usuario.es_admin !== 1 || usuario.estado !== 'aprobado') return { respuesta: error('no-admin', 403) };
-  // De paso, los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto.
-  await env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?').bind(new Date(Date.now() - 30 * 864e5).toISOString()).run();
+  await limpiarAvisosAdmin(env);
   return { usuario };
 }
 
@@ -47,7 +50,7 @@ export async function decidir(request, env, _jwks, [id, decision], ctx) {
     .bind(new Date().toISOString(), nombre ?? null, Number(id)).run();
   if (meta.changes) {
     await sumarSql(env, 'altas').run().catch(() => {});
-    await despues(ctx, avisarPaso(env, Number(id), admin.nombre));
+    await despues(ctx, avisarPaso(env, Number(id), admin));
   }
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }

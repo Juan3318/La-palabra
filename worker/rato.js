@@ -62,7 +62,7 @@ async function encenderVarias(env, usuario, ids, ctx) {
     try {
       await env.DB.prepare('INSERT INTO resumen_dia (dia, velas) VALUES (?1, ?2) ON CONFLICT (dia) DO UPDATE SET velas = velas + ?2').bind(hoy, nuevas.length).run();
     } catch (e) { console.warn('resumen', 'velas', e); }   // contar nunca estropea la oración
-    await despues(ctx, avisarVelas(env, nuevas, usuario.nombre));
+    await despues(ctx, avisarVelas(env, nuevas, usuario));
   }
   return nuevas;
 }

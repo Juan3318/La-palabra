@@ -20,7 +20,7 @@ export async function presente(request, env, _jwks, _p, ctx) {
     if (!await pasaTope(env, usuario.id, 'presente')) return error('muchos', 429);
     await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(usuario.id, a, ahora.toISOString()).run();
     await sumar(env, 'presentes');
-    await despues(ctx, avisarPresente(env, a, usuario.nombre));   // como mucho uno al día por persona
+    await despues(ctx, avisarPresente(env, a, usuario));   // como mucho uno al día por persona
   }
   return json(null, 204);
 }

@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { entrar, llamar } from './ayuda.js';
+import { app, entrar, llamar } from './ayuda.js';
 
 const idDe = async sub => (await env.DB.prepare('SELECT id FROM usuarios WHERE google_sub = ?').bind(sub).first())?.id;
 const admin = () => entrar({ sub: 'g-admin', email: 'admin@ejemplo.es', given_name: 'Juan' });
@@ -156,6 +156,17 @@ describe('administración', () => {
     expect((await llamar('/api/admin/bajas', { cookie: m.cookie })).estado).toBe(403);
     expect((await llamar('/api/admin/resumen', { cookie: m.cookie })).estado).toBe(403);
     expect((await llamar('/api/admin/bajas', { cookie: a.cookie })).datos).toEqual([]);
+  });
+
+  it('la tarea de cada hora borra los avisos de baja de más de 30 días aunque nadie entre en la administración', async () => {
+    await limpiar();
+    const hace = dias => new Date(Date.now() - dias * 864e5).toISOString();
+    for (const [n, d] of [['Antiguo', 31], ['Reciente', 29]])
+      await env.DB.prepare("INSERT INTO avisos_admin (tipo, nombre, creado_en) VALUES ('baja', ?, ?)").bind(n, hace(d)).run();
+    const tareas = [];
+    await app.scheduled({ cron: '7 * * * *' }, env, { waitUntil: t => tareas.push(t) });
+    await Promise.all(tareas);
+    expect((await env.DB.prepare('SELECT nombre FROM avisos_admin').all()).results.map(r => r.nombre)).toEqual(['Reciente']);
   });
 
   it('el resumen cuenta las solicitudes que esperan', async () => {

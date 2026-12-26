@@ -254,7 +254,7 @@ export async function encenderVelaDe(env, f, usuario, ctx) {
     .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
   if (!meta.changes) return false;
   await sumar(env, 'velas');
-  await despues(ctx, avisarVela(env, f.id, usuario.nombre));
+  await despues(ctx, avisarVela(env, f.id, usuario));
   return true;
 }
 

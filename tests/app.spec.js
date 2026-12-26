@@ -765,6 +765,16 @@ test.describe('App instalable', () => {
     expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8').match(/data privacidad( _headers)? _site/g)).toHaveLength(1);
   });
 
+  test('la privacidad dice lo mismo en la app y en la página pública, también lo de Rosarios, bajas y avisos', () => {
+    const apartados = f => { const h = fs.readFileSync(path.join(RAIZ, f), 'utf8'); return h.slice(h.indexOf('<h3>Quién es el responsable'), h.indexOf('</p>', h.indexOf('<h3>Menores</h3>'))); };
+    const app = apartados('index.html');
+    expect(app).toBe(apartados('privacidad/index.html'));
+    for (const frase of ['quienes pueden verlo ven también el nombre de quienes se unen', 'si sois pocos, alguien podría imaginar que es tuya',
+      'Solo queda un aviso para Juan con tu nombre y la fecha de la baja, que se borra cuando lo ve o, como mucho, a los 30 días.',
+      'Apple, Google, Mozilla o Microsoft', 'Solo se cuenta, de forma anónima, qué partes se usan.']) expect(app).toContain(frase);
+    expect(app).not.toContain('no envía datos a ningún sitio');
+  });
+
   test('la página de privacidad pasa la revisión de accesibilidad', async ({ page }) => {
     const { AxeBuilder } = require('@axe-core/playwright');
     await page.goto('/privacidad/');
@@ -5723,6 +5733,27 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(cap(page).locator('.ros-rosa')).toHaveCount(1);
   });
 
+  test('al elegir «Sin mi nombre» avisa de que, siendo pocos, alguien podría imaginarlo', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click();
+    const aviso = page.getByText('No se dirá que es tuya. Si sois pocos en este Rosario, alguien podría imaginarlo.');
+    await expect(aviso).toBeHidden();
+    await page.getByLabel('Sin mi nombre').check();
+    await expect(aviso).toBeVisible();
+    await expect(page.getByLabel('Sin mi nombre')).toHaveAccessibleDescription(/Si sois pocos/);
+    await auditar(page, 'intención sin mi nombre');
+    await page.getByLabel('Con mi nombre').check();
+    await expect(aviso).toBeHidden();
+  });
+
+  test('al cambiar una intención que ya iba sin nombre, el aviso se ve desde el principio', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ intenciones: [{ texto: 'Por mi entrevista', autor: null, mia: true }] }) } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Cambiar mi intención' }).click();
+    await expect(page.getByText('Si sois pocos en este Rosario, alguien podría imaginarlo.')).toBeVisible();
+  });
+
   test('intención demasiado larga', async ({ page }) => {
     const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
     await abrirRosarioViviente(page);
@@ -6299,6 +6330,23 @@ test.describe('La capilla · Novenas', () => {
     await page.getByRole('button', { name: 'Quitar mi intención' }).click();
     await expect(lista).toHaveCount(2);
     await expect(page.getByRole('button', { name: 'Añadir mi intención' })).toBeVisible();
+  });
+
+  test('en la novena, «Sin mi nombre» también avisa de que, siendo pocos, alguien podría imaginarlo', async ({ page }) => {
+    const sinNombre = NAV({ unido: true, intenciones: [{ texto: 'Por mis hijos', autor: null, mia: true }] });
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [NAV({ unido: true })] }, 'PUT /api/novenas/navidad-2026/intencion': { estado: 200, datos: sinNombre } });
+    await abrirNovena(page);
+    const aviso = page.getByText('No se dirá que es tuya. Si sois pocos en esta novena, alguien podría imaginarlo.'), casilla = page.getByLabel('Sin mi nombre');
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click();
+    await expect(casilla).toBeVisible(); await expect(aviso).toBeHidden();
+    await casilla.check(); await expect(aviso).toBeVisible();
+    await expect(casilla).toHaveAccessibleDescription(/Si sois pocos/);
+    await auditar(page, 'novena, intención sin mi nombre');
+    await casilla.uncheck(); await expect(aviso).toBeHidden();
+    await casilla.check(); await page.getByLabel('Tu intención').fill('Por mis hijos');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Cambiar mi intención' }).click();
+    await expect(aviso).toBeVisible();   // al cambiar una que ya iba sin nombre, desde el principio
   });
 
   test('la de una intención «sin mi nombre» no delata a quien la propone; quien la propone no añade otra', async ({ page }) => {
