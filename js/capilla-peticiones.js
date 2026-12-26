@@ -166,6 +166,12 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
   const personas = p.quienes && p.quienes.length && p.quienes.length !== p.velas ? ` de ${capPlural(p.quienes.length, 'persona', 'personas')}` : '';
   // El emoji es adorno: el lector de pantalla dice solo «5 velas».
   const velas = capEl('span', { clase: 'cap-velas' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), `${capVelasTexto(p.velas)}${personas}`);
+  // En la lista, lo mío dice quién y no cuántas: «Ana y Luis han encendido una vela por ti».
+  if (!detalle && p.mia && p.acompanan) {
+    const a = p.acompanan;
+    if (a.nombres.length) velas.lastChild.textContent = `${capNombres(a)} ${a.nombres.length + a.mas === 1 ? 'ha' : 'han'} encendido una vela por ti`;
+    else velas.hidden = true;   // nadie aún, o ya lo dice la franja
+  }
   if (!p.velas) velas.hidden = true;   // sin velas no se dice «0 velas»: aparece con la primera
   const acciones = capEl('div', { clase: 'cap-tarjeta-btns' });
   if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));

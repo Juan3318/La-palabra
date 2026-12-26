@@ -39,3 +39,9 @@ Se cuenta lo más reciente, junto con lo demás del mismo tipo. Si queda algo de
 - Solo la frase, sin número: propuesta inicial de Claude; Juan prefirió mantener el número.
 - «1 vela nueva»: se entiende, pero no dice quién acompaña. Descartado.
 - Pantalla de notificaciones: un sitio más que atender. Descartado.
+
+## Añadido del mismo día: quién, siempre a la vista
+
+Juan: «A mí me gusta saber quién ha encendido una vela por mí». En la lista, sus peticiones dicen los nombres en lugar del contador («Ana y Luis han encendido una vela por ti»), también cuando el aviso ya se ha apagado. Quien sale en la franja no se repite en esta línea. En las peticiones de los demás sigue solo el número de velas: quién acompaña a cada uno lo sabe solo esa persona.
+
+`GET /api/peticiones` añade `acompanan: { nombres, mas }` a lo propio que aún pide oración.
