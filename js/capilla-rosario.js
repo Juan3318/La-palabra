@@ -310,6 +310,11 @@ function rosMiIntencion(v, cab, hueco, ofrecer) {
     const contar = () => { const n = capLargo(area.value); contador.textContent = `${n} de ${CAP_MAX}`; contador.classList.toggle('cap-error', n > CAP_MAX); area.setAttribute('aria-invalid', String(n > CAP_MAX)); };
     area.addEventListener('input', contar); contar();
     let anonima = mia ? mia.autor === null : false;
+    // Se ve quién se ha unido: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
+    const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'rosAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en este Rosario, alguien podría imaginarlo.' });
+    aviso.hidden = !anonima;
+    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { anonima = true; aviso.hidden = false; });
+    sinNombre.querySelector('input').setAttribute('aria-describedby', 'rosAvisoAnon');
     const guardar = capBoton('Guardar mi intención', async () => {
       const n = capLargo(area.value);
       if (!n) { capDecir('Escribe primero tu intención.', true); area.focus(); return; }
@@ -326,8 +331,8 @@ function rosMiIntencion(v, cab, hueco, ofrecer) {
     caja.replaceChildren(
       capCampo('rosIntencion', 'Tu intención', area, contador),
       capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Con tu nombre?' }),
-        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { anonima = false; }),
-        capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { anonima = true; })),
+        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { anonima = false; aviso.hidden = true; }),
+        sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso)),
       capEl('div', { clase: 'cap-acciones' }, guardar, capBoton('Cancelar', botones, false)));
     area.focus();
   };

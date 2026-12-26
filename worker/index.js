@@ -1,6 +1,6 @@
 // Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
 // en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
-import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes } from './admin.js';
+import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes, limpiarAvisosAdmin } from './admin.js';
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
@@ -99,7 +99,7 @@ export function crearApp({ jwks }) {
     // cada hora sale lo que esperaba del silencio nocturno (solo a partir de las 8:00 de Madrid).
     async scheduled(evento, env, ctx) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
-      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env), avisarUniones(env), cerrarVencidos(env), avisarVisperas(env)]));
+      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), avisarVisperas(env)]));
     },
   };
 }
