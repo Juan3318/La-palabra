@@ -13,7 +13,7 @@ const QUIETA = PET({ id: 4, texto: 'Por mi hermano, que busca trabajo.', creada_
 const NUEVA = PET({ id: 10, texto: 'Por mi examen de enero.', creada_en: hace(3), pregunta: false });
 const PREGUNTA = { id: 8, texto: PET().texto, velas: 3, creada_en: PET().creada_en };
 
-async function preparar(page, { pregunta = PREGUNTA, lista = [NUEVA, PET(), QUIETA], rutas = {}, letra, oscuro } = {}) {
+async function preparar(page, { pregunta = PREGUNTA, mia = PET(), lista = [NUEVA, PET(), QUIETA], rutas = {}, letra, oscuro } = {}) {
   const red = [], errores = [], e = { pregunta };
   page.on('pageerror', x => errores.push(x.message));
   if (oscuro) await page.emulateMedia({ colorScheme: 'dark' });
@@ -29,7 +29,7 @@ async function preparar(page, { pregunta = PREGUNTA, lista = [NUEVA, PET(), QUIE
       numeros: { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: 0 } });
     if (clave === 'GET /api/peticiones') return j(lista);
     const d = clave.match(/^GET \/api\/peticiones\/(\d+)$/);
-    if (d) return j([NUEVA, PET(), QUIETA].find(p => p.id === +d[1]));
+    if (d) return j([NUEVA, mia, QUIETA].find(p => p.id === +d[1]));
     if (/seguir$/.test(clave)) { e.pregunta = null; return j({ id: 8 }); }
     if (/gracias$/.test(clave)) return j({ id: 8 });
     if (/^DELETE/.test(clave)) return r.fulfill({ status: 204, body: '' });
@@ -118,6 +118,14 @@ test('dentro de la petición: la pregunta, «Contar cómo va» y ningún botón 
   for (const n of ['Dar gracias', 'Retirarla', 'Contar cómo va', 'Cambiar el texto']) await expect(boton(page, n)).toHaveCount(1);
   await boton(page, 'Sí, seguid rezando').click();
   await expect(page.locator('#capT')).toHaveText('Seguimos rezando contigo');
+});
+
+test('con una vela nueva: primero quién la ha encendido y, debajo, la pregunta', async ({ page }) => {
+  await preparar(page, { mia: PET({ vista_en: hace(2), quienes: [{ nombre: 'Luis', cuando: hace(1) }] }) }); await abrirMia(page, 8);
+  const vela = page.locator('.cap-mias', { hasText: 'Quién ha encendido vela por ti' });
+  await expect(vela).toHaveCount(1); await expect(vela).toContainText('Luis');
+  expect((await vela.boundingBox()).y).toBeLessThan((await caja(page).boundingBox()).y);
+  await expect(boton(page, 'Sí, seguid rezando')).toBeVisible();
 });
 
 test('en «Mías», lo que reposa va aparte y al final; se puede volver a compartir', async ({ page }) => {

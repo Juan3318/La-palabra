@@ -4725,7 +4725,9 @@ test.describe('La capilla · peticiones', () => {
     const recibido = await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(0, 2, 1, 0) }) } });
     await entrarEnCapilla(page);
     await page.getByRole('button', { name: 'Peticiones, 2 novedades' }).click();
-    await expect(page.getByRole('button', { name: 'Mías, 2 novedades' })).toHaveAttribute('aria-pressed', 'true');
+    // Lo que se está viendo no repite el número: ya lo explica cada tarjeta (Juan, 26 dic).
+    await expect(page.getByRole('button', { name: 'Mías', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Peticiones', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'De la familia', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(page.getByRole('button', { name: 'Gracias, 1 novedad' })).toBeVisible();
     await expect.poll(() => recibido.filter(r => r.clave === 'GET /api/peticiones').map(r => r.busqueda)).toContain('?filtro=mias');
@@ -4735,7 +4737,8 @@ test.describe('La capilla · peticiones', () => {
     await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(1, 2, 0, 0) }) } });
     await entrarEnCapilla(page);
     await page.getByRole('button', { name: 'Peticiones, 3 novedades' }).click();
-    await expect(page.getByRole('button', { name: 'De la familia, 1 novedad' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'De la familia', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Mías, 2 novedades' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('lista: cada tarjeta lleva su número o «Nueva», y las que tienen avisos van primero', async ({ page }) => {
@@ -4745,7 +4748,7 @@ test.describe('La capilla · peticiones', () => {
     const t = page.locator('.cap-tarjeta');
     await expect(t.nth(0)).toContainText('Petición 6'); await expect(t.nth(1)).toContainText('Petición 7'); await expect(t.nth(2)).toContainText('Petición 5');
     await expect(t.nth(0).locator('.cap-tarjeta-num')).toHaveText('3');
-    await expect(t.nth(0).locator('.cap-tarjeta-num')).toHaveAccessibleName('3 novedades');
+    await expect(t.nth(0).locator('.cap-tarjeta-num')).toHaveAccessibleName('3 novedades:');
     await expect(t.nth(1).locator('.cap-nueva')).toHaveText('Nueva');
     await expect(t.nth(2).locator('.cap-tarjeta-num, .cap-nueva')).toHaveCount(0);
     // Al abrir una y volver, el orden se queda aunque ya no tenga aviso
@@ -4757,6 +4760,37 @@ test.describe('La capilla · peticiones', () => {
     // Al salir de la lista y volver a entrar, se ordena de nuevo
     await page.goBack(); await abrirLista(page);
     await expect(t.nth(0)).toContainText('Petición 7'); await expect(t.nth(1)).toContainText('Petición 5');
+  });
+
+  test('lista: el número va con su explicación, y al tocarla se abre la petición con la vela nueva arriba', async ({ page }) => {
+    const mia = { ...MIA, vista_en: HACE(50), quienes: [{ nombre: 'Luis', cuando: HACE(10) }, { nombre: 'Carmen', cuando: HACE(90) }], novedades: [] };
+    await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [{ ...mia, nuevas: 1, ultima: { tipo: 'vela', n: 1, nombres: ['Luis'], mas: 0 } }] }, 'GET /api/peticiones/8': { estado: 200, datos: mia } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const franja = page.getByRole('button', { name: '1 novedad: Luis ha encendido una vela por ti' });
+    await expect(franja.locator('.num-nov')).toHaveText('1');
+    expect((await franja.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await franja.click();
+    await expect(page.locator('#capT')).toHaveText('Tu petición');
+    await expect(page.locator('.cap-tarjeta + .cap-mias')).toBeVisible();   // justo bajo la petición
+    await expect(page.locator('.cap-quienes li').first()).toContainText('Luis');
+  });
+
+  test('lista: cada cosa que pasa tiene su frase', async ({ page }) => {
+    await servidor(page); await entrarEnCapilla(page);
+    const frase = p => page.evaluate(x => capQueHaPasado(x), p);
+    const m = (tipo, n, nombres, mas = 0, nuevas = n) => ({ mia: true, autor: 'Ana', nuevas, ultima: { tipo, n, nombres, mas } });
+    expect(await frase(m('vela', 2, ['Luis', 'Eva']))).toBe('Luis y Eva han encendido una vela por ti');
+    expect(await frase(m('vela', 2, ['Luis']))).toBe('Luis ha encendido 2 velas por ti');
+    expect(await frase(m('vela', 5, ['Luis', 'Eva', 'Bea'], 2))).toBe('Luis, Eva, Bea y 2 personas más han encendido una vela por ti');
+    expect(await frase(m('rezo', 1, ['Luis'], 0, 3))).toBe('Luis sigue rezando por ti, y 2 novedades más');
+    expect(await frase(m('acompano', 2, ['Luis', 'Eva']))).toBe('Luis y Eva te acompañan');
+    expect(await frase(m('gracias', 1, ['Luis']))).toBe('Luis da gracias a Dios contigo');
+    const o = (tipo, n, autor) => ({ mia: false, autor, nuevas: n, ultima: { tipo, n } });
+    expect(await frase(o('novedad', 1, 'María'))).toBe('María cuenta cómo va');
+    expect(await frase(o('novedad', 2, 'María'))).toBe('María ha contado cómo va 2 veces');
+    expect(await frase(o('respuesta', 1, 'María'))).toBe('María da gracias');
+    expect(await frase(o('novedad', 1, null))).toBe('Hay noticias de esta petición');   // sin nombre, sigue sin nombre
+    expect(await frase({ mia: true, nuevas: 2 })).toBe('2 novedades');   // servidor anterior: sin explicación
   });
 
   test('detalle: abrir la tarjeta la marca vista y el número de la barra se vuelve a pedir', async ({ page }) => {
@@ -4807,6 +4841,10 @@ test.describe('La capilla · peticiones', () => {
       await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click();
       await expect(page.locator('.cap-nuevo')).toBeVisible();
       await auditar(page, 'detalle con «Nuevo»');
+      await servidor(page, { 'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, vista_en: HACE(50), quienes: [{ nombre: 'Luis', cuando: HACE(10) }], novedades: [] } } });
+      await page.evaluate(() => capIr('detalle', { id: 8 }));
+      await expect(page.locator('.cap-quienes .cap-nuevo')).toBeVisible();
+      await auditar(page, 'mi petición con una vela nueva');
     });
   }
 
