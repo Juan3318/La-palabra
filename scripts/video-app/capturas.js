@@ -177,15 +177,6 @@ const HORA = '2026-12-13T10:00';
     await p.goBack(); await p.goBack(); await p.locator('.cap-puerta').nth(1).click(); await p.getByRole('button', { name: 'Mías' }).click();
     await p.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click(); await p.locator('#capT').waitFor(); await shot('53-mi-peticion', '#capDarGracias');
   });
-  await paso('presente-intenciones', async () => {
-    await p.click('#navToday'); await p.evaluate(() => scrollTo(0, 0));
-    await p.getByRole('button', { name: /Mis intenciones/ }).first().click(); await p.locator('#inN').waitFor();
-    await p.fill('#inN', 'Por Teresa, que pasa una mala racha');
-    await p.selectOption('#inFamQuien', { label: 'Teresa' }).catch(() => {});
-    await p.check('#inPresente').catch(() => {});
-    await shot('54-te-tengo-presente', '#inPresente');
-    await p.click('#inX');
-  });
   await paso('mis-grupos', async () => {
     await p.click('#moreBtn'); await p.click('#perfilBtn'); await p.locator('#misGrupos').scrollIntoViewIfNeeded(); await shot('55-mas-grupos', '#misGrupos');
     await p.keyboard.press('Escape'); await p.keyboard.press('Escape');

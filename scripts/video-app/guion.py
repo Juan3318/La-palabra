@@ -41,7 +41,7 @@ ESCENAS = [
  ("Mis intenciones", [
   ("En Mis intenciones apuntas por quién quieres rezar.", "En «Mis intenciones» apuntas por quién quieres rezar.", "21-intenciones-boton"),
   ("Escribe el nombre o el motivo, y toca: Añadir.", "Escribe el nombre o el motivo y toca «Añadir».", "22-intenciones"),
-  ("Cuando algo se cumpla, toca: Dar gracias. Todo esto se queda solo en tu móvil.", "Cuando algo se cumpla, toca «Dar gracias». Todo esto se queda solo en tu móvil.", "23-intenciones-lista"),
+  ("Cuando algo se cumpla, tócalo y elige: Dar gracias. Todo esto se queda solo en tu móvil.", "Cuando algo se cumpla, tócalo y elige «Dar gracias». Todo esto se queda solo en tu móvil.", "23-intenciones-lista"),
  ]),
  ("Compartir", [
   ("Para compartir las lecturas, toca Compartir.", "Para compartir las lecturas, toca «Compartir».", "24-compartir-boton"),
@@ -85,7 +85,6 @@ ESCENAS = [
   ("Cuando tu petición tenga respuesta, toca: Ha llegado la respuesta: dar gracias.", "Cuando tu petición tenga respuesta, toca «Ha llegado la respuesta: dar gracias».", "53-mi-peticion"),
  ]),
  ("Te tengo presente", [
-  ("Y si en tus intenciones rezas por alguien de la familia, puedes decirle que le tienes presente. El motivo queda entre tú y Dios.", None, "54-te-tengo-presente"),
   ("En Más puedes revisar tus grupos, o darte de baja y borrar lo tuyo cuando quieras.", "En «Más» puedes revisar tus grupos, o darte de baja y borrar lo tuyo cuando quieras.", "55-mas-grupos"),
  ]),
  ("Cada día", [

@@ -2,6 +2,8 @@
 
 Decisiones de Juan del 9 y 10 dic 2026 (detalle en `docs/mejoras-oracion.md`). Bocetos: https://claude.ai/artifact/5i8GaDW1SSRL9vKeZLq6R1
 
+> La hoja «Mis intenciones» (punto 1) se rediseñó el 26 dic: `2026-12-26-mis-intenciones-design.md`.
+
 ## Qué cambia para quien usa la app
 
 1. **Mis intenciones**: fila nueva en el bloque «Orar» de la portada («Mis intenciones · Pides por N · Das gracias por M»), de día y de noche. Abre una hoja con:
