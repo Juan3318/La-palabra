@@ -25,13 +25,13 @@ Ficheros: `migrations/0015_reposo.sql`, `worker/peticiones.js`, `worker/capilla.
 - La ficha del autor lleva `pregunta` y `reposo` (booleanos) si pide oración.
 - `GET /api/capilla` → `pregunta: { id, texto, velas, creada_en } | null`, la más antigua.
 - `POST /api/peticiones/:id/seguir` → 200 `{ id }`; 404 si no es suya; 400 si ya es de gracias.
-- [ ] Pruebas en rojo · [ ] código · [ ] en verde con toda la batería del servidor · [ ] commit
+- [x] Pruebas en rojo · [x] código · [x] en verde con toda la batería del servidor · [x] commit
 
 ## Tarea 2: pantallas
 Ficheros: `js/capilla-reposo.js` (nuevo), `js/capilla-entrada.js`, `js/capilla-peticiones.js`, `css/app.css`, `index.html`, `sw.js`, README; prueba `tests/reposo.spec.js`.
 - `capPregunta(p, { entrada })`, `capEnReposo(p)`, `capListaReposo(lista)`, `capSeguir(id, tipo)`; cierres `sigue` y `vuelve`.
-- [ ] Pruebas en rojo (incluye axe en claro y noche, 360 px con letra al máximo, error de red) · [ ] código · [ ] en verde · [ ] commit
+- [x] Pruebas en rojo (incluye axe en claro y noche, 360 px con letra al máximo, error de red) · [x] código · [x] en verde · [x] commit
 
 ## Tarea 3: privacidad y cierre
-- [ ] Frase de privacidad en `index.html`, `privacidad/index.html` y `docs/texto-legal-capilla.md`.
-- [ ] Capturas reales frente a los bocetos · [ ] toda la batería · [ ] revisión del cambio · [ ] subir la rama.
+- [x] Frase de privacidad en `index.html`, `privacidad/index.html` y `docs/texto-legal-capilla.md`.
+- [x] Capturas reales frente a los bocetos · [x] toda la batería · [x] revisión del cambio · [x] subir la rama.

@@ -230,7 +230,8 @@ CAP_PANTALLAS.peticiones = d => {
     hueco.removeAttribute('aria-busy');
     // Mirar la lista no marca nada como visto: solo abrir cada tarjeta.
     const [vacio, accion] = CAP_VACIO[pest][filtro];
-    hueco.replaceChildren(...(estas.length ? estas.map(p => capTarjeta(p))
+    const reposan = estas.filter(p => p.reposo), activas = estas.filter(p => !p.reposo);
+    hueco.replaceChildren(...(estas.length ? [...activas.map(p => capTarjeta(p)), ...(reposan.length ? [capListaReposo(reposan)] : [])]
       : [capEl('div', { clase: 'cap-vacio-box' },
           capEl('p', { clase: 'cap-vacio', texto: vacio }),
           accion === 'pide' ? capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true)
@@ -268,10 +269,13 @@ CAP_PANTALLAS.detalle = d => {
     const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
     // Sin novedades no hay sección: replaceChildren pintaría «null» como texto.
     const mia = p.mia ? capMiPeticion(p) : {};
+    // A los 14 días, la pregunta; sin respuesta, en reposo (capilla-reposo.js). «gracias»: se viene de tocar «Dar gracias» en la entrada.
+    const pregunta = p.reposo ? capEnReposo(p) : p.pregunta ? capPregunta(p, { conGracias: !!d.gracias }) : null;
+    if (d.gracias) { delete d.gracias; try { history.replaceState({ ...history.state, datos: d }, ''); } catch {} }
     // Si se reza un Rosario viviente por esta petición, se llega a él desde aquí.
     const ros = p.rosario_id ? capEl('button', { type: 'button', clase: 'btn ros-enlace', on: () => capIr('rosario', { id: p.rosario_id }) },
       capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Rosario de la familia', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })) : null;
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), ros, mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
+    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), ros, pregunta, mia.acciones, capNovedades(p), mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];
@@ -290,14 +294,16 @@ function capMiPeticion(p) {
   // Dadas las gracias no queda nada que hacer aquí (decisión de Juan, 18 dic): ni contar ni cambiar el texto.
   const botones = () => hueco.replaceChildren(
     // «Contar cómo va» y «Dar gracias» al mismo nivel (decisión de Juan): mismo aspecto, uno junto al otro.
-    capEl('div', { clase: 'cap-par' },
-      capBoton('Contar cómo va', () => capFormNovedad(p, hueco, botones), false, 'capContar'),
-      capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')),
+    // Cuando la app ya pregunta si se sigue rezando, «Dar gracias» y «Retirarla» están en la pregunta y aquí no se repiten.
+    p.pregunta ? capBoton('Contar cómo va', () => capFormNovedad(p, hueco, botones), false, 'capContar')
+      : capEl('div', { clase: 'cap-par' },
+        capBoton('Contar cómo va', () => capFormNovedad(p, hueco, botones), false, 'capContar'),
+        capBoton('Dar gracias', () => capFormGracias(p, hueco, botones), false, 'capDarGracias')),
     capEl('button', { type: 'button', clase: 'btn link cap-cambiar', id: 'capCambiar', texto: 'Cambiar el texto', on: () => capFormCambiar(p, hueco, botones) }));
   if (p.estado === 'pide') botones();
   const retirar = capEl('div', { clase: 'cap-mias-acc cap-retirar' },
     capEl('button', { clase: 'btn cap-peligro', type: 'button', id: 'capRetirar', texto: 'Retirarla', on: () => capRetirar(p) }));
-  return { acciones: p.estado === 'pide' ? hueco : null, velas, retirar };
+  return { acciones: p.estado === 'pide' && !p.reposo ? hueco : null, velas, retirar: p.pregunta ? null : retirar };
 }
 function capFormGracias(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capRespuesta', rows: '3' });
@@ -340,11 +346,12 @@ function capFormCambiar(p, hueco, volver) {
   hueco.replaceChildren(capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
   area.focus();
 }
-async function capRetirar(p) {
+// alRetirar: qué hacer después, en lugar de volver atrás (en la entrada no hay adónde volver).
+async function capRetirar(p, alRetirar = null) {
   if (!await capConfirmar('¿Retirarla?', 'Se borrará para todos, con sus velas. No se puede deshacer.', 'Retirarla')) return;
   let r = null;
   try { r = await api(`/api/peticiones/${p.id}`, { metodo: 'DELETE' }); } catch {}
-  if (r && (r.estado === 204 || r.estado === 404)) { capNav.aviso = 'Se ha retirado.'; capAtras(); return; }
+  if (r && (r.estado === 204 || r.estado === 404)) { if (alRetirar) alRetirar(); else { capNav.aviso = 'Se ha retirado.'; capAtras(); } return; }
   if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
   capDecir('No se ha podido retirar. Inténtalo de nuevo.', true);
 }

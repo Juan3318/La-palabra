@@ -183,6 +183,7 @@ CAP_PANTALLAS.portada = () => {
         capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.')));
       capAvisosVistos('/api/capilla/vista', {});   // ya se ha leído aquí: deja de contar en la barra
     }
+    if (d.pregunta) medio.append(capPregunta(d.pregunta, { entrada: true }));   // capilla-reposo.js
     if (d.acompanar) medio.append(capAcompanar(d.acompanar));
     if (d.rato > 0) medio.append(capEl('section', { clase: 'cap-rato-inv', 'aria-labelledby': 'capRatoT' },
       capEl('h2', { clase: 'cap-h2', id: 'capRatoT', texto: 'Un rato por todos' }),
@@ -229,6 +230,8 @@ const CAP_CIERRES = {
   contar: ['Gracias por contarlo', 'Quienes te acompañan ya saben cómo va.'],
   vela: ['Tu vela está encendida', ''],
   todas: ['Tu vela está encendida', 'Por todas las intenciones de la familia.'],
+  sigue: ['Seguimos rezando contigo', 'Tu petición sigue en La capilla. No la llevas a solas.'],
+  vuelve: ['Volvemos a rezar contigo', 'Tu petición está otra vez en La capilla. No la llevas a solas.'],
 };
 // Vuelve a la entrada quitando del historial lo que hubiera encima.
 function capAPortada() {

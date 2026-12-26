@@ -27,7 +27,7 @@ Que en La capilla se rece por lo que sigue vivo, y que quien pidió recuerde dar
 Las peticiones que ya tengan 14 días reciben los 7 días de margen completos desde la publicación.
 
 ## Privacidad
-El texto se conserva más tiempo que si se borrara, siempre cifrado y mientras la persona sea miembro, como ya dice la página de privacidad. Añadir una frase: «Las peticiones que dejas sin respuesta pasan a reposo: solo las ves tú, hasta que las retires.» Conviene que la vea el área jurídica con el siguiente repaso.
+El texto se conserva más tiempo que si se borrara, siempre cifrado y mientras la persona sea miembro, como ya dice la página de privacidad. Añadir una frase: «Si una petición lleva semanas abierta y no dices si seguimos rezando, pasa a reposo: solo la ves tú, hasta que la retires o vuelvas a compartirla.» Conviene que la vea el área jurídica con el siguiente repaso.
 
 ## Enfoques
 - **Elegido: calcular el reposo por fechas.** Cada petición guarda cuándo se renovó por última vez, y el servidor decide al consultarla. No depende de una tarea nocturna que pueda fallar, y volver a compartir es solo cambiar una fecha.
