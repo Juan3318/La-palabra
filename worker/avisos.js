@@ -124,7 +124,8 @@ async function enviarA(env, usuarioId, { cuerpo, destino }) {
   }));
 }
 
-// Reparte avisos: [{ a, nivel: 'todo' | 'mio', cuerpo, destino }]. «todo» solo llega a quien eligió «Todo
+// Reparte avisos: [{ a, nivel: 'todo' | 'mio', cuerpo, destino, de }]. «de» es el id de quien lo provoca, si el aviso
+// lleva su nombre: si se va antes de las 8:00, su aviso en espera se borra con él (migrations/0014). «todo» solo llega a quien eligió «Todo
 // lo de la familia»; «mio» también a quien eligió «Solo lo que me piden a mí». Nunca lanza errores.
 export async function avisar(env, lista) {
   try {
@@ -137,7 +138,7 @@ export async function avisar(env, lista) {
     if (!van.length) return;
     if (deNoche(env)) {
       const ahora = new Date().toISOString();
-      await env.DB.batch(van.map(x => env.DB.prepare('INSERT INTO avisos_pendientes (usuario_id, cuerpo, destino, creado_en) VALUES (?, ?, ?, ?)').bind(x.a, x.cuerpo, x.destino, ahora)));
+      await env.DB.batch(van.map(x => env.DB.prepare('INSERT INTO avisos_pendientes (usuario_id, cuerpo, destino, creado_en, de_id) VALUES (?, ?, ?, ?, ?)').bind(x.a, x.cuerpo, x.destino, ahora, x.de ?? null)));
       return;
     }
     await Promise.all(van.map(x => enviarA(env, x.a, x)));
@@ -208,12 +209,12 @@ export async function avisarNovedad(env, peticionId) {
   return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
 }
 
-// Una vela por lo de otro: al autor, como mucho una vez cada 3 horas por petición.
+// Una vela por lo de otro («quien» es la persona, { id, nombre }): al autor, como mucho una vez cada 3 horas por petición.
 export async function avisarVela(env, peticionId, quien) {
   const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
   const p = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ? WHERE id = ? AND (vela_avisada_en IS NULL OR vela_avisada_en < ?) RETURNING autor_id`)
     .bind(new Date().toISOString(), peticionId, desde).first();
-  if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`, destino: `detalle:${peticionId}` }]);
+  if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} ha encendido una vela por ti 🕯️`, destino: `detalle:${peticionId}` }]);
 }
 
 // La vela por todas (Un rato por todos): un solo aviso por autor, aunque haya encendido en varias peticiones suyas,
@@ -225,14 +226,15 @@ export async function avisarVelas(env, ids, quien) {
     AND (vela_avisada_en IS NULL OR vela_avisada_en < ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
   const porAutor = new Map();
   for (const r of results) porAutor.set(r.autor_id, [...(porAutor.get(r.autor_id) || []), r.id]);
-  return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`,
+  return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} ha encendido una vela por ti 🕯️`,
     destino: suyas.length === 1 ? `detalle:${suyas[0]}` : 'capilla' })));
 }
 
-export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${quien} te tiene presente en su oración ❤️`, destino: 'capilla' }]);
-export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
+export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} te tiene presente en su oración ❤️`, destino: 'capilla' }]);
+export const avisarSolicitud = async (env, quien) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} pide entrar en La capilla.`, destino: 'admin' })));
+// Sin «de»: tiene que llegar aunque la persona ya no esté.
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
-export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${admin} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
+export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', de: admin.id, cuerpo: `${admin.nombre} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
 
 /* ---------- Rosario viviente (nunca con el texto de la petición) ---------- */
 // La invitación: { rosario, anonima, autor, autor_id, todos, ids }.
@@ -262,6 +264,7 @@ export async function avisarAyuda(env, { rosario, peticion }) {
 }
 
 // Los avisos en cola (esperando a las 8:00) de lo que ha escrito esta persona: sus peticiones y sus Rosarios.
+// (Los que llevan su nombre por un gesto suyo, como una vela, se borran solos: ver «de» en avisar.)
 // Se borran con ella al darse de baja, para que nadie reciba por la mañana un aviso de algo que ya no existe.
 export const borrarColaDeAutor = (env, uid) => env.DB.prepare(`DELETE FROM avisos_pendientes WHERE destino IN (
   SELECT 'detalle:' || id FROM peticiones WHERE autor_id = ?1

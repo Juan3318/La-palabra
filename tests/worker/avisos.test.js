@@ -2,7 +2,8 @@
 // Cada aviso se descifra aquí como lo haría el móvil (RFC 8291), para comprobar el texto real.
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { entrar, llamar, miembro } from './ayuda.js';
+import { cookieDe, entrar, llamar, miembro } from './ayuda.js';
+import { tokenDePrueba } from './claves-prueba.js';
 import { enviarPendientes } from '../../worker/avisos.js';
 
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -324,5 +325,49 @@ describe('revisión de seguridad', () => {
   it('con la clave rota, pedir la clave no rompe el servidor', async () => {
     const r = await llamar('/api/avisos/clave', { entorno: { ...env, AVISOS_CLAVE: '{' } });
     expect(r.estado).toBe(503);
+  });
+});
+
+describe('al irse una persona, los avisos en espera que llevan su nombre se van con ella', () => {
+  const noche = { ...env, AVISOS_HORA: '23' };
+  const cola = async id => (await env.DB.prepare('SELECT cuerpo FROM avisos_pendientes WHERE usuario_id = ? ORDER BY id').bind(id).all()).results.map(r => r.cuerpo);
+  const publicar = async quien => (await llamar('/api/peticiones', { metodo: 'POST', cookie: quien.cookie, entorno: noche, cuerpo: { estado: 'pide', texto: 'x', anonima: false, para: { todos: true } } })).datos.id;
+  const deNoche = (ruta, quien, cuerpo = {}) => llamar(ruta, { metodo: 'POST', cookie: quien.cookie, entorno: noche, cuerpo });
+  const admin = async sub => { const j = await miembro(sub, 'Juan'); await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(j.id).run(); return j; };
+
+  it('la vela y «te tengo presente», y no los de otra persona con el mismo nombre', async () => {
+    const a = await miembro('g-av-ir-a', 'Ana'), luis = await miembro('g-av-ir-b', 'Luis'), otroLuis = await miembro('g-av-ir-c', 'Luis');
+    const id = await publicar(a);
+    await conMovil(a);
+    expect((await deNoche(`/api/peticiones/${id}/vela`, luis)).estado).toBeLessThan(300);
+    expect((await deNoche('/api/presente', luis, { a: a.id })).estado).toBe(204);
+    expect((await deNoche('/api/presente', otroLuis, { a: a.id })).estado).toBe(204);
+    expect(await cola(a.id)).toHaveLength(3);
+    expect((await llamar('/api/yo', { metodo: 'DELETE', cookie: luis.cookie })).estado).toBe(204);
+    expect(await cola(a.id)).toEqual(['Luis te tiene presente en su oración ❤️']);
+  });
+
+  it('la vela por todas, también cuando es el administrador quien da de baja', async () => {
+    const j = await admin('g-av-ir-j1'), a = await miembro('g-av-ir-d', 'Ana'), luis = await miembro('g-av-ir-e', 'Luis');
+    const id = await publicar(a);
+    expect((await deNoche('/api/rato/velas', luis, { ids: [id] })).estado).toBeLessThan(300);
+    expect((await cola(a.id)).filter(c => c.startsWith('Luis'))).toHaveLength(1);
+    expect((await llamar(`/api/admin/miembros/${luis.id}`, { metodo: 'DELETE', cookie: j.cookie })).estado).toBe(204);
+    expect((await cola(a.id)).filter(c => c.startsWith('Luis'))).toEqual([]);
+  });
+
+  it('quien retira su solicitud: ya no queda «pide entrar»', async () => {
+    const j = await admin('g-av-ir-j2');
+    const credential = await tokenDePrueba({ sub: 'g-av-ir-f', given_name: 'Rita' });
+    const r = await llamar('/api/entrar', { metodo: 'POST', entorno: noche, cuerpo: { credential, consentimiento: 'borrador-1' } });
+    expect(await cola(j.id)).toContain('Rita pide entrar en La capilla.');
+    expect((await llamar('/api/yo', { metodo: 'DELETE', cookie: cookieDe(r.setCookie) })).estado).toBe(204);
+    expect(await cola(j.id)).not.toContain('Rita pide entrar en La capilla.');
+  });
+
+  it('el aviso de la propia baja sí espera: Juan se entera', async () => {
+    const j = await admin('g-av-ir-j3'), luis = await miembro('g-av-ir-g', 'Lucas');
+    await llamar('/api/yo', { metodo: 'DELETE', cookie: luis.cookie, entorno: noche });
+    expect(await cola(j.id)).toContain('Lucas se ha dado de baja.');
   });
 });
