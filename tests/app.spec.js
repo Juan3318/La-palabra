@@ -2200,20 +2200,55 @@ test.describe('Mis intenciones: pantalla', () => {
   const abrirLista = async page => { await page.click('#orarHome .orar-intenciones'); await expect(page.locator('#intenciones')).toBeVisible(); };
   const TRES = [{ n: 'Mamá', m: 'La operación' }, { n: 'Por Luis', m: '' }, { n: 'Los abuelos', m: '' }];
 
-  test('la primera vez: una sola pregunta a la vista, y al añadir aparece la lista', async ({ page }) => {
+  test('por alguien, por un motivo o por las dos cosas: con uno basta', async ({ page }) => {
     await abrir(page); await abrirLista(page);
-    const hoja = page.locator('#intenciones');
-    await expect(hoja).toContainText('Entre Dios y tú. Nadie más las ve.');
-    await expect(hoja.locator('input')).toHaveCount(1);
-    await expect(hoja.getByRole('button', { name: 'Rezar' })).toHaveCount(0);
+    const hoja = page.locator('#intenciones'), una = page.locator('#intencion');
+    await expect(hoja).toContainText('Rellena uno de los dos, o los dos.');
+    await expect(hoja.getByRole('button', { name: 'Rezar ahora' })).toHaveCount(0);
     await hoja.getByRole('button', { name: 'Añadir' }).click();
-    await expect(page.locator('#toast')).toHaveText('Escribe por quién o por qué quieres rezar.');
-    await hoja.getByLabel('¿Por quién o por qué quieres rezar?').fill('Mamá');
+    await expect(hoja.getByRole('alert')).toHaveText('Escribe un nombre o un motivo.');
+    await hoja.getByLabel('Por un motivo').fill('Mi casa');   // le pasó a Juan: solo el motivo no se podía guardar
+    await expect(hoja.getByRole('alert')).toBeEmpty();
     await hoja.getByRole('button', { name: 'Añadir' }).click();
-    await expect(hoja.locator('#inEstado')).toContainText('«Mamá» ya está en tus intenciones.');
-    await expect(hoja.locator('#inPido li')).toHaveCount(1);
-    await expect(hoja.locator('input')).toHaveCount(0);
-    await expect(hoja.getByRole('button', { name: 'Rezar ahora' })).toBeVisible();
+    await expect(hoja.locator('#inEstado')).toContainText('«Mi casa» ya está en tus intenciones.');
+    for (const [n, m] of [['Mamá', ''], ['Luis', 'Que encuentre trabajo']]) {
+      await hoja.getByRole('button', { name: '+ Añadir' }).click();
+      await una.getByLabel('Por alguien').fill(n); await una.getByLabel('Por un motivo').fill(m);
+      await una.getByRole('button', { name: 'Guardar' }).click();
+      await expect(una).toBeHidden();
+    }
+    const TODAS = [{ n: 'Mi casa', m: '', s: 1 }, { n: 'Mamá', m: '' }, { n: 'Luis', m: 'Que encuentre trabajo' }];
+    expect(await guardadas(page)).toEqual(TODAS);
+    expect(await page.evaluate(() => misIntenciones())).toEqual(TODAS);
+    // La copia de seguridad conserva cuál es un motivo
+    expect(await page.evaluate(() => validarCopia({ app: COPIA_APP, tipo: 'copia', datos: { 'pl-rezo': localStorage.getItem('pl-rezo') } })['pl-rezo'])).toEqual(TODAS);
+    // Al cambiarla, el motivo está en su sitio y se le puede poner nombre
+    await hoja.getByRole('button', { name: 'Mi casa' }).click(); await una.getByRole('button', { name: 'Cambiar' }).click();
+    await expect(una.getByLabel('Por alguien')).toHaveValue(''); await expect(una.getByLabel('Por un motivo')).toHaveValue('Mi casa');
+    await una.getByLabel('Por alguien').fill('Ana'); await una.getByRole('button', { name: 'Guardar' }).click();
+    expect((await guardadas(page))[0]).toEqual({ n: 'Ana', m: 'Mi casa' });
+  });
+
+  test('un motivo se reza con sus palabras, y en «Orar» no ofrece WhatsApp', async ({ page }) => {
+    await conLista(page, [{ n: 'Tener paciencia', m: '', s: 1 }, { n: 'Luis', m: '' }]);
+    await abrir(page); await abrirLista(page);
+    await page.click('#inRezar');
+    await expect(page.locator('#orar').getByRole('heading')).toHaveText('Señor, te confío Tener paciencia');
+    await page.goBack(); await expect(page.locator('#orar')).toBeHidden();
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect(page.locator('.ov-lista li')).toHaveCount(2);
+    await expect(page.locator('.ov-lista li', { hasText: 'Tener paciencia' }).locator('.ov-wa')).toHaveCount(0);
+    await expect(page.locator('.ov-lista li', { hasText: 'Luis' }).locator('.ov-wa')).toHaveCount(1);
+    await page.locator('.ov-add').getByLabel('Por qué motivo').fill('Mi casa'); await page.locator('.ov-add button').click();
+    await expect(page.locator('.ov-lista li')).toHaveCount(3);
+  });
+
+  test('los avisos de error se leen también de noche', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await abrir(page);
+    await page.evaluate(() => msg('Prueba', true));
+    expect(await page.locator('#toast').evaluate(e => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor])).toEqual(['rgb(255, 255, 255)', 'rgb(140, 29, 24)']);
   });
 
   test('añadir con motivo, repetida, dar gracias con animación y quitar con «Deshacer»', async ({ page }) => {
@@ -2223,11 +2258,11 @@ test.describe('Mis intenciones: pantalla', () => {
     await expect(fila).toContainText('Pides por 1 · Das gracias por 0');
     await abrirLista(page);
     await hoja.getByRole('button', { name: '+ Añadir' }).click();
-    await una.getByLabel('¿Por quién o por qué quieres rezar?').fill('luis');
+    await una.getByLabel('Por alguien').fill('luis');
     await una.getByRole('button', { name: 'Guardar' }).click();
-    await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
-    await una.getByLabel('¿Por quién o por qué quieres rezar?').fill('Ana');
-    await una.getByLabel('Motivo, si quieres').fill('Salud');
+    await expect(page.locator('.in-fallo')).toHaveText('Ya la tienes en la lista.');
+    await una.getByLabel('Por alguien').fill('Ana');
+    await una.getByLabel('Por un motivo').fill('Salud');
     await una.getByRole('button', { name: 'Guardar' }).click();
     await expect(una).toBeHidden();
     await expect(hoja.locator('#inPido li')).toHaveCount(2);
@@ -2258,7 +2293,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await expect(page.locator('#inN')).toHaveValue('Mamá'); await expect(page.locator('#inM')).toHaveValue('La operación');
     await page.fill('#inN', 'los abuelos'); await page.fill('#inM', '');
     await page.click('#intencion .btn.primary');
-    await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');   // no se junta con otra sin querer
+    await expect(page.locator('.in-fallo')).toHaveText('Ya la tienes en la lista.');   // no se junta con otra sin querer
     await page.fill('#inN', 'Mamá'); await page.fill('#inM', 'Que se recupere');
     await page.click('#intencion .btn.primary');
     await expect(page.locator('#inPido li').first()).toContainText('Que se recupere');
@@ -2277,12 +2312,12 @@ test.describe('Mis intenciones: pantalla', () => {
     await expect(page.locator('#intenciones')).toBeHidden(); await expect(page.locator('#orarHome')).toBeVisible();
   });
 
-  test('«Rezar por ellos»: de una en una, con final, y vuelve a Hoy sin dejar pasos de más', async ({ page }) => {
+  test('«Rezar ahora»: de una en una, con final, y vuelve a Hoy sin dejar pasos de más', async ({ page }) => {
     await conLista(page, [...TRES, { n: 'Marta', m: '', g: '2026-12-01' }]);
     const errores = await abrir(page);
     const pasos = await page.evaluate(() => history.length);
     await abrirLista(page);
-    await page.getByRole('button', { name: 'Rezar por ellos' }).click();
+    await page.getByRole('button', { name: 'Rezar ahora' }).click();
     const ov = page.locator('#orar'), amen = ov.getByRole('button', { name: /^Amén/ });
     await expect(page.locator('#intenciones')).toBeHidden();
     await expect(ov).toContainText('1 de 3');
@@ -2306,7 +2341,7 @@ test.describe('Mis intenciones: pantalla', () => {
     expect(errores).toEqual([]);
   });
 
-  test('«Atrás» a mitad de «Rezar por ellos» lleva a Hoy', async ({ page }) => {
+  test('«Atrás» a mitad de «Rezar ahora» lleva a Hoy', async ({ page }) => {
     await conLista(page, TRES);
     await abrir(page); await abrirLista(page);
     await page.click('#inRezar'); await expect(page.locator('#orar')).toBeVisible();
@@ -2433,7 +2468,7 @@ test.describe('Lo de hoy y lo de ayer', () => {
     for (let k = 0; k < 5; k++) await page.click('#ovSig');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
     await expect(page.locator('.ov-lista li')).toContainText('Luis');
-    await page.locator('.ov-add').getByLabel('Nombre').fill('luis'); await page.locator('.ov-add button').click();
+    await page.locator('.ov-add').getByLabel('Por quién').fill('luis'); await page.locator('.ov-add button').click();
     await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
   });
@@ -4479,7 +4514,7 @@ test.describe('La capilla · peticiones', () => {
     await abrir(page, { ruta: '/?capilla=1' });
     await page.evaluate(() => abrirIntenciones());
     await expect(page.locator('#inN')).toBeVisible();
-    await expect(page.getByText('O toca un nombre de la familia')).toHaveCount(0);
+    await expect(page.getByText('O toca a alguien de la familia')).toHaveCount(0);
     expect(recibido.filter(r => r.clave === 'GET /api/familia')).toHaveLength(0);
   });
 

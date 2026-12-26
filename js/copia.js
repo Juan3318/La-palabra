@@ -74,7 +74,7 @@ function validarCopia(o) {
   for (const [k, v] of Object.entries(o.datos)) {
     if (!COPIA_CLAVES.includes(k) || typeof v !== 'string' || v.length > 200_000) continue;   // lo desconocido se ignora
     if (COPIA_DIAS.includes(k)) { const x = json(v, null); if (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) ok[k] = x; }
-    else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, 40), m: typeof p.m === 'string' ? p.m.slice(0, 60) : '', ...(typeof p.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.g) ? { g: p.g } : {}) })); }
+    else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, p.s === 1 ? MAX_MOTIVO : MAX_QUIEN), m: typeof p.m === 'string' ? p.m.slice(0, MAX_MOTIVO) : '', ...(p.s === 1 ? { s: 1 } : {}), ...(typeof p.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.g) ? { g: p.g } : {}) })); }
     else if (k === 'pl-eventos') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.map(normalizarEvento).filter(Boolean); }
     else if (k === 'pl-guardadas') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(g => g && typeof g.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.iso) && typeof g.titulo === 'string'); }
     else ok[k] = v;

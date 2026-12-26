@@ -1,5 +1,5 @@
 /* intenciones-ui.js — Pantallas de «Mis intenciones»: la fila del bloque «Orar», la hoja con
-   «Pido por» y «Doy gracias por», «Rezar por ellos» y la animación de gratitud que se usa en toda la app.
+   «Pido por» y «Doy gracias por», «Rezar ahora» y la animación de gratitud que se usa en toda la app.
    Es para rezar a solas: desde aquí no se avisa a nadie. Lo de rezar con los demás está en La capilla.
    Diseño: docs/superpowers/specs/2026-12-26-mis-intenciones-design.md
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
@@ -11,7 +11,7 @@ const ICONO_INTENCIONES = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="non
 function filaIntenciones() {
   const b = elx('button', 'orar-intenciones');
   const ic = elx('span', 'orar-rosario-i'); ic.innerHTML = ICONO_INTENCIONES;
-  const tx = elx('span'); tx.append(elx('b', null, 'Mis intenciones'), elx('small', null, pidoPor().length || doyGracias().length ? `Pides por ${pidoPor().length} · Das gracias por ${doyGracias().length}` : 'Apunta por quién quieres rezar'));
+  const tx = elx('span'); tx.append(elx('b', null, 'Mis intenciones'), elx('small', null, pidoPor().length || doyGracias().length ? `Pides por ${pidoPor().length} · Das gracias por ${doyGracias().length}` : 'Por alguien o por un motivo'));
   b.append(ic, tx, elx('span', 'orar-rosario-flecha', '›'));
   b.firstChild.setAttribute('aria-hidden', 'true'); b.lastChild.setAttribute('aria-hidden', 'true');
   b.addEventListener('click', abrirIntenciones);
@@ -45,9 +45,8 @@ function pintarIntenciones(recien) {
     if (recien && claveIntencion(i) === recien) requestAnimationFrame(() => { li.scrollIntoView({ block: 'nearest' }); animarGracias(li); });
     return li;
   }));
-  $('#inRezar').textContent = pido.length === 1 ? 'Rezar ahora' : 'Rezar por ellos';
   $('#inLlena').hidden = !pido.length; $('#inGraciasBloque').hidden = !agr.length;
-  // Sin nada por lo que pedir, la pregunta está a la vista: no hay que buscar dónde se añade
+  // Sin nada por lo que pedir, el formulario está a la vista: no hay que buscar dónde se añade
   $('#inVacia').replaceChildren(...(pido.length ? [] : [formIntencion({ boton: 'Añadir', alGuardar: anadida })]));
 }
 // Cada fila es un solo botón: todo lo que se puede hacer con ella está dentro
@@ -78,9 +77,9 @@ function abrirHoja1(titulo, nodos) {
   if (!in1Dlg.open) in1Dlg.showModal();
   in1Dlg.scrollTop = 0; $('#in1T').focus({ preventScroll: true });
 }
-function abrirAnadir() { abrirHoja1('Añadir', [formIntencion({ motivo: true, boton: 'Guardar', alGuardar: n => { in1Dlg.close(); anadida(n); } })]); }
+function abrirAnadir() { abrirHoja1('Añadir', [formIntencion({ boton: 'Guardar', alGuardar: n => { in1Dlg.close(); anadida(n); } })]); }
 function abrirCambiar(i) {
-  abrirHoja1('Cambiar', [formIntencion({ motivo: true, boton: 'Guardar', de: i, alGuardar: () => { in1Dlg.close(); pintarIntenciones(); decirIntencion('Cambio guardado.'); inDlg.scrollTop = 0; alaLista(); } })]);
+  abrirHoja1('Cambiar', [formIntencion({ boton: 'Guardar', de: i, alGuardar: () => { in1Dlg.close(); pintarIntenciones(); decirIntencion('Cambio guardado.'); inDlg.scrollTop = 0; alaLista(); } })]);
 }
 function abrirIntencion(i) {
   const clave = claveIntencion(i), nodos = [];
@@ -92,7 +91,7 @@ function abrirIntencion(i) {
       contar('intencion-gracias'); in1Dlg.close(); pintarIntenciones(clave);
       decirIntencion(`«${i.n}» está ahora en «Doy gracias por».`, antes); alaLista();
     });
-    nodos.push(elx('p', 'note in-centro', 'Cuando se cumpla, o cuando quieras agradecer.'));
+    nodos.push(elx('p', 'note in-centro', 'Cuando quieras agradecérselo a Dios.'));
     boton('Cambiar', '', () => abrirCambiar(i));
   }
   boton(i.g ? 'Quitar de «Doy gracias por»' : 'Quitar de mis intenciones', 'in-quitar', () => {
@@ -101,28 +100,29 @@ function abrirIntencion(i) {
   });
   abrirHoja1(i.n, nodos);
 }
-// Una sola pregunta. `motivo`: con el segundo campo, opcional; `de`: la que se está cambiando
-function formIntencion({ motivo = false, boton, de = null, alGuardar }) {
+// Por alguien, por un motivo, o por las dos cosas: con uno de los dos basta. `de`: la que se está cambiando
+function formIntencion({ boton, de = null, alGuardar }) {
   const f = elx('form', 'in-add'); f.id = 'inForm'; f.noValidate = true;
-  const campo = (id, rotulo, max, ejemplo, valor) => {
-    const l = elx('label', null, rotulo), c = elx('input'); l.htmlFor = c.id = id;
-    c.maxLength = max; c.autocomplete = 'off'; c.placeholder = ejemplo; c.value = valor; return [l, c];
+  const grupo = (id, rotulo, max, ejemplo, valor) => {
+    const g = elx('div', 'in-grupo'), l = elx('label', null, rotulo), c = elx('input'); l.htmlFor = c.id = id;
+    c.maxLength = max; c.autocomplete = 'off'; c.placeholder = ejemplo; c.value = valor; g.append(l, c); return [g, c];
   };
-  const [ln, n] = campo('inN', '¿Por quién o por qué quieres rezar?', 40, 'Mamá, el trabajo de Luis…', de ? de.n : '');
-  const nota = elx('p', 'note in-centro'); nota.setAttribute('role', 'status');
-  f.append(ln, n);
-  if (!de) nombresFamilia(f, n, nota);
-  let m = null;
-  if (motivo) { const [lm, cm] = campo('inM', 'Motivo, si quieres', 60, 'Por ejemplo: la operación', de ? de.m : ''); m = cm; f.append(lm, m); }
+  const solo = de && de.s;
+  const [gn, n] = grupo('inN', 'Por alguien', MAX_QUIEN, 'Escribe un nombre', de && !solo ? de.n : '');
+  const [gm, m] = grupo('inM', 'Por un motivo', MAX_MOTIVO, 'La salud, el trabajo…', de ? (solo ? de.n : de.m) : '');
+  const nota = elx('p', 'note in-centro'), fallo = elx('p', 'in-fallo'); nota.setAttribute('role', 'status'); fallo.setAttribute('role', 'alert');
+  nombresFamilia(gn, n, nota);
   const b = elx('button', 'btn primary in-ancho', boton); b.type = 'submit';
-  f.append(b, nota);
+  f.append(elx('p', 'in-uno', 'Rellena uno de los dos, o los dos.'), gn, gm, fallo, b, nota);
+  f.addEventListener('input', () => { fallo.textContent = ''; });
   f.addEventListener('submit', e => {
     e.preventDefault();
-    const nn = n.value.trim(), mm = m ? m.value : '';
-    if (!nn) { msg('Escribe por quién o por qué quieres rezar.', true); n.focus(); return; }
-    if (de ? !cambiarIntencion(claveIntencion(de), nn, mm) : !anadirIntencion(nn, mm)) { msg('Ya la tienes en la lista.', true); return; }
+    const nueva = nuevaIntencion(n.value, m.value);
+    // El aviso va junto al botón y no tapa lo escrito
+    if (!nueva) { fallo.textContent = 'Escribe un nombre o un motivo.'; n.focus(); return; }
+    if (de ? !cambiarIntencion(claveIntencion(de), n.value, m.value) : !anadirIntencion(n.value, m.value)) { fallo.textContent = 'Ya la tienes en la lista.'; return; }
     if (!de) contar('intencion-nueva');
-    msg(''); alGuardar(nn);
+    alGuardar(nueva.n);
   });
   return f;
 }
@@ -132,11 +132,11 @@ function formIntencion({ motivo = false, boton, de = null, alGuardar }) {
 const IN_NOMBRES = 6;   // los que se ven de entrada; el resto, con «Ver más»
 function nombresFamilia(f, n, nota) {
   if (typeof capillaActiva !== 'function' || !capillaActiva() || localStorage.getItem('pl-capilla-estado') !== 'miembro') return;
-  const hueco = elx('div'); f.append(hueco);
+  const hueco = elx('div'); f.append(hueco);   // debajo del campo del nombre
   api('/api/familia').then(r => {
     if (r.estado !== 200 || !Array.isArray(r.datos) || !r.datos.length) return;
     const nombres = [...new Set(r.datos.map(x => String(x.nombre || '').trim().slice(0, 40)).filter(Boolean))];
-    const p = elx('p', 'in-o', 'O toca un nombre de la familia'), g = elx('div', 'in-nombres'); p.id = 'inO';
+    const p = elx('p', 'in-o', 'O toca a alguien de la familia'), g = elx('div', 'in-nombres'); p.id = 'inO';
     g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', 'inO');
     const botones = nombres.map((x, k) => {
       const b = elx('button', null, x); b.type = 'button'; b.hidden = k >= IN_NOMBRES && nombres.length > IN_NOMBRES + 1;
@@ -158,7 +158,7 @@ function nombresFamilia(f, n, nota) {
   }).catch(() => {});
 }
 
-/* ---------- «Rezar por ellos»: una intención cada vez, con principio y fin ----------
+/* ---------- «Rezar ahora»: una intención cada vez, con principio y fin ----------
    Usa la pantalla de «Orar» con las escenas de «A solas con Él» (js/a-solas.js). Ni se guarda ni se cuenta. */
 async function rezarIntenciones() {
   const lista = pidoPor(); if (!lista.length) return;
@@ -185,7 +185,7 @@ function rezarUna(lista, k) {
       [solasBtn('Volver a mi día, en paz', solasSinPrisa(() => cerrarOrar()), true)]);
     return;
   }
-  const i = lista[k], h = elx('h2', 'in-pido', 'Señor, te pido por ');
+  const i = lista[k], h = elx('h2', 'in-pido', i.s ? 'Señor, te confío ' : 'Señor, te pido por ');   // un motivo puede ser «tener paciencia»
   h.dataset.foco = ''; h.append(elx('b', null, i.n.replace(/^por\s+(?=\S)/i, '')));   // quien escribió «Por la abuela» no lee «por Por»
   solasEscena('in-rezo', [lista.length > 1 ? elx('p', 'in-paso', `${k + 1} de ${lista.length}`) : null, inLlama(), h, i.m ? elx('p', 'in-motivo', i.m) : null],
     [solasBtn(k + 1 < lista.length ? 'Amén · Siguiente' : 'Amén', solasSinPrisa(() => rezarUna(lista, k + 1)), true)]);

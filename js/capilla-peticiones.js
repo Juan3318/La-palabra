@@ -396,7 +396,7 @@ async function capRetirar(p, alRetirar = null) {
 
 // «+ Llevarla a mis intenciones»: pasa a la lista personal del móvil (pl-rezo), sin duplicar.
 function capLlevarAIntenciones(p) {
-  const nueva = { n: (p.autor || 'Alguien de la familia').slice(0, 40), m: [...p.texto].slice(0, 60).join('') };
+  const nueva = { n: (p.autor || 'Alguien de la familia').slice(0, 40), m: [...p.texto].slice(0, MAX_MOTIVO).join('') };
   const lista = misIntenciones();
   if (!lista.some(i => !i.g && claveIntencion(i) === claveIntencion(nueva))) guardarIntenciones([...lista, nueva]);
   capDecir('Ya está en tus intenciones.');
