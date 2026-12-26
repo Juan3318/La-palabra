@@ -240,6 +240,10 @@ function paso(i) {
     rotulo.id = 'ovEstadosT'; estados.setAttribute('role', 'group'); estados.setAttribute('aria-labelledby', rotulo.id);
     const botones = {};   // clave del tema → su botón, esté en el grupo que esté
     const det = detalleOrar(), concretar = t('div', 'ov-concretar');
+    // Al entrar se olvida lo escrito en temas sin elegir: al pulsarlos, la línea empieza vacía.
+    // Se hace aquí y no al desmarcar, para que un toque sin querer no borre lo que se acaba de escribir
+    Object.keys(det).forEach(k => { if (!sel.has(k)) delete det[k]; });
+    guardar('pl-orar-detalle', det);
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
     const pintaConcretar = () => {
       concretar.innerHTML = '';
@@ -272,7 +276,7 @@ function paso(i) {
         const texto = dtx || nombreTema(k), fila = elx('div', 'ov-ayer-fila');
         const pinta = () => {
           fila.innerHTML = '';
-          const estado = graciasDe().includes(texto) && sel.has('gracias') ? 'gracias' : sel.has(k) ? 'sigue' : '';
+          const estado = graciasDe().includes(texto) && sel.has('gracias') ? 'gracias' : sel.has(k) && (!dtx || det[k]) ? 'sigue' : '';   // con la línea vacía, «Sigue» aún puede traer lo de ayer
           fila.classList.toggle('dorada', estado === 'gracias');
           fila.append(elx('p', null, (estado === 'gracias' ? 'Dar gracias' : nombreTema(k)) + (dtx ? ' · ' + dtx : '')));
           const bs = elx('div', 'ov-ayer-bs'); fila.append(bs);
@@ -286,7 +290,7 @@ function paso(i) {
             const c = elx('button', 'link ov-ayer-cambiar', 'Cambiar');
             c.addEventListener('click', () => {
               if (estado === 'gracias') { det.gracias = graciasDe().filter(x => x !== texto).join(' · '); if (!det.gracias) sel.delete('gracias'); }
-              else sel.delete(k);
+              else { sel.delete(k); if (det[k] === dtx) delete det[k]; }
               refrescar(); pinta();
             });
             bs.append(c);
