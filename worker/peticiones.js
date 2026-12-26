@@ -17,16 +17,30 @@ const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o 
 // Fecha de hoy en Madrid (AAAA-MM-DD): una vela por persona y día.
 export const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
-// Condición SQL «la puede ver ?» (el ? es el id de quien mira; se usa dos veces).
-export const VISIBLE = `(p.autor_id = ? OR p.para_todos = 1
-  OR EXISTS (SELECT 1 FROM destinatarios d WHERE d.peticion_id = p.id AND d.usuario_id = ?))`;
+// Desde cuándo cuenta el plazo de una petición: lo último entre pedirla, renovarla y terminar su Rosario o su novena.
+// Con un Rosario abierto, el plazo no corre ('9999'); con una novena en marcha, tampoco (acaba en el futuro).
+const PLAZO_DESDE = `MAX(COALESCE(p.renovada_en, p.creada_en),
+  COALESCE((SELECT COALESCE(r.cerrado_en, '9999') FROM rosarios r WHERE r.peticion_id = p.id), ''),
+  COALESCE((SELECT n.hasta || 'T23:59:59.999Z' FROM novenas n WHERE n.peticion_id = p.id), ''))`;
+const PREGUNTA_DIAS = 14, REPOSO_DIAS = 21;   // se pregunta a los 14; sin respuesta en 7 más, reposa
+const vencida = dias => `(p.estado = 'pide' AND ${PLAZO_DESDE} <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${dias} days'))`;
+export const EN_REPOSO = vencida(REPOSO_DIAS);
+export const POR_RESPONDER = `(${vencida(PREGUNTA_DIAS)} AND NOT ${EN_REPOSO})`;
+
+// Condiciones SQL «la puede ver ?» (el ? es el id de quien mira; se usa dos veces).
+// ALCANZA: es mía o me la dirigieron. Solo para la memoria de Rosarios, que se conserva aunque la petición repose.
+const DIRIGIDA = `(p.para_todos = 1 OR EXISTS (SELECT 1 FROM destinatarios d WHERE d.peticion_id = p.id AND d.usuario_id = ?))`;
+export const ALCANZA = `(p.autor_id = ? OR ${DIRIGIDA})`;
+// VISIBLE: lo mismo, pero en reposo solo la ve su autor. Es la que se usa en todo lo demás.
+export const VISIBLE = `(p.autor_id = ? OR (${DIRIGIDA} AND NOT ${EN_REPOSO}))`;
 
 const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
   EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?) AS vela_hoy,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
   (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en,
-  (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id
+  (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id,
+  ${POR_RESPONDER} AS pregunta, ${EN_REPOSO} AS reposo
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
 // Cada texto cifrado va atado a su petición y su campo: copiado a otra fila, no se lee.
@@ -50,12 +64,13 @@ async function ficha(env, f, yo) {
     autor: mia || !f.anonima ? f.autor_nombre : null,
     mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
     creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null,
+    ...(mia ? { pregunta: !!f.pregunta, reposo: !!f.reposo } : {}),   // solo su autor lo sabe
   };
 }
 
 // La fila si esta persona puede verla, o null.
-export async function puedeVer(env, peticionId, yo) {
-  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${VISIBLE}`).bind(yo, hoyMadrid(), peticionId, yo, yo).first();
+export async function puedeVer(env, peticionId, yo, regla = VISIBLE) {
+  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, hoyMadrid(), peticionId, yo, yo).first();
 }
 
 // Destinatarios según «para»: { todos: true } | { grupo: id } | { personas: [id] }.
@@ -182,8 +197,20 @@ export async function cambiar(request, env, _jwks, [id]) {
   const texto = textoValido((await request.json().catch(() => null) || {}).texto);
   if (!texto) return error('texto', 400);
   if (!await pasaTope(env, usuario.id, 'texto-cambiar')) return error('muchas', 429);
-  await env.DB.prepare('UPDATE peticiones SET texto = ? WHERE id = ?').bind(await cifrar(env, texto, atado(Number(id), 'texto')), Number(id)).run();
+  await env.DB.prepare(`UPDATE peticiones AS p SET texto = ?, renovada_en = CASE WHEN ${EN_REPOSO} THEN p.renovada_en ELSE ? END WHERE p.id = ?`)
+    .bind(await cifrar(env, texto, atado(Number(id), 'texto')), new Date().toISOString(), Number(id)).run();   // en reposo, corregirla no la vuelve a compartir
   return json({ id: Number(id) });
+}
+
+// POST /api/peticiones/:id/seguir: «Sí, seguid rezando» y «Volver a compartirla». Otros 14 días, sin avisar a nadie.
+export async function seguir(request, env, _jwks, [id]) {
+  const { usuario, respuesta } = await soloMiembro(request, env);
+  if (respuesta) return respuesta;
+  const p = await mia(env, id, usuario.id);
+  if (!p) return error('no-existe', 404);
+  if (p.estado !== 'pide') return error('gracias', 400);
+  await env.DB.prepare('UPDATE peticiones SET renovada_en = ? WHERE id = ?').bind(new Date().toISOString(), p.id).run();
+  return json({ id: p.id });
 }
 
 // DELETE /api/peticiones/:id
