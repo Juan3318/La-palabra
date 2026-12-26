@@ -182,3 +182,34 @@ describe('qué ha pasado: la explicación del número de cada tarjeta', () => {
     expect(await ficha(a, id)).toMatchObject({ nuevas: 2, ultima: { tipo: 'respuesta', n: 1 } });
   });
 });
+
+describe('quién ha encendido vela, por su nombre, en la lista de lo mío', () => {
+  it('siempre a la vista, sin repetir a quien ya sale junto al número', async () => {
+    const a = await miembro('qv-a1', 'Ana'), b = await miembro('qv-b1', 'Bea'), c = await miembro('qv-c1', 'Carla');
+    const id = await publicar(a);
+    expect((await ficha(a, id)).acompanan).toEqual({ nombres: [], mas: 0 });
+    await espera(); await vela(b, id); await espera(); await abrir(a, id);
+    expect((await ficha(a, id)).acompanan).toEqual({ nombres: ['Bea'], mas: 0 });
+    await espera(); await vela(c, id);
+    expect(await ficha(a, id)).toMatchObject({ ultima: { nombres: ['Carla'] }, acompanan: { nombres: ['Bea'], mas: 0 } });
+    await espera(); await abrir(a, id);
+    expect((await ficha(a, id)).acompanan).toEqual({ nombres: ['Carla', 'Bea'], mas: 0 });
+  });
+
+  it('si el número habla de otra cosa, las velas nuevas también salen aquí', async () => {
+    const a = await miembro('qv-a2', 'Ana'), b = await miembro('qv-b2', 'Bea');
+    const id = await publicar(a), n = await contar(a, id);
+    await espera(); await vela(b, id); await espera(); await reaccionar(b, { novedad: n }, 'rezo');
+    expect(await ficha(a, id)).toMatchObject({ ultima: { tipo: 'rezo' }, acompanan: { nombres: ['Bea'], mas: 0 } });
+  });
+
+  it('como mucho tres nombres, y en lo de otro nunca llegan', async () => {
+    const a = await miembro('qv-a3', 'Ana'), id = await publicar(a);
+    let otro;
+    for (const n of [1, 2, 3, 4, 5]) { otro = await miembro(`qv-v${n}`, `V${n}`); await espera(); await vela(otro, id); }
+    await espera(); await abrir(a, id);
+    expect((await ficha(a, id)).acompanan).toEqual({ nombres: ['V5', 'V4', 'V3'], mas: 2 });
+    expect(await ficha(otro, id)).not.toHaveProperty('acompanan');
+    expect(JSON.stringify(await ficha(otro, id))).not.toContain('V4');
+  });
+});

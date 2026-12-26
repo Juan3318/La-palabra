@@ -4775,6 +4775,21 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-quienes li').first()).toContainText('Luis');
   });
 
+  test('lista: en lo mío se dice quién ha encendido vela; en lo de otros, solo cuántas', async ({ page }) => {
+    const m = (id, x) => ({ ...MIA, id, velas: 2, ...x });
+    await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [
+      m(21, { acompanan: { nombres: ['Ana', 'Luis'], mas: 0 } }), m(22, { acompanan: { nombres: ['Ana'], mas: 0 } }),
+      m(23, { acompanan: { nombres: ['Ana', 'Luis', 'Eva'], mas: 4 } }), m(24, { acompanan: { nombres: [], mas: 0 } }), m(25, {}), PET(26, { velas: 2 })] } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const v = page.locator('.cap-tarjeta .cap-velas');
+    await expect(v.nth(0)).toContainText('Ana y Luis han encendido una vela por ti');
+    await expect(v.nth(1)).toContainText('Ana ha encendido una vela por ti');
+    await expect(v.nth(2)).toContainText('Ana, Luis, Eva y 4 personas más han encendido una vela por ti');
+    await expect(v.nth(3)).toBeHidden();   // ya lo dice la franja
+    await expect(v.nth(4)).toContainText('2 velas');   // servidor anterior
+    await expect(v.nth(5)).toContainText('2 velas');
+  });
+
   test('lista: cada cosa que pasa tiene su frase', async ({ page }) => {
     await servidor(page); await entrarEnCapilla(page);
     const frase = p => page.evaluate(x => capQueHaPasado(x), p);

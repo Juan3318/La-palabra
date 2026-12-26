@@ -59,6 +59,19 @@ export async function ultimasMias(env, usuario, ids) {
   return mapa;
 }
 
+// Quién ha encendido vela en lo mío, de la vela más reciente a la más antigua: Map id → { nombres (como mucho 3), mas }.
+// Si la explicación del número ya habla de velas (ultimas), quien sale allí no se repite aquí. Solo peticiones mías.
+export async function velasMias(env, usuario, ids, ultimas) {
+  const personas = new Map(ids.map(id => [id, []]));
+  if (!ids.length) return personas;
+  const { results } = await env.DB.prepare(`SELECT p.id, u.nombre, MAX(v.creada_en) > ${LINEA} AS nueva
+    FROM peticiones p JOIN velas v ON v.peticion_id = p.id JOIN usuarios u ON u.id = v.usuario_id
+    WHERE p.autor_id = ?1 AND v.usuario_id != ?1 AND p.id IN (SELECT value FROM json_each(?3))
+    GROUP BY p.id, v.usuario_id ORDER BY MAX(v.creada_en) DESC`).bind(usuario.id, desde(usuario), JSON.stringify(ids)).all();
+  for (const f of results) if (!(f.nueva && ultimas.get(f.id)?.tipo === 'vela')) personas.get(f.id).push(f.nombre);
+  return new Map([...personas].map(([id, l]) => [id, { nombres: l.slice(0, NOMBRES), mas: Math.max(0, l.length - NOMBRES) }]));
+}
+
 // La línea de visto de esta persona en una petición (fecha ISO, o '' si nada).
 export async function lineaDe(env, usuario, peticionId) {
   const f = await env.DB.prepare(`SELECT ${LINEA} AS linea FROM peticiones p WHERE p.id = ?3`).bind(usuario.id, desde(usuario), peticionId).first();
