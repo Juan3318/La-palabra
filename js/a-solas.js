@@ -154,7 +154,7 @@ function solasAMiDia() {
 async function solasFamilia(estado) {
   const vuelto = new Promise(ok => addEventListener('popstate', ok, { once: true }));
   cerrarOrar(); await vuelto;
-  delete capBorradores[estado];
+  capOlvidarBorrador(estado);
   capIr('pedir', { estado });
 }
 

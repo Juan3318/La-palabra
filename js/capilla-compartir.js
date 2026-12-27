@@ -1,5 +1,6 @@
 /* capilla-compartir.js — Pedir oración y dar gracias en dos pasos, y Mis grupos (Fase 1B).
-   Lo escrito vive en capBorrador mientras no se envía: si el envío falla, nada se pierde.
+   Lo escrito vive en capBorrador mientras no se envía: si el envío falla, nada se pierde. También se guarda en el
+   móvil, para que cerrar la app no lo borre: solo ahí, siete días como mucho, y se quita al enviar o al salir de La capilla.
    Los grupos son solo de quien los crea; sirven para elegir rápido a quién va algo. */
 'use strict';
 
@@ -7,6 +8,30 @@ const CAP_MAX = 280;
 const capLargo = t => [...t.trim()].length;
 let capBorrador = null;   // { estado, texto, para: {todos}|{grupo}|{personas}, anonima }: el que se está escribiendo
 const capBorradores = {};   // uno por tipo: cambiar entre «Pedir oración» y «Dar gracias» no borra lo escrito
+
+const CAP_BORRADORES = 'pl-capilla-borradores', CAP_BORRADOR_DIAS = 7;
+function capBorradoresGuardados() {
+  let x = null; try { x = JSON.parse(capLeer(CAP_BORRADORES)); } catch {}
+  return x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+}
+function capGuardarBorrador(b) {
+  const x = capBorradoresGuardados();
+  if (b.texto.trim()) x[b.estado] = { texto: b.texto, para: b.para, anonima: b.anonima, cuando: Date.now() }; else delete x[b.estado];
+  capGuardar(CAP_BORRADORES, Object.keys(x).length ? JSON.stringify(x) : null);
+}
+function capBorradorDe(estado) {
+  if (capBorradores[estado]) return capBorradores[estado];
+  const b = { estado, texto: '', para: { todos: true }, anonima: false }, g = capBorradoresGuardados()[estado];
+  if (g && typeof g.texto === 'string' && g.texto && Date.now() - g.cuando < CAP_BORRADOR_DIAS * 864e5) {
+    const p = g.para || {};
+    Object.assign(b, { texto: g.texto, anonima: g.anonima === true, recuperado: true,
+      para: Array.isArray(p.personas) ? { personas: p.personas } : 'grupo' in p ? { grupo: p.grupo } : { todos: true } });
+  } else if (g) capGuardarBorrador(b);   // caducado o ilegible: se quita del móvil
+  return (capBorradores[estado] = b);
+}
+function capOlvidarBorrador(estado) { capGuardarBorrador({ estado, texto: '' }); delete capBorradores[estado]; }
+// Al darse de baja o cerrar la sesión: en el móvil no queda nada de lo que se estaba escribiendo.
+function capOlvidarBorradores() { capGuardar(CAP_BORRADORES, null); Object.keys(capBorradores).forEach(k => delete capBorradores[k]); capBorrador = null; }
 
 // Una casilla o un botón de radio con su texto, del tamaño de un dedo.
 function capOpcion(tipo, nombre, id, texto, marcada, alCambiar, sub) {
@@ -23,7 +48,8 @@ CAP_PANTALLAS.pedir = d => {
   // «rosario»: convocar un Rosario viviente; los pasos 1 y 2 son los de pedir oración y hay un paso 3 (capilla-rosario.js).
   // «novena»: proponer una novena por una intención; sus pasos 3 (a quién se reza) y 4 (cuándo) están en capilla-novenas.js.
   const estado = ['gracias', 'rosario', 'novena'].includes(d.estado) ? d.estado : 'pide';
-  capBorrador = capBorradores[estado] || (capBorradores[estado] = { estado, texto: '', para: { todos: true }, anonima: false });
+  capBorrador = capBorradorDe(estado);
+  if (!capBorrador.texto) return capPedirPaso1(estado);   // sin texto no hay paso 2: por ejemplo, «adelante» después de enviarlo
   if (estado === 'rosario' && d.paso === 3) return rosConvocarPaso3(capBorrador);
   if (estado === 'novena' && d.paso === 3) return nvProponerAQuien(capBorrador);
   if (estado === 'novena' && d.paso === 4) return nvProponerPaso4(capBorrador);
@@ -31,25 +57,31 @@ CAP_PANTALLAS.pedir = d => {
 };
 const capTituloPedir = estado => ({ gracias: 'Dar gracias', rosario: 'Rezar un Rosario juntos', novena: 'Rezar una novena juntos' })[estado] || 'Pedir oración';
 const capPasos = estado => estado === 'novena' ? 4 : estado === 'rosario' ? 3 : 2;
-// Cambia de paso sin apilar otra entrada: el «atrás» del móvil sale de «Pedir»; «‹» vuelve al paso 1.
+// Cada paso apila su entrada: el «atrás» del móvil y «‹» vuelven al paso anterior (Juan, A9).
 function capPaso(paso) {
-  capNav.datos = { ...capNav.datos, paso }; capNav.foco = true;
-  try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {}
-  pintarCapilla(); scrollTo(0, 0);
+  const ahora = capNav.datos.paso || 1;
+  if (paso < ahora) history.go(paso - ahora); else capIr('pedir', { ...capNav.datos, paso });
+}
+// Ya enviado: se quitan los pasos del historial y lo que sigue ocupa el sitio del formulario.
+function capTrasEnviar(estado, sigue) {
+  capOlvidarBorrador(estado); capBorrador = null;
+  const de = capNav.pantalla === 'pedir' ? (capNav.datos.paso || 1) - 1 : 0;
+  if (!de) { sigue(); return; }
+  capNav.alLlegar = sigue; history.go(-de);
 }
 
 function capPedirPaso1(estado) {
   const b = capBorrador;
   const contador = capEl('p', { clase: 'cap-contador', id: 'capCuenta' });
-  const area = capEl('textarea', { id: 'capTexto', rows: '5', 'aria-describedby': 'capCuenta' });
+  const area = capEl('textarea', { id: 'capTexto', rows: '5', 'aria-describedby': estado === 'pide' ? 'capGuia capCuenta' : 'capCuenta' });
   area.value = b.texto;
   const contar = () => {
     const n = capLargo(area.value);
-    contador.textContent = `${n} de ${CAP_MAX}`;
+    contador.textContent = n > CAP_MAX - 40 ? `${n} de ${CAP_MAX}` : '';   // solo cuando queda poco sitio
     contador.classList.toggle('cap-error', n > CAP_MAX);
     area.setAttribute('aria-invalid', String(n > CAP_MAX));
   };
-  area.addEventListener('input', () => { b.texto = area.value; contar(); });
+  area.addEventListener('input', () => { b.texto = area.value; capGuardarBorrador(b); contar(); });
   contar();
   const seguir = () => {
     const n = capLargo(area.value);
@@ -60,7 +92,10 @@ function capPedirPaso1(estado) {
   return [
     capSubCab(capTituloPedir(estado)),
     capEl('p', { clase: 'cap-paso', texto: `Paso 1 de ${capPasos(estado)}` }),
-    capCampo('capTexto', estado === 'gracias' ? '¿Por qué das gracias?' : '¿Por qué quieres que recemos?', area, contador),
+    b.recuperado ? capEl('p', { clase: 'cap-opc-sub cap-sigue-aqui' }, 'Aquí sigue lo que estabas escribiendo. ',
+      capEl('button', { type: 'button', clase: 'btn link', texto: 'Borrarlo', on: () => { capOlvidarBorrador(estado); capNav.foco = true; pintarCapilla(); } })) : null,
+    capCampo('capTexto', { gracias: '¿Por qué das gracias?', pide: '¿Qué traes hoy?' }[estado] || '¿Por qué quieres que recemos?', area, contador),
+    estado === 'pide' ? capEl('p', { clase: 'cap-opc-sub', id: 'capGuia', texto: 'Con pocas palabras basta. Por ejemplo: «Por mi hermana, que está pasando un mal momento».' }) : null,
     capEl('p', { clase: 'cap-opc-sub cap-tranquilo', texto: 'En el siguiente paso eliges quién lo ve y si va con tu nombre.' }),
     capMsg(),
     capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', seguir, true, 'capSeguir')),
@@ -70,7 +105,7 @@ function capPedirPaso1(estado) {
 // La frase que dice, antes de enviar, quién lo verá y cómo.
 function capResumen(b, grupos, familia) {
   const como = b.anonima ? 'sin tu nombre' : 'con tu nombre';
-  if (b.para.todos) return { ok: true, texto: `Lo verá toda la familia, ${como}.` };
+  if (b.para.todos) return { ok: true, texto: `Lo verá toda la familia${familia.length ? ` (${capPlural(familia.length, 'persona', 'personas')})` : ''}, ${como}.` };
   if ('grupo' in b.para) {
     const g = grupos.find(x => x.id === b.para.grupo);
     if (!g) return { ok: false, texto: grupos.length ? 'Elige uno de tus grupos.' : 'Crea un grupo o elige otra opción.' };
@@ -102,7 +137,7 @@ function capPedirPaso2(estado) {
   const tipo = () => b.para.todos ? 'todos' : 'grupo' in b.para ? 'grupo' : 'personas';
   const actualizar = () => {
     subGrupos.hidden = tipo() !== 'grupo'; subPersonas.hidden = tipo() !== 'personas'; anon.hidden = !b.anonima;
-    resumen.textContent = capResumen(b, grupos, familia).texto;
+    resumen.textContent = capResumen(b, grupos, familia).texto; capGuardarBorrador(b);
   };
   const pintarGruposDe = () => {
     subGrupos.removeAttribute('aria-busy');
@@ -132,7 +167,10 @@ function capPedirPaso2(estado) {
   // Los grupos y la familia llegan del servidor; sin ellos, «Toda la familia» sigue sirviendo.
   Promise.all([api('/api/grupos').catch(() => null), api('/api/familia').catch(() => null)]).then(([g, f]) => {
     if (g && g.estado === 200) grupos = g.datos;
-    if (f && f.estado === 200) familia = f.datos;
+    if (f && f.estado === 200) {
+      familia = f.datos;
+      if (b.para.personas) b.para = { personas: b.para.personas.filter(id => familia.some(x => x.id === id)) };   // alguien pudo irse desde que se empezó
+    }
     pintarGruposDe(); pintarPersonas(); actualizar();
   });
   const nodos = [
@@ -175,11 +213,13 @@ async function capEnviar(estado, grupos, familia, boton) {
     const quien = capAQuien(b, grupos, familia), todos = !!b.para.todos;
     const texto = estado === 'gracias' ? (todos ? '' : `Compartido con ${quien}. Tu alegría ya es también la suya.`)   // a toda la familia ya lo dice la frase del cierre
       : `Se lo has confiado a ${quien}. Descansa: está en buenas manos.`;
-    capBorrador = capBorradores[estado] = null;
+    boton.disabled = true;
     // El cierre ocupa el sitio del formulario: «atrás» vuelve a la entrada, no a un formulario vacío.
-    capCierre(estado === 'gracias' ? 'gracias' : 'pedir', texto, { rato: 0, ofrecerAvisos: estado === 'pide', ...(todos ? {} : { base: '' }) });
-    // Solo las intenciones de otros: rezar «por lo que pide la familia» tiene que ser verdad.
-    if (estado === 'pide') api('/api/rato').then(x => capCierreRato(x.estado === 200 ? x.datos.intenciones.filter(i => !i.mia).length : 0)).catch(() => {});
+    capTrasEnviar(estado, () => {
+      capCierre(estado === 'gracias' ? 'gracias' : 'pedir', texto, { rato: 0, ofrecerAvisos: estado === 'pide', ...(todos ? {} : { base: '' }) });
+      // Solo las intenciones de otros: rezar «por lo que pide la familia» tiene que ser verdad.
+      if (estado === 'pide') api('/api/rato').then(x => capCierreRato(x.estado === 200 ? x.datos.intenciones.filter(i => !i.mia).length : 0)).catch(() => {});
+    });
     return;
   }
   if (r && r.estado === 401) { capSesionCaducada(); return; }

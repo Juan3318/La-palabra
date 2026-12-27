@@ -36,7 +36,7 @@ const cap = { vista: 'cargando', aviso: '', persona: null, edad: false, consient
 const capEnIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const capInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/* ---------- Google: el script se carga solo cuando hace falta, nunca al abrir la app ---------- */
+/* ---------- Google: su código se carga al marcar las dos casillas (o al volver a entrar), nunca antes ---------- */
 let capGoogle = null;
 function cargarGoogle() {
   if (!capGoogle) capGoogle = new Promise((ok, mal) => {
@@ -52,10 +52,14 @@ function cargarGoogle() {
   return capGoogle;
 }
 function pintarBotonGoogle(hueco) {
+  hueco.replaceChildren(capEl('p', { clase: 'cap-nota', texto: 'Un momento…' }));
   cargarGoogle().then(() => {
     if (!hueco.isConnected) return;
+    hueco.replaceChildren();
     google.accounts.id.renderButton(hueco, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: 300 });
-  }).catch(() => { cap.aviso = CAP_TXT.sinRed; pintarCapilla(); });
+  }).catch(() => hueco.replaceChildren(   // sin repintar la página: no se pierde el sitio ni se reintenta solo una y otra vez
+    capEl('p', { clase: 'cap-nota', role: 'alert', texto: CAP_TXT.sinRed }),
+    capEl('button', { clase: 'btn', type: 'button', texto: 'Volver a intentarlo', on: () => pintarBotonGoogle(hueco) })));
 }
 
 /* ---------- abrir y cerrar (con el historial, para que «atrás» vuelva a Hoy) ---------- */
@@ -100,6 +104,8 @@ async function cerrarMasParaCapilla() {
 
 /* ---------- qué toca mostrar ---------- */
 function segunPersona(p) {
+  const antes = capLeer('pl-capilla-nombre');
+  if (antes && antes !== p.nombre) capOlvidarBorradores();   // otra persona en el mismo móvil: no ve lo que alguien dejó a medias
   cap.persona = p;
   if (p.estado === 'pendiente') { capGuardar('pl-capilla-estado', 'pendiente'); cap.vista = 'espera'; return; }
   capGuardar('pl-capilla-estado', 'miembro');
@@ -179,7 +185,6 @@ const CAP_VISTAS = {
     const listo = cap.edad && cap.consiento;
     const hueco = capHuecoGoogle(listo);
     const alCambiar = () => { const h = $('#gsiHueco'); if (h) h.replaceWith(capHuecoGoogle(cap.edad && cap.consiento)); };
-    cargarGoogle().catch(() => {});   // se adelanta la carga mientras se leen las casillas
     return [
       capCabecera(CAP_LEMA),
       capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un rato rezando por todos y un Rosario entre todos.' }),
@@ -513,7 +518,7 @@ async function darmeDeBaja() {
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
-  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null); capGuardar('pl-capilla-nombre', null);
+  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null); capGuardar('pl-capilla-nombre', null); capOlvidarBorradores();
   cap.persona = null; cap.edad = false; cap.consiento = false; pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
@@ -528,7 +533,7 @@ async function salirTodos() {
   if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
   const esperaba = cap.persona ? cap.persona.estado === 'pendiente' : capLeer('pl-capilla-estado') === 'pendiente';
   if (esperaba) capGuardar('pl-capilla-estado', null);   // su solicitud sigue en pie: que no se lea como un rechazo
-  cap.persona = null; capGuardar('pl-capilla-nombre', null); pintarMasCapilla();
+  cap.persona = null; capGuardar('pl-capilla-nombre', null); capOlvidarBorradores(); pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
   cap.aviso = esperaba ? 'Has cerrado La capilla en todos tus móviles. Tu solicitud sigue en pie: para verla, entra con Google.'

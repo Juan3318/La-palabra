@@ -881,13 +881,13 @@ test.describe('App instalable', () => {
 
   test('las cabeceras de seguridad están en _headers y se publican en Cloudflare', () => {
     const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
-    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', 'Content-Security-Policy-Report-Only:']) expect(h).toContain(c);
+    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', "Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client;"]) expect(h).toContain(c);
     expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8')).toMatch(/privacidad _headers _site\//);
   });
 
   test('con la política de contenido completa, los recorridos no tienen bloqueos', async ({ page }) => {
     const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
-    const csp = h.match(/Content-Security-Policy-Report-Only: (.+)/)[1].trim();
+    const csp = h.match(/Content-Security-Policy: (.+)/)[1].trim();
     await page.route('**/*', async route => {
       const r = await route.fetch();
       const cab = { ...r.headers() };
@@ -899,6 +899,14 @@ test.describe('App instalable', () => {
     await abrir(page);   // lee el PDF con pdf.js y su worker
     await page.locator('#rindex button').first().click();
     await page.waitForTimeout(500);
+    expect(fallos).toEqual([]);
+    // Y lo ajeno se bloquea de verdad: ni un script de fuera ni uno escrito dentro de la página
+    const ajeno = await page.evaluate(() => new Promise(ok => {
+      const d = document.createElement('script'); d.textContent = 'window.__dentro = 1'; document.head.append(d);
+      const f = document.createElement('script'); f.src = 'https://ejemplo.invalid/x.js'; f.onerror = () => ok({ dentro: window.__dentro }); document.head.append(f);
+    }));
+    expect(ajeno.dentro).toBeUndefined();
+    await expect.poll(() => fallos.length).toBeGreaterThanOrEqual(2); fallos.length = 0;
     await page.goto('/privacidad/');
     expect(fallos).toEqual([]);
     await page.unrouteAll({ behavior: 'ignoreErrors' });   // una imagen a medias no debe tirar las demás pruebas
@@ -923,6 +931,20 @@ test.describe('App instalable', () => {
 });
 
 test.describe('Publicación', () => {
+  test('solo se publica lo que pasó por una pull request, o el PDF y las meditaciones de cada mes', async () => {
+    const { sinRevisar } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
+    const c = (revisado, ...ficheros) => ({ revisado, ficheros }), mal = x => sinRevisar([x]).length;
+    expect(mal(c(true, 'js/orar.js', 'sw.js'))).toBe(0);
+    for (const f of ['data/pdf/Febrero_2027.pdf', 'data/meditaciones/2027-02.json']) expect(mal(c(false, f)), f).toBe(0);
+    for (const f of ['js/orar.js', 'index.html', '.github/workflows/publicar.yml', 'data/santoral/03.json', 'data/pdf/x.js', 'data/pdf/../../js/a_2027.pdf', 'data/meditaciones/2027-02.json.js']) expect(mal(c(false, f)), f).toBe(1);
+    expect(mal(c(false, 'data/pdf/Febrero_2027.pdf', 'js/orar.js'))).toBe(1);   // mezclado, tampoco
+    expect(mal(c(false))).toBe(1);
+    for (const f of fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.endsWith('.pdf'))) expect(mal(c(false, 'data/pdf/' + f)), f).toBe(0);
+    const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
+    expect(yml).toContain('parte: [1, 2]'); expect(yml).toContain('--shard=${{ matrix.parte }}/2');   // las dos mitades: ninguna prueba se queda sin pasar
+    expect(yml).toContain('node scripts/revisar-origen.mjs'); expect(yml).toContain('needs: [origen, pruebas]');
+  });
+
   test('la publicación prueba el servidor y aplica las migraciones antes de desplegar', () => {
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
     expect(yml).toContain('npm run test:worker');
@@ -1165,7 +1187,7 @@ test.describe('Orar', () => {
       await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' });
       await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
       await hastaPerdon(page);
-      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
       const revisar = async () => {
         expect(await page.evaluate(async () => (await axe.run('#orar', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')))).toEqual([]);
         expect(await page.evaluate(() => { const c = document.querySelector('#ovC'); return Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth); })).toBeLessThanOrEqual(0);
@@ -1433,7 +1455,7 @@ test.describe('Novenas: rezarla a solas', () => {
       await abrir(page, { hoy: dia(3) });
       await expect(fila(page)).toBeVisible(); await page.waitForTimeout(400);   // como auditar(): sin animaciones a medias
       const b = await fila(page).boundingBox(); expect(b.height).toBeGreaterThanOrEqual(44); expect(b.x + b.width).toBeLessThanOrEqual(360);
-      await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+      await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
       // Solo lo nuevo (el bloque «Orar» y la capa): la portada entera ya se audita en «Accesibilidad».
       const fallos = async sel => page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')), sel);
       expect(await fallos('#orarHome'), 'Hoy').toEqual([]);
@@ -1874,7 +1896,7 @@ test.describe('Mis intenciones y Santo Rosario en la portada', () => {
 test.describe('Accesibilidad', () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(600); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(600); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -2531,7 +2553,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
     await conLista(page, [...TRES, { n: 'Electroencefalogramas pendientes de Ana', m: 'Que todo salga bien y no tenga que volver al hospital' }, { n: 'Marta', m: '', g: '2026-12-01' }]);
     await abrir(page);
-    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
     const bien = async (sel, donde) => {
       await page.waitForTimeout(300);
       expect(await page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(' | ')), sel), donde).toEqual([]);
@@ -2606,7 +2628,8 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await expect(concretar(page, 'Familia')).toHaveValue('el examen de Ana');
     await chip(page, 'Familia').click(); await page.click('#ovAlt');                  // sin nada elegido, «Nada en especial»
     await page.goBack();
-    await temas();
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]');
+    await page.getByRole('button', { name: 'Empezar de nuevo' }).click(); await page.click('#ovSig');   // quedó a medias: pregunta (A34)
     await chip(page, 'Familia').click();
     await expect(concretar(page, 'Familia')).toHaveValue('');
   });
@@ -2659,6 +2682,71 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await page.locator('.ov-add').getByLabel('Pido por').fill('luis'); await page.locator('.ov-add button').click();
     await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
+  });
+});
+
+test.describe('Seguir donde lo dejaste', () => {
+  const orarA = (page, p) => page.evaluate(async p => { await abrirOrar(5); paso(orar.pasos.indexOf(p)); }, p);
+  const auditarCapa = async page => { const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze(); expect(r.violations.map(v => v.id)).toEqual([]); };
+
+  test('Rosario: al volver el mismo día sigue en su misterio y su cuenta, aunque se cierre la app', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page);
+    await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');
+    for (let k = 0; k < 4; k++) await page.click('.rs-tap');
+    await page.reload(); await page.click('.orar-rosario');
+    await expect(page.locator('#ovC h2')).toHaveText('Aquí sigue tu Rosario.'); await expect(page.locator('#ovC h2')).toBeFocused();
+    await expect(page.locator('#ovC')).toContainText('Lo dejaste en el tercer misterio.');
+    await page.waitForTimeout(700); await auditarCapa(page);
+    for (const n of ['Seguir desde ahí', 'Empezar de nuevo']) { const b = page.getByRole('button', { name: n }); await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44); }
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('#ovPaso')).toContainText('Tercer misterio');
+    expect(await page.evaluate(() => orar.rosario.cuenta)).toEqual([0, 0, 4, 0, 0]);
+    await expect(page.locator('#ovSig')).toBeVisible();
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');   // al terminarlo ya no queda nada a medias
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+  });
+
+  test('Rosario: «Empezar de nuevo» empieza de cero; al día siguiente no queda nada', async ({ page }) => {
+    await abrir(page);
+    const dejar = async () => { await page.click('#ovSig'); await page.click('#ovSig'); await page.click('.rs-tap'); await page.keyboard.press('Escape'); await page.evaluate(() => cerrarOrar()); };
+    await page.click('.orar-rosario'); await dejar();
+    await page.click('.orar-rosario'); await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('#ovC h2')).toContainText('Misterios'); expect(await page.evaluate(() => orar.rosario.cuenta)).toEqual([0, 0, 0, 0, 0]);
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    await dejar(); expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).not.toBeNull();
+    await page.clock.setFixedTime(new Date(HOY.getTime() + 864e5)); await page.reload();
+    await expect(page.locator('.orar-rosario')).toBeVisible({ timeout: 20000 });
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+  });
+
+  test('Orar: sigue en el paso donde se dejó, con el tiempo elegido entonces; al terminar no queda nada', async ({ page }) => {
+    await abrir(page);
+    await orarA(page, 'temas'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2)); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);   // antes de «La Palabra» no hay nada que seguir
+    await page.evaluate(() => cerrarOrar());
+    await orarA(page, 'hoy'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2));
+    await expect(page.locator('#ovC')).toContainText('La dejaste en «Para hoy».');
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Para hoy'); expect(await page.evaluate(() => orar.min)).toBe(5);
+    await page.click('#ovSig'); await page.click('#ovSig');
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    // Cerrar el día no se mezcla con la oración de la mañana
+    await page.evaluate(() => cerrarOrar()); await orarA(page, 'rezo'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2, true)); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+  });
+
+  test('lo guardado que no tiene sentido se ignora', async ({ page }) => {
+    await abrir(page);
+    for (const x of ['"x"', '{"dia":"HOY","rosario":{"tipo":"nada","m":9}}', '{"dia":"HOY","rosario":{"tipo":"gozosos","m":2,"cuenta":[1,99]},"orar":{"p":"final"}}']) {
+      await page.evaluate(x => localStorage.setItem('pl-a-medias', x.replace('HOY', todayISO())), x);
+      await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+      await page.evaluate(() => cerrarOrar());
+    }
   });
 });
 
@@ -2938,14 +3026,32 @@ test.describe('La capilla', () => {
     await expect.poll(() => page.evaluate(() => speechSynthesis.leidos)).toBeGreaterThan(0);
   });
 
-  test('el script de Google no se carga al abrir la app, solo al invitar a unirse', async ({ page }) => {
+  test('el código de Google no se carga hasta marcar las dos casillas', async ({ page }) => {
     const google = []; page.on('request', r => { if (r.url().includes('accounts.google.com')) google.push(r.url()); });
     await servidor(page);
     await abrir(page, { ruta: '/?capilla=1' });
     await page.waitForTimeout(300);
     expect(google).toEqual([]);
     await abrirCapilla(page);
-    await expect.poll(() => google.length).toBeGreaterThan(0);
+    await expect(page.locator('#capEdad')).toBeVisible();
+    await page.click('#gsiEspera'); await page.check('#capEdad'); await page.waitForTimeout(300);
+    expect(google).toEqual([]);   // leer la invitación, o marcar solo una, no avisa a Google
+    await page.check('#capConsiento');
+    await expect(page.locator('#gsiBtn')).toBeVisible(); expect(google.length).toBeGreaterThan(0);
+  });
+
+  test('si Google no carga, lo dice sin perder las casillas y se puede volver a intentar', async ({ page }) => {
+    let red = false, veces = 0;
+    await servidor(page);
+    await page.route('https://accounts.google.com/gsi/client', r => { veces++; red ? r.fulfill({ body: GSI, contentType: 'text/javascript' }) : r.abort(); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await page.check('#capEdad'); await page.check('#capConsiento');
+    await expect(page.locator('#gsiHueco')).toContainText(SIN_RED);
+    await page.waitForTimeout(400); expect(veces).toBe(1);   // no insiste solo
+    await expect(page.locator('#capEdad')).toBeChecked(); await expect(page.locator('#capConsiento')).toBeChecked();
+    red = true; await page.getByRole('button', { name: 'Volver a intentarlo' }).click();
+    await expect(page.locator('#gsiBtn')).toBeVisible(); await expect(page.locator('#gsiHueco')).not.toContainText('Sin conexión');
   });
 
   test('la invitación no promete avisos que todavía no existen', async ({ page }) => {
@@ -3071,7 +3177,7 @@ test.describe('La capilla', () => {
 
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(500); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(500); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -4038,7 +4144,7 @@ test.describe('La capilla · peticiones', () => {
     // Se mira la pantalla ya quieta: los pasos de la oración entran con un fundido de un segundo, y a medias el texto aún está tenue.
     await page.waitForTimeout(400);
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
-    await page.addScriptTag({ content: AXE });
+    await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -4097,6 +4203,23 @@ test.describe('La capilla · peticiones', () => {
     await auditar(page, 'rosario: final con la familia');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden();
+  });
+
+  test('Rosario a medias: lo elegido de la familia no se pierde, ni se guardan sus textos en el móvil', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/rosario/ofrecido': { estado: 200, datos: { velas: 1, gracias: 0 } } });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Elegir qué ofrecer' }).click();
+    await page.getByRole('button', { name: 'Por mi padre, que está ingresado' }).click();
+    await page.click('#ovSig'); await page.click('#ovSig');
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).not.toContain('padre');
+    await page.evaluate(() => cerrarOrar()); await page.evaluate(() => abrirRosario());
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('.rs-fam-ofr')).toHaveText('Y por la familia: «Por mi padre, que está ingresado»');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ pide: [5] }]);
   });
 
   test('RU-10: «Por todo lo que pide la familia» y «Ver todas»', async ({ page }) => {
@@ -4349,7 +4472,7 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Mías' }).click();
     await expect(caja).toContainText('Aún no has pedido oración. Cuando lo necesites, la familia está aquí.');
     await caja.getByRole('button', { name: 'Pedir oración' }).click();
-    await expect(page.getByLabel(/¿Por qué quieres que recemos\?/)).toBeVisible();
+    await expect(page.getByLabel(/¿Qué traes hoy\?/)).toBeVisible();
     await page.goBack();
     await page.getByRole('button', { name: 'Gracias', exact: true }).click();
     await expect(caja).toContainText('Cuando alguien de la familia dé gracias, aparecerá aquí.');
@@ -4458,11 +4581,82 @@ test.describe('La capilla · peticiones', () => {
     await page.getByLabel('Sin mi nombre').check(); await expect(aviso).toBeVisible();
     await expect(aviso).not.toHaveCSS('color', 'rgb(142, 47, 42)');   // informa, no es un error
     await page.getByLabel('Con mi nombre').check(); await expect(aviso).toBeHidden();
-    await expect(page.locator('#capResumen')).toContainText('Lo verá toda la familia, con tu nombre');
+    await expect(page.locator('#capResumen')).toContainText('Lo verá toda la familia (3 personas), con tu nombre');
     // «Enviar» se ve sin desplazarse y no queda debajo de la barra de abajo.
     await expect(page.locator('#capEnviar')).toBeInViewport({ ratio: 1 });
     const boton = await page.locator('#capEnviar').boundingBox(), barra = await page.locator('.tabbar').boundingBox();
     expect(boton.y + boton.height).toBeLessThanOrEqual(barra.y + 1);
+  });
+
+  const BORRADOR = 'pl-capilla-borradores';
+  test('pedir (T19): pregunta «¿Qué traes hoy?» y, si se cierra la app, lo escrito sigue ahí con quién lo vería', async ({ page }) => {
+    await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 1 } } });
+    await entrarEnCapilla(page); await empezarPedir(page, null);
+    await expect(page.getByLabel('¿Qué traes hoy?')).toBeVisible();
+    await expect(page.locator('#capGuia')).toContainText('Con pocas palabras basta');
+    await expect(page.locator('.cap-sigue-aqui')).toHaveCount(0);
+    await page.locator('#capTexto').fill('Por mi madre'); await siguiente(page);
+    await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); await page.getByLabel('Sin mi nombre').check();
+    await page.reload(); await page.click('#navCapilla');
+    await page.getByRole('button', { name: 'Pedir oración' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue('Por mi madre');
+    await expect(page.locator('.cap-sigue-aqui')).toContainText('Aquí sigue lo que estabas escribiendo.');
+    await siguiente(page);
+    await expect(page.locator('#capResumen')).toContainText('Lo verá Luis, sin tu nombre');   // nunca vuelve a «toda la familia» sin decirlo
+    await page.click('#capEnviar');
+    await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo');
+    expect(await page.evaluate(k => localStorage.getItem(k), BORRADOR)).toBeNull();   // enviado: no queda en el móvil
+  });
+
+  test('pedir (T19): lo que quedó a medias se puede borrar, caduca a los 7 días y no lo ve otra persona', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    const poner = (dias, nombre) => page.evaluate(([k, d, n]) => { localStorage.setItem(k, JSON.stringify({ pide: { texto: 'Algo mío', para: { todos: true }, anonima: false, cuando: Date.now() - d * 864e5 } })); if (n) localStorage.setItem('pl-capilla-nombre', n); }, [BORRADOR, dias, nombre]);
+    const abrirPedir = async () => { await page.reload(); await page.click('#navCapilla'); await page.getByRole('button', { name: 'Pedir oración' }).click(); };
+    const queda = () => page.evaluate(k => localStorage.getItem(k), BORRADOR);
+    await poner(1); await abrirPedir();
+    await page.getByRole('button', { name: 'Borrarlo' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue(''); expect(await queda()).toBeNull();
+    await poner(8); await abrirPedir();
+    await expect(page.locator('#capTexto')).toHaveValue(''); expect(await queda()).toBeNull();
+    await poner(1, 'Otra persona'); await abrirPedir();
+    await expect(page.locator('#capTexto')).toHaveValue(''); expect(await queda()).toBeNull();
+    // Y al cerrar la sesión o darse de baja, tampoco queda.
+    await poner(1); await page.evaluate(() => capOlvidarBorradores()); expect(await queda()).toBeNull();
+  });
+
+  for (const [que, abrirlo] of [['pedir oración', null], ['dar gracias', 'Dar gracias']]) {
+    test(`${que} (T20): «atrás» y «‹» vuelven al paso anterior; después de enviar, a la entrada`, async ({ page }) => {
+      await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 1 } } });
+      await entrarEnCapilla(page);
+      await page.getByRole('button', { name: abrirlo || 'Pedir oración' }).click();
+      await page.locator('#capTexto').fill('Por mi madre'); await siguiente(page);
+      await expect(page.locator('#capilla')).toContainText('Paso 2 de 2');
+      await page.goBack(); await expect(page.locator('#capilla')).toContainText('Paso 1 de 2');
+      await expect(page.locator('#capTexto')).toHaveValue('Por mi madre');
+      await siguiente(page); await page.click('.cap-sub .pa-atras'); await expect(page.locator('#capilla')).toContainText('Paso 1 de 2');
+      await siguiente(page); await page.click('#capEnviar');
+      await expect(page.locator('#capVolverCapilla')).toBeVisible();
+      await page.goBack(); await expect(page.getByRole('button', { name: 'Pedir oración' })).toBeVisible();   // la entrada, no un formulario ya enviado
+      await page.goBack(); await expect(page.locator('#home')).toBeVisible();
+    });
+  }
+
+  for (const esquema of ['light', 'dark']) test(`pedir (T19): a 360 px con la letra al máximo, con lo que quedó a medias, en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: esquema }); await page.setViewportSize({ width: 360, height: 740 });
+    await page.addInitScript(k => { localStorage.setItem('pl-fs', '26'); localStorage.setItem(k, JSON.stringify({ pide: { texto: 'Por mi madre', para: { todos: true }, anonima: false, cuando: Date.now() } })); }, BORRADOR);
+    await servidor(page); await entrarEnCapilla(page); await empezarPedir(page, null);
+    await expect(page.locator('.cap-sigue-aqui')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await auditar(page, 'paso 1');
+    await page.screenshot({ path: info.outputPath('paso-1.png'), fullPage: true });
+  });
+
+  test('pedir (T20): la cuenta de letras solo sale cuando queda poco sitio', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page); await empezarPedir(page, 'Por mi madre');
+    await expect(page.locator('#capCuenta')).toBeHidden();
+    await page.locator('#capTexto').fill('a'.repeat(241)); await expect(page.locator('#capCuenta')).toHaveText('241 de 280');
   });
 
   test('pedir: vacío o con más de 280 letras no se sigue, y se dice por qué', async ({ page }) => {
@@ -5751,7 +5945,7 @@ test.describe('La capilla · avisos al móvil', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -5989,7 +6183,7 @@ test.describe('La capilla · Rosario viviente', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -6104,6 +6298,20 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.locator('.ros-cuenta-btn')).toHaveCount(12);
   };
   const rezarTodas = async page => { for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click(); };
+
+  test('tu misterio a medias: se sigue en la misma cuenta, o se empieza de nuevo', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page);
+    for (let k = 0; k < 5; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
+    const volver = async () => { await page.evaluate(() => capAtras()); await page.getByRole('button', { name: 'Rezar mi misterio' }).click(); await expect(cap(page)).toContainText('Aquí sigue tu misterio.'); };
+    await volver(); await expect(cap(page)).toContainText('Lo dejaste en: Avemaría 5 de 10.');
+    const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#capilla').analyze(); expect(r.violations.map(v => v.id)).toEqual([]);
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(5); await expect(page.locator('.ros-paso')).toContainText('5 de 12');
+    await volver(); await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('.ros-cuenta-btn')).toHaveCount(12); await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+  });
 
   test('la escena del misterio', async ({ page }) => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
@@ -6813,7 +7021,7 @@ test.describe('La capilla · Novenas', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -7487,7 +7695,7 @@ test.describe('Mudanza', () => {
 
   test('solo se publica en lapalabradehoy.org: la antigua queda congelada con su aviso', () => {
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
-    expect([...yml.split('\njobs:')[1].matchAll(/^  ([\w-]+):$/gm)].map(m => m[1])).toEqual(['pruebas', 'publicar-cloudflare']);
+    expect([...yml.split('\njobs:')[1].matchAll(/^  ([\w-]+):$/gm)].map(m => m[1])).toEqual(['origen', 'pruebas', 'publicar-cloudflare']);
     expect(yml).not.toMatch(/deploy-pages|pages: write|id-token: write/);
   });
 
@@ -7510,7 +7718,7 @@ test.describe('Mudanza', () => {
     await servirAntigua(page);
     await abrir(page, { ruta: ANTIGUA });
     await page.waitForTimeout(700);
-    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
     const fallos = await page.evaluate(async () => (await axe.run('#mudanza', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
     expect(fallos).toEqual([]);
     const b = await page.locator('#mudanza a').boundingBox();

@@ -212,7 +212,7 @@ CAP_PANTALLAS.misterio = d => {
   return [cab, capMsg(), hueco];
 };
 
-function rosRezar(v, numero, cab, hueco) {
+function rosRezar(v, numero, cab, hueco, desde = null) {
   const m = rosMisterio(v.serie, numero), mio = v.mis.find(x => x.numero === numero);
   cab.querySelector('h1').textContent = m.titulo;
   if (mio && mio.rezado) {   // ya rezado (p. ej. al volver atrás): no se vuelven a ofrecer las cuentas
@@ -221,7 +221,17 @@ function rosRezar(v, numero, cab, hueco) {
     return;
   }
   rosHueco = hueco; rosPedirLuz();
-  let hechas = 0;
+  // Lo dejó a medias hoy: se pregunta antes, como en el Rosario y la oración
+  const medias = aMedias('viviente');
+  if (desde === null && medias && medias.id === v.id && medias.numero === numero && Number.isInteger(medias.n) && medias.n > 0 && medias.n <= 12) {
+    const h = capEl('h2', { clase: 'ros-sigue', tabindex: '-1', texto: 'Aquí sigue tu misterio.' });
+    hueco.replaceChildren(h, capEl('p', { clase: 'cap-nota', texto: medias.n < 12 ? `Lo dejaste en: ${ROS_CUENTAS[medias.n]}.` : 'Ya habías rezado las 12 oraciones.' }),
+      capEl('div', { clase: 'cap-acciones' }, capBoton('Seguir desde ahí', () => rosRezar(v, numero, cab, hueco, medias.n)),
+        capBoton('Empezar de nuevo', () => { dejarAMedias('viviente'); rosRezar(v, numero, cab, hueco, 0); }, false)));
+    h.focus({ preventScroll: true });
+    return;
+  }
+  let hechas = desde || 0;
   const texto = capEl('div', { clase: 'ros-texto', id: 'rosTexto', hidden: '' });
   const ver = capEl('button', { type: 'button', clase: 'btn link ros-ver', 'aria-expanded': 'false', 'aria-controls': 'rosTexto', texto: 'Ver el texto' });
   const pintarTexto = () => {
@@ -235,20 +245,23 @@ function rosRezar(v, numero, cab, hueco) {
     b.addEventListener('click', () => {
       if (hechas >= 12) return;
       const sig = cuentas[hechas]; sig.setAttribute('aria-pressed', 'true'); hechas++;   // siempre en orden, se toque la que se toque
-      estado.textContent = hechas < 12 ? `${hechas} de 12 · Ahora: ${ROS_CUENTAS[hechas]}` : 'Has rezado las 12 oraciones.';
+      dejarAMedias('viviente', { id: v.id, numero, n: hechas });
+      decirPaso();
       if (!texto.hidden) pintarTexto();
       if (hechas === 12) { guardar.hidden = false; guardar.focus(); }
     });
     return b;
   });
+  const decirPaso = () => { estado.textContent = hechas < 12 ? `${hechas} de 12 · Ahora: ${ROS_CUENTAS[hechas]}` : 'Has rezado las 12 oraciones.'; };
   const estado = capEl('p', { clase: 'ros-paso', role: 'status', texto: `Toca cada cuenta al rezarla · Ahora: ${ROS_CUENTAS[0]}` });
+  if (hechas) { cuentas.slice(0, hechas).forEach(b => b.setAttribute('aria-pressed', 'true')); decirPaso(); guardar.hidden = hechas < 12; }
   guardar.addEventListener('click', async () => {
     if (guardar.disabled) return;
     guardar.disabled = true; capDecir('');
     let r = null;
     try { r = await api(`/api/rosarios/${v.id}/rezado`, { metodo: 'POST', cuerpo: { numero } }); } catch {}
     guardar.disabled = false;
-    if (r && r.estado === 200) { rosSoltarLuz(); rosRezadoCierre(r.datos, hueco); return; }
+    if (r && r.estado === 200) { dejarAMedias('viviente'); rosSoltarLuz(); rosRezadoCierre(r.datos, hueco); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir(r && r.datos && r.datos.error === 'cerrado' ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
   });
@@ -427,9 +440,9 @@ function rosConvocarPaso3(b) {
     enviar.disabled = false;
     if (r && r.estado === 201) {
       contar('capilla-rosario-convocar');
-      capBorrador = capBorradores.rosario = null;
+      enviar.disabled = true;
       // El Rosario ocupa el sitio del formulario: «atrás» vuelve a la entrada.
-      rosSustituir('rosario', { id: r.datos.id }, 'Rosario convocado. Ya puedes rezar el primer misterio.'); return;
+      capTrasEnviar('rosario', () => rosSustituir('rosario', { id: r.datos.id }, 'Rosario convocado. Ya puedes rezar el primer misterio.')); return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchos-rosarios' ? 'Ya tienes dos Rosarios abiertos. Cuando se cierre uno, podrás convocar otro.'
