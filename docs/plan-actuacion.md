@@ -1,5 +1,7 @@
 # Plan de actuación (9 dic 2026)
 
+> **Documento histórico.** El plan vivo está en https://claude.ai/artifact/9GimKJ7tcfghbatLYTFai7 (27 dic 2026).
+
 Hoja de ruta de lo acordado. Cada bloque se publica por separado: así un fallo en uno no bloquea los demás y la familia recibe mejoras poco a poco.
 
 ## Orden y dependencias
