@@ -14,6 +14,12 @@ function nvTextos(id) {
   })();
   return nv.textos[id];
 }
+// Una novena por una intención se reza en cualquier fecha: si sus textos hablan de la fiesta, trae otros en «libre».
+function nvLibre(t) {
+  if (!t || !t.libre) return t;
+  const { dias = {}, ...resto } = t.libre;
+  return { ...t, ...resto, dias: t.dias.map((d, i) => dias[i + 1] ? { ...d, linea: dias[i + 1] } : d) };
+}
 const nvRezadas = () => { const g = guardado('pl-novenas', {}); return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; };
 const nvClave = n => `${n.id}-${n.desde.slice(0, 4)}`;
 const nvHechos = n => { const l = nvRezadas()[nvClave(n)]; return Array.isArray(l) ? l : []; };

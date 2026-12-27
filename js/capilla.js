@@ -261,7 +261,7 @@ function pintarCapilla() {
 const PERFIL_INVITA = {
   nuevo: { txt: 'Un lugar para pedir oración, dar gracias y rezar unos por otros, solo con la familia. Lo que compartes no es público: solo lo ven las personas que tú eliges.',
     boton: 'Unirme a La capilla', nota: 'Entrarás con tu cuenta de Google y Juan te dará paso.' },
-  espera: { txt: 'Juan revisará tu solicitud. Te avisaremos cuando te dé paso.', boton: 'Ver mi solicitud', nota: '' },
+  espera: { txt: 'Juan revisará tu solicitud. Cuando te dé paso, lo verás aquí.', boton: 'Ver mi solicitud', nota: '' },
 };
 function pintarMasCapilla() {
   if (!$('#perfil')) return;
@@ -285,7 +285,9 @@ function pintarMasCapilla() {
   $('#abrirAvisos').hidden = !p;
   const inv = $('#perfilInvita'), cual = espera ? PERFIL_INVITA.espera : PERFIL_INVITA.nuevo;
   inv.hidden = miembro || (!p && guardado === 'miembro');
-  $('#perfilInvitaTxt').textContent = cual.txt; $('#perfilUnirme').textContent = cual.boton;
+  $('#perfilInvitaTxt').textContent = cual.txt;
+  if (espera && typeof avisosRevisarPerfil === 'function') avisosRevisarPerfil();   // «te avisaremos», solo si de verdad se le va a avisar
+  $('#perfilUnirme').textContent = cual.boton;
   $('#perfilInvitaNota').textContent = cual.nota; $('#perfilInvitaNota').hidden = !cual.nota;
   if (typeof pintarResumenAvisos === 'function') pintarResumenAvisos();
   if (admin) { pintarResumen(); if ($('#perfil').open) pintarPublicado(); }
@@ -523,10 +525,13 @@ async function salirTodos() {
   let r;
   try { r = await api('/api/salir-todos', { metodo: 'POST', cuerpo: {} }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
+  const esperaba = cap.persona ? cap.persona.estado === 'pendiente' : capLeer('pl-capilla-estado') === 'pendiente';
+  if (esperaba) capGuardar('pl-capilla-estado', null);   // su solicitud sigue en pie: que no se lea como un rechazo
   cap.persona = null; capGuardar('pl-capilla-nombre', null); pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
-  cap.aviso = 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
+  cap.aviso = esperaba ? 'Has cerrado La capilla en todos tus móviles. Tu solicitud sigue en pie: para verla, entra con Google.'
+    : 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
 }
 
 /* ---------- puesta en marcha ---------- */

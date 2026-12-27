@@ -75,6 +75,7 @@ function capResumen(b, grupos, familia) {
     const g = grupos.find(x => x.id === b.para.grupo);
     if (!g) return { ok: false, texto: grupos.length ? 'Elige uno de tus grupos.' : 'Crea un grupo o elige otra opción.' };
     const n = g.miembros.length;
+    if (!n) return { ok: false, texto: `Ya no queda nadie en «${g.nombre}». Pulsa «Cambiar» para añadir a alguien, o elige otra opción.` };
     return { ok: true, texto: n === 1 ? `Lo verá la persona de «${g.nombre}», ${como}.` : `Lo verán los ${n} de «${g.nombre}», ${como}.` };
   }
   const nombres = familia.filter(f => b.para.personas.includes(f.id)).map(f => f.nombre);

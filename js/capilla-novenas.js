@@ -145,7 +145,7 @@ function nvPintar(v, cab, hueco) {
   const nodos = [];
   const cuando = v.terminada ? null : v.dia === 0 ? `Empieza el ${nvFechaLarga(v.desde)}.` : `Día ${v.dia} de 9`;
   const proposito = capEl('p', { clase: 'nv-proposito', hidden: '' });
-  nvTextos(v.textos).then(t => { if (t && t.proposito && proposito.isConnected) { proposito.textContent = t.proposito; proposito.hidden = false; } });
+  nvTextos(v.textos).then(t => { if (v.tipo === 'intencion') t = nvLibre(t); if (t && t.proposito && proposito.isConnected) { proposito.textContent = t.proposito; proposito.hidden = false; } });
   if (v.tipo === 'intencion') {
     nodos.push(capEl('p', { clase: 'nv-sub', texto: v.nombre + (cuando && v.dia ? ` · ${cuando}` : '') }));
     nodos.push(capEl('p', { clase: 'nv-quien', texto: v.mia ? (v.autor ? 'La has propuesto tú' : 'La has propuesto tú, sin tu nombre')
@@ -210,7 +210,7 @@ CAP_PANTALLAS['nv-dia'] = d => {
   (async () => {
     let v = nvVistas.get(d.clave);
     if (!v) { const x = await nvCargar(d.clave); v = x.v; }
-    const t = v && await nvTextos(v.textos);
+    const crudo = v && await nvTextos(v.textos), t = v && v.tipo === 'intencion' ? nvLibre(crudo) : crudo;
     if (!hueco.isConnected) return;
     hueco.removeAttribute('aria-busy');
     if (!v || !t || !(d.dia >= 1 && d.dia <= 9)) { hueco.replaceChildren(capEstado('Ahora no se puede rezar este día.'), capBoton('Volver a la novena', () => capSustituir('novena', { clave: d.clave }), false)); return; }

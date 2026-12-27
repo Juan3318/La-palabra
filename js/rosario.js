@@ -184,7 +184,8 @@ function pasoRosario(p, c, sig, alt) {
     const ofr = ofrecimientos()[m];
     if (ofr.length) t('p', 'rs-ofr', 'Lo ofreces por ' + ofr.join(', '));
     const fo = textoFamilia(); if (fo) t('p', 'rs-ofr rs-fam-ofr', fo);
-    else { const pe = t('div', 'rs-peticion'); pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
+    if (!ofr.length && !fo) { const pe = t('div', 'rs-peticion');   // la petición fija, solo en el misterio que no lleva intención
+      pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
     // Las cuentas: se tocan al terminar cada oración
     const cuentas = t('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
