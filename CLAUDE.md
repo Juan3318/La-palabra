@@ -89,6 +89,7 @@ Estos documentos mandan sobre lo que diga una conversación antigua. Si un docum
 | Arquitectura y datos | https://claude.ai/artifact/KLwJmYGCnrJDrR7XrGCKBe | Piezas, datos o seguridad |
 | Operación y copias | https://claude.ai/artifact/3DB2oxYpnEQ8YLCTevgTnS | Copias, publicación, claves o averías |
 | Ficha del proyecto | https://claude.ai/artifact/BM4c9vEndZRuL4pQdiU5Fv | Propósito, alcance o riesgos |
+| Guía de uso para la familia | https://claude.ai/artifact/PjK5uDP8nXL3RwckqVwbnT | Algo que ve la familia. Capturas: `scripts/capturas-guia` |
 
 ## Forma de trabajar
 
