@@ -266,7 +266,7 @@ CAP_PANTALLAS.grupo = d => {
       const g = grupos.find(x => x.id === d.id);
       if (!g) { personas.replaceChildren(capEl('p', { clase: 'cap-vacio', texto: 'Esto ya no está en La capilla.' })); return; }
       cab.querySelector('h1').textContent = g.nombre;
-      nombre.value = g.nombre; g.miembros.forEach(id => elegidas.add(id));
+      nombre.value = g.nombre; g.miembros.forEach(id => elegidas.add(id)); alEntrar = foto();
     }
     personas.removeAttribute('aria-busy');
     // .filter(Boolean): replaceChildren pintaría un nulo como el texto «null».
@@ -275,6 +275,12 @@ CAP_PANTALLAS.grupo = d => {
       ...(familia.length ? familia.map(f => capOpcion('checkbox', 'capMiembro', `capM${f.id}`, f.nombre, elegidas.has(f.id), si => { si ? elegidas.add(f.id) : elegidas.delete(f.id); }))
         : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no hay nadie más en La capilla.' })])].filter(Boolean));
   };
+  // Salir con cambios sin guardar pregunta antes (Juan, 27 dic; la pregunta, en capilla.js).
+  const foto = () => JSON.stringify([nombre.value.trim(), [...elegidas].sort()]);
+  let alEntrar = foto();
+  cap.guardia = { hayCambios: () => foto() !== alEntrar, titulo: nuevo ? '¿Guardar el grupo?' : '¿Guardar los cambios?',
+    texto: () => nuevo ? 'Has empezado un grupo y aún no se ha guardado.' : `Has cambiado «${cab.querySelector('h1').textContent}» y aún no se ha guardado.`,
+    guardar: salir => capGuardarGrupo(d, nombre, elegidas, guardar, salir) };
   cargar();
   const nota = capEl('p', { clase: 'cap-nota-grupo', texto: nuevo
     ? 'Solo lo ves tú: nadie sabe que está en este grupo.'
@@ -283,7 +289,7 @@ CAP_PANTALLAS.grupo = d => {
     capEl('div', { clase: 'cap-pie-btns' }, guardar, borrar)];
 };
 
-async function capGuardarGrupo(d, campo, elegidas, boton) {
+async function capGuardarGrupo(d, campo, elegidas, boton, salir = capAtras) {
   const nombre = campo.value.trim();
   if (!nombre) { capDecir('Ponle un nombre al grupo.', true); campo.focus(); return; }
   if ([...nombre].length > 40) { capDecir('El nombre es un poco largo: como mucho 40 letras.', true); campo.focus(); return; }
@@ -296,8 +302,8 @@ async function capGuardarGrupo(d, campo, elegidas, boton) {
   if (r && (r.estado === 200 || r.estado === 201)) {
     // Si venía de «Pedir oración», el grupo nuevo queda elegido.
     if (d.volver === 'pedir' && capBorrador && r.datos && r.datos.id) capBorrador.para = { grupo: r.datos.id };
-    capNav.aviso = 'Grupo guardado.';
-    capAtras();
+    capNav.aviso = 'Grupo guardado.'; cap.guardia = null;
+    salir();
     return;
   }
   if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
@@ -309,7 +315,7 @@ async function capBorrarGrupo(d, nombre) {
     'Solo se borra el grupo. Lo que ya compartiste con él sigue llegando a las mismas personas.', 'Borrar el grupo')) return;
   let r = null;
   try { r = await api(`/api/grupos/${d.id}`, { metodo: 'DELETE' }); } catch {}
-  if (r && (r.estado === 204 || r.estado === 404)) { capNav.aviso = 'Grupo borrado.'; capAtras(); return; }
+  if (r && (r.estado === 204 || r.estado === 404)) { capNav.aviso = 'Grupo borrado.'; cap.guardia = null; capAtras(); return; }
   if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
   capDecir('No se ha podido borrar. Inténtalo de nuevo.', true);
 }

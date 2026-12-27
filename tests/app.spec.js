@@ -4541,7 +4541,39 @@ test.describe('La capilla · peticiones', () => {
     await expect(t.getByRole('button', { name: 'Vela encendida' })).toBeVisible();
     await expect(t).toContainText('3 velas');
     await expect(page.locator('#capilla [role=status]').first()).toContainText('Has encendido una vela');
-    expect(recibido.map(r => r.clave)).toContain('POST /api/peticiones/5/vela');
+    // Se envía unos segundos después, para que dé tiempo a deshacerla (A41).
+    await expect.poll(() => recibido.map(r => r.clave), { timeout: 12_000 }).toContain('POST /api/peticiones/5/vela');
+    await expect(t.getByRole('button', { name: 'Deshacer' })).toHaveCount(0);
+  });
+
+  test('vela sin querer: «Deshacer» la apaga y no se envía nada; al salir de la pantalla se envía ya (A41)', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 3, vela_hoy: true } } });
+    const enviadas = () => recibido.filter(r => r.clave === 'POST /api/peticiones/5/vela').length;
+    await entrarEnCapilla(page); await abrirLista(page);
+    const t = page.locator('.cap-tarjeta').first(), encender = t.getByRole('button', { name: 'Encender una vela' });
+    await encender.click();
+    const deshacer = t.getByRole('button', { name: 'Deshacer' });
+    expect((await deshacer.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await auditar(page, 'vela con «Deshacer»');
+    await deshacer.click();
+    await expect(encender).toBeFocused(); await expect(t).toContainText('2 velas');
+    await expect(page.locator('#capMsg')).toHaveText('La vela no se ha encendido.');
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect(page.locator('.cap-umbral')).toBeVisible();
+    expect(enviadas()).toBe(0);
+    await abrirLista(page); await encender.click();
+    await page.getByRole('button', { name: 'Volver', exact: true }).click();
+    await expect.poll(enviadas, { timeout: 2000 }).toBe(1);
+  });
+
+  test('vela: si ya encendiste otra otro día, el número no sube; si falla el envío, se apaga y se dice (A41)', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], ya_cuento: true }, ...LISTA.slice(1)] }, 'POST /api/peticiones/5/vela': { estado: 500, datos: {} } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const t = page.locator('.cap-tarjeta').first();
+    await t.getByRole('button', { name: 'Encender una vela' }).click();
+    await expect(t.getByRole('button', { name: 'Vela encendida' })).toBeVisible(); await expect(t).toContainText('2 velas');
+    await expect(page.locator('#capMsg')).toContainText('No se ha podido encender la vela', { timeout: 12_000 });
+    await expect(t.getByRole('button', { name: 'Encender una vela' })).toBeVisible(); await expect(t).toContainText('2 velas');
   });
 
   test('recuento anónimo: cuenta abrir La capilla, la vela y pedir, sin textos ni nombres', async ({ page }) => {
@@ -4923,6 +4955,32 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capMsg')).toHaveText('Grupo guardado.');
     const [cuerpo] = recibido.filter(r => r.clave === 'PATCH /api/grupos/2').map(r => JSON.parse(r.cuerpo));
     expect({ ...cuerpo, miembros: [...cuerpo.miembros].sort() }).toEqual({ nombre: 'Mis hermanos', miembros: [3, 4] });
+  });
+
+  test('grupos: salir con cambios sin guardar pregunta antes, con «‹», con «atrás» y con Hoy (A41)', async ({ page }) => {
+    const recibido = await servidor(page, {
+      'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] },
+      'PATCH /api/grupos/2': { estado: 200, datos: { id: 2 } },
+    });
+    const guardados = () => recibido.filter(r => r.clave === 'PATCH /api/grupos/2').length;
+    await entrarEnCapilla(page); await page.click('#capMisGrupos');
+    const abrirlo = async () => { await page.getByRole('button', { name: /Hermanos/ }).click(); await expect(page.getByLabel('Luis')).toBeChecked(); };
+    const hoja = page.locator('#capConfirma'), volver = page.getByRole('button', { name: 'Volver', exact: true });
+    await abrirlo(); await volver.click();   // sin cambios, no pregunta
+    await expect(page.locator('#capT')).toHaveText('Mis grupos'); await expect(hoja).toBeHidden();
+    await abrirlo(); await page.getByLabel('Pedro').check(); await volver.click();
+    await expect(hoja).toContainText('Has cambiado «Hermanos» y aún no se ha guardado.');
+    await auditar(page, 'guardar los cambios del grupo');
+    await page.keyboard.press('Escape');   // cerrar la pregunta: se sigue donde se estaba, sin perder nada
+    await expect(hoja).toBeHidden(); await expect(page.getByLabel('Pedro')).toBeChecked();
+    await page.goBack(); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page.locator('#capT')).toHaveText('Mis grupos'); expect(guardados()).toBe(0);
+    await abrirlo(); await page.getByLabel('Pedro').check(); await page.goBack();
+    await hoja.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.locator('#capT')).toHaveText('Mis grupos'); await expect(page.locator('#capMsg')).toHaveText('Grupo guardado.'); expect(guardados()).toBe(1);
+    await abrirlo(); await page.getByLabel('Luis').uncheck(); await page.click('#navToday');
+    await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page.locator('#capilla')).toBeHidden(); await expect(page.locator('#rindex')).toBeVisible(); expect(guardados()).toBe(1);
   });
 
   test('grupos: «Cambiar» desde «Pedir» y al guardar se vuelve con lo escrito y el grupo elegido', async ({ page }) => {

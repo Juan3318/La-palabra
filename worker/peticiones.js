@@ -37,7 +37,7 @@ export const VISIBLE = `(p.autor_id = ? OR (${DIRIGIDA} AND NOT ${EN_REPOSO}))`;
 
 const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
-  EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?) AS vela_hoy,
+  (SELECT MAX(v.dia) FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?) AS mi_vela,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
   (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en,
   (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id,
@@ -63,7 +63,7 @@ async function ficha(env, f, yo) {
     texto,
     respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
-    mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
+    mia, para, velas: f.n_velas, vela_hoy: f.mi_vela === hoyMadrid(), ya_cuento: !!f.mi_vela,   // ya_cuento: otra vela mía no suma, se cuentan personas
     creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null,
     ...(mia ? { pregunta: !!f.pregunta, reposo: !!f.reposo } : {}),   // solo su autor lo sabe
   };
@@ -71,7 +71,7 @@ async function ficha(env, f, yo) {
 
 // La fila si esta persona puede verla, o null.
 export async function puedeVer(env, peticionId, yo, regla = VISIBLE) {
-  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, hoyMadrid(), peticionId, yo, yo).first();
+  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, peticionId, yo, yo).first();
 }
 
 // Destinatarios según «para»: { todos: true } | { grupo: id } | { personas: [id] }.
@@ -154,7 +154,7 @@ export async function listar(request, env) {
     : filtro === 'familia' || filtro === 'para-mi' ? [' AND p.autor_id != ?', [yo]]
     : ['', []];
   const sql = `${SELECCION} WHERE ${VISIBLE}${extra}`;
-  const binds = [yo, hoyMadrid(), yo, yo, ...mas];
+  const binds = [yo, yo, yo, ...mas];
   const { results } = await env.DB.prepare(`${sql} ORDER BY COALESCE(p.gracias_en, p.creada_en) DESC, p.id DESC LIMIT 100`).bind(...binds).all();
   const fichas = (await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean);
   const avisos = await avisosDe(env, usuario, fichas.map(f => f.id));

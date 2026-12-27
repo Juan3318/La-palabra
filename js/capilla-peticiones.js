@@ -9,6 +9,7 @@
    Cada pantalla apila una entrada en el historial: el «atrás» del móvil vuelve a la anterior. */
 const capNav = { pantalla: 'portada', datos: {}, n: 0 };
 function capIr(pantalla, datos = {}) {
+  capVelaEnviar();
   capNav.pantalla = pantalla; capNav.datos = datos; capNav.n++;
   try { history.pushState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
   capNav.foco = true;
@@ -16,12 +17,14 @@ function capIr(pantalla, datos = {}) {
 }
 // Cambia la pantalla actual por otra sin apilar: «atrás» vuelve a donde se estaba antes.
 function capSustituir(pantalla, datos = {}, aviso = '') {
+  capVelaEnviar();
   capNav.pantalla = pantalla; capNav.datos = datos; capNav.aviso = aviso; capNav.foco = true;
   try { history.replaceState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
   pintarCapilla(); scrollTo(0, 0);
 }
 // Llamada desde el popstate de capilla.js con el estado al que se ha vuelto.
 function capVolverA(s) {
+  capVelaEnviar();
   if (capNav.alLlegar && s && s.capilla) { const sigue = capNav.alLlegar; capNav.alLlegar = null; capNav.n = s.n || 0; sigue(); return; }   // tras enviar (capTrasEnviar)
   if (capNav.siguiente && s && s.capilla) {
     const { pantalla, datos, aviso } = capNav.siguiente; capNav.siguiente = null;
@@ -203,30 +206,52 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
 }
 // Reinicia una animación CSS aunque ya se hubiera hecho antes.
 function capAnimar(el, clase) { el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); }
+// La vela se ve encendida al momento, pero se envía unos segundos después: así «Deshacer» llega antes que el aviso a
+// quien pidió (Juan, 27 dic). Se envía ya si se enciende otra, se cambia de pantalla o se sale de la app.
+const CAP_VELA_ESPERA = 6000;
+const capVela = { enviar: null, enCurso: null };   // enCurso: la espera api() antes de leer, para no pintar la vela apagada
+function capVelaEnviar() { if (capVela.enviar) capVela.enviar(); }
+addEventListener('pagehide', capVelaEnviar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) capVelaEnviar(); });
 function capBotonVela(p, contador) {
   const b = capEl('button', { type: 'button', clase: 'btn cap-vela' });
   // aria-disabled y no disabled: así el foco se queda en el botón y nadie pierde el sitio.
   const poner = encendida => { b.textContent = encendida ? 'Vela encendida' : 'Encender una vela'; b.setAttribute('aria-disabled', String(encendida)); b.classList.toggle('on', encendida); };
+  const contarla = n => { p.velas = n; contador.replaceChildren(capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capVelasTexto(n)); contador.hidden = !n; };
   poner(p.vela_hoy);
-  b.addEventListener('click', async () => {
+  b.addEventListener('click', () => {
     if (b.getAttribute('aria-disabled') === 'true') return;
-    b.setAttribute('aria-disabled', 'true');
-    try {
-      const r = await api(`/api/peticiones/${p.id}/vela`, { metodo: 'POST', cuerpo: {} });
-      if (r.estado === 200) {
-        contar('capilla-vela');
-        p.velas = r.datos.velas; p.vela_hoy = true; poner(true);
-        contador.replaceChildren(capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capVelasTexto(p.velas)); contador.hidden = false;
-        capAnimar(contador, 'salta');
-        // La vela «sube y se va» desde el botón (decisión de Juan: se ve aunque el móvil pida menos movimiento).
-        const v = capEl('span', { clase: 'cap-vuela', 'aria-hidden': 'true', texto: '🕯️' });
-        b.append(v); setTimeout(() => v.remove(), 1500);
-        capDecir('Has encendido una vela.');
-        return;
-      }
-      if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
-    } catch {}
-    poner(false); capDecir('No se ha podido encender la vela. Inténtalo de nuevo.', true);
+    capVelaEnviar();   // la de otra petición, si aún esperaba
+    const antes = p.velas;
+    let reloj = 0;
+    const apagar = () => { p.vela_hoy = false; poner(false); contarla(antes); };
+    const quitarDeshacer = () => { if (document.activeElement === deshacer) b.focus(); deshacer.remove(); };
+    const deshacer = capEl('button', { type: 'button', clase: 'btn link cap-deshacer', texto: 'Deshacer', on: () => {
+      clearTimeout(reloj); capVela.enviar = null;
+      apagar(); quitarDeshacer(); capDecir('La vela no se ha encendido.');
+    } });
+    const enviar = async () => {
+      clearTimeout(reloj); capVela.enviar = null; quitarDeshacer();
+      let r = null;
+      const envio = api(`/api/peticiones/${p.id}/vela`, { metodo: 'POST', cuerpo: {}, alSalir: true });
+      capVela.enCurso = envio;
+      try { r = await envio; } catch {}
+      if (capVela.enCurso === envio) capVela.enCurso = null;
+      if (r && r.estado === 200) { contar('capilla-vela'); if (r.datos.velas !== p.velas) contarla(r.datos.velas); return; }
+      apagar();
+      if (r && r.estado === 401) { if (b.isConnected) { cap.vista = 'volver'; pintarCapilla(); } return; }
+      capDecir('No se ha podido encender la vela. Inténtalo de nuevo.', true);
+    };
+    // Quien está sobre «Deshacer» con el teclado o el lector de pantalla no lo pierde por ir despacio.
+    const esperar = () => { reloj = setTimeout(() => (document.activeElement === deshacer ? esperar() : enviar()), CAP_VELA_ESPERA); };
+    p.vela_hoy = true; poner(true);
+    contarla(antes + (p.ya_cuento ? 0 : 1)); capAnimar(contador, 'salta');
+    // La vela «sube y se va» desde el botón (decisión de Juan: se ve aunque el móvil pida menos movimiento).
+    const v = capEl('span', { clase: 'cap-vuela', 'aria-hidden': 'true', texto: '🕯️' });
+    b.append(v); setTimeout(() => v.remove(), 1500);
+    b.after(deshacer);
+    capDecir('Has encendido una vela. Si ha sido sin querer, puedes deshacerlo.');
+    capVela.enviar = enviar; esperar();
   });
   return b;
 }
@@ -239,7 +264,7 @@ CAP_PANTALLAS.peticiones = d => {
   const pest = d.pest || 'pide';
   const hueco = capEl('div', { clase: 'cap-lista', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   const guardar = cambio => { Object.assign(capNav.datos, cambio); try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {} };
-  const cambiar = cambio => { guardar(cambio); pintarCapilla(); };
+  const cambiar = cambio => { capVelaEnviar(); guardar(cambio); pintarCapilla(); };
   // Un botón de pestaña o filtro con su número (para la vista y para el lector de pantalla).
   const toggle = (texto, activo, on) => {
     const num = capEl('span', { clase: 'num-nov', 'aria-hidden': 'true', hidden: '' });
