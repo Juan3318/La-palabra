@@ -1435,6 +1435,10 @@ test.describe('Orar', () => {
     expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
     for (let k = 0; k < 5; k++) await page.click('#ovSig');
     await expect(page.locator('#ovPaso')).toHaveText('Letanías'); await expect(page.locator('#rsZona')).toBeHidden();
+    // Al bajar hasta el final, el botón fijo deja de verse sin mover los demás: «Terminar» no se escapa del dedo.
+    const alto = () => page.locator('#ovC').evaluate(e => e.clientHeight), antes = await alto();
+    await page.getByRole('button', { name: 'Terminar' }).scrollIntoViewIfNeeded();
+    await expect(page.locator('#ovSig')).toBeHidden(); expect(await alto()).toBe(antes);
     await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.rs-fin')).toContainText('Tu Rosario está rezado'); await expect(page.locator('.rs-fin')).toContainText('María lo lleva a su Hijo. Quédate en paz.');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
