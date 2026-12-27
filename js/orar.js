@@ -115,7 +115,8 @@ function filaMinutos(txt) {
 function renderOrarHome(day, mass) {
   const box = $('#orarHome'); if (!box) return;
   const iso = day.date, hoy = iso === todayISO();
-  cargarMeditaciones(iso.slice(0, 7)).then(() => { if (state.date === iso) pintarOrarHome(day, mass); });
+  // Si llegan tarde, se repinta lo que se ve ahora, no lo de cuando se pidieron: entretanto pueden haber llegado las lecturas
+  cargarMeditaciones(iso.slice(0, 7)).then(() => { const d = diaVisto(); if (state.date === iso && d) pintarOrarHome(d, d.masses[state.mass] || d.masses[0]); });
   pintarOrarHome(day, mass);
 }
 function pintarOrarHome(day, mass) {
