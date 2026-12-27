@@ -20,7 +20,7 @@ const ESTADOS_ORAR = [
 // Cómo se dicen al ofrecer el Rosario: «Mi cansancio» en las listas y «Lo ofreces por tu cansancio» en el misterio
 const ESTADO_ROSARIO = { alegria: 'alegría', cansancio: 'cansancio', tristeza: 'tristeza', soledad: 'soledad', perdon: 'necesidad de perdón' };
 const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
-// La pregunta que se ve en cada línea vacía. Cortas, para que quepan enteras a 360 px con la letra al máximo
+// La pregunta que va encima de cada recuadro. No va dentro: en gris parecía que ya estaba relleno (Juan, 27 dic 2026)
 const PREGUNTA_ORAR = {
   trabajo: '¿Qué tienes hoy?', estudios: '¿Qué tienes hoy?', salud: '¿Por quién pides?', familia: '¿Por quién pides?', amigos: '¿Por quién pides?',
   decision: '¿Qué te toca decidir?', preocupa: '¿Qué te preocupa?', gracias: '¿Por qué das gracias?', duelo: '¿A quién recuerdas?',
@@ -385,9 +385,9 @@ function paso(i) {
 
 /* Una línea para concretar un tema. Crece con lo escrito (lo hace el CSS con la copia de data-t), así que siempre se ve entero */
 function lineaConcretar(k, det) {
-  const l = elx('label'), caja = elx('span', 'ov-crece'), i = elx('textarea'), quedan = elx('span', 'ov-quedan');
-  l.dataset.k = k; quedan.setAttribute('aria-live', 'polite');
-  i.value = det[k] || ''; i.rows = 1; i.maxLength = MAX_CONCRETAR; i.autocomplete = 'off'; i.placeholder = PREGUNTA_ORAR[k] || '';
+  const f = elx('div', 'ov-linea'), l = elx('label', null, nombreTema(k)), caja = elx('div', 'ov-crece'), i = elx('textarea'), quedan = elx('span', 'ov-quedan');
+  f.dataset.k = k; i.id = 'ovLinea-' + k; l.htmlFor = i.id; quedan.setAttribute('aria-live', 'polite');
+  i.value = det[k] || ''; i.rows = 1; i.maxLength = MAX_CONCRETAR; i.autocomplete = 'off';
   i.setAttribute('enterkeyhint', 'done');
   const mide = () => {
     caja.dataset.t = i.value;
@@ -396,11 +396,12 @@ function lineaConcretar(k, det) {
   };
   i.addEventListener('input', () => {
     if (/\n/.test(i.value)) i.value = i.value.replace(/\s*\n\s*/g, ' ');   // al pegar varias líneas, una sola frase
-    det[k] = i.value.trim(); guardar('pl-orar-detalle', det); mide(); acercar(l);   // al crecer, no se mete bajo el velo
+    det[k] = i.value.trim(); guardar('pl-orar-detalle', det); mide(); acercar(f);   // al crecer, no se mete bajo el velo
   });
   i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); i.blur(); } });   // «Intro» cierra el teclado
-  mide(); caja.append(i); l.append(elx('span', null, nombreTema(k)), caja);
-  const f = elx('div', 'ov-linea'); f.append(l, quedan); return f;
+  mide(); caja.append(i); f.append(l);
+  if (PREGUNTA_ORAR[k]) { const q = elx('p', 'ov-pregunta', PREGUNTA_ORAR[k]); q.id = i.id + '-q'; i.setAttribute('aria-describedby', q.id); f.append(q); }
+  f.append(caja, quedan); return f;
 }
 /* Al elegir algo, su línea se acerca a la vista si ha quedado fuera. No se le da el foco: abriría el teclado sin pedirlo */
 function verLinea(c, k) {

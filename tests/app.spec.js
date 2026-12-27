@@ -2396,7 +2396,7 @@ test.describe('Lo de hoy y lo de ayer', () => {
     localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre', trabajo: 'la reunión del lunes' }));
   };
   const chip = (page, t) => page.locator('.ov-chips button', { hasText: new RegExp('^' + t + '$') });
-  const concretar = (page, t) => page.locator('.ov-concretar label', { hasText: t }).locator('textarea');
+  const concretar = (page, t) => page.locator('.ov-linea', { hasText: t }).locator('textarea');
 
   test('cada día en blanco, con «Sigue» y «Dar gracias» para lo de ayer', async ({ page }) => {
     await page.addInitScript(AYER);
@@ -7029,8 +7029,8 @@ test.describe('Orar: «Y cómo estás»', () => {
         await op(page, nom).click();
         await page.waitForTimeout(500);                                               // el desplazamiento suave
         const caja = page.getByLabel(nom, { exact: true });
-        const r = await caja.evaluate(e => { const b = e.getBoundingClientRect(), c = document.querySelector('#ovC').getBoundingClientRect(), k = document.createElement('canvas').getContext('2d'), s = getComputedStyle(e); k.font = s.font; return { dentro: b.top >= c.top && b.bottom <= c.bottom, cabe: k.measureText(e.placeholder).width <= e.clientWidth - parseFloat(s.paddingLeft) * 2 }; });
-        expect(r, nom).toEqual({ dentro: true, cabe: true });
+        const r = await caja.evaluate(e => { const b = e.getBoundingClientRect(), c = document.querySelector('#ovC').getBoundingClientRect(), q = document.getElementById(e.getAttribute('aria-describedby')).getBoundingClientRect(); return { dentro: b.top >= c.top && b.bottom <= c.bottom, pregunta: q.top >= c.top && q.bottom <= b.top, vacio: !e.value && !e.placeholder }; });
+        expect(r, nom).toEqual({ dentro: true, pregunta: true, vacio: true });
         await op(page, nom).click();
       }
       await op(page, 'Dar gracias').click();

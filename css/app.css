@@ -548,12 +548,12 @@ body.orando .bar{display:none}
 /* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
 .ov-concretar:empty{display:none}
 .ov-concretar{margin-top:20px;display:flex;flex-direction:column;gap:10px}
-.ov-concretar label{display:flex;flex-direction:column;gap:6px;font:600 15px Inter,sans-serif;color:#e8a07a}
-.ov-crece{display:grid}   /* la copia invisible del texto da la altura al recuadro: nada queda cortado */
+.ov-concretar label{display:block;font:600 15px Inter,sans-serif;color:#e8a07a}
+.ov-crece{display:grid;margin-top:7px}   /* la copia invisible del texto da la altura al recuadro: nada queda cortado */
 .ov-crece::after{content:attr(data-t) ' ';visibility:hidden}
 .ov-crece::after,.ov-crece textarea{grid-area:1/1;min-width:0;min-height:48px;box-sizing:border-box;margin:0;padding:12px 14px;border:1px solid rgba(241,226,201,.45);border-radius:14px;font:400 16px/1.4 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
 .ov-crece textarea{width:100%;background:rgba(241,226,201,.06);color:#f1e2c9;resize:none;overflow:hidden}
-.ov-crece textarea::placeholder{color:#b8a387;opacity:1}
+.ov-pregunta{margin:3px 0 0;font:400 15px/1.4 Inter,sans-serif;color:#d8c3a5}
 .ov-quedan{display:block;font:400 14px Inter,sans-serif;color:#d8c3a5}
 .ov-quedan:not(:empty){margin-top:6px}
 .ov-concretar .ov-mute{margin:0;font-size:14px}
