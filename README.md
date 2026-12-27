@@ -132,7 +132,7 @@ Cada madrugada (4:47 en Madrid en invierno, 5:47 en verano) el servidor guarda u
 - **No cubre** perder la cuenta de Cloudflare, donde están las dos bases, ni perder `TEXTO_CLAVE`.
 - **Límite:** el plan gratuito da 10 ms de proceso por tarea. Con datos inventados, alcanza hasta unas 600 peticiones y 5.000 velas. Si se pasa, la copia falla y llega el aviso: habría que repartirla en más tareas.
 
-**Ponerla en marcha (una sola vez).** Crear la base `la-palabra-copias` con jurisdicción UE, aplicarle `migrations-copias/` y añadirla en `wrangler.jsonc` con el nombre `COPIAS`. Mientras no exista, el código no hace nada.
+**Se pone en marcha sola.** Al publicar, `scripts/preparar-copias.mjs` crea la base `la-palabra-copias` en la Unión Europea si no existe, y la publicación le aplica `migrations-copias/`. Si algo falla ahí, no se publica nada.
 
 **Recuperar.** Antes de nada, probar la vuelta atrás de Cloudflare (Time Travel, 7 días): suele bastar. Si no:
 

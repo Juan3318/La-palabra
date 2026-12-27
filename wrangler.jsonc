@@ -33,6 +33,8 @@
       "database_id": "becccf14-5e0d-401c-8749-e7c48b6011b6",
       "migrations_dir": "migrations"
     }
+    // La base de las copias de seguridad la añade aquí scripts/preparar-copias.mjs al publicar.
+    // [COPIAS]
   ],
   "routes": [
     // custom_domain: Cloudflare crea el registro DNS y el certificado del dominio.
