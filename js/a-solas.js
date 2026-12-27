@@ -35,7 +35,8 @@ const solasConCuenta = () => [capEl('p', { clase: 'cap-solas-o', texto: 'O si lo
 // Sin cuenta, o esperando paso: la misma tarjeta, solo con «A solas con Él», entre la cabecera y lo de siempre (pintarCapilla, capilla.js)
 function solasEnVista(vista, nodos) {
   if (!['invitar', 'espera', 'volver', 'instalar', 'rechazado', 'sin-conexion'].includes(vista) && !(vista === 'cargando' && !capConocida())) return nodos;
-  if (vista === 'sin-conexion') nodos[1].textContent = 'Sin conexión. Para estar con la familia hace falta internet; «A solas con Él» funciona igual.';
+  if (vista === 'sin-conexion') nodos[1].textContent = cap.falla ? 'La capilla no responde ahora. No es tu conexión: inténtalo en un rato. «A solas con Él» funciona igual.'
+    : 'Sin conexión. Para estar con la familia hace falta internet; «A solas con Él» funciona igual.';
   const tarjeta = capEl('section', { clase: 'cap-traes', 'aria-labelledby': 'capTraesT' },
     capEl('h2', { clase: 'cap-traes-k', id: 'capTraesT', texto: 'Deja aquí lo que traes' }),
     capEl('p', { clase: 'cap-traes-t', texto: '¿Qué quieres poner en manos de Dios?' }), solasBoton(false));
@@ -46,6 +47,13 @@ function solasEnVista(vista, nodos) {
 
 /* ---------- abrir y cerrar ---------- */
 const solas = { abierta: false, como: 'nose', reloj: 0, pintadoEn: 0, foco: false };
+/* La entrada desde Hoy (A38): lo de «A solas con Él» es personal y no pide estar en La capilla */
+function filaSolas() {
+  const b = elx('button', 'orar-solas'), ic = elx('span', 'orar-solas-i', '🕯️'), fl = elx('span', 'orar-solas-f', '›');
+  const tx = elx('span', 'orar-solas-t'); tx.append(elx('b', null, 'A solas con Él'), elx('small', null, 'Cuéntale a Dios lo que llevas dentro'));
+  ic.setAttribute('aria-hidden', 'true'); fl.setAttribute('aria-hidden', 'true');
+  b.append(ic, tx, fl); b.addEventListener('click', () => abrirSolas()); return b;
+}
 async function abrirSolas() {
   if (solas.abierta) return;
   contar('a-solas');   // solo que se ha abierto: nunca la opción, ni si se escribe, ni si se termina
@@ -80,7 +88,7 @@ function solasAlCerrar() {
   solas.abierta = false; solas.foco = true;
 }
 // Al volver a La capilla la entrada se repinta (popstate, capilla.js); después (requestAnimationFrame, como ella), el foco vuelve al botón.
-addEventListener('popstate', () => { if (!solas.foco) return; solas.foco = false; requestAnimationFrame(() => { const b = cap.abierta && $('#capSolas'); if (b) b.focus({ preventScroll: true }); }); });
+addEventListener('popstate', () => { if (!solas.foco) return; solas.foco = false; requestAnimationFrame(() => { const b = cap.abierta ? $('#capSolas') : document.querySelector('.orar-solas'); if (b) b.focus({ preventScroll: true }); }); });
 
 /* ---------- escenas ---------- */
 // Cambia lo que se ve y lleva el foco (y el lector de pantalla) al título.

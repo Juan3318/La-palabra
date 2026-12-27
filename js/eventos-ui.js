@@ -73,20 +73,22 @@ function abrirFormEvento(ev, fecha) {
   $('#evNombre').value = ev ? ev.nombre : ''; $('#evSanto').value = (ev && ev.santo) || ''; $('#evTexto').value = (ev && ev.texto) || '';
   $('#evT').textContent = ev ? 'Editar el evento' : 'Añadir un evento';
   $('#evAcciones').classList.toggle('hidden', !ev);
-  $('#evError').textContent = ''; $('#evNombre').removeAttribute('aria-invalid');
+  limpiarErrorForm();
   pintarForm();
   evDlg.showModal();
   if (!ev) $('#evNombre').focus();
 }
 
+function limpiarErrorForm() { $('#evError').textContent = ''; $('#evNombreE').textContent = ''; $('#evNombre').removeAttribute('aria-invalid'); $('#evTexto').removeAttribute('aria-invalid'); }
+// Lo del nombre se dice junto al nombre: abajo, con la letra grande, no se veía (A38)
 function errorForm(t, campo) {
-  $('#evError').textContent = t;
+  $(campo && campo.id === 'evNombre' ? '#evNombreE' : '#evError').textContent = t;
   if (campo) { campo.setAttribute('aria-invalid', 'true'); campo.focus(); }
 }
 $('#evForm').addEventListener('submit', ev => {
   ev.preventDefault();
-  $('#evNombre').removeAttribute('aria-invalid');
-  if (!$('#evNombre').value.trim()) return errorForm('Escribe un nombre.', $('#evNombre'));
+  limpiarErrorForm();
+  if (!$('#evNombre').value.trim()) return errorForm('Escribe un nombre para guardarlo.', $('#evNombre'));
   const e = normalizarEvento(eventoDelForm());
   if (!e) return errorForm('Revisa los datos: el texto es demasiado largo.', $('#evTexto'));
   const lista = misEventos(), id = fe.ev && fe.ev.id;

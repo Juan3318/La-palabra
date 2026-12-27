@@ -457,6 +457,54 @@ test.describe('Voz', () => {
     await expect.poll(() => page.evaluate(() => audio.state), { timeout: 3_000 }).toBe('speaking');
   });
 
+  test('los mandos van con palabras; la velocidad sigue por donde iba y en los extremos se apaga (A39)', async ({ page }) => {
+    await page.addInitScript(VOZ_IPHONE(false));
+    const errores = await abrir(page);
+    await page.locator('#rindex button').first().click();
+    await page.evaluate(() => { const h = speechSynthesis.speak; speechSynthesis.speak = function (u) { (window.dicho = window.dicho || []).push([u.text, u.rate]); if (window.dicho.length !== 3) h.call(this, u); else { this.speaking = true; u.onstart && u.onstart(); } }; });
+    await page.locator('#rtrack .rcard').first().locator('.splay').click();
+    await expect.poll(() => page.evaluate(() => (window.dicho || []).length)).toBe(3);   // el tercer párrafo se queda sonando
+    await expect(page.locator('#player .pbtn:visible')).toHaveText(['Pausa', 'Parar', 'Más despacio', 'Más deprisa']);
+    await expect(page.locator('#pNow')).toHaveText('Leyendo: Primera lectura');
+    await page.click('#pLento');
+    await expect.poll(() => page.evaluate(() => window.dicho.length)).toBeGreaterThan(3);
+    const d = await page.evaluate(() => window.dicho); expect(d[3][0]).toBe(d[2][0]); expect(d[3][1]).toBe(0.9);
+    await expect(page.locator('#pVel')).toHaveText('Velocidad: despacio');
+    await expect(page.locator('#pLento')).toHaveAttribute('aria-disabled', 'true'); await expect(page.locator('#pRapido')).toHaveAttribute('aria-disabled', 'false');
+    await page.click('#pStop'); await expect(page.locator('#player')).toBeHidden();
+    expect(errores).toEqual([]);
+  });
+
+  test('el santo se escucha con su propio botón, y «Escuchar las lecturas» no lo incluye (A39)', async ({ page }) => {
+    await page.addInitScript(VOZ_IPHONE(false));
+    const errores = await abrir(page, { hoy: new Date('2026-12-03T10:00:00+01:00') });
+    await page.locator('#rindex button').last().click();
+    const c = page.locator('#rtrack .rcard').last(); await expect(c.locator('.santo-inv')).toHaveText('San Francisco Javier, ruega por nosotros.');
+    await c.locator('.splay').click(); await expect(c.locator('.splay')).toHaveText('Parar'); await expect(page.locator('#pNow')).toHaveText('Leyendo: el santo del día');
+    await c.locator('.splay').click(); await expect(page.locator('#player')).toBeHidden();
+    const [todo, santo, inv] = await page.evaluate(() => [readingLines(null), readingLines('santo'), ['Santos Timoteo y Tito', 'San Pablo Miki y compañeros', 'Nuestra Señora de Lourdes', 'San Juan, apóstol y evangelista', 'La Natividad del Señor', 'Los Santos Inocentes'].map(nombre => invocacionSanto({ nombre }))]);
+    expect(todo.some(l => l.id === 'secsanto')).toBe(false); expect(santo.at(-1).text).toBe('San Francisco Javier, ruega por nosotros.');
+    expect(inv).toEqual(['Santos Timoteo y Tito, rogad por nosotros.', 'San Pablo Miki y compañeros, rogad por nosotros.', 'Nuestra Señora de Lourdes, ruega por nosotros.', 'San Juan, ruega por nosotros.', '', '']);
+    expect(errores).toEqual([]);
+  });
+
+  test('el calendario dice qué significa cada color, y «Mi perfil» no tapa el título con la letra al máximo (A39)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const errores = await abrir(page); await page.click('#moreBtn');
+    await expect(page.locator('#calColores li')).toHaveText(['Morado: Adviento']);   // solo los colores de los días cargados
+    await expect(page.locator('.cal-day', { hasText: /^2$/ })).toHaveAttribute('aria-label', /color morado/);
+    const m = (color, celebration, season) => ({ color, celebration, season });
+    expect(await page.evaluate(l => significadoColores(l), [m('blanco', 'La Natividad del Señor', 'Navidad'), m('rojo', 'San Esteban, protomártir', 'Navidad'), m('azul', 'La Inmaculada Concepción', 'Adviento'), m('rosa', 'Domingo de la 3ª semana de Adviento', 'Adviento'), m('morado', 'Lunes', 'Adviento'), m('verde', 'Lunes', 'Tiempo Ordinario')]))
+      .toEqual([['morado', 'Adviento'], ['rosa', '3.er domingo de Adviento'], ['blanco', 'Navidad, fiestas y santos'], ['azul', 'la Inmaculada'], ['rojo', 'mártires'], ['verde', 'tiempo ordinario']]);
+    const t = await page.locator('#moreT').evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
+    const p = await page.locator('#perfilBtn').boundingBox();
+    expect(p.x >= t[2] || p.y >= t[3] || p.y + p.height <= t[1]).toBe(true);
+    expect(await page.evaluate(() => document.querySelector('#more').scrollWidth <= document.querySelector('#more').clientWidth)).toBe(true);
+    await page.click('#calNext'); await page.click('#calNext'); await page.click('#calNext'); await page.click('#calNext');   // un mes sin lecturas: sin colores
+    await expect(page.locator('#calColores')).toBeHidden();
+    expect(errores).toEqual([]);
+  });
+
   test('si la voz no arranca, la app lo dice en vez de quedarse callada', async ({ page }) => {
     await page.addInitScript(VOZ_IPHONE(true));
     await abrir(page);
@@ -1299,6 +1347,7 @@ test.describe('Orar', () => {
     await expect(page.getByRole('button', { name: 'Continuar con las letanías' })).toHaveCount(0);
     await expect(page.locator('#ovSig')).toBeHidden();
     await page.getByRole('button', { name: 'Terminar' }).click();
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();                        // la despedida, siempre (A38)
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
     await expect(page.locator('#orarHome .orar-sem')).toHaveCount(0);                // rezar no suma días ni puntos
     expect(await page.evaluate(() => localStorage.getItem('pl-rosario-final'))).toBe('"letanias"');
@@ -1345,6 +1394,33 @@ test.describe('Orar', () => {
     for (let k = 0; k < 12; k++) await page.click('.rs-tap');
     await page.click('#ovX');
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    expect(errores).toEqual([]);
+  });
+
+  test('Rosario: con la letra al máximo en un móvil pequeño, las cuentas se ven sin bajar, y al terminar hay despedida (A38)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.click('.orar-rosario'); await expect(page.locator('#rsZona')).toBeHidden(); await page.click('#ovSig');
+    const caja = await page.locator('.rs-tap').boundingBox(), nav = await page.locator('.ov-nav').boundingBox(), texto = await page.locator('#ovC').boundingBox();
+    expect(caja.y + caja.height).toBeLessThanOrEqual(nav.y + 1); expect(nav.y + nav.height).toBeLessThanOrEqual(641);
+    expect(texto.height).toBeGreaterThan(200);   // y queda sitio para leer el misterio
+    await page.waitForTimeout(1200);   // fin de la aparición: el contraste se mide con el texto ya visible
+    expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Letanías'); await expect(page.locator('#rsZona')).toBeHidden();
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu Rosario está rezado'); await expect(page.locator('.rs-fin')).toContainText('María lo lleva a su Hijo. Quédate en paz.');
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
+    await expect(page.locator('#orar')).toBeHidden(); expect(errores).toEqual([]);
+  });
+
+  test('«A solas con Él» se abre desde Hoy, sin estar en La capilla, y al salir el foco vuelve (A38)', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.locator('.orar-solas').focus(); await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: '¿Cómo llegas hoy?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('.orar-solas')).toBeFocused();
     expect(errores).toEqual([]);
   });
 
@@ -2127,7 +2203,7 @@ test.describe('Mis eventos: pantallas', () => {
     await f.getByRole('button', { name: 'Cumpleaños' }).click();
     await expect(f.getByRole('button', { name: 'Cumpleaños' })).toHaveAttribute('aria-pressed', 'true');
     await f.getByRole('button', { name: 'Guardar' }).click();                     // sin nombre: no guarda
-    await expect(f.locator('#evError')).toHaveText('Escribe un nombre.');
+    await expect(f.locator('#evNombreE')).toHaveText('Escribe un nombre para guardarlo.');   // junto al nombre (A38)
     await expect(f.getByLabel('¿De quién?')).toBeFocused();
     expect(await page.evaluate(() => localStorage.getItem('pl-eventos'))).toBeNull();
     await f.getByLabel('¿De quién?').fill('Marta');
@@ -2153,7 +2229,7 @@ test.describe('Mis eventos: pantallas', () => {
     await f.getByLabel('Día').selectOption('4');
     await f.getByLabel('Mes').selectOption({ label: 'Diciembre' });
     await f.getByRole('button', { name: 'Guardar' }).click();
-    await expect(f.locator('#evError')).toHaveText('Ya tienes esta fecha en «Mis eventos».');
+    await expect(f.locator('#evNombreE')).toHaveText('Ya tienes esta fecha en «Mis eventos».');
     expect(errores).toEqual([]);
   });
 
@@ -4232,6 +4308,8 @@ test.describe('La capilla · peticiones', () => {
     await auditar(page, 'rosario: y por la familia');
     await saltarHastaElFinal(page);
     await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Quédate en paz.'); await expect(page.locator('#rsFinRes')).toBeEmpty();   // la despedida, siempre (A38)
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden();
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([]);   // solo por lo mío: nada sale del móvil
   });
@@ -5905,15 +5983,22 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-acompana, .cap-rato-inv')).toHaveCount(0);
   });
 
+  test('T43: si falla el servidor no se dice «Sin conexión», tampoco a quien aún no es de La capilla', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 503, datos: {} } });
+    await abrir(page); await page.evaluate(() => abrirCapilla());
+    await expect(page.locator('#capilla [role=status]')).toHaveText('La capilla no responde ahora. No es tu conexión: inténtalo en un rato. «A solas con Él» funciona igual.');
+    await expect(page.locator('#capilla')).not.toContainText('Sin conexión');
+  });
+
   test('revisión 2b: si el servidor falla, la entrada lo dice y deja reintentar', async ({ page }) => {
     let r = { estado: 500, datos: {} };
     await servidor(page, { 'GET /api/capilla': () => r });
     await entrarEnCapilla(page);
-    await expect(page.locator('#capilla')).toContainText('Sin conexión. Lo verás al volver a tener red.');
+    await expect(page.locator('#capilla')).toContainText('La capilla no responde ahora. No es tu conexión: inténtalo en un rato.');
     r = { estado: 200, datos: CAPILLA({ velas_hoy: 2 }) };
     await page.getByRole('button', { name: 'Reintentar' }).click();
     await expect(page.locator('.cap-velas-hoy')).toBeVisible();
-    await expect(page.locator('#capilla')).not.toContainText('Sin conexión');
+    await expect(page.locator('#capilla')).not.toContainText('no responde ahora');
   });
 
   test('revisión 2b: el texto que escribes se ve normal en el paso 2 de pedir (no como una cita de despedida)', async ({ page }) => {

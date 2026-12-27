@@ -213,11 +213,12 @@ function pasoRosario(p, c, sig, alt) {
     const fo = textoFamilia(); if (fo) t('p', 'rs-ofr rs-fam-ofr', fo);
     if (!ofr.length && !fo) { const pe = t('div', 'rs-peticion');   // la petición fija, solo en el misterio que no lleva intención
       pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
-    // Las cuentas: se tocan al terminar cada oración
-    const cuentas = t('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
+    // Las cuentas: se tocan al terminar cada oración. Van fuera de lo que se desplaza, para no tener que buscarlas (A38)
+    const zona = $('#rsZona'), z = (tag, cls) => { const e = elx(tag, cls); zona.append(e); return e; }; zona.hidden = false;
+    const cuentas = z('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
-    const btn = t('button', 'rs-tap'); btn.type = 'button';
-    const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ayuda);
+    const btn = z('button', 'rs-tap'); btn.type = 'button';
+    const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ' ', ayuda);   // sin aria-label: se oye lo mismo que se ve
     // En el quinto misterio terminado, «Deshacer» deja su sitio a la otra conclusión y pasa aquí
     const desh = t('button', 'link rs-deshacer', 'Deshacer'); desh.type = 'button'; desh.hidden = true;
     desh.addEventListener('click', () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } });
@@ -226,7 +227,6 @@ function pasoRosario(p, c, sig, alt) {
       const n = R.cuenta[m];
       [...cuentas.children].forEach((x, k) => x.className = (k === 0 ? 'pn ' : k === 11 ? 'gl ' : '') + (k < n ? 'ya' : k === n ? 'on' : ''));
       nom.textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
-      btn.setAttribute('aria-label', n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n) + '. Toca al terminar.');
       btn.disabled = n > 11;
       [...txt.querySelectorAll('p')].forEach(x => x.remove());
       if (n <= 11) CUENTA_TEXTO(n).split('\n\n').forEach(x => txt.append(elx('p', null, x)));
@@ -290,7 +290,7 @@ function pasoRosario(p, c, sig, alt) {
   } else if (p === 'r-fin') {
     $('#ovPaso').textContent = '';
     const f = t('div', 'rs-fin');
-    f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'));
+    f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'), elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
     f.firstChild.setAttribute('aria-hidden', 'true');
     const res = elx('div', 'rs-fin-res'); res.id = 'rsFinRes'; res.setAttribute('aria-live', 'polite'); f.append(res);
     pintarFinFamilia(res);
@@ -354,7 +354,7 @@ function familiaRosario(f) {
     if (R.famSinTexto) { f.append(elx('h3', 'k', 'Y por la familia'), elx('p', 'ov-mute izq peq', textoFamilia() + '.')); return; }
     if (R.fam === null) { f.append(elx('p', 'ov-mute izq peq', 'Buscando lo que pide la familia…')); return; }
     const h = elx('h3', 'k', 'Y por la familia');
-    if (R.fam === 'error') { f.append(h, elx('p', 'ov-mute izq peq', 'Sin conexión: hoy lo ofreces por lo tuyo. Lo de la familia aparecerá al volver a tener red.')); return; }
+    if (R.fam === 'error') { f.append(h, elx('p', 'ov-mute izq peq', R.famFalla ? 'La capilla no responde ahora: hoy lo ofreces por lo tuyo.' : 'Sin conexión: hoy lo ofreces por lo tuyo. Lo de la familia aparecerá al volver a tener red.')); return; }
     const pide = famDe('pide'), gr = famDe('gracias');
     if (!pide.length && !gr.length) { f.hidden = true; return; }
     if (R.famVer) { listaCompleta(R.famVer); return; }
@@ -408,8 +408,8 @@ function familiaRosario(f) {
     f.append(ul, listo);
   };
   if (R.fam === null) {
-    api('/api/peticiones?filtro=familia').then(r => { R.fam = r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => !x.mia) : 'error'; })
-      .catch(() => { R.fam = 'error'; }).finally(() => { if (f.isConnected) pinta(); });
+    api('/api/peticiones?filtro=familia').then(r => { R.fam = r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => !x.mia) : 'error'; R.famFalla = true; })
+      .catch(() => { R.fam = 'error'; R.famFalla = false; }).finally(() => { if (f.isConnected) pinta(); });
   }
   pinta();
 }
@@ -421,14 +421,14 @@ function enviarFamilia() {
   })();
   R.famRes = 'enviando';
   api('/api/rosario/ofrecido', { metodo: 'POST', cuerpo })
-    .then(r => { R.famRes = r.estado === 200 ? r.datos : 'error'; })
-    .catch(() => { R.famRes = 'error'; })
+    .then(r => { R.famRes = r.estado === 200 ? r.datos : 'error'; R.famFalla = true; })
+    .catch(() => { R.famRes = 'error'; R.famFalla = false; })
     .finally(() => { const e = $('#rsFinRes'); if (e) pintarFinFamilia(e); });
 }
-// «Terminar»: si se ofreció por la familia, antes de salir se dice lo que ha llegado; si no, se sale como siempre.
+// «Terminar»: siempre hay una despedida (A38); si se ofreció por la familia, además se dice lo que ha llegado.
 function terminarRosario() {
-  const R = orar.rosario;
-  if (R && R.famRes !== undefined) { orar.pasos.push('r-fin'); paso(orar.pasos.length - 1); } else cerrarOrar();
+  if (!orar.pasos.includes('r-fin')) orar.pasos.push('r-fin');
+  paso(orar.pasos.indexOf('r-fin'));
 }
 const rsPlural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 function pintarFinFamilia(e) {
@@ -436,7 +436,7 @@ function pintarFinFamilia(e) {
   if (r === undefined) return;
   if (r === 'enviando') { e.append(elx('p', 'ov-mute', 'Llevando tu vela a la familia…')); return; }
   if (r === 'error') {
-    e.append(elx('p', null, 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
+    e.append(elx('p', null, orar.rosario.famFalla ? 'La capilla no responde ahora: tu vela no ha llegado todavía a la familia.' : 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
     const b = elx('button', 'ov-sec', 'Reintentar'); b.type = 'button';
     b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
     e.append(b); return;

@@ -76,7 +76,8 @@ function renderReader(day, mass) {
     b.append(buildSection(s, k), comp, nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final
-  if (santo) { const c = card(rotuloSanto(santo), n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
+  if (santo) { const oir = 'speechSynthesis' in window ? elx('div', 'rband-acc') : null; if (oir) oir.append(secPlayBtn('santo', santo.nombre));
+    const c = card(rotuloSanto(santo), n - 1, oir); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
   names.forEach((nm, i) => { const b = elx('button', null, nm); b.addEventListener('click', () => goCard(i)); prog.append(b); });
   if (!prog.dataset.bordes) { prog.dataset.bordes = '1'; prog.addEventListener('scroll', bordesPestanas, { passive: true }); addEventListener('resize', bordesPestanas); }
   requestAnimationFrame(bordesPestanas);
@@ -109,6 +110,7 @@ function applyFs() {
   document.documentElement.style.setProperty('--fs', FS[fsI] + 'px');
   document.documentElement.style.setProperty('--ui', fsI >= 5 ? 1.18 : fsI >= 3 ? 1.08 : 1);   // con letra grande, también botones y etiquetas
   document.documentElement.style.setProperty('--fsk', (1 + (FS[fsI] / 19 - 1) * 0.6).toFixed(3));   // la oración crece algo menos: su letra ya es grande
+  document.documentElement.classList.toggle('letra-grande', fsI >= 4);
   $('#fsDown').disabled = fsI === 0; $('#fsUp').disabled = fsI === FS.length - 1;
   const od = $('#ovFsDown'), ou = $('#ovFsUp'); if (od) { od.disabled = fsI === 0; ou.disabled = fsI === FS.length - 1; }
   try { localStorage.setItem('pl-fs', FS[fsI]); } catch {}

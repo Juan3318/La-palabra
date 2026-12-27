@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=132">
+<link rel="stylesheet" href="css/app.css?v=133">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -94,9 +94,10 @@
 <div class="bar hidden" id="bar">
   <div class="mini hidden" id="player" aria-label="Lectura en voz alta">
       <button class="pbtn main" id="pPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Escuchar todo</span></button>
-      <button class="pbtn hidden" id="pStop" aria-label="Parar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
-      <button class="pbtn rate" id="pRate" aria-label="Velocidad">1×</button>
-      <span class="pnow" id="pNow"></span>
+      <button class="pbtn hidden" id="pStop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg><span>Parar</span></button>
+      <button class="pbtn rate" id="pLento">Más despacio</button>
+      <button class="pbtn rate" id="pRapido">Más deprisa</button>
+      <span class="pnow" id="pNow"></span><span class="sr" id="pVel" role="status"></span>
     </div>
   <nav class="tabbar" aria-label="Navegación principal">
     <button id="navToday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><rect x="7.5" y="13.5" width="4" height="4" rx="1" fill="currentColor" stroke="none"/></svg><span>Hoy</span></button>
@@ -147,6 +148,7 @@
   <section class="cal" aria-label="Calendario">
     <div class="cal-head"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calTitle"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
     <div class="cal-grid" id="calGrid"></div>
+    <ul class="cal-colores hidden" id="calColores" aria-label="Qué significa cada color"></ul>
     <div class="cal-quick"><button class="btn" id="goToday">Hoy</button><button class="btn primary" id="goSunday">Próximo domingo</button></div>
     <p class="note hidden" id="sundayNote"></p>
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
@@ -353,7 +355,8 @@
   <div class="sh-head"><h2 id="evT" tabindex="-1" autofocus>Añadir un evento</h2><button class="x" id="evX" aria-label="Cerrar">×</button></div>
   <form id="evForm" novalidate>
     <div class="ev-tipos" role="group" aria-label="¿Qué es?" id="evTipos"></div>
-    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done" aria-describedby="evNombreE"></label>
+    <p class="ev-error" id="evNombreE" role="alert"></p>
     <label class="campo hidden" id="evSantoC"><span>¿Qué santo?</span><input id="evSanto" maxlength="60" autocomplete="off" placeholder="Por ejemplo, San Francisco Javier"></label>
     <div class="campo hidden" id="evEllaC" role="group" aria-labelledby="evEllaT"><span id="evEllaT">En la oración decimos</span>
       <div class="seg"><button type="button" data-ella="0" aria-pressed="true">Él</button><button type="button" data-ella="1" aria-pressed="false">Ella</button></div></div>
@@ -376,50 +379,51 @@
   <p class="ov-paso" id="ovPaso"></p>
   <button class="ov-fin" id="ovFin" hidden>Tu tiempo ha terminado. Puedes quedarte lo que quieras.</button>
   <div class="ov-c" id="ovC"></div>
+  <div class="rs-zona" id="rsZona" hidden></div>
   <div class="ov-nav"><button class="ov-atras" id="ovAtras" aria-label="Paso anterior">‹</button><button class="ov-alt" id="ovAlt" hidden></button><button class="ov-sig" id="ovSig">Seguir</button></div>
   <p class="sr" id="ovLive" aria-live="polite"></p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=132"></script>
-<script defer src="js/base.js?v=132"></script>
-<script defer src="js/uso.js?v=132"></script>
-<script defer src="js/datos.js?v=132"></script>
-<script defer src="js/pantalla.js?v=132"></script>
-<script defer src="js/camino.js?v=132"></script>
-<script defer src="js/fiestas.js?v=132"></script>
-<script defer src="js/novenas-fechas.js?v=132"></script>
-<script defer src="js/voz.js?v=132"></script>
-<script defer src="js/meses.js?v=132"></script>
-<script defer src="js/ilustraciones.js?v=132"></script>
-<script defer src="js/tarjetas-imagen.js?v=132"></script>
-<script defer src="js/compartir.js?v=132"></script>
-<script defer src="js/santoral.js?v=132"></script>
-<script defer src="js/recuerdos.js?v=132"></script>
-<script defer src="js/eventos.js?v=132"></script>
-<script defer src="js/tarjetas-lectura.js?v=132"></script>
-<script defer src="js/orar.js?v=132"></script>
-<script defer src="js/intenciones.js?v=132"></script>
-<script defer src="js/intenciones-ui.js?v=132"></script>
-<script defer src="js/rosario.js?v=132"></script>
-<script defer src="js/novenas.js?v=132"></script>
-<script defer src="js/copia.js?v=132"></script>
-<script defer src="js/hoja-compartir.js?v=132"></script>
-<script defer src="js/mas.js?v=132"></script>
-<script defer src="js/eventos-ui.js?v=132"></script>
-<script defer src="js/guardadas.js?v=132"></script>
-<script defer src="js/capilla.js?v=132"></script>
-<script defer src="js/capilla-peticiones.js?v=132"></script>
-<script defer src="js/capilla-novedades.js?v=132"></script>
-<script defer src="js/capilla-reposo.js?v=132"></script>
-<script defer src="js/capilla-compartir.js?v=132"></script>
-<script defer src="js/capilla-panel.js?v=132"></script>
-<script defer src="js/capilla-avisos.js?v=132"></script>
-<script defer src="js/capilla-entrada.js?v=132"></script>
-<script defer src="js/capilla-rosario.js?v=132"></script>
-<script defer src="js/capilla-novenas.js?v=132"></script>
-<script defer src="js/a-solas.js?v=132"></script>
-<script defer src="js/app.js?v=132"></script>
+<script defer src="js/lector-pdf.js?v=133"></script>
+<script defer src="js/base.js?v=133"></script>
+<script defer src="js/uso.js?v=133"></script>
+<script defer src="js/datos.js?v=133"></script>
+<script defer src="js/pantalla.js?v=133"></script>
+<script defer src="js/camino.js?v=133"></script>
+<script defer src="js/fiestas.js?v=133"></script>
+<script defer src="js/novenas-fechas.js?v=133"></script>
+<script defer src="js/voz.js?v=133"></script>
+<script defer src="js/meses.js?v=133"></script>
+<script defer src="js/ilustraciones.js?v=133"></script>
+<script defer src="js/tarjetas-imagen.js?v=133"></script>
+<script defer src="js/compartir.js?v=133"></script>
+<script defer src="js/santoral.js?v=133"></script>
+<script defer src="js/recuerdos.js?v=133"></script>
+<script defer src="js/eventos.js?v=133"></script>
+<script defer src="js/tarjetas-lectura.js?v=133"></script>
+<script defer src="js/orar.js?v=133"></script>
+<script defer src="js/intenciones.js?v=133"></script>
+<script defer src="js/intenciones-ui.js?v=133"></script>
+<script defer src="js/rosario.js?v=133"></script>
+<script defer src="js/novenas.js?v=133"></script>
+<script defer src="js/copia.js?v=133"></script>
+<script defer src="js/hoja-compartir.js?v=133"></script>
+<script defer src="js/mas.js?v=133"></script>
+<script defer src="js/eventos-ui.js?v=133"></script>
+<script defer src="js/guardadas.js?v=133"></script>
+<script defer src="js/capilla.js?v=133"></script>
+<script defer src="js/capilla-peticiones.js?v=133"></script>
+<script defer src="js/capilla-novedades.js?v=133"></script>
+<script defer src="js/capilla-reposo.js?v=133"></script>
+<script defer src="js/capilla-compartir.js?v=133"></script>
+<script defer src="js/capilla-panel.js?v=133"></script>
+<script defer src="js/capilla-avisos.js?v=133"></script>
+<script defer src="js/capilla-entrada.js?v=133"></script>
+<script defer src="js/capilla-rosario.js?v=133"></script>
+<script defer src="js/capilla-novenas.js?v=133"></script>
+<script defer src="js/a-solas.js?v=133"></script>
+<script defer src="js/app.js?v=133"></script>
 </body>
 </html>

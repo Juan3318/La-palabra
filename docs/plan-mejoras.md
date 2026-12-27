@@ -1,5 +1,7 @@
 # Plan de mejora de La Palabra de hoy
 
+> **Documento histórico.** El plan vivo está en https://claude.ai/artifact/9GimKJ7tcfghbatLYTFai7 (27 dic 2026).
+
 Revisión de diciembre de 2026, hecha sobre capturas de la app en un móvil de 390 px de ancho (modo claro y oscuro) y sobre las imágenes que genera.
 
 ## 1. Diagnóstico de fondo

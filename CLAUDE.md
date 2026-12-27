@@ -17,6 +17,23 @@ Toda función nueva o cambio visible se diseña pensando en la experiencia (UX/U
 5. **Bocetos antes de programar** cuando cambia lo que se ve, y Juan los revisa. Cuando el cambio es grande, prueba con dos o tres familiares (uno mayor) antes de construir.
 6. **Revisión UX al cerrar cada fase** con la herramienta del proyecto `revisar-app` (`.claude/skills/revisar-app`).
 
+### Probar y comprobar (guía de experiencia, aprobada por Juan el 27 dic 2026)
+
+Cada función se recorre como lo harían **cinco personas**: una mayor, una joven, quien entra por primera vez, quien llega en un mal momento y quien llega contento y en paz. Si hay que elegir, gana la mayor.
+
+Antes de publicar, cada cambio que se ve responde a **ocho preguntas**. Si una falla, no se publica sin que Juan lo sepa:
+
+1. ¿Se entiende en tres segundos qué hacer?
+2. ¿Están resueltos vacío, cargando, error y sin conexión?
+3. ¿Se conserva lo escrito si algo falla?
+4. ¿«Atrás» vuelve a donde se espera?
+5. ¿Se ve bien de día, de noche, en un móvil estrecho y con la letra al máximo?
+6. ¿Algún texto suena a reproche, a tarea o a informática?
+7. En La capilla, ¿acoge antes de pedir y termina en paz?
+8. ¿Coincide con lo acordado en el catálogo funcional?
+
+Si hay una animación, se pregunta a Juan si respeta «Reducir movimiento»: lo decide en cada caso.
+
 ## La capilla es un lugar donde descansar (regla de Juan, 18 dic 2026)
 
 Todo lo que se haga dentro de La capilla se orienta a una persona que llega cargada con su día y necesita **soltar** lo que lleva, **agradecer** lo que le pasa y **sentirse acompañada**. Se diseña pensando en su psicología, como lo haría un buen acompañante:
@@ -57,6 +74,21 @@ Todo lo que entra en `main` se publica solo y llega a toda la familia. Como pued
 4. **El número de versión se pone al final**: justo antes de fusionar, traer `main` a la rama, ejecutar `scripts/nueva-version.py` y repetir las pruebas. Si `main` se mueve después, se repite este paso.
 5. **Al resolver un conflicto se conservan las dos partes.** Si dos decisiones de Juan se contradicen, se le pregunta.
 6. **Publicado es cuando se ve en la web**: se comprueba que lapalabradehoy.org sirve la versión nueva (`sw.js`) antes de decir que está publicada. La dirección antigua (GitHub Pages) ya no se actualiza.
+
+## Dónde está cada cosa
+
+Estos documentos mandan sobre lo que diga una conversación antigua. Si un documento y la app no coinciden, no se elige: se anota como diferencia y se pregunta a Juan. Solo los puede abrir Juan (y Claude con su cuenta).
+
+| Qué | Dónde | Se actualiza cuando cambia |
+|---|---|---|
+| Panel | https://claude.ai/artifact/9U7BhNKYqkuvRRcow32bLQ | Siempre |
+| Plan y tareas (T1, T2…) | https://claude.ai/artifact/9GimKJ7tcfghbatLYTFai7 | Una tarea, su orden o su fecha |
+| Registro de decisiones | https://claude.ai/artifact/6KM5ouCLyCbJBoP4BAeLCm | Juan decide algo |
+| Catálogo funcional | https://claude.ai/artifact/Hj2f9C8LTm9rPKdwMG5nvp | Lo que hace una función o sus reglas |
+| Guía de experiencia | https://claude.ai/artifact/HuAwBakJiUmXNm2JJ76QDw | Cómo se diseña |
+| Arquitectura y datos | https://claude.ai/artifact/KLwJmYGCnrJDrR7XrGCKBe | Piezas, datos o seguridad |
+| Operación y copias | https://claude.ai/artifact/3DB2oxYpnEQ8YLCTevgTnS | Copias, publicación, claves o averías |
+| Ficha del proyecto | https://claude.ai/artifact/BM4c9vEndZRuL4pQdiU5Fv | Propósito, alcance o riesgos |
 
 ## Forma de trabajar
 

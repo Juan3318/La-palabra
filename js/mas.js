@@ -41,6 +41,25 @@ function nextSunday() {
 const mesDe = (key, k) => { const [y, m] = key.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const limitesCal = () => { const hoy = todayISO().slice(0, 7); return [mesDe(hoy, -12), mesDe(hoy, 24)]; };
 
+/* Qué significa cada color del mes (A39): solo los que salen, con lo que se celebra ese mes */
+const ORDEN_COLOR = ['morado', 'rosa', 'blanco', 'azul', 'rojo', 'verde'];
+function significadoColores(misas) {
+  const de = new Map();
+  misas.forEach(m => { const c = COLORS[m.color] ? m.color : 'verde'; if (!de.has(c)) de.set(c, []); de.get(c).push(m); });
+  const hay = (l, re) => l.some(m => re.test(`${m.celebration} ${m.season}`));
+  const junta = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l.at(-1) : l[0];
+  return ORDEN_COLOR.filter(c => de.has(c)).map(c => {
+    const l = de.get(c), q = [];
+    if (c === 'morado') { if (hay(l, /adviento/i)) q.push('Adviento'); if (hay(l, /cuaresma/i)) q.push('Cuaresma'); if (hay(l, /semana santa/i)) q.push('Semana Santa'); if (hay(l, /difuntos/i)) q.push('fieles difuntos'); }
+    if (c === 'rosa') q.push(hay(l, /cuaresma/i) ? '4.º domingo de Cuaresma' : '3.er domingo de Adviento');
+    if (c === 'blanco') { if (hay(l, /navidad/i)) q.push('Navidad'); if (hay(l, /pascua/i)) q.push('Pascua'); q.push('fiestas', 'santos'); }
+    if (c === 'azul') q.push('la Inmaculada');
+    if (c === 'rojo') { if (hay(l, /ramos|pasión|viernes santo|santa cruz/i)) q.push('la Pasión'); if (hay(l, /pentecost/i)) q.push('Pentecostés'); if (hay(l, /ap[óo]stol/i)) q.push('apóstoles'); if (hay(l, /m[áa]rtir|inocentes/i) || !q.length) q.push('mártires'); }
+    if (c === 'verde') q.push('tiempo ordinario');
+    return [c, junta(q.length ? q : ['tiempo de preparación'])];
+  });
+}
+
 function renderCal() {
   if (!cal.key) cal.key = (state.date || todayISO()).slice(0, 7);
   const [y, m] = cal.key.split('-').map(Number), [desde, hasta] = limitesCal();
@@ -67,10 +86,13 @@ function renderCal() {
       b.classList.add(CLASE_DIA[tipo]); const m = iconoEvento(tipo, 13); m.classList.add('cal-marca', 'cal-marca-' + tipo); marcas.append(m);
     });
     if (evs.length) b.append(marcas);
-    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + evs.map(e => ', ' + tituloEvento(e).replace(/^./, c => c.toLowerCase())).join('') + (day ? '' : ', sin lecturas todavía'));
+    b.setAttribute('aria-label', longDate(iso) + (iso === t ? ', hoy' : '') + (day ? `, color ${COLORS[day.masses[0].color] ? day.masses[0].color : 'verde'}` : '') + evs.map(e => ', ' + tituloEvento(e).replace(/^./, c => c.toLowerCase())).join('') + (day ? '' : ', sin lecturas todavía'));
     b.addEventListener('click', () => abrirDia(iso));
     grid.append(b);
   }
+  const col = $('#calColores'), sig = significadoColores([...days.values()].map(x => x.masses[0])); col.innerHTML = '';
+  sig.forEach(([c, txt]) => { const li = elx('li'), p = elx('i'); p.style.background = COLORS[c][0]; p.setAttribute('aria-hidden', 'true'); li.append(p, `${COLORS[c][1]}: ${txt}`); col.append(li); });
+  col.classList.toggle('hidden', !sig.length);
   renderEventosMes(y, m);
   if (cal.sel && cal.sel.startsWith(cal.key)) renderDiaCal(cal.sel); else { $('#calDia').classList.add('hidden'); cal.sel = null; }
   // Accesos rápidos (siempre activos: si el día no tiene lecturas, se muestra su ficha)

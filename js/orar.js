@@ -148,7 +148,7 @@ function pintarOrarHome(day, mass) {
     box.append(elx('h2', 'k', 'Orar'), elx('p', 'orar-t', '¿Cuánto tiempo tienes para estar con Él?'));
     const r = elx('div', 'orar-mins');
     [2, 5, 10].forEach(m => {
-      const b = elx('button', 'orar-min'); b.append(elx('b', null, String(m)), elx('span', null, 'min'));
+      const b = elx('button', 'orar-min'); b.append(elx('b', null, String(m)), ' ', elx('span', null, 'min'));
       b.setAttribute('aria-label', `Orar ${m} minutos`); b.addEventListener('click', () => abrirOrar(m)); r.append(b);
     });
     box.append(r);
@@ -157,6 +157,7 @@ function pintarOrarHome(day, mass) {
   const par = elx('div', 'orar-par');
   if (typeof filaIntenciones === 'function') par.append(filaIntenciones());
   if (typeof filaRosario === 'function') par.append(filaRosario());
+  if (typeof filaSolas === 'function') par.append(filaSolas());
   box.append(par);
   if (hoy && typeof nvLineaHoy === 'function') nvLineaHoy(box);   // la novena del calendario, desde la víspera
   if (typeof rosLineaHoy === 'function') rosLineaHoy(box);   // «Tienes un misterio en La capilla», si es verdad
@@ -264,6 +265,7 @@ function paso(i) {
   pararVoz(); clearInterval(orar.sil); orar.enSilencio = false; orar.alSeguir = null;
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
+  const zona = $('#rsZona'); zona.innerHTML = ''; zona.hidden = true;   // las cuentas del Rosario, solo en los misterios
   const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
   atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
   $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
