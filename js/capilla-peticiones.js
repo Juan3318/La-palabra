@@ -249,8 +249,11 @@ function capBotonVela(p, contador) {
     // La vela «sube y se va» desde el botón (decisión de Juan: se ve aunque el móvil pida menos movimiento).
     const v = capEl('span', { clase: 'cap-vuela', 'aria-hidden': 'true', texto: '🕯️' });
     b.append(v); setTimeout(() => v.remove(), 1500);
+    const sitio = b.getBoundingClientRect().top;
     b.after(deshacer);
-    capDecir('Has encendido una vela. Si ha sido sin querer, puedes deshacerlo.');
+    capDecir('Has encendido una vela. Puedes deshacerlo.');
+    // El mensaje de arriba empuja la tarjeta: se compensa, para que el botón no se mueva del dedo, y «Deshacer» se tiene que ver.
+    scrollBy({ top: b.getBoundingClientRect().top - sitio, behavior: 'instant' }); capALaVista(deshacer);
     capVela.enviar = enviar; esperar();
   });
   return b;

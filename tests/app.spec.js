@@ -4596,6 +4596,21 @@ test.describe('La capilla · peticiones', () => {
     await expect.poll(enviadas, { timeout: 2000 }).toBe(1);
   });
 
+  test('vela con la letra al máximo en un móvil pequeño: «Deshacer» queda a la vista y el botón no se mueve (A41)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servidor(page, { 'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 3, vela_hoy: true } } });
+    await entrarEnCapilla(page); await abrirLista(page);
+    const b = page.locator('.cap-vela').first(); await b.evaluate(e => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+    const antes = (await b.boundingBox()).y; await b.click(); await page.waitForTimeout(600);
+    expect(Math.abs((await b.boundingBox()).y - antes)).toBeLessThanOrEqual(2);
+    // Y si el botón estaba al borde de la barra, «Deshacer» se trae a la vista.
+    await page.getByRole('button', { name: 'Deshacer' }).click();
+    await b.evaluate(e => scrollBy({ top: e.getBoundingClientRect().bottom - document.querySelector('.tabbar').getBoundingClientRect().top + 4, behavior: 'instant' }));
+    await b.click(); await page.waitForTimeout(900);
+    const d = await page.getByRole('button', { name: 'Deshacer' }).boundingBox(), barra = await page.locator('.tabbar').boundingBox();
+    expect(d.y).toBeGreaterThanOrEqual(0); expect(d.y + d.height).toBeLessThanOrEqual(barra.y + 1);
+  });
+
   test('vela: si ya encendiste otra otro día, el número no sube; si falla el envío, se apaga y se dice (A41)', async ({ page }) => {
     await servidor(page, { 'GET /api/peticiones': { estado: 200, datos: [{ ...LISTA[0], ya_cuento: true }, ...LISTA.slice(1)] }, 'POST /api/peticiones/5/vela': { estado: 500, datos: {} } });
     await entrarEnCapilla(page); await abrirLista(page);
