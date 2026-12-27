@@ -90,7 +90,7 @@ function renderHome(day, mass) {
   // Lo de la familia (recuerdo, cumpleaños, santo de alguien), justo después de la Palabra del día
   const fam = $('#familia'); fam.innerHTML = '';
   const pd = getPropio(day.date); if (pd && pd.grande) fam.append(diocesisBloque(pd));   // fiesta grande de la diócesis
-  eventosDe(day.date).forEach(e => fam.append(tarjetaEvento(e)));
+  eventosDe(day.date).forEach(e => fam.append(tarjetaEvento(e, () => meditacionDe(day.date, mass))));
   fam.classList.toggle('hidden', !fam.children.length);
   // Índice de lecturas: cada fila abre el lector en esa lectura
   const ul = $('#rindex'); ul.innerHTML = '';

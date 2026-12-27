@@ -19,6 +19,9 @@ function rosMisterio(serie, numero) {
 const rosNombre = (serie, numero) => { const m = rosMisterio(serie, numero); return `${ORDINAL[m.n - 1]} misterio ${ROS_SINGULAR[m.serie]} · ${m.titulo}`; };
 const rosOrdinal = numero => `${numero}.º`;
 const rosQuien = v => v.autor || 'alguien de la familia';
+// Quién lo ofrece: quien pide o, si lo ha ofrecido otra persona, esa.
+const rosOfrece = v => (v.de_otro ? v.ofrece || 'alguien de la familia' : rosQuien(v));
+const rosPropia = v => v.propia ?? v.mio;   // la petición por la que se reza es mía
 
 // «Termina hoy a las 21:00», «Termina mañana a las 12:00», «Termina el lunes 14 a las 12:00».
 function rosCierreTxt(iso) {
@@ -107,7 +110,7 @@ function rosPintar(v, cab, hueco, op = {}) {
       capDecir(r && r.datos && r.datos.error === 'cerrado' ? 'Este Rosario ya se ha cerrado.' : 'No se ha podido. Inténtalo de nuevo.', true);
     }, true, 'rosMeUno');
     hueco.replaceChildren(...[
-      capEl('p', { clase: 'ros-lo-pide', texto: `Lo pide ${rosQuien(v)}` }),
+      capEl('p', { clase: 'ros-lo-pide', texto: !v.de_otro ? `Lo pide ${rosQuien(v)}` : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pides` : `Lo pide ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}` }),
       capEl('p', { clase: 'ros-invita', texto: `Te invitan a rezar un Rosario en familia: cada uno reza un misterio desde su casa, cuando puede.` }),
       rosRezanContigo(v), capEl('p', { clase: 'ros-cierre', texto: rosCierreTxt(v.cierre_en) }),
       capEl('div', { clase: 'cap-acciones' }, meUno)].filter(Boolean));
@@ -116,7 +119,7 @@ function rosPintar(v, cab, hueco, op = {}) {
   h1.textContent = 'Rosario de la familia';
   const serie = v.serie ? ` · misterios ${v.serie}` : ' · los 20 misterios';
   const nodos = [
-    capEl('p', { clase: 'ros-lo-inicio', texto: `Lo inició ${rosQuien(v)}${serie}` }),
+    capEl('p', { clase: 'ros-lo-inicio', texto: `Lo inició ${rosOfrece(v)}${serie}` }),
     capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v)),
   ];
   if (!v.abierto) nodos.push(capEl('p', { clase: 'ros-fin', texto: v.completo ? 'Entre todos habéis rezado el Rosario completo por vuestras intenciones.'
@@ -280,7 +283,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
 
 // Cierre que tranquiliza; la cuenta sube y se engarza (sin vuelo con «Reducir movimiento»).
 function rosRezadoCierre(v, hueco) {
-  const gracias = v.mio ? 'Tu misterio está rezado. Gracias por rezar con la familia.'
+  const gracias = rosPropia(v) ? 'Tu misterio está rezado. Gracias por rezar con la familia.'
     : v.autor ? `Tu misterio está rezado. ${v.autor} ya sabe que le acompañas.` : 'Tu misterio está rezado. Quien lo pidió ya sabe que le acompañas.';
   const pregunta = capEl('div', { clase: 'ros-otro' });
   if (v.abierto && !v.completo) {
@@ -308,9 +311,9 @@ function rosRezadoCierre(v, hueco) {
 }
 
 /* ---------- mi intención ----------
-   Quien convoca cambia la suya con «Cambiar el texto» de la petición; aquí, los demás unidos. */
+   Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos. */
 function rosMiIntencion(v, cab, hueco, ofrecer) {
-  if (!v.abierto || !v.unido || v.mio) return null;
+  if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
   const caja = capEl('section', { clase: 'ros-mia', 'aria-label': 'Lo que llevas' });
   const botones = () => {
@@ -434,7 +437,7 @@ function rosConvocarPaso3(b) {
     if (!plazo) { capDecir('Elige el día en que termina.', true); fecha.focus(); return; }
     if (enviar.disabled) return;
     enviar.disabled = true;
-    const cuerpo = { texto: b.texto, para: b.para, anonima: b.anonima, misterios: b.misterios, ...(b.misterios === 5 ? { serie: b.serie } : {}), plazo };
+    const cuerpo = { ...(b.peticion ? { peticion: b.peticion } : { texto: b.texto, para: b.para, anonima: b.anonima }), misterios: b.misterios, ...(b.misterios === 5 ? { serie: b.serie } : {}), plazo };
     let r = null;
     try { r = await api('/api/rosarios', { metodo: 'POST', cuerpo }); } catch {}
     enviar.disabled = false;
@@ -444,14 +447,16 @@ function rosConvocarPaso3(b) {
       // El Rosario ocupa el sitio del formulario: «atrás» vuelve a la entrada.
       capTrasEnviar('rosario', () => rosSustituir('rosario', { id: r.datos.id }, 'Rosario convocado. Ya puedes rezar el primer misterio.')); return;
     }
+    if (r && r.estado === 409 && r.datos.error === 'ya-hay') { capSustituir('rosario', { id: r.datos.id }, 'Ya hay un Rosario por esta petición: es este.'); return; }
+    if (r && (r.estado === 404 || r.estado === 409)) { capDecir('Esta petición ya no está pidiendo oración.', true); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchos-rosarios' ? 'Ya tienes dos Rosarios abiertos. Cuando se cierre uno, podrás convocar otro.'
       : 'Por hoy ya has compartido bastante. Podrás hacerlo de nuevo mañana; lo escrito sigue aquí.', true); return; }
     capDecir('No se ha podido convocar. Inténtalo de nuevo.', true);
   }, true, 'rosConvocar');
   const nodos = [
-    capSubCab('Rezar un Rosario juntos', () => capPaso(2)),
-    capEl('p', { clase: 'cap-paso', texto: 'Paso 3 de 3' }),
+    capSubCab('Rezar un Rosario juntos', b.peticion ? capAtras : () => capPaso(2)),
+    b.peticion ? null : capEl('p', { clase: 'cap-paso', texto: 'Paso 3 de 3' }),
     capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Cuántos misterios?' }),
       capOpcion('radio', 'rosTam', 'rosT5', 'Un Rosario (5 misterios)', b.misterios === 5, () => { b.misterios = 5; actualizar(); }),
@@ -472,6 +477,7 @@ function rosConvocarPaso3(b) {
 /* ---------- lo que ve quien convoca ---------- */
 function rosConvoca(v, cab, hueco) {
   const c = v.convoca; if (!c) return null;
+  if (!v.abierto && !rosPropia(v)) return null;   // dar gracias es cosa de quien pidió
   const caja = capEl('section', { clase: 'ros-convoca', 'aria-label': 'Tu Rosario' });
   if (!v.abierto) {
     caja.append(capEl('p', { texto: '¿Quieres dar gracias por lo que ha pasado?' }),

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=133">
+<link rel="stylesheet" href="css/app.css?v=134">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -294,6 +294,15 @@
   <p id="capConfirmaTxt"></p>
   <div class="copia-btns"><button class="btn" id="capConfirmaNo" value="no">Cancelar</button><button class="btn primary" id="capConfirmaSi" value="si"></button></div>
 </form></dialog>
+<!-- «Rezar juntos por esto»: ofrecer un Rosario o una novena por una petición (js/capilla-compartir.js) -->
+<dialog class="sheet cap-confirma" id="capJuntosPor" aria-labelledby="capJuntosT" aria-describedby="capJuntosQuien"><form method="dialog" class="sh-in cap-juntos-por">
+  <h2 id="capJuntosT" tabindex="-1" autofocus>Rezar juntos por esto</h2>
+  <blockquote class="cap-juntos-cita" id="capJuntosTxt"></blockquote>
+  <p id="capJuntosQuien">Lo verán las mismas personas que ya ven la petición.</p>
+  <button class="btn" id="capJuntosRos" value="ros">Un Rosario entre todos</button>
+  <button class="btn" id="capJuntosNov" value="nov">Una novena, nueve días</button>
+  <button class="btn link" value="">Ahora no</button>
+</form></dialog>
 <!-- «Mis intenciones»: la lista, para rezar a solas. Todo se pinta en js/intenciones-ui.js -->
 <dialog class="sheet" id="intenciones" aria-labelledby="inT"><div class="sh-in">
   <div class="sh-grab"></div>
@@ -320,6 +329,13 @@
   <div id="in1C"></div>
 </div></dialog>
 <!-- «Mis eventos»: la lista para editar, borrar y compartir -->
+<!-- «Rezar por Ana»: desde la tarjeta de un cumpleaños, un santo o una celebración (js/recuerdos.js) -->
+<dialog class="sheet" id="rezarPor" aria-labelledby="rezarPorT"><form method="dialog" class="sh-in rezar-por">
+  <h2 id="rezarPorT" tabindex="-1" autofocus></h2>
+  <p class="rp-txt" id="rezarPorTxt"></p>
+  <p class="rp-pal" id="rezarPorPal"><span id="rezarPorFrase"></span> <small id="rezarPorCita"></small></p>
+  <button class="btn primary rp-amen" id="rezarPorAmen">Amén</button>
+</form></dialog>
 <dialog class="sheet" id="eventos" aria-labelledby="evListaT"><div class="sh-in">
   <div class="sh-grab"></div>
   <div class="sh-head"><h2 id="evListaT" tabindex="-1" autofocus>Mis eventos</h2><button class="x" id="evListaX" aria-label="Cerrar">×</button></div>
@@ -386,44 +402,44 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=133"></script>
-<script defer src="js/base.js?v=133"></script>
-<script defer src="js/uso.js?v=133"></script>
-<script defer src="js/datos.js?v=133"></script>
-<script defer src="js/pantalla.js?v=133"></script>
-<script defer src="js/camino.js?v=133"></script>
-<script defer src="js/fiestas.js?v=133"></script>
-<script defer src="js/novenas-fechas.js?v=133"></script>
-<script defer src="js/voz.js?v=133"></script>
-<script defer src="js/meses.js?v=133"></script>
-<script defer src="js/ilustraciones.js?v=133"></script>
-<script defer src="js/tarjetas-imagen.js?v=133"></script>
-<script defer src="js/compartir.js?v=133"></script>
-<script defer src="js/santoral.js?v=133"></script>
-<script defer src="js/recuerdos.js?v=133"></script>
-<script defer src="js/eventos.js?v=133"></script>
-<script defer src="js/tarjetas-lectura.js?v=133"></script>
-<script defer src="js/orar.js?v=133"></script>
-<script defer src="js/intenciones.js?v=133"></script>
-<script defer src="js/intenciones-ui.js?v=133"></script>
-<script defer src="js/rosario.js?v=133"></script>
-<script defer src="js/novenas.js?v=133"></script>
-<script defer src="js/copia.js?v=133"></script>
-<script defer src="js/hoja-compartir.js?v=133"></script>
-<script defer src="js/mas.js?v=133"></script>
-<script defer src="js/eventos-ui.js?v=133"></script>
-<script defer src="js/guardadas.js?v=133"></script>
-<script defer src="js/capilla.js?v=133"></script>
-<script defer src="js/capilla-peticiones.js?v=133"></script>
-<script defer src="js/capilla-novedades.js?v=133"></script>
-<script defer src="js/capilla-reposo.js?v=133"></script>
-<script defer src="js/capilla-compartir.js?v=133"></script>
-<script defer src="js/capilla-panel.js?v=133"></script>
-<script defer src="js/capilla-avisos.js?v=133"></script>
-<script defer src="js/capilla-entrada.js?v=133"></script>
-<script defer src="js/capilla-rosario.js?v=133"></script>
-<script defer src="js/capilla-novenas.js?v=133"></script>
-<script defer src="js/a-solas.js?v=133"></script>
-<script defer src="js/app.js?v=133"></script>
+<script defer src="js/lector-pdf.js?v=134"></script>
+<script defer src="js/base.js?v=134"></script>
+<script defer src="js/uso.js?v=134"></script>
+<script defer src="js/datos.js?v=134"></script>
+<script defer src="js/pantalla.js?v=134"></script>
+<script defer src="js/camino.js?v=134"></script>
+<script defer src="js/fiestas.js?v=134"></script>
+<script defer src="js/novenas-fechas.js?v=134"></script>
+<script defer src="js/voz.js?v=134"></script>
+<script defer src="js/meses.js?v=134"></script>
+<script defer src="js/ilustraciones.js?v=134"></script>
+<script defer src="js/tarjetas-imagen.js?v=134"></script>
+<script defer src="js/compartir.js?v=134"></script>
+<script defer src="js/santoral.js?v=134"></script>
+<script defer src="js/recuerdos.js?v=134"></script>
+<script defer src="js/eventos.js?v=134"></script>
+<script defer src="js/tarjetas-lectura.js?v=134"></script>
+<script defer src="js/orar.js?v=134"></script>
+<script defer src="js/intenciones.js?v=134"></script>
+<script defer src="js/intenciones-ui.js?v=134"></script>
+<script defer src="js/rosario.js?v=134"></script>
+<script defer src="js/novenas.js?v=134"></script>
+<script defer src="js/copia.js?v=134"></script>
+<script defer src="js/hoja-compartir.js?v=134"></script>
+<script defer src="js/mas.js?v=134"></script>
+<script defer src="js/eventos-ui.js?v=134"></script>
+<script defer src="js/guardadas.js?v=134"></script>
+<script defer src="js/capilla.js?v=134"></script>
+<script defer src="js/capilla-peticiones.js?v=134"></script>
+<script defer src="js/capilla-novedades.js?v=134"></script>
+<script defer src="js/capilla-reposo.js?v=134"></script>
+<script defer src="js/capilla-compartir.js?v=134"></script>
+<script defer src="js/capilla-panel.js?v=134"></script>
+<script defer src="js/capilla-avisos.js?v=134"></script>
+<script defer src="js/capilla-entrada.js?v=134"></script>
+<script defer src="js/capilla-rosario.js?v=134"></script>
+<script defer src="js/capilla-novenas.js?v=134"></script>
+<script defer src="js/a-solas.js?v=134"></script>
+<script defer src="js/app.js?v=134"></script>
 </body>
 </html>

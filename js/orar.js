@@ -115,7 +115,8 @@ function filaMinutos(txt) {
 function renderOrarHome(day, mass) {
   const box = $('#orarHome'); if (!box) return;
   const iso = day.date, hoy = iso === todayISO();
-  cargarMeditaciones(iso.slice(0, 7)).then(() => { if (state.date === iso) pintarOrarHome(day, mass); });
+  // Si llegan tarde, se repinta lo que se ve ahora, no lo de cuando se pidieron: entretanto pueden haber llegado las lecturas
+  cargarMeditaciones(iso.slice(0, 7)).then(() => { const d = diaVisto(); if (state.date === iso && d) pintarOrarHome(d, d.masses[state.mass] || d.masses[0]); });
   pintarOrarHome(day, mass);
 }
 function pintarOrarHome(day, mass) {
@@ -266,7 +267,7 @@ function paso(i) {
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const zona = $('#rsZona'); zona.innerHTML = ''; zona.hidden = true;   // las cuentas del Rosario, solo en los misterios
-  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt');
+  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.classList.remove('sin-ver');
   atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
   $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };

@@ -64,10 +64,50 @@ function capPaso(paso) {
 }
 // Ya enviado: se quitan los pasos del historial y lo que sigue ocupa el sitio del formulario.
 function capTrasEnviar(estado, sigue) {
-  capOlvidarBorrador(estado); capBorrador = null;
-  const de = capNav.pantalla === 'pedir' ? (capNav.datos.paso || 1) - 1 : 0;
+  // Al ofrecer rezar por una petición que ya existe no hay borrador que olvidar: el que hubiera a medias es otro.
+  if (capNav.pantalla === 'pedir') { capOlvidarBorrador(estado); capBorrador = null; } else capOfrece = null;
+  const de = ['pedir', 'nv-ofrecer'].includes(capNav.pantalla) ? (capNav.datos.paso || 1) - 1 : 0;
   if (!de) { sigue(); return; }
   capNav.alLlegar = sigue; history.go(-de);
+}
+
+/* ---------- rezar juntos por una petición que ya existe (Juan, 27 dic; A44) ----------
+   Lo puede ofrecer cualquiera que la vea. No se escribe nada: se elige qué rezar y cuándo, con los mismos pasos de siempre. */
+let capOfrece = null;   // { peticion, texto, … }: lo elegido, mientras se está en ello
+function capOfrecerPantalla(pintar) {
+  return d => {
+    if (capOfrece && capOfrece.peticion === d.id) return pintar(d);
+    // Se ha vuelto a cargar la app a medias: se lee otra vez la petición.
+    const hueco = capEl('div', { 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+    const cargar = async () => {
+      const p = await capTraer(`/api/peticiones/${d.id}`, hueco, cargar);
+      if (p && hueco.isConnected) { capOfrece = { peticion: p.id, texto: p.texto }; pintarCapilla(); }
+    };
+    cargar();
+    return [capSubCab('Rezar juntos'), capMsg(), hueco];
+  };
+}
+CAP_PANTALLAS['ros-ofrecer'] = capOfrecerPantalla(() => rosConvocarPaso3(capOfrece).filter(Boolean));
+CAP_PANTALLAS['nv-ofrecer'] = capOfrecerPantalla(d => (d.paso === 2 ? nvProponerPaso4(capOfrece) : nvProponerAQuien(capOfrece)));
+// Los dos botones de la petición: a lo que ya se reza por ella, y ofrecer lo que aún no hay.
+function capJuntosPor(p) {
+  const enlace = (ico, texto, on) => capEl('button', { type: 'button', clase: 'btn ros-enlace', on }, capEl('span', { 'aria-hidden': 'true', texto: `${ico} ` }), texto, capEl('span', { 'aria-hidden': 'true', texto: ' ›' }));
+  const ofrecer = p.estado === 'pide' && !p.reposo && !(p.rosario_id && p.novena);
+  return [
+    p.rosario_id ? enlace('📿', 'Rosario de la familia', () => capIr('rosario', { id: p.rosario_id })) : null,
+    p.novena ? enlace('🙏', 'Novena de la familia', () => capIr('novena', { clave: p.novena })) : null,
+    ofrecer ? enlace('📿', 'Rezar juntos por esto', () => capElegirJuntos(p)) : null,
+  ];
+}
+async function capElegirJuntos(p) {
+  const d = $('#capJuntosPor');
+  $('#capJuntosTxt').textContent = `«${p.texto}»`;
+  $('#capJuntosRos').hidden = !!p.rosario_id; $('#capJuntosNov').hidden = !!p.novena;
+  const que = await new Promise(ok => { d.returnValue = ''; d.addEventListener('close', () => ok(d.returnValue), { once: true }); d.showModal(); $('#capJuntosT').focus(); });
+  if (que !== 'ros' && que !== 'nov') return;
+  await capSinHoja();   // la hoja quita su paso del historial antes de abrir la pantalla
+  capOfrece = { peticion: p.id, texto: p.texto };
+  capIr(que === 'ros' ? 'ros-ofrecer' : 'nv-ofrecer', { id: p.id });
 }
 
 function capPedirPaso1(estado) {
@@ -266,7 +306,7 @@ CAP_PANTALLAS.grupo = d => {
       const g = grupos.find(x => x.id === d.id);
       if (!g) { personas.replaceChildren(capEl('p', { clase: 'cap-vacio', texto: 'Esto ya no está en La capilla.' })); return; }
       cab.querySelector('h1').textContent = g.nombre;
-      nombre.value = g.nombre; g.miembros.forEach(id => elegidas.add(id));
+      nombre.value = g.nombre; g.miembros.forEach(id => elegidas.add(id)); alEntrar = foto();
     }
     personas.removeAttribute('aria-busy');
     // .filter(Boolean): replaceChildren pintaría un nulo como el texto «null».
@@ -275,6 +315,12 @@ CAP_PANTALLAS.grupo = d => {
       ...(familia.length ? familia.map(f => capOpcion('checkbox', 'capMiembro', `capM${f.id}`, f.nombre, elegidas.has(f.id), si => { si ? elegidas.add(f.id) : elegidas.delete(f.id); }))
         : [capEl('p', { clase: 'cap-opc-sub', texto: 'Aún no hay nadie más en La capilla.' })])].filter(Boolean));
   };
+  // Salir con cambios sin guardar pregunta antes (Juan, 27 dic; la pregunta, en capilla.js).
+  const foto = () => JSON.stringify([nombre.value.trim(), [...elegidas].sort()]);
+  let alEntrar = foto();
+  cap.guardia = { hayCambios: () => foto() !== alEntrar, titulo: nuevo ? '¿Guardar el grupo?' : '¿Guardar los cambios?',
+    texto: () => nuevo ? 'Has empezado un grupo y aún no se ha guardado.' : `Has cambiado «${cab.querySelector('h1').textContent}» y aún no se ha guardado.`,
+    guardar: salir => capGuardarGrupo(d, nombre, elegidas, guardar, salir) };
   cargar();
   const nota = capEl('p', { clase: 'cap-nota-grupo', texto: nuevo
     ? 'Solo lo ves tú: nadie sabe que está en este grupo.'
@@ -283,7 +329,7 @@ CAP_PANTALLAS.grupo = d => {
     capEl('div', { clase: 'cap-pie-btns' }, guardar, borrar)];
 };
 
-async function capGuardarGrupo(d, campo, elegidas, boton) {
+async function capGuardarGrupo(d, campo, elegidas, boton, salir = capAtras) {
   const nombre = campo.value.trim();
   if (!nombre) { capDecir('Ponle un nombre al grupo.', true); campo.focus(); return; }
   if ([...nombre].length > 40) { capDecir('El nombre es un poco largo: como mucho 40 letras.', true); campo.focus(); return; }
@@ -296,8 +342,8 @@ async function capGuardarGrupo(d, campo, elegidas, boton) {
   if (r && (r.estado === 200 || r.estado === 201)) {
     // Si venía de «Pedir oración», el grupo nuevo queda elegido.
     if (d.volver === 'pedir' && capBorrador && r.datos && r.datos.id) capBorrador.para = { grupo: r.datos.id };
-    capNav.aviso = 'Grupo guardado.';
-    capAtras();
+    capNav.aviso = 'Grupo guardado.'; cap.guardia = null;
+    salir();
     return;
   }
   if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
@@ -309,7 +355,7 @@ async function capBorrarGrupo(d, nombre) {
     'Solo se borra el grupo. Lo que ya compartiste con él sigue llegando a las mismas personas.', 'Borrar el grupo')) return;
   let r = null;
   try { r = await api(`/api/grupos/${d.id}`, { metodo: 'DELETE' }); } catch {}
-  if (r && (r.estado === 204 || r.estado === 404)) { capNav.aviso = 'Grupo borrado.'; capAtras(); return; }
+  if (r && (r.estado === 204 || r.estado === 404)) { capNav.aviso = 'Grupo borrado.'; cap.guardia = null; capAtras(); return; }
   if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
   capDecir('No se ha podido borrar. Inténtalo de nuevo.', true);
 }

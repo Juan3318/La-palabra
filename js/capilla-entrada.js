@@ -127,7 +127,12 @@ CAP_PANTALLAS.portada = () => {
   capNumeroJuntos(juntos);
   const pPide = puerta('pide', '🙏', 'Peticiones', 'Lo que pide la familia y lo tuyo');
   const pGracias = puerta('gracias', '🙌', 'Gracias', 'Lo que agradece la familia');
-  const puertas = capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' }, pPide, pGracias);
+  // «Te tengo presente» (Juan, 27 dic; A45): decirle a alguien que está en tu oración, sin contar el motivo. No lleva número.
+  const pPresente = capEl('button', { type: 'button', clase: 'cap-puerta', on: () => capIr('presente-a') },
+    capEl('span', { clase: 'cap-puerta-ico', 'aria-hidden': 'true', texto: '❤️' }),
+    capEl('span', { clase: 'cap-puerta-txt' }, capEl('b', { texto: 'Te tengo presente' }), capEl('span', { clase: 'cap-puerta-sub', texto: 'Dile a alguien que está en tu oración' })),
+    capEl('span', { 'aria-hidden': 'true', clase: 'adm-flecha', texto: '›' }));
+  const puertas = capEl('nav', { clase: 'cap-puertas', 'aria-label': 'La capilla' }, pPide, pGracias, pPresente);
   const frase = capEl('p', { clase: 'cap-frase-dia', texto: capFraseDelDia(false) });
   // Huecos para lo que llega del servidor. «Deja aquí lo que traes» va siempre primero (Juan, 25 dic): nada sube por encima, tampoco con novedades.
   const medio = capEl('div', { clase: 'cap-medio' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
@@ -231,6 +236,7 @@ const CAP_CIERRES = {
   vela: ['Tu vela está encendida', ''],
   todas: ['Tu vela está encendida', 'Por todas las intenciones de la familia.'],
   sigue: ['Seguimos rezando contigo', 'Tu petición sigue en La capilla. No la llevas a solas.'],
+  presente: ['Lo sabrá', 'En La capilla verá que está en tu oración. El motivo queda entre Dios y tú.'],
   vuelve: ['Volvemos a rezar contigo', 'Tu petición está otra vez en La capilla. No la llevas a solas.'],
 };
 // Vuelve a la entrada quitando del historial lo que hubiera encima.
@@ -253,7 +259,7 @@ CAP_PANTALLAS.cierre = d => {
   const pie = capEl('div', { clase: 'cap-cierre-pie' }, ...capPieCierre(d));
   return [capEl('div', { clase: 'cap-cierre' },   // se lee una vez: el foco va a su título
     capLampara(),
-    capEl('h1', { id: 'capT', tabindex: '-1', texto: titulo }),
+    capEl('h1', { id: 'capT', tabindex: '-1', texto: d.titulo || titulo }),
     base ? capEl('p', { texto: base }) : null,
     d.texto ? capEl('p', { clase: 'cap-cierre-extra', texto: d.texto }) : null,
     d.tipo === 'pedir' && d.ofrecerAvisos && typeof avisosOfertaPeticion === 'function' ? avisosOfertaPeticion() : null,

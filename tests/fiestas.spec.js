@@ -75,6 +75,15 @@ test.describe('Portada en las fiestas', () => {
     expect(errores).toEqual([]);
   });
 
+  test('si las meditaciones llegan tarde, un repintado antiguo no esconde «Leer las lecturas»', async ({ page }) => {
+    let soltar; const espera = new Promise(ok => { soltar = ok; }); let primera = true;
+    await page.route('**/data/meditaciones/2027-03*', async r => { if (primera) { primera = false; await espera; } await r.fulfill({ status: 404, body: '' }); });
+    await abrirDia(page, '2027-03-28');
+    await page.evaluate(() => render()); await expect(page.locator('#leerBtn')).toBeVisible();
+    const llega = page.waitForResponse(/meditaciones\/2027-03/); soltar(); await llega; await page.waitForTimeout(300);
+    await expect(page.locator('#leerBtn')).toBeVisible();
+  });
+
   test('al pasar de Navidad a otro día vuelve el título normal y se va la felicitación', async ({ page }) => {
     await abrirDia(page, '2026-12-25');
     await page.locator('#days button').nth(27).click();

@@ -37,10 +37,11 @@ export const VISIBLE = `(p.autor_id = ? OR (${DIRIGIDA} AND NOT ${EN_REPOSO}))`;
 
 const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
-  EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?) AS vela_hoy,
+  (SELECT MAX(v.dia) FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?) AS mi_vela,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
   (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en,
   (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id,
+  (SELECT n.clave FROM novenas n WHERE n.peticion_id = p.id) AS novena_clave,
   ${POR_RESPONDER} AS pregunta, ${EN_REPOSO} AS reposo
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
 
@@ -63,15 +64,26 @@ async function ficha(env, f, yo) {
     texto,
     respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
-    mia, para, velas: f.n_velas, vela_hoy: !!f.vela_hoy,
-    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null,
+    mia, para, velas: f.n_velas, vela_hoy: f.mi_vela === hoyMadrid(), ya_cuento: !!f.mi_vela,   // ya_cuento: otra vela mía no suma, se cuentan personas
+    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null, novena: f.novena_clave || null,
     ...(mia ? { pregunta: !!f.pregunta, reposo: !!f.reposo } : {}),   // solo su autor lo sabe
   };
 }
 
 // La fila si esta persona puede verla, o null.
 export async function puedeVer(env, peticionId, yo, regla = VISIBLE) {
-  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, hoyMadrid(), peticionId, yo, yo).first();
+  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, peticionId, yo, yo).first();
+}
+
+// Rezar juntos por una petición que ya existe (A44): lo puede ofrecer cualquiera que la vea y siga pidiendo oración.
+// Lo verán las mismas personas. → { id, todos, ids, deOtro, anonima } | { respuesta }. «ids»: a quién se avisa si no es para todos.
+export async function peticionDada(env, usuario, id) {
+  const p = Number.isInteger(id) ? await puedeVer(env, id, usuario.id) : null;
+  if (!p) return { respuesta: error('no-existe', 404) };
+  if (p.estado !== 'pide' || p.reposo) return { respuesta: error('no-pide', 409) };
+  const { results } = p.para_todos ? { results: [] } : await env.DB.prepare('SELECT usuario_id AS id FROM destinatarios WHERE peticion_id = ?').bind(p.id).all();
+  const deOtro = p.autor_id !== usuario.id;
+  return { id: p.id, todos: !!p.para_todos, ids: [p.autor_id, ...results.map(x => x.id)].filter(x => x !== usuario.id), deOtro, anonima: !deOtro && p.anonima === 1 };
 }
 
 // Destinatarios según «para»: { todos: true } | { grupo: id } | { personas: [id] }.
@@ -154,7 +166,7 @@ export async function listar(request, env) {
     : filtro === 'familia' || filtro === 'para-mi' ? [' AND p.autor_id != ?', [yo]]
     : ['', []];
   const sql = `${SELECCION} WHERE ${VISIBLE}${extra}`;
-  const binds = [yo, hoyMadrid(), yo, yo, ...mas];
+  const binds = [yo, yo, yo, ...mas];
   const { results } = await env.DB.prepare(`${sql} ORDER BY COALESCE(p.gracias_en, p.creada_en) DESC, p.id DESC LIMIT 100`).bind(...binds).all();
   const fichas = (await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean);
   const avisos = await avisosDe(env, usuario, fichas.map(f => f.id));

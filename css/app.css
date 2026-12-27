@@ -1007,7 +1007,7 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-abajo:empty{display:none}
 .cap-velas-hoy{margin:6px 0 12px;text-align:center;color:var(--mute);font-size:16px}
 .cap-abrazo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;text-align:left;cursor:pointer}
-.cap-abrazo-ico{font-size:26px;line-height:1}
+.cap-abrazo-ico{font-size:26px;line-height:1;flex:none;width:1.3em;text-align:center}
 .cap-puerta .num-nov{margin:0}
 .cap-pests,.cap-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .cap-toggle{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
@@ -1602,3 +1602,19 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .letra-grande .cal-cab{flex-wrap:wrap}
 .letra-grande .cal-cab h2{flex:1 1 100%}
 .letra-grande .cal-acc{flex-direction:row;flex:1 1 100%;margin:0;justify-content:space-between;align-items:center}
+
+/* «Rezar por Ana»: el botón de la tarjeta y su oración */
+.read .ev-rezar{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:auto;margin:0 0 10px;padding:10px 14px;background:#fff;color:#2a2320;border-color:#d9c9bd;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.rezar-por h2{overflow-wrap:anywhere}
+.rp-txt{margin:6px 0 0;font:500 22px/1.5 Fraunces,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.rp-pal{margin:16px 0 0;font:italic 400 18px/1.45 Fraunces,Georgia,serif;color:var(--ink)}
+.rp-pal small{display:block;margin-top:4px;font:500 15px/1.3 Inter,sans-serif;color:var(--mute)}
+.rp-amen{width:100%;min-height:52px;margin-top:20px}
+/* Vela: «Deshacer», al lado */
+.cap-tarjeta-btns .cap-deshacer{min-width:44px}
+/* «Rezar juntos por esto» */
+.cap-juntos-por{display:grid;gap:10px}
+.cap-juntos-por .btn{width:100%;min-height:52px;height:auto}
+.cap-juntos-por .link{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline}
+.cap-juntos-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+#ovSig.sin-ver{visibility:hidden}
