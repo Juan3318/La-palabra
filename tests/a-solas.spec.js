@@ -17,14 +17,14 @@ const YO = { miembro: { estado: 200, datos: { nombre: 'Ana', estado: 'aprobado',
 
 // Los textos que Juan ha cotejado: aquí van escritos aparte, para que nadie cambie una letra sin que salte la prueba.
 const PALABRAS = [
+  ['En paz', '«La paz os dejo, mi paz os doy».', 'Juan 14, 27', 'Quédate en esta paz. Es un regalo suyo.'],
+  ['Con gratitud', '«Dad gracias al Señor porque es bueno, porque es eterna su misericordia».', 'Salmo 136 (135), 1', 'Díselo con tus palabras. Él se alegra contigo.'],
   ['Con cansancio', '«Venid a mí todos los que estáis cansados y agobiados, y yo os aliviaré».', 'Mateo 11, 28', 'No tienes que poder con todo. Descansa un momento en Él.'],
   ['Con preocupación', '«Descargad en él todo vuestro agobio, porque él cuida de vosotros».', '1 Pedro 5, 7', 'Lo que te inquieta también le importa a Él.'],
   ['Con tristeza', '«El Señor está cerca de los atribulados».', 'Salmo 34 (33), 19', 'No tienes que disimular. Él se queda a tu lado.'],
   ['Con soledad', '«Yo estoy con vosotros todos los días, hasta el final de los tiempos».', 'Mateo 28, 20', 'Aunque hoy no lo sientas, Él está contigo.'],
   ['Con enfado', '«¿Hasta cuándo, Señor, seguirás olvidándome?».', 'Salmo 13 (12), 2', 'Esto también se le puede decir a Dios. El salmo que empieza así termina confiando.'],
   ['Con culpa', '«Cuando todavía estaba lejos, su padre lo vio y se le conmovieron las entrañas».', 'Lucas 15, 20', 'Él te ve venir de lejos y sale a tu encuentro.', 'Si algo te pesa de verdad, te espera en el sacramento de la Reconciliación.'],
-  ['Con gratitud', '«Dad gracias al Señor porque es bueno, porque es eterna su misericordia».', 'Salmo 136 (135), 1', 'Díselo con tus palabras. Él se alegra contigo.'],
-  ['En paz', '«La paz os dejo, mi paz os doy».', 'Juan 14, 27', 'Quédate en esta paz. Es un regalo suyo.'],
   ['No lo sé', '«El Señor es mi pastor, nada me falta».', 'Salmo 23 (22), 1', 'No hace falta saberlo. Él te conoce.'],
 ];
 
@@ -183,9 +183,53 @@ test.describe('A solas con Él · el recorrido', () => {
       await recibir(page);
       await expect(page.locator('#ovC p')).toHaveText([cita, frase, ...(mas ? [mas] : [])]);
       await expect(page.locator('.as-palabra')).toHaveText(texto);
-      await expect(page.locator('.as-btns button').nth(2)).toHaveText(['Con gratitud', 'En paz'].includes(como) ? 'Dar gracias con la familia' : 'Pedir a la familia que rece por mí');
+      await expect(page.locator('.as-btns button')).toHaveText(['Volver a mi día, en paz',
+        ...(como === 'En paz' ? ['Orar con el Evangelio de hoy'] : como === 'Con gratitud' ? ['Orar con el Evangelio de hoy', 'Dar gracias con la familia'] : ['Quedarme un poco más', 'Pedir a la familia que rece por mí'])]);
       await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden();
     }
+  });
+
+  // Quien llega en paz o agradecido puede seguir con algo que empieza y acaba (Juan, 28 dic 2026, A48)
+  const llegar = async (page, como) => { await boton(page, como).click(); await boton(page, 'Prefiero decírselo en silencio').click(); await recibir(page); await page.waitForTimeout(450); };
+  test('en paz: «Rezar un rato por todos» si hay por quién, y «atrás» vuelve a La capilla', async ({ page }) => {
+    const { errores } = await preparar(page, { portada: { ...PORTADA, rato: 2 } });
+    await page.route('**/api/rato', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ intenciones: [{ id: 1, autor: 'Luis', texto: 'Por un examen', mia: false }] }) }));
+    await capilla(page); await expect(page.locator('#capRatoT')).toBeVisible();
+    await page.click('#capSolas'); await llegar(page, 'En paz');
+    await expect(page.locator('.as-btns button')).toHaveText(['Volver a mi día, en paz', 'Orar con el Evangelio de hoy', 'Rezar un rato por todos']);
+    await boton(page, 'Rezar un rato por todos').click();
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#capilla .cap-rato')).toContainText('Por lo que pide Luis');
+    await page.goBack(); await expect(page.locator('#capSolas')).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  for (const desde of ['La capilla', 'Hoy']) test(`en paz, desde ${desde}: ora con el Evangelio de hoy, y al salir está en Hoy`, async ({ page }) => {
+    const { errores } = await preparar(page);
+    if (desde === 'Hoy') { await page.evaluate(() => { state.date = '2026-12-05'; render(); }); await page.locator('.orar-solas').click(); }   // viendo otro día
+    else await entrar(page);
+    await llegar(page, 'En paz');
+    await boton(page, 'Orar con el Evangelio de hoy').click();
+    await expect(page.locator('#orar')).toBeVisible(); await expect(page.locator('#ovDots')).toBeVisible();
+    expect(await page.evaluate(() => [orar.min, orar.iso, document.querySelector('#orar').classList.contains('solas')])).toEqual([5, '2026-12-02', false]);
+    await page.goBack(); await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('#home')).toBeVisible(); await expect(page.locator('#capilla')).toBeHidden();
+    expect(errores).toEqual([]);
+  });
+
+  test('si hoy no hay lecturas, en paz ofrece «Quedarme un poco más»', async ({ page }) => {
+    await preparar(page); await page.evaluate(() => { state.months = {}; });
+    await entrar(page); await llegar(page, 'En paz');
+    await expect(page.locator('.as-btns button')).toHaveText(['Volver a mi día, en paz', 'Quedarme un poco más']);
+  });
+
+  // Fallo de la versión 133: desde Hoy retrocedía dos pasos y podía sacar de la app
+  for (const antes of [false, true]) test(`desde Hoy, «Volver a mi día» se queda en Hoy${antes ? ', también si antes se ha entrado en La capilla' : ''}`, async ({ page }) => {
+    await page.goto('/privacidad/'); await preparar(page);
+    if (antes) { await capilla(page); await expect(page.locator('.cap-abrazo')).toBeVisible(); await page.click('#navToday'); await expect(page.locator('#home')).toBeVisible(); }
+    await page.locator('.orar-solas').click(); await llegar(page, 'Con cansancio');
+    await expect(page.locator('.as-btns button')).toHaveText(['Volver a mi día, en paz', 'Quedarme un poco más']);
+    await boton(page, 'Volver a mi día, en paz').click(); await page.waitForTimeout(500);
+    expect(new URL(page.url()).pathname).toBe('/'); await expect(page.locator('#home')).toBeVisible(); await expect(page.locator('#orar')).toBeHidden();
   });
 
   test('×, A− y A+ siempre a la vista, sin puntos de avance ni vela que se consume', async ({ page }) => {

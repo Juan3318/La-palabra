@@ -175,7 +175,8 @@ CAP_PANTALLAS.portada = () => {
     if (!frase.isConnected) return;   // ya se ha salido de la entrada
     if (r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }
     if (r.estado !== 200 || !r.datos || !r.datos.numeros) { sinDatos(true); return; }
-    const d = r.datos, t = capTotales(d.numeros), pronto = performance.now() - pintadaEn < CAP_SIN_SALTO_MS;
+    const d = r.datos; cap.rato = d.rato || 0;   // el rato lo usa también «A solas con Él» al terminar (a-solas.js)
+    const t = capTotales(d.numeros), pronto = performance.now() - pintadaEn < CAP_SIN_SALTO_MS;
     pPide.poner(t.peticiones); pGracias.poner(t.gracias);
     if (pronto && d.velas_hoy > 0) frase.textContent = capFraseDelDia(true);   // solo si no se ha leído ya otra
     if (d.velas_hoy > 0) medio.append(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),

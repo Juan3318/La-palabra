@@ -10,15 +10,16 @@
 
 /* ---------- textos: citas cotejadas por Juan. No se cambia ni una letra ---------- */
 // clave: [cómo llegas, Palabra, cita, frase que acompaña, otra línea (opcional)]
+// Quien llega en paz o agradecido va primero, como la alegría en «Orar»: no todo son penas (Juan, 28 dic 2026)
 const SOLAS = {
+  paz: ['En paz', '«La paz os dejo, mi paz os doy».', 'Juan 14, 27', 'Quédate en esta paz. Es un regalo suyo.'],
+  gratitud: ['Con gratitud', '«Dad gracias al Señor porque es bueno, porque es eterna su misericordia».', 'Salmo 136 (135), 1', 'Díselo con tus palabras. Él se alegra contigo.'],
   cansancio: ['Con cansancio', '«Venid a mí todos los que estáis cansados y agobiados, y yo os aliviaré».', 'Mateo 11, 28', 'No tienes que poder con todo. Descansa un momento en Él.'],
   preocupacion: ['Con preocupación', '«Descargad en él todo vuestro agobio, porque él cuida de vosotros».', '1 Pedro 5, 7', 'Lo que te inquieta también le importa a Él.'],
   tristeza: ['Con tristeza', '«El Señor está cerca de los atribulados».', 'Salmo 34 (33), 19', 'No tienes que disimular. Él se queda a tu lado.'],
   soledad: ['Con soledad', '«Yo estoy con vosotros todos los días, hasta el final de los tiempos».', 'Mateo 28, 20', 'Aunque hoy no lo sientas, Él está contigo.'],
   enfado: ['Con enfado', '«¿Hasta cuándo, Señor, seguirás olvidándome?».', 'Salmo 13 (12), 2', 'Esto también se le puede decir a Dios. El salmo que empieza así termina confiando.'],
   culpa: ['Con culpa', '«Cuando todavía estaba lejos, su padre lo vio y se le conmovieron las entrañas».', 'Lucas 15, 20', 'Él te ve venir de lejos y sale a tu encuentro.', 'Si algo te pesa de verdad, te espera en el sacramento de la Reconciliación.'],
-  gratitud: ['Con gratitud', '«Dad gracias al Señor porque es bueno, porque es eterna su misericordia».', 'Salmo 136 (135), 1', 'Díselo con tus palabras. Él se alegra contigo.'],
-  paz: ['En paz', '«La paz os dejo, mi paz os doy».', 'Juan 14, 27', 'Quédate en esta paz. Es un regalo suyo.'],
   nose: ['No lo sé', '«El Señor es mi pastor, nada me falta».', 'Salmo 23 (22), 1', 'No hace falta saberlo. Él te conoce.'],
 };
 const SOLAS_SUBE_MS = 4200;   // lo que tardan las palabras en irse (la animación, en app.css, dura 4 s)
@@ -140,30 +141,47 @@ function solasSilencio() {
     capEl('p', { clase: 'ov-suave', texto: 'Quédate lo que quieras. No hay reloj.' }),
     capEl('div', { clase: 'ov-btns as-btns' }, solasBtn('Recibir una palabra', solasSinPrisa(solasPalabra), true))]);
 }
-// 4. La Palabra depende solo de la opción tocada; lo escrito ya no existe
+// 4. La Palabra depende solo de la opción tocada; lo escrito ya no existe.
+// A quien llega en paz o agradecido se le ofrece seguir con algo que tiene principio y fin (Juan, 28 dic 2026, A48).
 function solasPalabra() {
-  const [, texto, cita, frase, mas] = SOLAS[solas.como], gracias = ['gratitud', 'paz'].includes(solas.como);
+  const [, texto, cita, frase, mas] = SOLAS[solas.como], bien = ['gratitud', 'paz'].includes(solas.como);
   solasEscena('as-final', [
     capEl('h2', { clase: 'ov-ev as-palabra', texto, 'data-foco': '' }), capEl('p', { clase: 'ov-ref', texto: cita }),
     capEl('p', { clase: 'as-frase', texto: frase }), mas ? capEl('p', { clase: 'as-frase', texto: mas }) : null,
     capEl('div', { clase: 'ov-btns as-btns' },
       solasBtn('Volver a mi día, en paz', solasSinPrisa(solasAMiDia), true),
-      solasBtn('Quedarme un poco más', solasSilencio),
-      cap.vista === 'miembro' ? solasBtn(gracias ? 'Dar gracias con la familia' : 'Pedir a la familia que rece por mí', () => solasFamilia(gracias ? 'gracias' : 'pide')) : null),
+      bien && solasHayEvangelio() ? solasBtn('Orar con el Evangelio de hoy', solasSinPrisa(solasOrar)) : solasBtn('Quedarme un poco más', solasSilencio),
+      solasConFamilia()),
   ]);
 }
-// A «Hoy»: se deshacen de una vez el paso de esta pantalla y los de La capilla
+// Solo desde dentro de La capilla. «Un rato por todos», solo si la entrada ha dicho que hay por quién rezar: aquí no se pide nada a la red.
+function solasConFamilia() {
+  if (!cap.abierta || cap.vista !== 'miembro') return null;
+  if (solas.como === 'paz') return cap.rato > 0 ? solasBtn('Rezar un rato por todos', () => solasFamilia('rato')) : null;
+  if (solas.como === 'gratitud') return solasBtn('Dar gracias con la familia', () => solasFamilia('pedir', 'gracias'));
+  return solasBtn('Pedir a la familia que rece por mí', () => solasFamilia('pedir', 'pide'));
+}
+const solasHayEvangelio = () => { const d = allDays().find(x => x.date === todayISO()); return !!d && visSecs(d.masses[0]).some(s => s.name.startsWith('Evangelio')); };
+// A «Hoy». Desde La capilla se deshacen de una vez el paso de esta pantalla y los suyos; desde Hoy, solo el de esta pantalla
 function solasAMiDia() {
-  cerrarOrar(true); solas.foco = false; capSaliendoAHoy = true;
-  history.go(-(capNav.n + 2));
+  const pasos = cap.abierta ? capNav.n + 2 : 1;
+  cerrarOrar(true); solas.foco = false; if (cap.abierta) capSaliendoAHoy = true;
+  history.go(-pasos);
   $('#navToday').focus({ preventScroll: true });
 }
-// Al formulario de siempre, VACÍO: ni lo escrito aquí ni algo que hubiera a medias
-async function solasFamilia(estado) {
+// Cinco minutos con el Evangelio de hoy, aunque en la portada se estuviera viendo otro día
+async function solasOrar() {
+  const vuelto = new Promise(ok => addEventListener('popstate', ok, { once: true }));
+  solasAMiDia(); await vuelto;
+  state.date = todayISO(); state.mass = 0; render();
+  abrirOrar(5);
+}
+// A una pantalla de La capilla. El formulario va VACÍO: ni lo escrito aquí ni algo que hubiera a medias
+async function solasFamilia(pantalla, estado) {
   const vuelto = new Promise(ok => addEventListener('popstate', ok, { once: true }));
   cerrarOrar(); await vuelto;
-  capOlvidarBorrador(estado);
-  capIr('pedir', { estado });
+  if (estado) capOlvidarBorrador(estado);
+  capIr(pantalla, estado ? { estado } : {});
 }
 
 /* ---------- teclado, cambio de app y cierre ---------- */
