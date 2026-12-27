@@ -6909,7 +6909,7 @@ test.describe('Orar: «Y cómo estás»', () => {
     await op(page, 'Con cansancio').click();
     await page.getByLabel('Con cansancio').fill('la semana de guardias');
     await aMeditar(page);
-    await expect(page.locator('.ov-tema')).toContainText(ESTADOS[0].med);
+    await expect(page.locator('.ov-tema')).toContainText(ESTADOS.find(e => e.k === 'cansancio').med);
     await expect(page.locator('.ov-tema-det')).toHaveText('la semana de guardias');
     await aRezo(page);
     await expect(page.locator('.ov-peticion b')).toHaveText('Con cansancio · la semana de guardias');
