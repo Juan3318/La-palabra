@@ -828,6 +828,7 @@ test.describe('App instalable', () => {
     await page.waitForTimeout(500);
     await page.goto('/privacidad/');
     expect(fallos).toEqual([]);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });   // una imagen a medias no debe tirar las demás pruebas
   });
 
   test('en la web ya no hay fechas ni fotos de la familia (la web es pública)', () => {
