@@ -5291,6 +5291,38 @@ test.describe('La capilla · peticiones', () => {
     expect(await t.locator('.cap-velas').evaluate(e => e.classList.contains('salta'))).toBe(true);
   });
 
+  for (const esquema of ['light', 'dark']) test(`«Te tengo presente»: se elige a alguien y lo sabrá, sin el motivo, en modo ${esquema === 'light' ? 'claro' : 'noche'} y con la letra al máximo (A45)`, async ({ page }) => {
+    const foto = async n => { if (process.env.CAPTURAS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.CAPTURAS}/a45-${n}-${esquema}.png` }); } };
+    await page.setViewportSize({ width: 360, height: 640 }); await page.emulateMedia({ colorScheme: esquema });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    let resp = { estado: 429, datos: { error: 'muchos' } };
+    const recibido = await servidor(page, { 'POST /api/presente': () => resp });
+    await entrarEnCapilla(page);
+    const puerta = page.getByRole('button', { name: /Te tengo presente/ });
+    await puerta.scrollIntoViewIfNeeded(); await foto('puerta'); await puerta.click();
+    await expect(page.locator('#capT')).toHaveText('Te tengo presente');
+    await expect(page.locator('#capilla input[type=radio]:checked')).toHaveCount(0);
+    await page.click('#capPresenteOk'); await expect(page.locator('#capMsg')).toHaveText('Elige primero a quién.');
+    expect(recibido.filter(r => r.clave === 'POST /api/presente')).toHaveLength(0);
+    await page.getByLabel('Luis').check(); await foto('elegir');
+    await expect(page.locator('.cap-resumen')).toContainText('A Luis le llegará solo esto: «Ana te tiene presente en su oración».');
+    await auditar(page, 'te tengo presente');
+    await page.getByRole('button', { name: 'Decírselo a Luis' }).click();
+    await expect(page.locator('#capMsg')).toContainText('Mañana podrás seguir'); await expect(page.getByLabel('Luis')).toBeChecked();
+    resp = { estado: 200, datos: {} };
+    await page.getByRole('button', { name: 'Decírselo a Luis' }).click();
+    await expect(page.locator('#capT')).toHaveText('Luis lo sabrá'); await foto('cierre');
+    await expect(page.locator('#capilla')).toContainText('En La capilla verá que está en tu oración. El motivo queda entre Dios y tú.');
+    expect(JSON.parse(recibido.filter(r => r.clave === 'POST /api/presente').at(-1).cuerpo)).toEqual({ a: 2 });
+    await page.goBack(); await expect(page.locator('.cap-umbral')).toBeVisible();
+  });
+  test('«Te tengo presente» con la letra al máximo: el corazón del aviso no pisa el texto (A45)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Teresa'], mas: 0 }, numeros: NUMEROS(0, 0, 0, 0, 1) }) } });
+    await entrarEnCapilla(page);
+    const [ico, txt] = await page.locator('.cap-abrazo').evaluate(e => { const r = n => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); }; const i = e.querySelector('.cap-abrazo-ico'); return [r(i).right, r(i.nextElementSibling).left]; });
+    expect(ico).toBeLessThanOrEqual(txt);
+  });
   test('«presente»: corazón rojo y sin repetir la frase', async ({ page }) => {
     await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Teresa'], mas: 0 }, numeros: NUMEROS(0, 0, 0, 0, 1) }) } });
     await entrarEnCapilla(page);

@@ -442,6 +442,44 @@ CAP_PANTALLAS.presente = d => [
     capEl('p', { texto: d.varios ? 'No sabes el motivo: queda entre quien reza y Dios. Basta con saber que te acompañan.' : 'No sabes el motivo: queda entre quien reza y Dios. Basta con saber que te acompaña.' })),
 ];
 
+// Enviarlo: se elige a una persona y le llega solo «Ana te tiene presente en su oración» (A45).
+// Nadie viene marcado: tocar por error el botón no debe decirle nada a nadie.
+CAP_PANTALLAS['presente-a'] = () => {
+  let a = null;
+  const hueco = capEl('div', { 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+  const pie = capEl('div', { clase: 'cap-pie-fijo', hidden: '' });
+  const que = capEl('p', { clase: 'cap-resumen', 'aria-live': 'polite', texto: 'Le llegará solo que está en tu oración. El motivo queda entre Dios y tú.' });
+  const enviar = capBoton('Decírselo', async () => {
+    if (!a) { capDecir('Elige primero a quién.', true); hueco.querySelector('input').focus(); return; }
+    if (enviar.disabled) return;
+    enviar.disabled = true;
+    let r = null; const quien = a;
+    try { r = await api('/api/presente', { metodo: 'POST', cuerpo: { a: quien.id } }); } catch {}
+    enviar.disabled = false;
+    if (!hueco.isConnected) return;
+    if (r && r.estado >= 200 && r.estado < 300) { capCierre('presente', '', { titulo: `${quien.nombre} lo sabrá` }); return; }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
+    capDecir(!r ? 'Sin conexión. Inténtalo cuando vuelvas a tener red.' : r.estado === 429 ? 'Por hoy ya se lo has dicho a muchas personas. Mañana podrás seguir; tu oración les llega igual.'
+      : r.estado === 400 ? 'Esa persona ya no está en La capilla.' : 'No se ha podido enviar. Inténtalo de nuevo.', true);
+  }, true, 'capPresenteOk');
+  const cargar = async () => {
+    const familia = await capTraer('/api/familia', hueco, cargar);
+    if (!familia || !hueco.isConnected) return;
+    hueco.removeAttribute('aria-busy');
+    if (!familia.length) { hueco.replaceChildren(capEl('p', { clase: 'cap-vacio', texto: 'Aún no hay nadie más en La capilla. Mientras tanto, puedes rezar a solas con Él.' })); return; }
+    hueco.replaceChildren(capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿A quién llevas en tu oración?' }),
+      ...familia.map(p => capOpcion('radio', 'capPresenteA', `capPr-${p.id}`, p.nombre, false, () => {
+        a = p; enviar.textContent = `Decírselo a ${p.nombre}`; capDecir('');
+        const yo = cap.persona && cap.persona.nombre;
+        que.textContent = `A ${p.nombre} le llegará solo esto: «${yo || 'Alguien'} te tiene presente en su oración». El motivo queda entre Dios y tú.`;
+      }))), que);
+    pie.hidden = false;
+  };
+  pie.append(capMsg(), capEl('div', { clase: 'cap-pie-btns' }, enviar));
+  cargar();
+  return [capSubCab('Te tengo presente'), hueco, pie];
+};
+
 // Marca vistos unos avisos y vuelve a pintar el número del icono. Sin red no pasa nada:
 // los avisos siguen como nuevos y se apagarán la próxima vez.
 function capAvisosVistos(ruta, cuerpo) {
