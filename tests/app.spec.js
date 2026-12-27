@@ -755,7 +755,7 @@ test.describe('Calendario completo y cumpleaños', () => {
       ['.onom >> nth=1', 'Rezar por Pilar', 'Cuida su vida y acércale siempre a ti.'], ['.celebra.boda', 'Rezar por Luis y Marta', 'el amor de Luis y Marta'], ['.celebra.otra', 'Rezar por este día', 'por este día']];
     for (const [donde, boton, texto] of casos) {
       const b = page.locator('#familia').locator(donde).getByRole('button', { name: boton, exact: true });
-      expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await expect.poll(async () => ((await b.boundingBox()) || { height: 0 }).height).toBeGreaterThanOrEqual(44);   // la portada puede estar repintándose
       await b.click(); await expect(hoja).toContainText(texto); await expect(page.locator('#rezarPorFrase')).toHaveText(await page.locator('#fraseT').evaluate(e => `«${e.textContent}»`));
       if (donde === '.cumple') {
         if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/rezar-${esquema}.png` });
