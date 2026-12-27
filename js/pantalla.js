@@ -7,21 +7,15 @@ function render() {
   const days = allDays();
   const t = todayISO();
   const has = days.length > 0;
-  $('#loading').classList.toggle('hidden', has || !state.booting);
-  $('#empty').classList.toggle('hidden', has || state.booting);
-  $('#main').classList.toggle('hidden', !has);
-  $('#bar').classList.toggle('hidden', !has);
-  $('#months').classList.toggle('hidden', !has);
+  const espera = !has && state.booting;   // la primera vez, mientras llegan
+  $('#loading').classList.toggle('hidden', !espera);
+  $('#main').classList.toggle('hidden', espera);
+  $('#bar').classList.toggle('hidden', espera);
   renderMonths();
-  const tKey = t.slice(0, 7);
-  const missing = has && !state.booting && !state.months[tKey] && t > days[days.length - 1].date;
-  $('#banner').classList.toggle('hidden', !missing);
-  if (missing) { const d = parseISO(t); $('#bannerT').textContent = `Aún no han llegado las lecturas de ${MESES[d.getMonth()]}`; }
-  if (!has) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#frase').classList.add('hidden'); $('#felicita').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
-  if (!state.date || !days.find(d => d.date === state.date)) {
-    state.date = (days.find(d => d.date === t) || [...days].reverse().find(d => d.date <= t) || days[0]).date; state.mass = 0;
-  }
-  const day = days.find(d => d.date === state.date);
+  if (espera) { $('#title').textContent = 'Cada día, la Palabra'; $('#cele').textContent = 'Las lecturas de la misa, listas para leer y compartir.'; $('#pill').classList.add('hidden'); $('#frase').classList.add('hidden'); $('#felicita').classList.add('hidden'); $('#eyebrow').textContent = 'Lecturas de la misa'; return; }
+  // Sin día elegido se enseña siempre hoy, tenga o no lecturas: nunca otro día como si fuera el de hoy (T37)
+  if (!diaVisto()) { state.date = t; state.mass = 0; }
+  const day = diaVisto();
   const mass = day.masses[state.mass] || day.masses[0];
   const col = COLORS[mass.color] || COLORS.verde;
   const tiempo = tiempoDe(mass.season);
@@ -34,7 +28,7 @@ function render() {
   const mes = MESES[dd0.getMonth()], anio = dd0.getFullYear() !== parseISO(t).getFullYear() ? ' de ' + dd0.getFullYear() : '';
   $('#eyebrow').textContent = day.date === t ? `Hoy · ${mes}${anio}` : mes[0].toUpperCase() + mes.slice(1) + anio;
   $('#title').textContent = `${wd} ${dd0.getDate()}`;
-  $('#cele').textContent = mass.celebration.replace(/,\s*feria$/i, '');
+  $('#cele').textContent = day.falta ? 'Aún no están las lecturas de hoy' : mass.celebration.replace(/,\s*feria$/i, '');
   // En las grandes fiestas (fiestas.js) el título es la fiesta y debajo va la fecha completa
   const fiesta = granFiesta(day.date);
   if (fiesta) {
@@ -43,14 +37,14 @@ function render() {
     $('#cele').textContent = `${wd}, ${longDate(day.date)}`;
   }
   $('#felicita').textContent = (fiesta && fiesta.felicitacion) || ''; $('#felicita').classList.toggle('hidden', !(fiesta && fiesta.felicitacion));
-  $('#pill').classList.remove('hidden'); $('#pill span').textContent = `${tNom}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`; $('#pill').title = 'Color litúrgico: ' + col[1];
+  $('#pill').classList.toggle('hidden', !!day.falta); $('#pill span').textContent = `${tNom}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`; $('#pill').title = 'Color litúrgico: ' + col[1];
   // La frase del Evangelio del día, bajo la luz de la portada
   const ev = visSecs(mass).find(s => s.name.startsWith('Evangelio'));
   $('#frase').classList.toggle('hidden', !(ev && ev.title));
   if (ev && ev.title) { $('#fraseT').textContent = ev.title; $('#fraseR').textContent = ev.ref ? shortRef(ev.ref) : ''; }
   $('#navToday').classList.toggle('on', state.date === t); $('#navToday').setAttribute('aria-current', state.date === t ? 'date' : 'false');
   if ($('#more').open) renderCal();
-  $('#todayBtn').classList.toggle('hidden', state.date === t || !days.find(d => d.date === t));
+  $('#todayBtn').classList.toggle('hidden', state.date === t);
   const strip = $('#days'); strip.innerHTML = '';
   for (const d of days) {
     const b = document.createElement('button');
@@ -90,6 +84,8 @@ function render() {
 /* ---------- portada en bloques ---------- */
 function renderHome(day, mass) {
   const t = todayISO();
+  $('#lecturas').classList.toggle('hidden', !!day.falta); $('#semana').classList.toggle('hidden', !!day.falta);
+  pintarFaltan();
   if (typeof pintarCamino === 'function') pintarCamino(day);   // Adviento y Cuaresma: el camino hasta Navidad o Pascua
   // Lo de la familia (recuerdo, cumpleaños, santo de alguien), justo después de la Palabra del día
   const fam = $('#familia'); fam.innerHTML = '';
@@ -113,6 +109,21 @@ function renderHome(day, mass) {
   px.classList.toggle('hidden', !pb);
 }
 
+/* Si faltan las lecturas de hoy: por qué, volver a intentarlo o leer las de otro día (boceto aprobado, A32) */
+function pintarFaltan() {
+  const day = diaVisto(), falta = !!(day && day.falta), b = $('#faltanOtra');
+  $('#empty').classList.toggle('hidden', !falta);
+  if (!falta) return;
+  const [tit, txt] = state.buscando ? ['Buscando las lecturas…', 'Un momento. Mientras tanto, puedes rezar igual.']
+    : state.sinRed ? ['No hay conexión', 'Las lecturas llegarán solas cuando el móvil vuelva a tener red. Mientras tanto, puedes rezar igual.']
+    : ['Aún no han llegado', 'Llegarán solas en cuanto se publiquen. Mientras tanto, aquí puedes rezar, conocer al santo o entrar en La capilla.'];
+  if ($('#faltanT').textContent !== tit) { $('#faltanT').textContent = tit; $('#faltanS').textContent = txt; }   // el lector de pantalla lo dice solo si cambia
+  b.setAttribute('aria-disabled', String(!!state.buscando));
+  $('#faltanDia').classList.toggle('hidden', !allDays().length);
+}
+$('#faltanOtra').addEventListener('click', () => buscarLecturas());
+$('#faltanDia').addEventListener('click', () => abrirCalendario());
+
 /* ---------- pasar de la portada al lector y volver ---------- */
 // Se usa el historial del navegador para que el botón «atrás» del móvil vuelva a la portada
 function openReader(i = 0) {
@@ -121,7 +132,7 @@ function openReader(i = 0) {
     state.screen = 'leer'; document.body.classList.add('leyendo');
     $('#home').classList.add('hidden'); $('#hero').classList.add('hidden'); $('#lector').classList.remove('hidden');
     try { history.pushState({ leer: 1 }, ''); } catch {}
-    const d = parseISO(state.date); $('#lectorT').textContent = `Lecturas del ${DIAS[d.getDay()]} ${d.getDate()}`;
+    const d = parseISO(state.date); $('#lectorT').textContent = `${(diaVisto() || {}).falta ? 'Santo' : 'Lecturas'} del ${DIAS[d.getDay()]} ${d.getDate()}`;
     requestAnimationFrame(() => $('#lectorT').focus({ preventScroll: true }));   // quien usa lector de pantalla sabe dónde está
   }
   scrollTo(0, 0);

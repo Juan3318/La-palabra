@@ -11,7 +11,7 @@ const DIAS_AVISO_CUMPLE = 2;   // y de un cumpleaños
 
 /* Vuelve a dibujar el día que se está viendo (tras llegar datos que antes no estaban) */
 function repintarDia() {
-  const day = state.date && allDays().find(d => d.date === state.date);
+  const day = diaVisto();
   if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa();

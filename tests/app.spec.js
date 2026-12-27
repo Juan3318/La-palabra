@@ -136,8 +136,9 @@ test.describe('Lecturas que llegan solas', () => {
 
   test('sin nada publicado se explica y se puede cargar a mano', async ({ page }) => {
     await abrir(page, { pdfs: {}, esperar: false });
-    await expect(page.locator('#empty h2')).toHaveText('Las lecturas aún no han llegado');
-    await page.setInputFiles('#empty .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));
+    await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado');
+    await expect(page.locator('#home .pick')).toHaveCount(0);   // «Cargar PDF» no está en la portada: queda en Más (Juan, A32)
+    await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));
     await expect(page.locator('#rindex button').first()).toBeVisible();
     await expect(page.locator('#toast')).toContainText('los 31 días están completos');
   });
@@ -239,9 +240,64 @@ test.describe('Lectura', () => {
     await expect(page.locator('#title')).toHaveText('Miércoles 2');
   });
 
+  // T37: sin las lecturas de hoy, la app sigue sirviendo y no enseña otro día como si fuera hoy (boceto aprobado, A32)
+  const FEBRERO = new Date('2027-02-03T10:00:00+01:00');
+  test('faltan las de hoy: enseña la fecha de hoy, lo dice y deja rezar y ver el santo', async ({ page }) => {
+    const errores = await abrir(page, { hoy: FEBRERO, esperar: false });
+    await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));   // tiene otro mes, no el de hoy
+    await expect(page.locator('#toast')).toContainText('Cargado');   // sin esperar, se recargaría antes de leerlo
+    await expect.poll(() => page.evaluate(async () => Object.keys(await idb.all()).join())).toBe('2026-12');
+    await page.reload();
+    await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado');
+    await expect(page.locator('#title')).toHaveText('Miércoles 3'); await expect(page.locator('#eyebrow')).toContainText('Hoy');
+    await expect(page.locator('#cele')).toHaveText('Aún no están las lecturas de hoy');
+    for (const q of ['#palabra', '#lecturas', '#semana', '#pill']) await expect(page.locator(q)).toBeHidden();
+    await expect(page.locator('#santoHome')).toBeVisible();
+    await page.locator('.orar-min').first().click(); await expect(page.locator('#orar')).toBeVisible(); await page.click('#ovX');
+    await page.click('#shareBtn'); await expect(page.locator('#toast')).toContainText('Cuando lleguen las lecturas');
+    await page.locator('#santoHome button').click(); await expect(page.locator('#lectorT')).toHaveText('Santo del miércoles 3'); await page.click('#backBtn');
+    await page.click('#faltanDia'); await expect(page.locator('#more')).toBeVisible();
+    await page.evaluate(() => goDay('2026-12-02'));
+    await expect(page.locator('#title')).toHaveText('Miércoles 2'); await expect(page.locator('#empty')).toBeHidden(); await expect(page.locator('#lecturas')).toBeVisible();
+    await page.click('#navToday'); await expect(page.locator('#title')).toHaveText('Miércoles 3'); await expect(page.locator('#empty')).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test('la primera vez sin lecturas también se puede rezar, y «Volver a intentarlo» las trae', async ({ page }) => {
+    const pdfs = {};
+    await abrir(page, { pdfs, esperar: false });
+    await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado'); await expect(page.locator('#faltanDia')).toBeHidden();
+    await expect(page.locator('.orar-min')).toHaveCount(3); await expect(page.locator('#bar')).toBeVisible();
+    await page.click('#faltanOtra'); await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado');
+    pdfs['Diciembre_2026.pdf'] = FIX('prueba-diciembre.pdf');
+    await page.click('#faltanOtra');
+    await expect(page.locator('#rindex button').first()).toBeVisible(); await expect(page.locator('#empty')).toBeHidden();
+  });
+
+  test('sin conexión lo dice, y al volver la red llegan solas', async ({ page }) => {
+    const pdfs = {};
+    await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => window.__red === true }));
+    await abrir(page, { pdfs, esperar: false });
+    await expect(page.locator('#faltanT')).toHaveText('No hay conexión');
+    pdfs['Diciembre_2026.pdf'] = FIX('prueba-diciembre.pdf');
+    await page.evaluate(() => { window.__red = true; dispatchEvent(new Event('online')); });
+    await expect(page.locator('#rindex button').first()).toBeVisible();
+  });
+
+  for (const esquema of ['light', 'dark']) test(`la portada sin lecturas, sin fallos WCAG 2.2 AA (${esquema}, 360 px, letra máxima)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: esquema }); await page.setViewportSize({ width: 360, height: 740 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page, { pdfs: {}, esperar: false });
+    await expect(page.locator('#empty')).toBeVisible();
+    const { AxeBuilder } = require('@axe-core/playwright');
+    const { violations } = await new AxeBuilder({ page }).include('#empty').include('#santoHome').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.map(v => v.id + ': ' + v.nodes[0].target)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test('las nueve ilustraciones litúrgicas se dibujan sin errores', async ({ page }) => {
     const errores = await abrir(page, { pdfs: {}, esperar: false });
-    await page.setInputFiles('#empty .pick', path.join(__dirname, 'fixtures', 'prueba-escenas.pdf'));
+    await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-escenas.pdf'));
     await expect(page.locator('#rindex button').first()).toBeVisible();
     for (let i = 0; i < 9; i++) {
       await page.locator('#days .day').nth(i).click();

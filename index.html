@@ -36,43 +36,34 @@
     <button class="btn primary hidden" id="installBtn">Instalar</button>
     <button class="x" id="installX" aria-label="Cerrar aviso">×</button>
   </div>
-  <div id="banner" class="banner hidden">
-    <div><b id="bannerT"></b><span id="bannerS">Llegarán solas cuando <span class="firma autor">jtrifón</span> las publique. Si tienes el PDF, descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">archimadrid</a> y cárgalo aquí.</span></div>
-    <label class="btn primary">Cargar PDF<input type="file" accept="application/pdf,.pdf" class="pick"></label>
-  </div>
-
   <div id="loading" class="hidden" style="margin-top:22px"><div class="skel"></div><p class="note">Cargando tus lecturas…</p></div>
-
-  <section id="empty" class="empty hidden">
-    <h2>Las lecturas aún no han llegado</h2>
-    <p>Las lecturas de cada mes llegan solas en cuanto <span class="firma autor">jtrifón</span> las publica: basta con abrir la app con conexión.</p>
-    <p>Si tienes prisa, puedes cargar tú el PDF del mes:</p>
-    <ol>
-      <li>Descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">oracionyliturgia.archimadrid.org</a>.</li>
-      <li>Pulsa el botón y elígelo. Se queda guardado en este móvil.</li>
-    </ol>
-    <label class="btn primary">Cargar PDF del mes<input type="file" accept="application/pdf,.pdf" class="pick"></label>
-  </section>
 
   <main id="main" class="hidden">
     <!-- Portada: un índice del día en bloques. Al tocar una lectura se abre el lector, a pantalla completa. -->
     <div id="home">
       <section class="w camino hidden" id="camino" aria-labelledby="caminoT"></section>
       <section class="w orar-blq" id="orarHome" aria-label="Orar"></section>
-      <section class="w palabra" aria-labelledby="palT">
+      <section class="w palabra" id="palabra" aria-labelledby="palT">
         <h2 class="k" id="palT">Palabra del día</h2>
         <blockquote class="frase hidden" id="frase"><p id="fraseT"></p><cite id="fraseR"></cite></blockquote>
         <button class="btn go-leer" id="leerBtn">Leer las lecturas</button>
         <button class="btn go-escuchar" id="escucharHoy" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Escuchar las lecturas</button>
       </section>
+      <!-- Si aún no están las lecturas de hoy (T37): se dice por qué y se puede seguir rezando -->
+      <section class="w faltan hidden" id="empty" aria-labelledby="faltanK">
+        <h2 class="k" id="faltanK">Lecturas de hoy</h2>
+        <div role="status"><p class="faltan-t" id="faltanT"></p><p id="faltanS"></p></div>
+        <button class="btn go-leer" id="faltanOtra">Volver a intentarlo</button>
+        <button class="btn faltan-dia" id="faltanDia">Leer las de otro día</button>
+      </section>
       <div class="read fam hidden" id="familia"></div>
-      <section class="w" aria-labelledby="lecT">
+      <section class="w" id="lecturas" aria-labelledby="lecT">
         <h2 class="k" id="lecT">Lecturas</h2>
         <div class="masses" id="masses" role="group" aria-label="Misa"></div>
         <ul class="rindex" id="rindex"></ul>
       </section>
       <section class="w hidden" id="santoHome" aria-label="Santo del día"></section>
-      <section class="w semana" aria-labelledby="diasT">
+      <section class="w semana" id="semana" aria-labelledby="diasT">
         <div class="w-h"><h2 class="k" id="diasT">Días</h2><button class="link" id="verMes">Ver el mes ›</button></div>
         <div class="strip">
           <button class="today-btn hidden" id="todayBtn">Hoy</button>
@@ -175,10 +166,11 @@
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
   <div class="noche" role="group" aria-labelledby="llamaT"><span id="llamaT">Llama de La capilla</span><div class="seg"><button data-llama="mueve" aria-pressed="true">Se mueve</button><button data-llama="quieta" aria-pressed="false">Quieta</button></div></div>
   </div>
-  <details class="months hidden" id="months">
+  <details class="months" id="months">
     <summary id="monthsSum">Lecturas cargadas</summary>
     <ul id="monthList"></ul>
-    <label class="btn">Cargar otro PDF mensual<input type="file" accept="application/pdf,.pdf" class="pick"></label>
+    <label class="btn">Cargar el PDF de un mes<input type="file" accept="application/pdf,.pdf" class="pick"></label>
+    <p class="note">Las lecturas llegan solas. Si algún mes falta, puedes descargar su PDF en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">oracionyliturgia.archimadrid.org</a> y cargarlo aquí.</p>
     <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
   </details>
   <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>

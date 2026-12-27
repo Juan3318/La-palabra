@@ -124,6 +124,7 @@ function pintarOrarHome(day, mass) {
   box.innerHTML = '';
   // «Tu palabra de hoy»: después de orar, la frase y la pregunta acompañan el resto del día
   const pal = $('#palT');
+  $('#palabra').classList.toggle('hidden', !!day.falta && !hecho); $('#leerBtn').classList.toggle('hidden', !!day.falta); $('#escucharHoy').classList.toggle('hidden', !!day.falta);
   pal.textContent = hecho ? (hoy ? 'Tu palabra de hoy' : 'Tu palabra de este día') : 'Palabra del día';
   $('#fraseT').textContent = med.frase; $('#fraseR').textContent = med.cita || ''; $('#frase').classList.remove('hidden');
   let q = $('#palPreg'); if (!q) { q = elx('p', 'pal-preg'); q.id = 'palPreg'; $('#frase').after(q); }
@@ -167,7 +168,7 @@ function pintarOrarHome(day, mass) {
 
 /* ---------- el modo oración ---------- */
 async function abrirOrar(min, noche = false) {
-  const day = allDays().find(d => d.date === state.date); if (!day) return;
+  const day = diaVisto(); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
@@ -210,7 +211,7 @@ function cerrarOrar(desdeAtras = false) {
   ov.hidden = true; document.body.classList.remove('orando');
   [...document.body.children].forEach(e => e.inert = false);
   if (!desdeAtras && history.state && history.state.orar) history.back();
-  const day = allDays().find(d => d.date === state.date); if (day) pintarOrarHome(day, day.masses[state.mass] || day.masses[0]);
+  const day = diaVisto(); if (day) pintarOrarHome(day, day.masses[state.mass] || day.masses[0]);
   const v = typeof orar.volver === 'string' ? $(orar.volver) : orar.volver;
   if (v && document.contains(v)) v.focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: 'smooth' });
