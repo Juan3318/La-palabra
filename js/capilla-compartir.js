@@ -145,9 +145,8 @@ function capPedirPaso2(estado) {
       capOpcion('radio', 'capNombre', 'capConNombre', 'Con mi nombre', !b.anonima, () => { b.anonima = false; actualizar(); }),
       capOpcion('radio', 'capNombre', 'capSinNombre', 'Sin mi nombre', b.anonima, () => { b.anonima = true; actualizar(); }),
       anon),
-    capMsg(),
     // Fijo encima de la barra de abajo: el resumen y «Enviar» siempre a la vista.
-    capEl('div', { clase: 'cap-pie-fijo' }, resumen, capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), resumen, capEl('div', { clase: 'cap-pie-btns' }, enviar)),
   ];
   actualizar();
   return nodos;

@@ -440,9 +440,8 @@ function rosConvocarPaso3(b) {
       ...ROS_PLAZOS.map(([k, t]) => capOpcion('radio', 'rosPlazo', `rosP-${k}`, t, b.plazo === k, () => { b.plazo = k; actualizar(); })),
       campoFecha, cierre),
     capEl('p', { clase: 'cap-resumen', texto: 'Cada uno rezará un misterio desde su casa, cuando pueda.' }),
-    capMsg(),
     // Fijo, solo el botón: con la letra grande, la frase taparía las opciones.
-    capEl('div', { clase: 'cap-pie-fijo' }, capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), capEl('div', { clase: 'cap-pie-btns' }, enviar)),
   ];
   actualizar();
   return nodos;

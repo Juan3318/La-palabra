@@ -3428,6 +3428,23 @@ test.describe('La capilla', () => {
     expect(recibido.map(r => r.clave)).toContain('DELETE /api/admin/miembros/3');
   });
 
+  // T45: la ficha es una ventana encima de la administración; el aviso tiene que salir en ella, no detrás.
+  for (const [caso, resp, dice] of [['sin red', 'cortar', /Sin conexión|conexión/], ['error del servidor', { estado: 500, datos: { error: 'x' } }, 'No se ha podido hacer. Inténtalo de nuevo.']]) {
+    test(`si falla la baja de un miembro (${caso}), se dice en su ficha y sigue en la lista`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+      await servidor(page, conAdmin({ 'DELETE /api/admin/miembros/3': resp }));
+      await abrirMas(page); await page.click('#abrirAdmin');
+      await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+      await page.click('#fichaBaja'); await page.click('#capConfirmaSi');
+      await expect(page.locator('#fichaEstado')).toHaveText(dice);
+      await expect(page.locator('#fichaEstado')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#ficha')).toBeVisible();
+      await expect(page.locator('#adminEstado')).toBeHidden();
+      await expect(page.locator('#adminMiembros li')).toHaveCount(2);
+    });
+  }
+
   test('la pantalla de administración no muestra peticiones', async ({ page }) => {
     await servidor(page, conAdmin());
     await abrirMas(page); await page.click('#abrirAdmin');
@@ -4335,6 +4352,29 @@ test.describe('La capilla · peticiones', () => {
       await expect(page.locator('#capTexto')).toHaveValue('Por mi abuela');
     });
   }
+
+  // T18: si falla el envío, el aviso se ve entero, junto al botón, también en un móvil bajo y con la letra al máximo.
+  for (const [nombre, clave, abrir] of [
+    ['pedir oración', 'POST /api/peticiones', async page => { await empezarPedir(page); await siguiente(page); await page.click('#capEnviar'); }],
+    ['dar gracias', 'POST /api/peticiones', async page => { await page.getByRole('button', { name: 'Dar gracias' }).click(); await page.locator('#capTexto').fill('Por el trabajo'); await siguiente(page); await page.click('#capEnviar'); }],
+    ['convocar un Rosario', 'POST /api/rosarios', async page => { await page.locator('#capJuntos').click(); await page.getByRole('button', { name: /Rosario viviente/ }).click(); await page.locator('#capTexto').fill('Por mi madre'); await siguiente(page); await siguiente(page); await page.click('#rosConvocar'); }],
+    ['proponer una novena', 'POST /api/novenas', async page => { await page.locator('#capJuntos').click(); await page.getByRole('button', { name: /^Novena Nueve días/ }).click(); await page.locator('#capTexto').fill('Por mi padre'); await siguiente(page); await siguiente(page); await siguiente(page); await page.click('#nvProponer'); }],
+  ]) for (const [ancho, alto, letra] of [[390, 844, '19'], [360, 640, '19'], [360, 640, '26']]) {
+    test(`si falla ${nombre}, el aviso se ve entero (${ancho} × ${alto}, letra ${letra})`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: alto });
+      await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+      await servidor(page, { [clave]: { estado: 500, datos: { error: 'x' } } });
+      await entrarEnCapilla(page); await abrir(page);
+      await expect(page.locator('#capMsg')).toContainText('No se ha podido');
+      expect(await avisoALaVista(page)).toBe(true);
+      await expect(page.locator('#capMsg')).toHaveCount(1);
+    });
+  }
+  // Ni fuera de la pantalla ni debajo de otra cosa: se mira qué hay de verdad arriba, en el centro y abajo del aviso.
+  const avisoALaVista = page => page.locator('#capMsg').evaluate(m => {
+    const r = m.getBoundingClientRect(), x = r.left + r.width / 2;
+    return r.height > 0 && [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y => m.contains(document.elementFromPoint(x, y)));
+  });
 
   test('dar gracias usa su propia pregunta y envía estado «gracias»', async ({ page }) => {
     const recibido = await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 3 } } });

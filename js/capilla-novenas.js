@@ -262,8 +262,7 @@ function nvProponerAQuien(b) {
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿A quién rezamos?' }),
       ...NV_A_QUIEN.filter(x => !x[4]).map(opcion), virgen, ...NV_A_QUIEN.filter(x => x[4]).map(opcion)),
     ver,
-    capMsg(),
-    capEl('div', { clase: 'cap-pie-fijo' }, capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', () => capPaso(4), true, 'capEnviar'))),
+    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', () => capPaso(4), true, 'capEnviar'))),
   ];
 }
 
@@ -309,9 +308,8 @@ function nvProponerPaso4(b) {
       ...NV_EMPIEZA.map(([k, t]) => capOpcion('radio', 'nvEmpieza', `nvE-${k}`, t, b.empieza === k, () => { b.empieza = k; actualizar(); })),
       campoFecha, termina),
     capEl('p', { clase: 'cap-resumen', texto: 'Nueve días: cada uno la rezará desde su casa, cuando pueda.' }),
-    capMsg(),
     // Fijo, solo el botón: con la letra grande, la frase taparía las opciones.
-    capEl('div', { clase: 'cap-pie-fijo' }, capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), capEl('div', { clase: 'cap-pie-btns' }, enviar)),
   ];
   actualizar();
   return nodos;
