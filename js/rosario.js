@@ -218,7 +218,7 @@ function pasoRosario(p, c, sig, alt) {
     const cuentas = z('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
     const btn = z('button', 'rs-tap'); btn.type = 'button';
-    const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ayuda);
+    const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ' ', ayuda);   // sin aria-label: se oye lo mismo que se ve
     // En el quinto misterio terminado, «Deshacer» deja su sitio a la otra conclusión y pasa aquí
     const desh = t('button', 'link rs-deshacer', 'Deshacer'); desh.type = 'button'; desh.hidden = true;
     desh.addEventListener('click', () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } });
@@ -227,7 +227,6 @@ function pasoRosario(p, c, sig, alt) {
       const n = R.cuenta[m];
       [...cuentas.children].forEach((x, k) => x.className = (k === 0 ? 'pn ' : k === 11 ? 'gl ' : '') + (k < n ? 'ya' : k === n ? 'on' : ''));
       nom.textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
-      btn.setAttribute('aria-label', n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n) + '. Toca al terminar.');
       btn.disabled = n > 11;
       [...txt.querySelectorAll('p')].forEach(x => x.remove());
       if (n <= 11) CUENTA_TEXTO(n).split('\n\n').forEach(x => txt.append(elx('p', null, x)));

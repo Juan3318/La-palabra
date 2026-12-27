@@ -546,9 +546,9 @@ body.orando .bar{display:none}
 .sil-luz{inset:14%;background:radial-gradient(circle,rgba(240,165,58,.6),rgba(240,165,58,.1) 62%,transparent 70%);animation:respira 10s ease-in-out infinite}
 .sil-txt{font:400 17px/1.5 Inter,sans-serif;color:#d8c3a5;text-align:center;text-wrap:balance;min-height:3em;margin:0}   /* sitio para dos líneas: al cambiar el texto no se mueve nada */
 /* «Quedarme más» se ve como un botón, junto a «Seguir»; en móviles estrechos la fila se aprieta para que quepa */
-.ov-silencio+.ov-nav{padding-left:14px;padding-right:18px;gap:8px}
-.ov-silencio+.ov-nav .ov-alt{flex:0 1 auto;margin-left:auto;min-height:54px;padding:0 14px;border:1px solid rgba(241,226,201,.4);border-radius:27px;color:#f1e2c9;text-align:center;white-space:nowrap}
-.ov-silencio+.ov-nav .ov-alt:not([hidden])+.ov-sig{margin-left:0;padding:0 24px}
+.ov-silencio~.ov-nav{padding-left:14px;padding-right:18px;gap:8px}
+.ov-silencio~.ov-nav .ov-alt{flex:0 1 auto;margin-left:auto;min-height:54px;padding:0 14px;border:1px solid rgba(241,226,201,.4);border-radius:27px;color:#f1e2c9;text-align:center;white-space:nowrap}
+.ov-silencio~.ov-nav .ov-alt:not([hidden])+.ov-sig{margin-left:0;padding:0 24px}
 @media(prefers-reduced-motion:reduce){.sil-luz{animation:none}}
 /* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
 .ov-concretar:empty{display:none}

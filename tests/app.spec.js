@@ -1405,9 +1405,10 @@ test.describe('Orar', () => {
     const caja = await page.locator('.rs-tap').boundingBox(), nav = await page.locator('.ov-nav').boundingBox(), texto = await page.locator('#ovC').boundingBox();
     expect(caja.y + caja.height).toBeLessThanOrEqual(nav.y + 1); expect(nav.y + nav.height).toBeLessThanOrEqual(641);
     expect(texto.height).toBeGreaterThan(200);   // y queda sitio para leer el misterio
-    expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze()).violations.map(v => v.id)).toEqual([]);
+    await page.waitForTimeout(1200);   // fin de la aparición: el contraste se mide con el texto ya visible
+    expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
     for (let k = 0; k < 5; k++) await page.click('#ovSig');
-    await expect(page.locator('#ovPaso')).toHaveText('Salve'); await expect(page.locator('#rsZona')).toBeHidden();
+    await expect(page.locator('#ovPaso')).toHaveText('Letanías'); await expect(page.locator('#rsZona')).toBeHidden();
     await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.rs-fin')).toContainText('Tu Rosario está rezado'); await expect(page.locator('.rs-fin')).toContainText('María lo lleva a su Hijo. Quédate en paz.');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
@@ -4307,6 +4308,8 @@ test.describe('La capilla · peticiones', () => {
     await auditar(page, 'rosario: y por la familia');
     await saltarHastaElFinal(page);
     await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Quédate en paz.'); await expect(page.locator('#rsFinRes')).toBeEmpty();   // la despedida, siempre (A38)
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden();
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([]);   // solo por lo mío: nada sale del móvil
   });
