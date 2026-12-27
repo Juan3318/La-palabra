@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { app, entrar, llamar, miembro } from './ayuda.js';
-import { calcularPeriodo, cerrarPeriodos, periodoAnterior, madridAUtc } from '../../worker/resumen.js';
+import { mesesCerrados, calcularPeriodo, cerrarPeriodos, periodoAnterior, madridAUtc } from '../../worker/resumen.js';
 import { hoyMadrid } from '../../worker/peticiones.js';
 
 const hoy = async () => (await env.DB.prepare('SELECT * FROM resumen_dia WHERE dia = ?').bind(hoyMadrid()).first()) || {};
@@ -191,10 +191,23 @@ describe('datos del panel (solo el administrador, solo totales)', () => {
     expect(JSON.stringify(r.datos)).not.toMatch(/"(altas|bajas|activos)":[12]\b/);
   });
 
-  it('en unas fechas a medida no hay «personas que han acompañado»', async () => {
-    const a = await adm();
-    const r = await panel(a.cookie, { desde: '2026-03-03', hasta: '2026-03-20' });
-    expect(r.datos.actual.activos).toBeNull();
+  it('las cifras delicadas, solo de meses, trimestres y años ya terminados, aunque la pantalla diga otra cosa', async () => {
+    const a = await adm(), NADA = { activos: null, repiten: null, altas: null, bajas: null, solicitudes: null, anonimas: null, retiradas: null };
+    await dia('2025-09-03', { altas: 4, bajas: 3, solicitudes: 5, anonimas: 3, retiradas: 3, peticiones: 6 });
+    // Fechas a medida, una semana, y un trozo que dice ser «mes»: ni solas ni al comparar.
+    for (const q of [{ desde: '2025-09-01', hasta: '2025-09-08' }, { desde: '2025-09-01', hasta: '2025-09-08', tipo: 'semana' }, { desde: '2025-09-01', hasta: '2025-09-09', tipo: 'mes' }, { desde: '2025-08-01', hasta: '2025-10-01', tipo: 'trimestre' }]) {
+      const r = await panel(a.cookie, { ...q, cdesde: '2025-09-02', chasta: '2025-09-10' });
+      expect(r.datos.actual, JSON.stringify(q)).toMatchObject({ ...NADA, peticiones: 6 }); expect(r.datos.antes).toMatchObject(NADA);
+    }
+    // Lo que aún no ha terminado, tampoco.
+    const [y, m] = hoyMadrid().split('-').map(Number), curso = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
+    expect((await panel(a.cookie, { desde: `${hoyMadrid().slice(0, 7)}-01`, hasta: curso, tipo: 'mes' })).datos.actual).toMatchObject(NADA);
+    // El mes, el trimestre y el año terminados, sí.
+    for (const [desde, hasta, tipo] of [['2025-09-01', '2025-10-01', 'mes'], ['2025-07-01', '2025-10-01', 'trimestre']]) {
+      const { actual } = (await panel(a.cookie, { desde, hasta, tipo })).datos;
+      expect(actual.altas).toBeGreaterThanOrEqual(4); expect(actual.activos).not.toBeNull();
+    }
+    expect(mesesCerrados('2025-01-01', '2026-01-01')).toBe(true); expect(mesesCerrados('2025-02-01', '2026-02-01')).toBe(false);
   });
 
   it('no deja pedir menos de 7 días ni fechas mal escritas', async () => {
