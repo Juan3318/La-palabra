@@ -918,7 +918,7 @@ body.en-capilla{background:var(--cap)}
 .cap-resp{color:var(--mute)}
 .cap-casilla{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;min-height:44px;font-size:16px;line-height:1.45;cursor:pointer}
 .cap-casilla input{width:26px;height:26px;flex:none;margin:-1px 0 0;accent-color:var(--ink)}
-.cap-google{display:flex;justify-content:center;min-height:56px;margin:14px 0 8px}
+.cap-google{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;margin:14px 0 8px}
 .cap-google .btn{width:100%;max-width:340px;border-radius:999px}
 .cap-estado{font-size:18px;line-height:1.5;text-align:center;margin:22px 0 16px}
 .cap-error{color:var(--rub);font-weight:600}

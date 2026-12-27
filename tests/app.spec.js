@@ -2938,14 +2938,32 @@ test.describe('La capilla', () => {
     await expect.poll(() => page.evaluate(() => speechSynthesis.leidos)).toBeGreaterThan(0);
   });
 
-  test('el script de Google no se carga al abrir la app, solo al invitar a unirse', async ({ page }) => {
+  test('el código de Google no se carga hasta marcar las dos casillas', async ({ page }) => {
     const google = []; page.on('request', r => { if (r.url().includes('accounts.google.com')) google.push(r.url()); });
     await servidor(page);
     await abrir(page, { ruta: '/?capilla=1' });
     await page.waitForTimeout(300);
     expect(google).toEqual([]);
     await abrirCapilla(page);
-    await expect.poll(() => google.length).toBeGreaterThan(0);
+    await expect(page.locator('#capEdad')).toBeVisible();
+    await page.click('#gsiEspera'); await page.check('#capEdad'); await page.waitForTimeout(300);
+    expect(google).toEqual([]);   // leer la invitación, o marcar solo una, no avisa a Google
+    await page.check('#capConsiento');
+    await expect(page.locator('#gsiBtn')).toBeVisible(); expect(google.length).toBeGreaterThan(0);
+  });
+
+  test('si Google no carga, lo dice sin perder las casillas y se puede volver a intentar', async ({ page }) => {
+    let red = false, veces = 0;
+    await servidor(page);
+    await page.route('https://accounts.google.com/gsi/client', r => { veces++; red ? r.fulfill({ body: GSI, contentType: 'text/javascript' }) : r.abort(); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await page.check('#capEdad'); await page.check('#capConsiento');
+    await expect(page.locator('#gsiHueco')).toContainText(SIN_RED);
+    await page.waitForTimeout(400); expect(veces).toBe(1);   // no insiste solo
+    await expect(page.locator('#capEdad')).toBeChecked(); await expect(page.locator('#capConsiento')).toBeChecked();
+    red = true; await page.getByRole('button', { name: 'Volver a intentarlo' }).click();
+    await expect(page.locator('#gsiBtn')).toBeVisible(); await expect(page.locator('#gsiHueco')).not.toContainText('Sin conexión');
   });
 
   test('la invitación no promete avisos que todavía no existen', async ({ page }) => {
