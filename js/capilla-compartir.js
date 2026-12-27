@@ -64,10 +64,50 @@ function capPaso(paso) {
 }
 // Ya enviado: se quitan los pasos del historial y lo que sigue ocupa el sitio del formulario.
 function capTrasEnviar(estado, sigue) {
-  capOlvidarBorrador(estado); capBorrador = null;
-  const de = capNav.pantalla === 'pedir' ? (capNav.datos.paso || 1) - 1 : 0;
+  // Al ofrecer rezar por una petición que ya existe no hay borrador que olvidar: el que hubiera a medias es otro.
+  if (capNav.pantalla === 'pedir') { capOlvidarBorrador(estado); capBorrador = null; } else capOfrece = null;
+  const de = ['pedir', 'nv-ofrecer'].includes(capNav.pantalla) ? (capNav.datos.paso || 1) - 1 : 0;
   if (!de) { sigue(); return; }
   capNav.alLlegar = sigue; history.go(-de);
+}
+
+/* ---------- rezar juntos por una petición que ya existe (Juan, 27 dic; A44) ----------
+   Lo puede ofrecer cualquiera que la vea. No se escribe nada: se elige qué rezar y cuándo, con los mismos pasos de siempre. */
+let capOfrece = null;   // { peticion, texto, … }: lo elegido, mientras se está en ello
+function capOfrecerPantalla(pintar) {
+  return d => {
+    if (capOfrece && capOfrece.peticion === d.id) return pintar(d);
+    // Se ha vuelto a cargar la app a medias: se lee otra vez la petición.
+    const hueco = capEl('div', { 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
+    const cargar = async () => {
+      const p = await capTraer(`/api/peticiones/${d.id}`, hueco, cargar);
+      if (p && hueco.isConnected) { capOfrece = { peticion: p.id, texto: p.texto }; pintarCapilla(); }
+    };
+    cargar();
+    return [capSubCab('Rezar juntos'), capMsg(), hueco];
+  };
+}
+CAP_PANTALLAS['ros-ofrecer'] = capOfrecerPantalla(() => rosConvocarPaso3(capOfrece).filter(Boolean));
+CAP_PANTALLAS['nv-ofrecer'] = capOfrecerPantalla(d => (d.paso === 2 ? nvProponerPaso4(capOfrece) : nvProponerAQuien(capOfrece)));
+// Los dos botones de la petición: a lo que ya se reza por ella, y ofrecer lo que aún no hay.
+function capJuntosPor(p) {
+  const enlace = (ico, texto, on) => capEl('button', { type: 'button', clase: 'btn ros-enlace', on }, capEl('span', { 'aria-hidden': 'true', texto: `${ico} ` }), texto, capEl('span', { 'aria-hidden': 'true', texto: ' ›' }));
+  const ofrecer = p.estado === 'pide' && !p.reposo && !(p.rosario_id && p.novena);
+  return [
+    p.rosario_id ? enlace('📿', 'Rosario de la familia', () => capIr('rosario', { id: p.rosario_id })) : null,
+    p.novena ? enlace('🙏', 'Novena de la familia', () => capIr('novena', { clave: p.novena })) : null,
+    ofrecer ? enlace('📿', 'Rezar juntos por esto', () => capElegirJuntos(p)) : null,
+  ];
+}
+async function capElegirJuntos(p) {
+  const d = $('#capJuntosPor');
+  $('#capJuntosTxt').textContent = `«${p.texto}»`;
+  $('#capJuntosRos').hidden = !!p.rosario_id; $('#capJuntosNov').hidden = !!p.novena;
+  const que = await new Promise(ok => { d.returnValue = ''; d.addEventListener('close', () => ok(d.returnValue), { once: true }); d.showModal(); $('#capJuntosT').focus(); });
+  if (que !== 'ros' && que !== 'nov') return;
+  await capSinHoja();   // la hoja quita su paso del historial antes de abrir la pantalla
+  capOfrece = { peticion: p.id, texto: p.texto };
+  capIr(que === 'ros' ? 'ros-ofrecer' : 'nv-ofrecer', { id: p.id });
 }
 
 function capPedirPaso1(estado) {

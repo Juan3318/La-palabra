@@ -342,12 +342,9 @@ CAP_PANTALLAS.detalle = d => {
     // A los 14 días, la pregunta; sin respuesta, en reposo (capilla-reposo.js). «gracias»: se viene de tocar «Dar gracias» en la entrada.
     const pregunta = p.reposo ? capEnReposo(p) : p.pregunta ? capPregunta(p, { conGracias: !!d.gracias }) : null;
     if (d.gracias) { delete d.gracias; try { history.replaceState({ ...history.state, datos: d }, ''); } catch {} }
-    // Si se reza un Rosario viviente por esta petición, se llega a él desde aquí.
-    const ros = p.rosario_id ? capEl('button', { type: 'button', clase: 'btn ros-enlace', on: () => capIr('rosario', { id: p.rosario_id }) },
-      capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Rosario de la familia', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })) : null;
     // Con una vela nueva, quién la ha encendido sube justo bajo la petición: es a lo que se viene.
     const velaNueva = (p.quienes || []).some(q => capEsNuevo(p, q.cuando));
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), velaNueva ? mia.velas : null, ros, pregunta, mia.acciones, capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
+    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), velaNueva ? mia.velas : null, ...capJuntosPor(p), pregunta, mia.acciones, capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];

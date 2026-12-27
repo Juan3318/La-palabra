@@ -1612,3 +1612,8 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rp-amen{width:100%;min-height:52px;margin-top:20px}
 /* Vela: «Deshacer», al lado */
 .cap-tarjeta-btns .cap-deshacer{min-width:44px}
+/* «Rezar juntos por esto» */
+.cap-juntos-por{display:grid;gap:10px}
+.cap-juntos-por .btn{width:100%;min-height:52px;height:auto}
+.cap-juntos-por .link{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline}
+.cap-juntos-por .cap-cita{overflow-wrap:anywhere;max-height:30vh;overflow:auto}

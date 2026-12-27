@@ -132,7 +132,8 @@ export async function avisar(env, lista) {
     lista = lista.filter(x => x && x.a);
     if (!lista.length || !claves(env)) return;
     const ids = [...new Set(lista.map(x => x.a))];
-    const { results } = await env.DB.prepare(`SELECT id, avisos FROM usuarios WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+    // La lista va en un solo parámetro: D1 admite 100 por consulta, y con más personas no saldría ningún aviso.
+    const { results } = await env.DB.prepare('SELECT id, avisos FROM usuarios WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all();
     const quiere = new Map(results.map(u => [u.id, u.avisos || 'todo']));
     const van = lista.filter(x => { const q = quiere.get(x.a); return q === 'todo' || (q === 'mio' && x.nivel === 'mio'); });
     if (!van.length) return;
@@ -239,28 +240,29 @@ export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', de:
 /* ---------- Rosario viviente (nunca con el texto de la petición) ---------- */
 // La invitación: { rosario, anonima, autor, autor_id, todos, ids }.
 export async function avisarInvitacion(env, x) {
-  const quien = quienEs(x), destino = `rosario:${x.rosario}`;
-  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar un Rosario 📿`, destino })));
-  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino })));
+  const quien = quienEs(x), destino = `rosario:${x.rosario}`, de = x.deOtro ? x.autor_id : null;   // si se va, su aviso en espera se va con él
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar un Rosario 📿`, destino, de })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino, de })));
 }
 
 // La invitación a una novena por una intención: { clave, anonima, autor, autor_id, todos, ids }.
 export async function avisarNovena(env, x) {
   // x.a: a quién se reza, «» o « a San José»; nunca el texto de la intención.
-  const quien = quienEs(x), destino = `novena:${x.clave}`, a_quien = x.a || '';
-  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a una novena${a_quien} 🙏`, destino })));
-  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a una novena${a_quien} 🙏`, destino })));
+  const quien = quienEs(x), destino = `novena:${x.clave}`, a_quien = x.a || '', de = x.deOtro ? x.autor_id : null;
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a una novena${a_quien} 🙏`, destino, de })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a una novena${a_quien} 🙏`, destino, de })));
 }
 
-// «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien la pidió. { rosario, peticion }.
-export async function avisarAyuda(env, { rosario, peticion }) {
+// «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien convoca. { rosario, peticion, ofrece }:
+// ofrece es la persona que lo convoca ({ id, nombre }) si no es quien escribió la petición.
+export async function avisarAyuda(env, { rosario, peticion, ofrece = null }) {
   const p = await env.DB.prepare('SELECT p.autor_id, p.anonima, p.para_todos, u.nombre FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticion).first();
   if (!p) return;
-  const quien = quienEs({ anonima: p.anonima === 1, autor: p.nombre });
+  const quien = ofrece ? ofrece.nombre : quienEs({ anonima: p.anonima === 1, autor: p.nombre }), yo = ofrece ? ofrece.id : p.autor_id, de = ofrece ? yo : null;
   const cuerpo = `${quien} pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿`, destino = `rosario:${rosario}`;
-  if (p.para_todos) return avisar(env, (await miembrosMenos(env, p.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo, destino })));
-  const { results } = await env.DB.prepare('SELECT usuario_id FROM destinatarios WHERE peticion_id = ? AND usuario_id != ?').bind(peticion, p.autor_id).all();
-  return avisar(env, results.map(x => ({ a: x.usuario_id, nivel: 'mio', cuerpo, destino })));
+  if (p.para_todos) return avisar(env, (await miembrosMenos(env, yo)).map(a => ({ a, nivel: 'todo', cuerpo, destino, de })));
+  const { results } = await env.DB.prepare('SELECT usuario_id FROM destinatarios WHERE peticion_id = ?').bind(peticion).all();
+  return avisar(env, [p.autor_id, ...results.map(x => x.usuario_id)].filter(a => a !== yo).map(a => ({ a, nivel: 'mio', cuerpo, destino, de })));
 }
 
 // Los avisos en cola (esperando a las 8:00) de lo que ha escrito esta persona: sus peticiones y sus Rosarios.

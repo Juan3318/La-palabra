@@ -6515,6 +6515,69 @@ test.describe('La capilla · Rosario viviente', () => {
     expect(recibido.some(x => x.clave === 'GET /api/rosarios/7')).toBe(true);
   });
 
+  // ---------- Rezar juntos por una petición que ya existe (A44) ----------
+  const PET_LUIS = { id: 5, estado: 'pide', texto: 'Por mi hermano, que empieza un trabajo nuevo el lunes', respuesta: null, autor: 'Luis', mia: false,
+    para: { todos: true }, velas: 0, vela_hoy: false, quienes: [], creada_en: '2026-12-13T08:00:00Z', gracias_en: null, rosario_id: null, novena: null };
+  const foto = async (page, n) => { if (process.env.CAPTURAS) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.CAPTURAS}/${n}.png` }); } };
+  for (const esquema of ['light', 'dark']) test(`desde la petición de otro se ofrece un Rosario sin escribir nada, en modo ${esquema === 'light' ? 'claro' : 'noche'} y con la letra al máximo (A44)`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.emulateMedia({ colorScheme: esquema });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const recibido = await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: PET_LUIS }, 'POST /api/rosarios': { estado: 201, datos: { id: 7, peticion_id: 5 } },
+      'GET /api/rosarios/plazo': { estado: 200, datos: { cierre: '2026-12-15T09:00:00Z' } } });
+    await comoMiembro(page);
+    await abrir(page, { ruta: '/?aviso=detalle%3A5', esperar: false });
+    const boton = page.getByRole('button', { name: 'Rezar juntos por esto' }), hoja = page.locator('#capJuntosPor');
+    await boton.scrollIntoViewIfNeeded(); await foto(page, `a44-boton-${esquema}`);
+    await boton.click();
+    await expect(hoja).toContainText('Lo verán las mismas personas que ya ven la petición.');
+    await foto(page, `a44-hoja-${esquema}`);
+    expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#capJuntosPor').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
+    for (const b of await hoja.getByRole('button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await hoja.getByRole('button', { name: 'Ahora no' }).click();
+    await expect(hoja).toBeHidden(); await expect(page.locator('#capT')).toHaveText('Luis pide oración');
+    await boton.click(); await hoja.getByRole('button', { name: 'Un Rosario entre todos' }).click();
+    await expect(page.locator('#capT')).toHaveText('Rezar un Rosario juntos'); await expect(cap(page)).not.toContainText('Paso 3');
+    await expect(page.locator('.cap-cita').last()).toContainText('Por mi hermano');
+    await page.goBack(); await expect(page.locator('#capT')).toHaveText('Luis pide oración');   // «atrás» vuelve a la petición
+    await boton.click(); await hoja.getByRole('button', { name: 'Un Rosario entre todos' }).click();
+    await page.click('#rosConvocar');
+    await expect(page.locator('#capT')).not.toHaveText('Rezar un Rosario juntos');
+    const cuerpo = JSON.parse(recibido.find(x => x.clave === 'POST /api/rosarios').cuerpo);
+    expect(cuerpo).toMatchObject({ peticion: 5, misterios: 5, plazo: { horas: 24 } }); expect(cuerpo).not.toHaveProperty('texto'); expect(cuerpo).not.toHaveProperty('para');
+    await page.goBack(); await expect(page.locator('#capT')).toHaveText('Luis pide oración');
+  });
+
+  test('ofrecer una novena: dos pasos, y «atrás» después vuelve a la petición (A44)', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: { ...PET_LUIS, rosario_id: 7 } }, 'POST /api/novenas': { estado: 409, datos: { error: 'ya-hay', clave: 'int-5' } },
+      'GET /api/novenas': { estado: 200, datos: [{ clave: 'int-5', tipo: 'intencion', textos: 'por-una-intencion', nombre: 'Novena por una intención', desde: '2026-12-14', hasta: '2026-12-22', dia: 0, terminada: false,
+        personas: 1, unido: false, mia: false, de_otro: true, ofrece: 'Bea', propia: false, autor: 'Luis', intenciones: [{ texto: PET_LUIS.texto, autor: 'Luis', mia: false }] }] } });
+    await comoMiembro(page);
+    await abrir(page, { ruta: '/?aviso=detalle%3A5', esperar: false });
+    await expect(page.getByRole('button', { name: /Rosario de la familia/ })).toBeVisible();   // el que ya hay, y se puede ofrecer lo otro
+    await page.getByRole('button', { name: 'Rezar juntos por esto' }).click();
+    await expect(page.locator('#capJuntosRos')).toBeHidden();
+    await page.click('#capJuntosNov');
+    await expect(cap(page)).toContainText('Paso 1 de 2'); await page.getByRole('button', { name: 'Siguiente' }).click();
+    await expect(cap(page)).toContainText('Paso 2 de 2'); await page.goBack(); await expect(cap(page)).toContainText('Paso 1 de 2');
+    await page.getByRole('button', { name: 'Siguiente' }).click(); await page.click('#nvProponer');
+    await expect(cap(page)).toContainText('La propone Bea por lo que pide Luis');   // alguien la propuso antes: se va a esa
+    await expect(page.locator('#capMsg')).toHaveText('Ya hay una novena por esta petición: es esta.');
+    expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo)).toMatchObject({ peticion: 5, textos: 'por-una-intencion' });
+    await page.goBack(); await expect(page.locator('#capT')).toHaveText('Luis pide oración');
+  });
+
+  test('con Rosario y novena, solo los enlaces; quien pidió ve quién lo ofrece y no le toca convocar (A44)', async ({ page }) => {
+    await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: { ...PET_LUIS, rosario_id: 7, novena: 'int-5' } },
+      'GET /api/rosarios/7': { estado: 200, datos: { ...UNIDA(), autor: 'Ana', mio: false, propia: true, de_otro: true, ofrece: 'Bea' } } });
+    await comoMiembro(page);
+    await abrir(page, { ruta: '/?aviso=detalle%3A5', esperar: false });
+    await expect(page.getByRole('button', { name: /Novena de la familia/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rezar juntos por esto' })).toHaveCount(0);
+    await page.getByRole('button', { name: /Rosario de la familia/ }).click();
+    await expect(cap(page)).toContainText('Lo inició Bea'); await expect(page.locator('.ros-convoca')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /mi intención/ })).toHaveCount(0);
+  });
+
   // ---------- Tarea 3 ----------
   const abrirMisterio = async (page, vista = UNIDA()) => {
     await abrirRosarioViviente(page);

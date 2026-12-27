@@ -5,7 +5,7 @@
 import { borrarAnotando } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
-import { crearPeticion, leerTexto } from './peticiones.js';
+import { crearPeticion, peticionDada, leerTexto } from './peticiones.js';
 import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { novenasDelAño, novenasDeHoy } from './novenas-fechas.js';
 import { avisar, avisarNovena, despues } from './avisos.js';
@@ -46,6 +46,7 @@ async function calendarioDeHoy(env, hoy, cache) {
 }
 
 const SELECCION = `SELECT n.*, p.autor_id, p.anonima, p.texto AS p_texto, u.nombre AS autor_nombre,
+    (SELECT o.nombre FROM usuarios o WHERE o.id = n.ofrece_id) AS ofrece_nombre,
     (SELECT COUNT(*) FROM novena_miembros m WHERE m.novena_id = n.id) AS personas,
     EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id = ?1) AS unido
   FROM novenas n LEFT JOIN peticiones p ON p.id = n.peticion_id LEFT JOIN usuarios u ON u.id = p.autor_id
@@ -74,7 +75,10 @@ async function vista(env, n, yo, hoy, cache) {
   const terminada = hoy > n.hasta;
   const dia = terminada ? null : hoy < n.desde ? 0 : Math.round((Date.parse(hoy) - Date.parse(n.desde)) / DIA) + 1;
   return { clave: n.clave, tipo: n.tipo, textos: n.textos, nombre, desde: n.desde, hasta: n.hasta, dia, terminada,
-    personas: n.personas, unido: !!n.unido, mia: n.tipo === 'intencion' && n.autor_id === yo,
+    personas: n.personas, unido: !!n.unido, mia: n.tipo === 'intencion' && (n.de_otro ? n.ofrece_id : n.autor_id) === yo,   // la propongo yo
+    // Si la ofrece alguien distinto de quien escribió la petición: quién, y si la petición es mía.
+    ...(n.de_otro ? { de_otro: true, ofrece: n.ofrece_nombre || null, propia: n.autor_id === yo } : {}),
+   
     autor: n.tipo === 'intencion' && !n.anonima ? n.autor_nombre : null, intenciones };
 }
 
@@ -156,7 +160,8 @@ export async function quitarIntencion(request, env, _jwks, [clave]) {
 }
 
 // POST /api/novenas { texto, para, anonima, empieza: 'AAAA-MM-DD' }: una novena por una intención, de hoy a 30 días.
-// Cuelga de una petición nueva, como el Rosario viviente; quien la propone queda unido y se avisa a los invitados.
+// o { peticion, textos, empieza }: por una petición que ya existe. Si ya tiene novena, 409 { error: 'ya-hay', clave }.
+// Cuelga de una petición, como el Rosario viviente; quien la propone queda unido y se avisa a los invitados.
 // Las novenas que se pueden proponer por una intención: las que sirven para cualquier fecha (no las que preparan
 // una fiesta, como Navidad, el Espíritu Santo o la Asunción). Cada una con cómo se nombra en la invitación.
 export const A_QUIEN = { 'por-una-intencion': '', 'san-jose': ' a San José', 'sagrado-corazon': ' al Sagrado Corazón',
@@ -172,23 +177,32 @@ export async function proponer(request, env, _jwks, _p, ctx) {
   const textos = c.textos === undefined ? 'por-una-intencion' : c.textos;
   if (typeof textos !== 'string' || !Object.hasOwn(A_QUIEN, textos)) return error('textos', 400);
   if (!await textosDe(env, textos)) return error('sin-textos', 409);
-  const hecha = await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, {
-    avisar: false,
-    antes: async () => {
-      const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM novenas n JOIN peticiones p ON p.id = n.peticion_id
-        WHERE p.autor_id = ? AND n.hasta >= ?`).bind(usuario.id, hoy).first();
-      return n >= MAX_ABIERTAS ? error('muchas-novenas', 429) : null;
-    },
-  });
+  const antes = async () => {
+    const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM novenas n JOIN peticiones p ON p.id = n.peticion_id
+      WHERE (CASE WHEN n.de_otro THEN n.ofrece_id ELSE p.autor_id END) = ? AND n.hasta >= ?`).bind(usuario.id, hoy).first();
+    return n >= MAX_ABIERTAS ? error('muchas-novenas', 429) : null;
+  };
+  const dada = c.peticion !== undefined;
+  const hecha = dada ? await peticionDada(env, usuario, c.peticion)
+    : await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, { avisar: false, antes });
   if (hecha.respuesta) return hecha.respuesta;
+  const yaHay = async () => { const n = await env.DB.prepare('SELECT clave FROM novenas WHERE peticion_id = ?').bind(hecha.id).first(); return n && json({ error: 'ya-hay', clave: n.clave }, 409); };
+  if (dada) { const no = await yaHay() || await antes(); if (no) return no; }
   const clave = `int-${hecha.id}`, iso = new Date().toISOString();
+  let id;
   try {
-    const { id } = await env.DB.prepare(`INSERT INTO novenas (clave, tipo, textos, peticion_id, desde, hasta, creada_en)
-      VALUES (?, 'intencion', ?, ?, ?, ?, ?) RETURNING id`).bind(clave, textos, hecha.id, e, isoMas(e, 8), iso).first();
+    ({ id } = await env.DB.prepare(`INSERT INTO novenas (clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id)
+      VALUES (?, 'intencion', ?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(clave, textos, hecha.id, e, isoMas(e, 8), iso, hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
     await unir(env, id, usuario.id);
-  } catch (err) { await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run(); throw err; }
+  } catch (err) {
+    // La petición que ya existía no se toca: solo se quita la novena a medio crear.
+    if (!dada) await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run();
+    else if (id) await env.DB.prepare('DELETE FROM novenas WHERE id = ?').bind(id).run();
+    else { const ya = await yaHay(); if (ya) return ya; }
+    throw err;
+  }
   await sumar(env, 'novenas');
-  await despues(ctx, avisarNovena(env, { clave, a: A_QUIEN[textos], anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
+  await despues(ctx, avisarNovena(env, { clave, a: A_QUIEN[textos], anonima: dada ? hecha.anonima : c.anonima === true, deOtro: hecha.deOtro, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ clave, peticion_id: hecha.id }, 201);
 }
 

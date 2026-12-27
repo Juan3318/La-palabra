@@ -5,7 +5,7 @@
 import { borrarAnotando } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
-import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, ALCANZA } from './peticiones.js';
+import { crearPeticion, peticionDada, encenderVelaDe, puedeVer, leerTexto, ALCANZA } from './peticiones.js';
 import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { plazoDe, sumarHorasDeDia } from './rosario-tiempo.js';
 import { avisar, avisarAyuda, avisarInvitacion, despues } from './avisos.js';
@@ -18,6 +18,9 @@ export const ANONIMO = 'Alguien de la familia';
 export const atadoIntencion = (rosarioId, usuarioId) => `rosario:${rosarioId}:intencion:${usuarioId}`;
 const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
+// Quién convoca: quien escribió la petición o, si lo ofreció otra persona, esa (null si ya no está).
+const convocaDe = (r, p) => (r.de_otro ? r.ofrece_id : p.autor_id);
+
 // El Rosario y su petición, si esta persona puede verla; si no, null (la ruta responde 404).
 export async function cargar(env, id, yo) {
   const r = await env.DB.prepare('SELECT * FROM rosarios WHERE id = ?').bind(id).first();
@@ -28,7 +31,7 @@ export async function cargar(env, id, yo) {
 
 // El Rosario tal como lo ve esta persona.
 export async function vistaDe(env, r, p, yo) {
-  const mio = p.autor_id === yo;
+  const mio = convocaDe(r, p) === yo, propia = p.autor_id === yo;   // propia: la petición es mía
   const nombre = (uid, n) => (uid === p.autor_id && p.anonima ? ANONIMO : n);
   const { results: ms } = await env.DB.prepare(`SELECT m.numero, m.usuario_id, m.rezado_en, u.nombre FROM rosario_misterios m
     JOIN usuarios u ON u.id = m.usuario_id WHERE m.rosario_id = ? ORDER BY m.numero, m.asignado_en`).bind(r.id).all();
@@ -44,7 +47,7 @@ export async function vistaDe(env, r, p, yo) {
   const otros = us.filter(u => u.usuario_id !== yo).map(u => nombre(u.usuario_id, u.nombre));
   const intenciones = [];
   const suya = await leerTexto(env, p.texto, p.id);
-  if (suya !== null) intenciones.push({ texto: suya, autor: p.anonima ? null : p.autor_nombre, mia: mio });
+  if (suya !== null) intenciones.push({ texto: suya, autor: p.anonima ? null : p.autor_nombre, mia: propia });
   for (const u of [...us].sort((x, y) => (x.intencion_en || '').localeCompare(y.intencion_en || ''))) {
     if (!u.intencion || u.usuario_id === p.autor_id) continue;
     const texto = await leerCampo(env, u.intencion, atadoIntencion(r.id, u.usuario_id));
@@ -52,11 +55,12 @@ export async function vistaDe(env, r, p, yo) {
   }
   const abierto = !r.cerrado_en;
   const v = {
-    id: r.id, peticion_id: r.peticion_id, autor: p.anonima ? null : p.autor_nombre, mio,
+    id: r.id, peticion_id: r.peticion_id, autor: p.anonima ? null : p.autor_nombre, mio, propia,
     misterios: r.n_misterios, serie: r.serie, cierre_en: r.cierre_en, abierto, completo: rezados.length === r.n_misterios,
     rezados, unidos: { nombres: otros.slice(0, 3), mas: Math.max(0, otros.length - 3) }, unido: us.some(u => u.usuario_id === yo),
     mis, intenciones,
   };
+  if (r.de_otro) Object.assign(v, { de_otro: true, ofrece: (r.ofrece_id && (await env.DB.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(r.ofrece_id).first())?.nombre) || null });
   if (mio) v.convoca = { quedan: r.n_misterios - rezados.length, puede_ayuda: abierto && r.ayuda_dia !== hoyMadrid(), puede_alargar: abierto && !r.alargado };
   return v;
 }
@@ -64,6 +68,7 @@ export async function vistaDe(env, r, p, yo) {
 const responderVista = async (env, id, yo) => { const x = await cargar(env, id, yo); return json(await vistaDe(env, x.r, x.p, yo)); };
 
 // POST /api/rosarios { texto, para, anonima, misterios: 5|20, serie, plazo }
+// o { peticion, misterios, serie, plazo }: por una petición que ya existe. Si ya tiene Rosario, 409 { error: 'ya-hay', id }.
 export async function convocar(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
@@ -73,27 +78,35 @@ export async function convocar(request, env, _jwks, _p, ctx) {
   const ahora = new Date();
   const plazo = plazoDe(c.plazo, ahora);
   if (!plazo) return error('plazo', 400);
-  const hecha = await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, {
-    avisar: false,
-    antes: async () => {
-      const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
-        WHERE p.autor_id = ? AND r.cerrado_en IS NULL`).bind(usuario.id).first();
-      return n >= MAX_ABIERTOS ? error('muchos-rosarios', 429) : null;
-    },
-  });
+  const antes = async () => {
+    const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
+      WHERE (CASE WHEN r.de_otro THEN r.ofrece_id ELSE p.autor_id END) = ? AND r.cerrado_en IS NULL`).bind(usuario.id).first();
+    return n >= MAX_ABIERTOS ? error('muchos-rosarios', 429) : null;
+  };
+  const dada = c.peticion !== undefined;
+  const hecha = dada ? await peticionDada(env, usuario, c.peticion)
+    : await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, { avisar: false, antes });
   if (hecha.respuesta) return hecha.respuesta;
+  const yaHay = async () => { const r = await env.DB.prepare('SELECT id FROM rosarios WHERE peticion_id = ?').bind(hecha.id).first(); return r && json({ error: 'ya-hay', id: r.id }, 409); };
+  if (dada) { const no = await yaHay() || await antes(); if (no) return no; }
   const iso = ahora.toISOString();
   let id;
   try {
-    ({ id } = await env.DB.prepare(`INSERT INTO rosarios (peticion_id, n_misterios, serie, inicio_en, cierre_en, libera_en) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
-      .bind(hecha.id, c.misterios, c.misterios === 5 ? c.serie : null, iso, plazo.cierre.toISOString(), plazo.libera.toISOString()).first());
+    ({ id } = await env.DB.prepare(`INSERT INTO rosarios (peticion_id, n_misterios, serie, inicio_en, cierre_en, libera_en, de_otro, ofrece_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(hecha.id, c.misterios, c.misterios === 5 ? c.serie : null, iso, plazo.cierre.toISOString(), plazo.libera.toISOString(), hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
     await env.DB.batch([
       env.DB.prepare('INSERT INTO rosario_unidos (rosario_id, usuario_id, unido_en) VALUES (?, ?, ?)').bind(id, usuario.id, iso),
       env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (?, 1, ?, ?)').bind(id, usuario.id, iso),
     ]);
-  } catch (e) { await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run(); throw e; }
+  } catch (e) {
+    // La petición que ya existía no se toca: solo se quita el Rosario a medio crear.
+    if (!dada) await env.DB.prepare('DELETE FROM peticiones WHERE id = ?').bind(hecha.id).run();
+    else if (id) await env.DB.prepare('DELETE FROM rosarios WHERE id = ?').bind(id).run();
+    else { const ya = await yaHay(); if (ya) return ya; }   // dos personas a la vez: se va al que ha llegado antes
+    throw e;
+  }
   await sumar(env, 'rosarios');
-  await despues(ctx, avisarInvitacion(env, { rosario: id, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
+  await despues(ctx, avisarInvitacion(env, { rosario: id, anonima: dada ? hecha.anonima : c.anonima === true, deOtro: hecha.deOtro, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ id, peticion_id: hecha.id }, 201);
 }
 
@@ -221,7 +234,7 @@ export async function otro(request, env, _jwks, [id]) {
 // «N personas se han unido a tu Rosario», a quien convoca: como mucho uno cada 3 horas.
 async function avisarUnionesDe(env, rosarioId) {
   const desde = new Date(Date.now() - ESPERA_UNIONES).toISOString();
-  const r = await env.DB.prepare(`SELECT r.id, r.unidos_sin_avisar AS n, p.autor_id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
+  const r = await env.DB.prepare(`SELECT r.id, r.unidos_sin_avisar AS n, CASE WHEN r.de_otro THEN r.ofrece_id ELSE p.autor_id END AS convoca_id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
     WHERE r.id = ? AND r.cerrado_en IS NULL AND r.unidos_sin_avisar > 0 AND (r.union_avisada_en IS NULL OR r.union_avisada_en < ?)`).bind(rosarioId, desde).first();
   if (!r) return;
   // Solo avisa quien consigue poner el contador a 0 con el número que leyó: dos llamadas a la vez no avisan dos veces.
@@ -229,7 +242,7 @@ async function avisarUnionesDe(env, rosarioId) {
     .bind(new Date().toISOString(), r.id, r.n).run();
   if (!meta.changes) return;
   const cuerpo = r.n === 1 ? '1 persona se ha unido a tu Rosario 📿' : `${r.n} personas se han unido a tu Rosario 📿`;
-  return avisar(env, [{ a: r.autor_id, nivel: 'mio', cuerpo, destino: `rosario:${r.id}` }]);
+  return avisar(env, [{ a: r.convoca_id, nivel: 'mio', cuerpo, destino: `rosario:${r.id}` }]);
 }
 
 // Desde la tarea horaria: lo que esperaba por la regla de las 3 horas.
@@ -282,7 +295,7 @@ export async function cerrarVencidos(env) {
 }
 
 /* ---------- la intención de cada uno ---------- */
-// Quien convoca cambia la suya con «Cambiar el texto» de la petición; aquí solo los demás unidos.
+// Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí solo los demás unidos.
 async function prepararIntencion(request, env, id) {
   const x = await preparar(request, env, id);
   if (x.respuesta) return x;
@@ -320,7 +333,7 @@ export async function quitarIntencion(request, env, _jwks, [id]) {
 async function prepararConvoca(request, env, id) {
   const x = await preparar(request, env, id, { unido: false });
   if (x.respuesta) return x;
-  if (x.p.autor_id !== x.usuario.id) return { respuesta: error('no-tuyo', 403) };
+  if (convocaDe(x.r, x.p) !== x.usuario.id) return { respuesta: error('no-tuyo', 403) };
   return x;
 }
 
@@ -332,7 +345,7 @@ export async function pedirAyuda(request, env, _jwks, [id], ctx) {
   const { meta } = await env.DB.prepare(`UPDATE rosarios SET ayuda_dia = ?, libera_en = MIN(libera_en, ?) WHERE id = ? AND (ayuda_dia IS NULL OR ayuda_dia != ?)`)
     .bind(hoy, ahora, x.r.id, hoy).run();
   if (!meta.changes) return error('ayuda-hoy', 429);
-  await despues(ctx, avisarAyuda(env, { rosario: x.r.id, peticion: x.p.id }));
+  await despues(ctx, avisarAyuda(env, { rosario: x.r.id, peticion: x.p.id, ofrece: x.r.de_otro ? x.usuario : null }));
   return responderVista(env, x.r.id, x.usuario.id);
 }
 

@@ -86,7 +86,7 @@ function nvLineaCapillaHoy(box) {
 /* ---------- la pantalla de la novena ---------- */
 function nvIntenciones(v, repintar) {
   const lista = capEl('ul', { clase: 'nv-ints' });
-  const propia = v.tipo === 'intencion' && v.mia;
+  const propia = v.tipo === 'intencion' && (v.propia ?? v.mia);
   for (const x of v.intenciones) {
     const quien = x.mia ? (x.autor ? 'Tú' : 'Tú, sin tu nombre') : x.autor || 'Alguien de la familia';
     const li = capEl('li', {}, capEl('span', { clase: 'nv-int-t', texto: `«${x.texto}»` }), capEl('small', { clase: 'nv-int-q', texto: quien }));
@@ -148,7 +148,8 @@ function nvPintar(v, cab, hueco) {
   nvTextos(v.textos).then(t => { if (v.tipo === 'intencion') t = nvLibre(t); if (t && t.proposito && proposito.isConnected) { proposito.textContent = t.proposito; proposito.hidden = false; } });
   if (v.tipo === 'intencion') {
     nodos.push(capEl('p', { clase: 'nv-sub', texto: v.nombre + (cuando && v.dia ? ` · ${cuando}` : '') }));
-    nodos.push(capEl('p', { clase: 'nv-quien', texto: v.mia ? (v.autor ? 'La has propuesto tú' : 'La has propuesto tú, sin tu nombre')
+    nodos.push(capEl('p', { clase: 'nv-quien', texto: v.de_otro ? `${v.mia ? 'La has propuesto tú' : `La propone ${v.ofrece || 'alguien de la familia'}`} por lo que ${v.propia ? 'pides' : `pide ${v.autor || 'alguien de la familia'}`}`
+      : v.mia ? (v.autor ? 'La has propuesto tú' : 'La has propuesto tú, sin tu nombre')
       : v.autor ? `La propone ${v.autor}` : 'La propone alguien de la familia' }));
     if (v.dia === 0) nodos.push(capEl('p', { clase: 'nv-cuando', texto: cuando }));
   } else if (cuando) nodos.push(capEl('p', { clase: v.dia ? 'nv-sub' : 'nv-cuando', texto: cuando }));
@@ -256,13 +257,13 @@ function nvProponerAQuien(b) {
   });
   pintarVer();
   return [
-    capSubCab('Rezar una novena juntos', () => capPaso(2)),
-    capEl('p', { clase: 'cap-paso', texto: 'Paso 3 de 4' }),
+    capSubCab('Rezar una novena juntos', b.peticion ? capAtras : () => capPaso(2)),
+    capEl('p', { clase: 'cap-paso', texto: b.peticion ? 'Paso 1 de 2' : 'Paso 3 de 4' }),
     capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿A quién rezamos?' }),
       ...NV_A_QUIEN.filter(x => !x[4]).map(opcion), virgen, ...NV_A_QUIEN.filter(x => x[4]).map(opcion)),
     ver,
-    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', () => capPaso(4), true, 'capEnviar'))),
+    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), capEl('div', { clase: 'cap-pie-btns' }, capBoton('Siguiente', () => (b.peticion ? capIr('nv-ofrecer', { id: b.peticion, paso: 2 }) : capPaso(4)), true, 'capEnviar'))),
   ];
 }
 
@@ -288,21 +289,23 @@ function nvProponerPaso4(b) {
     if (enviar.disabled) return;
     enviar.disabled = true;
     let r = null;
-    try { r = await api('/api/novenas', { metodo: 'POST', cuerpo: { texto: b.texto, para: b.para, anonima: b.anonima, textos: b.textos || 'por-una-intencion', empieza } }); } catch {}
+    try { r = await api('/api/novenas', { metodo: 'POST', cuerpo: { ...(b.peticion ? { peticion: b.peticion } : { texto: b.texto, para: b.para, anonima: b.anonima }), textos: b.textos || 'por-una-intencion', empieza } }); } catch {}
     enviar.disabled = false;
     if (r && r.estado === 201) {
       contar('capilla-novena-proponer');
       enviar.disabled = true;
       capTrasEnviar('novena', () => capSustituir('novena', { clave: r.datos.clave }, 'Novena propuesta. Ya la rezáis juntos.')); return;
     }
+    if (r && r.estado === 409 && r.datos.error === 'ya-hay') { capTrasEnviar('novena', () => capSustituir('novena', { clave: r.datos.clave }, 'Ya hay una novena por esta petición: es esta.')); return; }
+    if (r && (r.estado === 404 || (r.estado === 409 && r.datos.error === 'no-pide'))) { capDecir('Esta petición ya no está pidiendo oración.', true); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchas-novenas' ? 'Ya tienes dos novenas en marcha. Cuando termine una, podrás proponer otra.'
       : 'Por hoy ya has compartido bastante. Podrás hacerlo de nuevo mañana; lo escrito sigue aquí.', true); return; }
     capDecir(r ? 'No se ha podido proponer. Inténtalo de nuevo.' : 'Sin conexión. Lo escrito sigue aquí.', true);
   }, true, 'nvProponer');
   const nodos = [
-    capSubCab('Rezar una novena juntos', () => capPaso(3)),
-    capEl('p', { clase: 'cap-paso', texto: 'Paso 4 de 4' }),
+    capSubCab('Rezar una novena juntos', b.peticion ? capAtras : () => capPaso(3)),
+    capEl('p', { clase: 'cap-paso', texto: b.peticion ? 'Paso 2 de 2' : 'Paso 4 de 4' }),
     capEl('blockquote', { clase: 'cap-cita', texto: b.texto }),
     capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Cuándo empieza?' }),
       ...NV_EMPIEZA.map(([k, t]) => capOpcion('radio', 'nvEmpieza', `nvE-${k}`, t, b.empieza === k, () => { b.empieza = k; actualizar(); })),
