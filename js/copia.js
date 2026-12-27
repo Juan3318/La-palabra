@@ -1,5 +1,5 @@
 /* Copia de seguridad de lo personal.
-   Lo tuyo (días de oración, lo que llevas en el corazón, la lista «Rezo por», ajustes) solo vive en este móvil.
+   Lo tuyo (días de oración, lo que llevas en el corazón, la lista «Mis intenciones», ajustes) solo vive en este móvil.
    Si cambias de móvil o el navegador borra sus datos, se perdería. Aquí se guarda en un archivo que tú conservas,
    y se recupera desde ese archivo. Nada pasa por ningún servidor. */
 
@@ -10,7 +10,7 @@ const COPIA_DIAS = ['pl-orar', 'pl-orar-noche', 'pl-rosario'];
 const COPIA_SUELTOS = ['pl-orar-temas', 'pl-orar-detalle'];
 // Ajustes (letra, modo noche, forma de leer…): los de la copia, para que el móvil nuevo quede como el tuyo
 const COPIA_AJUSTES = ['pl-fs', 'pl-noche', 'pl-view', 'pl-rate', 'pl-rosario-texto', 'pl-rosario-final', 'pl-mi-nombre', 'pl-rosario-ofrece', 'pl-rosario-elegidas', 'pl-rosario-reparto'];
-const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', 'pl-guardadas', 'pl-eventos', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
+const COPIA_CLAVES = [...COPIA_DIAS, 'pl-rezo', 'pl-guardadas', 'pl-eventos', 'pl-novenas', ...COPIA_SUELTOS, ...COPIA_AJUSTES];
 
 const leerLS = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const ponerLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -18,11 +18,16 @@ const json = (t, def) => { try { return JSON.parse(t) ?? def; } catch { return d
 
 function resumenPersonal() {
   const dias = new Set([...Object.keys(json(leerLS('pl-orar'), {})), ...Object.keys(json(leerLS('pl-rosario'), {}))]).size;
-  const personas = pidoPor().length;
+  const intenciones = misIntenciones().length;   // también lo ya agradecido
   const temas = json(leerLS('pl-orar-temas'), []).length;
-  const eventos = misEventos().length;
-  return { dias, personas, temas, eventos, hay: dias + personas + temas + eventos > 0 };
+  const eventos = misEventos().length, guardadas_ = json(leerLS('pl-guardadas'), []).length || 0;
+  const novenas = Object.values(novenasDe(json(leerLS('pl-novenas'), {}))).flat().length;
+  return { dias, intenciones, temas, eventos, guardadas: guardadas_, novenas, hay: dias + intenciones + temas + eventos + guardadas_ + novenas > 0 };
 }
+// Los días rezados de cada novena: { 'navidad-2026': [1, 2], 'int-9': [1] }. Lo que no tenga esa forma se ignora.
+const novenasDe = x => Object.fromEntries(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {})
+  .filter(([k, l]) => /^[a-z-]{1,40}-\d{1,9}$/.test(k) && Array.isArray(l))
+  .map(([k, l]) => [k, [...new Set(l.filter(d => Number.isInteger(d) && d >= 1 && d <= 9))].sort((a, b) => a - b)]).filter(([, l]) => l.length));
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 /* Lo que se ve en «Calendario y más» */
@@ -30,12 +35,14 @@ function pintarCopia() {
   const r = resumenPersonal(), ult = leerLS('pl-copia');
   const partes = [];
   if (r.dias) partes.push(plural(r.dias, 'día de oración', 'días de oración'));
-  if (r.personas) partes.push(plural(r.personas, 'persona en «Rezo por»', 'personas en «Rezo por»'));
+  if (r.novenas) partes.push(plural(r.novenas, 'día de novena', 'días de novena'));
+  if (r.intenciones) partes.push(plural(r.intenciones, 'intención', 'intenciones'));
   if (r.eventos) partes.push(plural(r.eventos, 'fecha en «Mis eventos»', 'fechas en «Mis eventos»'));
+  if (r.guardadas) partes.push(`${r.guardadas} en «Guardadas»`);
   if (r.temas) partes.push('lo que llevas en el corazón');
   $('#copiaNota').textContent = r.hay
     ? `En este móvil tienes ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}. Solo está aquí: guarda una copia para no perderlo si cambias de móvil.`
-    : 'Cuando ores o añadas personas a «Rezo por», se guardará solo en este móvil. Aquí podrás hacer una copia.';
+    : 'Cuando ores o escribas algo en «Mis intenciones», se guardará solo en este móvil. Aquí podrás hacer una copia.';
   const est = $('#copiaEstado');
   const dias = ult ? Math.round((parseISO(todayISO()) - parseISO(ult)) / 864e5) : null;
   est.textContent = ult ? `Última copia: ${longDate(ult)}.` : (r.hay ? 'Te recomendamos guardar una copia de vez en cuando.' : '');
@@ -75,6 +82,7 @@ function validarCopia(o) {
     if (!COPIA_CLAVES.includes(k) || typeof v !== 'string' || v.length > 200_000) continue;   // lo desconocido se ignora
     if (COPIA_DIAS.includes(k)) { const x = json(v, null); if (x && typeof x === 'object' && !Array.isArray(x) && Object.keys(x).every(d => /^\d{4}-\d{2}-\d{2}$/.test(d))) ok[k] = x; }
     else if (k === 'pl-rezo') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(p => p && typeof p.n === 'string' && p.n.trim()).map(p => ({ n: p.n.slice(0, MAX_INTENCION), m: typeof p.m === 'string' ? p.m.slice(0, MAX_MOTIVO) : '', ...(typeof p.g === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.g) ? { g: p.g } : {}) })); }
+    else if (k === 'pl-novenas') { const x = novenasDe(json(v, null)); if (Object.keys(x).length) ok[k] = x; }
     else if (k === 'pl-eventos') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.map(normalizarEvento).filter(Boolean); }
     else if (k === 'pl-guardadas') { const x = json(v, null); if (Array.isArray(x)) ok[k] = x.filter(g => g && typeof g.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.iso) && typeof g.titulo === 'string'); }
     else ok[k] = v;
@@ -97,12 +105,13 @@ async function recuperarCopia(file) {
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(o.fecha) ? ` del ${longDate(o.fecha)}` : '';
   const misClaves = new Set(misEventos().map(claveEvento));
   const nuevosEventos = new Set((d['pl-eventos'] || []).map(claveEvento).filter(c => !misClaves.has(c))).size;
-  const partes = [plural(nuevosDias, 'día de oración', 'días de oración'), `${plural(nuevasPersonas.length, 'persona', 'personas')} a «Rezo por»`];
+  const partes = [plural(nuevosDias, 'día de oración', 'días de oración'), `${plural(nuevasPersonas.length, 'intención', 'intenciones')} a «Mis intenciones»`];
   if (nuevosEventos) partes.push(`${plural(nuevosEventos, 'fecha', 'fechas')} a «Mis eventos»`);
   const aviso = `¿Recuperar la copia${fecha}?\n\nSe añadirán ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}. No se borra nada de lo que ya tienes en este móvil.`;
   if (!confirm(aviso)) return;
   COPIA_DIAS.forEach(k => { if (d[k]) ponerLS(k, JSON.stringify({ ...d[k], ...json(leerLS(k), {}) })); });
   if (nuevasPersonas.length) ponerLS('pl-rezo', JSON.stringify([...actuales, ...nuevasPersonas]));
+  if (d['pl-novenas']) { const m = novenasDe(json(leerLS('pl-novenas'), {})); for (const [c, l] of Object.entries(d['pl-novenas'])) m[c] = [...new Set([...(m[c] || []), ...l])].sort((a, b) => a - b); ponerLS('pl-novenas', JSON.stringify(m)); }
   if (d['pl-eventos']) anadirEventos(d['pl-eventos']);
   if (d['pl-guardadas']) { const g = json(leerLS('pl-guardadas'), []); ponerLS('pl-guardadas', JSON.stringify([...g, ...d['pl-guardadas'].filter(x => !g.some(y => y.id === x.id))])); }
   const vacio = k => { const x = json(leerLS(k), null); return x === null || (typeof x === 'object' && !Object.keys(x).length); };   // [] o {} también cuentan como vacío

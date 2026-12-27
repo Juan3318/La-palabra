@@ -5,6 +5,14 @@
   "proposito": "Para prepararnos a la solemnidad de la Inmaculada Concepción, el 8 de diciembre, en el comienzo del Adviento.",
   "inicio": "Virgen Inmaculada, llena de gracia desde el primer instante, te miramos con alegría. Prepara nuestro corazón para recibir a Jesús en este Adviento.",
   "final": "Oh María, sin pecado concebida, ruega por nosotros, que recurrimos a ti.",
+  "libre": {
+    "proposito": "Para rezar con María Inmaculada, llena de gracia desde el primer instante.",
+    "inicio": "Virgen Inmaculada, llena de gracia desde el primer instante, te miramos con alegría. Prepara nuestro corazón para recibir a Jesús.",
+    "dias": {
+      "5": "Enmanuel, Dios con nosotros. Que sepamos reconocerlo cerca cada día.",
+      "9": "Que la gracia de Dios llene nuestra casa como llenó tu vida."
+    }
+  },
   "dias": [
     {
       "tema": "La mujer y su descendencia",

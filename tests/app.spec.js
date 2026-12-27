@@ -1141,6 +1141,7 @@ test.describe('Orar', () => {
     await expect(page.locator('#ovPaso')).toHaveText('Primer misterio doloroso');
     await expect(page.locator('.rs-ev')).toContainText('No se haga mi voluntad, sino la tuya');
     await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por Salud · la operación de mi madre');
+    await expect(page.locator('.rs-peticion')).toHaveCount(0);                                 // ya lleva una intención: sin la petición fija
     await expect(page.locator('.rs-tap b')).toHaveText('Padrenuestro');
     await page.click('.rs-tap'); await page.click('.rs-tap');
     await expect(page.locator('.rs-tap b')).toHaveText('Avemaría 2 de 10');
@@ -1386,6 +1387,11 @@ test.describe('Novenas: textos', () => {
       expect(typeof n.revisado).toBe('boolean');
       expect(palabras(n.nombre)).toBeLessThanOrEqual(8);
       expect(palabras(n.proposito)).toBeLessThanOrEqual(40);
+      // Las que se pueden pedir en cualquier fecha no hablan de su fiesta ni de su tiempo del año.
+      if (['san-jose', 'misericordia', 'sagrado-corazon', 'medjugorje', 'carmen', 'inmaculada', 'por-una-intencion'].includes(n.id)) {
+        const l = n.libre || {}, t = JSON.stringify([l.proposito || n.proposito, l.inicio || n.inicio, n.dias.map((d, i) => (l.dias || {})[i + 1] || d.linea)]);
+        expect(t, n.id).not.toMatch(/fiesta|prepararnos|Adviento|días santos|Mañana celebramos|de junio|de diciembre/);
+      }
       expect(palabras(n.inicio)).toBeGreaterThanOrEqual(10); expect(palabras(n.inicio)).toBeLessThanOrEqual(120);
       expect(palabras(n.final)).toBeGreaterThanOrEqual(5); expect(palabras(n.final)).toBeLessThanOrEqual(120);
       expect(n.dias).toHaveLength(9);
@@ -1486,7 +1492,7 @@ test.describe('Copia de seguridad', () => {
     });
     await abrir(page);
     await page.click('#moreBtn'); await page.click('#perfilBtn');
-    await expect(page.locator('#copiaNota')).toContainText('2 días de oración, 1 persona en «Rezo por» y lo que llevas en el corazón');
+    await expect(page.locator('#copiaNota')).toContainText('2 días de oración, 1 intención y lo que llevas en el corazón');
     await expect(page.locator('#copiaEstado')).toHaveText('Te recomendamos guardar una copia de vez en cuando.');
     await expect(page.locator('#copiaEstado')).not.toHaveCSS('color', 'rgb(142, 47, 42)');   // sin reproches en rojo
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]);
@@ -1497,7 +1503,7 @@ test.describe('Copia de seguridad', () => {
     expect(Object.keys(copia.datos).sort()).toEqual(['pl-fs', 'pl-orar', 'pl-orar-detalle', 'pl-orar-temas', 'pl-rezo', 'pl-rosario']);
     await expect(page.locator('#copiaEstado')).toHaveText('Última copia: 2 de diciembre de 2026.');
 
-    // Otro móvil, que ya tiene a alguien en «Rezo por» y un día rezado
+    // Otro móvil, que ya tiene una intención y un día rezado
     const ctx2 = await browser.newContext(); const p2 = await ctx2.newPage();
     await p2.addInitScript(() => {
       if (localStorage.getItem('pl-rezo')) return;
@@ -1510,7 +1516,7 @@ test.describe('Copia de seguridad', () => {
     p2.once('dialog', d => { pregunta = d.message(); d.accept(); });
     await p2.setInputFiles('#copiaFile', ruta);
     await expect(p2.locator('#toast')).toContainText('Copia recuperada');
-    expect(pregunta).toContain('Se añadirán 1 día de oración y 1 persona');
+    expect(pregunta).toContain('Se añadirán 1 día de oración y 1 intención a «Mis intenciones»');
     expect(pregunta).toContain('No se borra nada');
     await p2.waitForLoadState('load'); await p2.locator('#rindex button').first().waitFor();
     const datos = await p2.evaluate(() => ({ rezo: JSON.parse(localStorage.getItem('pl-rezo')), orar: JSON.parse(localStorage.getItem('pl-orar')), fs: localStorage.getItem('pl-fs') }));
@@ -1519,6 +1525,29 @@ test.describe('Copia de seguridad', () => {
     expect(datos.orar['2026-12-01']).toEqual({ min: 5 });
     expect(datos.fs).toBe('23');
     await ctx2.close();
+  });
+
+  test('se puede guardar aunque solo haya una palabra guardada, algo ya agradecido o una novena', async ({ page, browser }) => {
+    for (const [k, v, texto] of [['pl-guardadas', [{ id: 'x', iso: '2026-12-01', titulo: 'Evangelio' }], '1 en «Guardadas»'],
+      ['pl-rezo', [{ n: 'Luis', m: '', g: '2026-12-01' }], '1 intención'], ['pl-novenas', { 'navidad-2026': [1, 2] }, '2 días de novena']]) {
+      const ctx = await browser.newContext(), p = await ctx.newPage();
+      await p.addInitScript(([a, b]) => localStorage.setItem(a, JSON.stringify(b)), [k, v]);
+      await abrir(p); await p.click('#moreBtn'); await p.click('#perfilBtn');
+      await expect(p.locator('#copiaNota')).toContainText(texto); await expect(p.locator('#copiaGuardar')).toBeEnabled();
+      await ctx.close();
+    }
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
+    await expect(page.locator('#copiaGuardar')).toBeDisabled(); await expect(page.locator('#copiaNota')).not.toContainText('Rezo por');
+  });
+
+  test('los días de novena van en la copia, se suman a los del móvil y lo raro se ignora', async ({ page }) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('pl-novenas')) localStorage.setItem('pl-novenas', JSON.stringify({ 'navidad-2026': [2] })); });
+    await abrir(page); await page.click('#moreBtn');
+    page.once('dialog', d => d.accept());
+    const datos = { 'pl-novenas': JSON.stringify({ 'navidad-2026': [1, 2, 40, 'x'], 'int-9': [3], '<b>': [1] }) };
+    await page.setInputFiles('#copiaFile', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-12-01', datos })) });
+    await expect(page.locator('#toast')).toContainText('Copia recuperada');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-novenas')))).toEqual({ 'navidad-2026': [1, 2], 'int-9': [3] });
   });
 
   test('un archivo que no es una copia se rechaza sin tocar nada', async ({ page }) => {
@@ -3177,12 +3206,28 @@ test.describe('La capilla', () => {
     await expect(page.locator('#perfil')).toBeHidden();
   });
 
+  test('esperando paso: «te avisaremos» solo se dice si los avisos están activados', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Bea', estado: 'pendiente', es_admin: false } } });
+    await abrirPerfil(page, 'pendiente');
+    await page.evaluate(() => { window.avisosEstado = async () => 'activado'; pintarMasCapilla(); });
+    await expect(page.locator('#perfilInvitaTxt')).toHaveText('Juan revisará tu solicitud. Te avisaremos en este móvil cuando te dé paso.');
+  });
+
+  test('quien espera y cierra La capilla en todos sus móviles no lee que se le ha rechazado', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/yo': () => recibido.some(r => r.clave === 'POST /api/salir-todos') ? { estado: 401, datos: { error: 'sin-sesion' } } : { estado: 200, datos: { nombre: 'Bea', estado: 'pendiente', es_admin: false } },
+      'POST /api/salir-todos': { estado: 204 } });
+    await abrirPerfil(page, 'pendiente'); await page.click('#perfilBtn');
+    await page.click('#salirTodos'); await page.click('#capConfirmaSi');
+    await expect(page.locator('#capilla [role=status]')).toHaveText('Has cerrado La capilla en todos tus móviles. Tu solicitud sigue en pie: para verla, entra con Google.');
+    await expect(page.locator('#capilla')).not.toContainText('No se ha podido completar tu solicitud');
+  });
+
   test('esperando paso: «Mi perfil» dice que Juan revisará la solicitud', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: { nombre: 'Bea', estado: 'pendiente', es_admin: false } } });
     await abrirPerfil(page, 'pendiente');
     await page.click('#perfilBtn');
     await expect(page.locator('#perfilBtn')).toHaveText('Mi perfil');
-    await expect(page.locator('#perfilInvita')).toContainText('Juan revisará tu solicitud. Te avisaremos cuando te dé paso.');
+    await expect(page.locator('#perfilInvita')).toContainText('Juan revisará tu solicitud. Cuando te dé paso, lo verás aquí.');
     await expect(page.getByRole('button', { name: 'Ver mi solicitud' })).toBeVisible();
     await expect(page.locator('#misGrupos')).toBeHidden();
   });
@@ -4305,6 +4350,17 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-cierre-extra')).toHaveText('Compartido con 2 personas. Tu alegría ya es también la suya.');
     await expect(page.locator('#capilla')).not.toContainText('toda la familia');   // siempre verdad: solo lo ven dos
     expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([{ estado: 'gracias', texto: 'Por el trabajo nuevo', para: { personas: [2, 4] }, anonima: false }]);
+  });
+
+  test('un grupo que se ha quedado sin nadie: lo dice y no deja enviar', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [] }] } });
+    await entrarEnCapilla(page); await empezarPedir(page); await siguiente(page);
+    await page.getByLabel('Uno de mis grupos').check();
+    const texto = 'Ya no queda nadie en «Hermanos». Pulsa «Cambiar» para añadir a alguien, o elige otra opción.';
+    await expect(page.locator('#capResumen')).toHaveText(texto);
+    await page.getByRole('button', { name: 'Enviar' }).click();
+    await expect(page.locator('#capMsg')).toHaveText(texto);
+    expect(cuerpos(recibido, 'POST /api/peticiones')).toEqual([]);
   });
 
   test('grupos: crear uno desde «Pedir» lo deja elegido', async ({ page }) => {
@@ -6765,6 +6821,15 @@ test.describe('La capilla · Novenas', () => {
     await expect(cap(page).locator('.nv-fila')).toHaveCount(1);
     await page.waitForTimeout(500);
     await expect(cap(page).locator('.ros-invita')).toHaveCount(0);
+  });
+
+  test('una novena a San José por una intención no habla de su fiesta', async ({ page }) => {
+    const real = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data', 'novenas', 'san-jose.json'), 'utf8'));
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [INT({ textos: 'san-jose', nombre: 'Novena a San José' })] } }, { 'san-jose': true });
+    await page.route('**/data/novenas/san-jose.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(real) }));
+    await comoMiembro(page); await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await page.click('#navCapilla'); await page.locator('#capJuntos').click(); await cap(page).locator('.nv-fila').click();
+    await expect(cap(page).locator('.nv-proposito')).toHaveText('Para pedir la ayuda de San José, esposo de la Virgen María y custodio de la Sagrada Familia.');
   });
 
   test('la novena dice sus fechas y para qué es, y deja rezar un día pasado sin marcar cuáles', async ({ page }) => {

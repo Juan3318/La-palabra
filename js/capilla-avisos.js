@@ -121,6 +121,10 @@ function avisosEsperaActivada() {
 }
 function avisosRevisarEspera() { avisosEstado().then(e => { if (e === 'activado') avisosEsperaActivada(); }); }
 
+function avisosRevisarPerfil() {
+  avisosEstado().then(e => { if (e === 'activado' && $('#perfilUnirme').textContent === PERFIL_INVITA.espera.boton) $('#perfilInvitaTxt').textContent = AVISOS_ESPERA; });
+}
+
 // La línea pequeña de «Más» → «Avisos» dice cómo están en este móvil.
 const AVISOS_RESUMEN = { activado: 'Activados en este móvil', apagado: 'Apagados en este móvil', bloqueado: 'Bloqueados en los ajustes del móvil',
   instalar: 'Instala la app para recibirlos', 'no-soporta': 'Este móvil no puede recibirlos' };

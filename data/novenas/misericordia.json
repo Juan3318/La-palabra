@@ -5,6 +5,7 @@
   "proposito": "Para prepararnos a la fiesta de la Divina Misericordia, el domingo después de Pascua, rezando cada día por una intención, como enseñó santa Faustina.",
   "inicio": "Jesús misericordioso, en estos días santos nos acercamos a ti con confianza. Tu amor es más grande que nuestras faltas. Recibe lo que traemos y derrama tu misericordia sobre nosotros y sobre el mundo entero.",
   "final": "Jesús misericordioso, en ti confío. Ten misericordia de nosotros y del mundo entero.",
+  "libre": {"proposito": "Para acudir a la Divina Misericordia, rezando cada día por una intención, como enseñó santa Faustina.", "inicio": "Jesús misericordioso, nos acercamos a ti con confianza. Tu amor es más grande que nuestras faltas. Recibe lo que traemos y derrama tu misericordia sobre nosotros y sobre el mundo entero."},
   "dias": [
     { "tema": "Por todos, y por los pecadores", "ref": "Lc 15, 7", "cita": "Habrá más alegría en el cielo por un solo pecador que se convierta que por noventa y nueve justos que no necesitan convertirse.", "linea": "Jesús misericordioso, abrazamos hoy a toda la humanidad y a quien más lejos está de ti. Que nadie quede fuera de tu perdón." },
     { "tema": "Por los sacerdotes", "ref": "Jn 21, 17", "cita": "Señor, tú lo sabes todo; tú sabes que te quiero.", "linea": "Te pedimos por los sacerdotes de nuestra parroquia y de toda la Iglesia. Sostenlos con tu misericordia." },

@@ -5,6 +5,9 @@
   "proposito": "Para prepararnos a la fiesta de la Virgen del Carmen, patrona del mar, y ponernos bajo su manto.",
   "inicio": "Virgen del Carmen, Madre y hermosura del Carmelo, nos acogemos a tu protección. Acompaña a los que navegan por el mar y a los que atraviesan días difíciles.",
   "final": "Virgen del Carmen, estrella del mar, ruega por nosotros.",
+  "libre": {
+    "proposito": "Para ponernos bajo el manto de la Virgen del Carmen, patrona del mar."
+  },
   "dias": [
     {
       "tema": "Una nube pequeña",

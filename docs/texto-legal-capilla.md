@@ -93,7 +93,7 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 - Si te das de baja, o el responsable te da de baja, se borra todo lo tuyo al momento: tu cuenta, lo que compartiste, tus velas y oraciones registradas, tus grupos y tus avisos. Solo queda un aviso para Juan con tu nombre y la fecha de la baja, que se borra cuando lo ve o, como mucho, a los 30 días.
 - Si tu solicitud no se admite, se borra en el momento.
 - Las sesiones caducan a los 180 días.
-- Las copias de seguridad automáticas del proveedor pueden conservar datos borrados hasta [30] días, tras los cuales desaparecen. [PENDIENTE: confirmar el plazo según el plan contratado.]
+- Las copias de seguridad automáticas del proveedor pueden conservar datos borrados hasta [30] días, tras los cuales desaparecen. [PENDIENTE: confirmar el plazo según el plan contratado.] Desde el 27 de diciembre de 2026 hay además una copia propia, cada noche, cifrada y en la Unión Europea: lo borrado puede seguir en ella hasta 28 días.
 
 **Cómo se protegen.**
 
