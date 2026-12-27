@@ -35,6 +35,16 @@ describe('límites de D1', () => {
     }
   });
 
+  it('un aviso para toda la familia sale también con más de 100 personas', async () => {
+    const a = await miembro('ld-a9', 'Ana'), b = await miembro('ld-b9', 'Bea'), t = new Date().toISOString();
+    const cols = (await env.DB.prepare('SELECT * FROM usuarios WHERE id = ?').bind(b.id).first());
+    const { id, google_id, google_sub, email, ...resto } = cols, clave = google_id !== undefined ? 'google_id' : google_sub !== undefined ? 'google_sub' : null;
+    await env.DB.batch(Array.from({ length: 110 }, (_, i) => { const x = { ...resto, ...(clave ? { [clave]: `ld-m-${i}` } : {}), ...(email !== undefined ? { email: `m${i}@ejemplo.org` } : {}) }, k = Object.keys(x);
+      return env.DB.prepare(`INSERT INTO usuarios (${k.join(',')}) VALUES (${k.map(() => '?').join(',')})`).bind(...Object.values(x)); }));
+    await llamar('/api/peticiones', { metodo: 'POST', cookie: a.cookie, entorno: { ...env, AVISOS_HORA: '23' }, cuerpo: { estado: 'pide', texto: 'Por mi padre', anonima: false, para: { todos: true } } });
+    expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM avisos_pendientes WHERE usuario_id = ? AND creado_en >= ?').bind(b.id, t).first()).n).toBe(1);
+  });
+
   it('la vela por todas con 20 intenciones hace pocas consultas', async () => {
     const a = await miembro('ld-a2', 'Ana'), b = await miembro('ld-b2', 'Bea');
     const ids = [];

@@ -485,3 +485,65 @@ describe('la lista de Rosarios: avance para todos y memoria (Juan, 23 dic)', () 
     expect((await pedir('/api/rosarios', b)).datos.map(x => x.id)).not.toContain(viejo);
   });
 });
+
+describe('ofrecer un Rosario por la petición de otro (A44)', () => {
+  const pide = async (m, extra = {}) => (await pedir('/api/peticiones', m, 'POST', { estado: 'pide', texto: 'Por mi hermano', para: { todos: true }, anonima: false, ...extra })).datos.id;
+  const ofrecer = (m, peticion, extra = {}) => pedir('/api/rosarios', m, 'POST', { peticion, misterios: 5, serie: 'gozosos', plazo: { horas: 24 }, ...extra });
+
+  it('lo ve quien ya veía la petición, se dice quién lo ofrece y manda quien lo ofrece', async () => {
+    const a = await miembro('of-a1', 'Ana'), b = await miembro('of-b1', 'Bea'), c = await miembro('of-c1', 'Carlos'), x = await miembro('of-x1', 'Ximena');
+    const p = await pide(a, { para: { personas: [b.id, c.id] }, anonima: true });
+    await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+    expect((await ofrecer(x, p)).estado).toBe(404);
+    const r = await ofrecer(b, p);
+    expect(r).toMatchObject({ estado: 201, datos: { peticion_id: p } });
+    const texto = 'Bea te invita a rezar un Rosario 📿', destino = `rosario:${r.datos.id}`;
+    expect(await avisos(a)).toEqual([{ cuerpo: texto, destino }]); expect(await avisos(c)).toEqual([{ cuerpo: texto, destino }]); expect(await avisos(b)).toEqual([]);
+    const vb = (await ver(b, r.datos.id)).datos;
+    expect(vb).toMatchObject({ mio: true, propia: false, de_otro: true, ofrece: 'Bea', autor: null, unido: true, convoca: { quedan: 5 } });
+    expect(vb.intenciones).toEqual([{ texto: 'Por mi hermano', autor: null, mia: false }]);
+    const va = (await ver(a, r.datos.id)).datos;
+    expect(va).toMatchObject({ mio: false, propia: true, ofrece: 'Bea' }); expect(va).not.toHaveProperty('convoca');
+    expect(JSON.stringify((await ver(c, r.datos.id)).datos)).not.toContain('Ana');   // la petición sigue siendo anónima
+    expect((await pedir(`/api/rosarios/${r.datos.id}/ayuda`, a, 'POST', {})).estado).toBe(403);
+    expect((await pedir(`/api/rosarios/${r.datos.id}/ayuda`, b, 'POST', {})).estado).toBe(200);
+    expect((await avisos(a)).at(-1).cuerpo).toContain('Bea pide ayuda'); expect(await avisos(b)).toEqual([]);
+    await pedir(`/api/rosarios/${r.datos.id}/unirse`, a, 'POST', {});
+    expect((await avisos(b)).at(-1).cuerpo).toBe('1 persona se ha unido a tu Rosario 📿');
+    expect((await pedir(`/api/rosarios/${r.datos.id}/intencion`, a, 'PUT', { texto: 'Otra' })).datos.error).toBe('propia');
+    expect((await pedir(`/api/rosarios/${r.datos.id}/intencion`, b, 'PUT', { texto: 'Por mi trabajo' })).estado).toBe(200);
+    expect((await pedir(`/api/peticiones/${p}`, c)).datos).toMatchObject({ rosario_id: r.datos.id, novena: null });
+  });
+
+  it('una petición, un Rosario: el segundo lleva al que hay y nada se borra', async () => {
+    const a = await miembro('of-a2', 'Ana'), b = await miembro('of-b2', 'Bea');
+    const p = await pide(a), { id } = (await ofrecer(b, p)).datos;
+    expect(await ofrecer(a, p)).toMatchObject({ estado: 409, datos: { error: 'ya-hay', id } });
+    expect((await pedir(`/api/peticiones/${p}`, a)).estado).toBe(200);
+    const dos = await pide(a), tres = await pide(a);
+    const [x, y] = await Promise.all([ofrecer(a, dos), ofrecer(b, dos)]);
+    expect([x.estado, y.estado].sort()).toEqual([201, 409]);
+    await pide(b).then(q => ofrecer(b, q)); expect((await ofrecer(b, tres)).datos.error).toBe('muchos-rosarios');
+    expect((await pedir(`/api/peticiones/${tres}`, a)).estado).toBe(200);
+  });
+
+  it('quien la escribió lo ofrece como suyo; en gracias o en reposo ya no se ofrece', async () => {
+    const a = await miembro('of-a3', 'Ana'), b = await miembro('of-b3', 'Bea');
+    const p = await pide(a, { anonima: true }); await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+    const { id } = (await ofrecer(a, p)).datos, v = (await ver(b, id)).datos;
+    expect(v).not.toHaveProperty('de_otro'); expect(v.autor).toBe(null); expect((await avisos(b))[0].cuerpo).toBe('Alguien de la familia invita a rezar un Rosario 📿');
+    const g = await pide(a); await pedir(`/api/peticiones/${g}/gracias`, a, 'POST', {});
+    expect((await ofrecer(b, g)).datos.error).toBe('no-pide');
+    expect((await ofrecer(b, 'x')).estado).toBe(404);
+  });
+
+  it('si quien lo ofreció se va, lo rezado sigue y no se le atribuye a otra persona', async () => {
+    const a = await miembro('of-a4', 'Ana'), b = await miembro('of-b4', 'Bea'), c = await miembro('of-c4', 'Carlos');
+    const p = await pide(a); await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+    const { id } = (await ofrecer(b, p)).datos;
+    await pedir(`/api/rosarios/${id}/unirse`, c, 'POST', {});
+    await env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(b.id).run();
+    expect((await ver(c, id)).datos).toMatchObject({ unido: true, de_otro: true, ofrece: null, autor: 'Ana' });
+    expect((await ver(a, id)).datos.mio).toBe(false); expect(await avisos(a)).toEqual([]);
+  });
+});

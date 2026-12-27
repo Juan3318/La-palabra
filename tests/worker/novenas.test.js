@@ -217,3 +217,21 @@ describe('el aviso de la víspera', () => {
     expect(await avisos(a)).toEqual([]);
   });
 });
+
+describe('ofrecer una novena por la petición de otro (A44)', () => {
+  it('se dice quién la ofrece, la ven los mismos y una petición no tiene dos', async () => {
+    const a = await miembro('on-a1', 'Ana'), b = await miembro('on-b1', 'Bea'), c = await miembro('on-c1', 'Carlos'), x = await miembro('on-x1', 'Ximena');
+    const p = (await pedir(a, '/api/peticiones', { metodo: 'POST', cuerpo: { estado: 'pide', texto: 'Por mi padre', para: { personas: [b.id, c.id] }, anonima: false } })).datos.id;
+    await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+    const ofrecer = m => pedir(m, '/api/novenas', { metodo: 'POST', cuerpo: { peticion: p, textos: 'san-jose', empieza: '2026-12-18' } });
+    expect((await ofrecer(x)).estado).toBe(404);
+    const r = await ofrecer(b);
+    expect(r).toMatchObject({ estado: 201, datos: { clave: `int-${p}`, peticion_id: p } });
+    expect((await avisos(a))[0].cuerpo).toBe('Bea te invita a una novena a San José 🙏'); expect(await avisos(b)).toEqual([]);
+    const de = async m => (await lista(m)).find(n => n.clave === `int-${p}`);
+    expect(await de(b)).toMatchObject({ mia: true, propia: false, de_otro: true, ofrece: 'Bea', autor: 'Ana', personas: 1 });
+    expect(await de(a)).toMatchObject({ mia: false, propia: true, ofrece: 'Bea' }); expect(await de(x)).toBeUndefined();
+    expect(await ofrecer(c)).toMatchObject({ estado: 409, datos: { error: 'ya-hay', clave: `int-${p}` } });
+    expect((await pedir(c, `/api/peticiones/${p}`)).datos).toMatchObject({ novena: `int-${p}`, rosario_id: null });
+  });
+});

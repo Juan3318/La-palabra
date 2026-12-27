@@ -22,10 +22,12 @@ const capGuardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : lo
 
 /* ---------- servidor ---------- */
 // Devuelve { estado, datos }. Si no hay red, lanza Error('sin-conexion').
-async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
+// alSalir: la petición sigue aunque se cierre la app mientras se envía.
+async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
+  if (metodo === 'GET' && typeof capVela !== 'undefined' && capVela.enCurso) try { await capVela.enCurso; } catch {}   // la vela, antes de leer
   let r;
   try {
-    r = await fetch(ruta, { method: metodo, credentials: 'same-origin',
+    r = await fetch(ruta, { method: metodo, credentials: 'same-origin', keepalive: alSalir,
       headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
   } catch { throw new Error('sin-conexion'); }
   let datos = null; try { datos = await r.json(); } catch {}
@@ -79,6 +81,7 @@ function abrirCapilla() {
 }
 function ocultarCapilla() {
   if (!cap.abierta) return;
+  capVelaEnviar(); cap.guardia = null;
   cap.abierta = false;
   if (typeof rosSoltarLuz === 'function') rosSoltarLuz();
   $('#capilla').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden');
@@ -88,6 +91,24 @@ function ocultarCapilla() {
 // Salir de La capilla vuelve atrás tantas pantallas como se haya entrado (portada incluida).
 let capSaliendoAHoy = false;   // lo lee mas.js: salir con «Hoy» no reabre los Ajustes
 function cerrarCapilla() { const s = history.state; if (s && s.capilla) { capSaliendoAHoy = true; history.go(-((s.n || 0) + 1)); } else ocultarCapilla(); }
+// Un grupo cambiado y sin guardar: se vuelve a su sitio y se pregunta, sea cual sea el camino de salida («‹», el «atrás»
+// del móvil o «Hoy»). Va en captura, antes que las demás escuchas: hasta que se contesta, nadie se entera de la salida.
+// La pregunta es una hoja, y las hojas apuntan su propio paso en el historial (base.js): se espera a que acabe cada paso.
+const capSinHoja = async () => { for (let k = 0; k < 50 && history.state && history.state.hoja; k++) await new Promise(ok => setTimeout(ok, 20)); };
+addEventListener('popstate', async e => {
+  if (cap.volviendo) { const listo = cap.volviendo; cap.volviendo = null; e.stopImmediatePropagation(); listo(); return; }   // el regreso al formulario
+  const g = cap.guardia, s = history.state;
+  if (!g || !g.hayCambios() || (s && s.hoja)) return;
+  const pasos = capNav.n - (s && s.capilla ? s.n || 0 : -1), aHoy = capSaliendoAHoy;
+  if (pasos < 1) return;   // no se sale: solo se ha cerrado una hoja
+  e.stopImmediatePropagation(); capSaliendoAHoy = false;
+  await new Promise(ok => { cap.volviendo = ok; history.go(pasos); });
+  const que = await capPreguntarGuardar(g);
+  if (!que) return;   // cerrada sin elegir: se sigue en el formulario
+  await capSinHoja();
+  const salir = () => { cap.guardia = null; capSaliendoAHoy = aHoy; history.go(-pasos); };
+  if (que === 'si') g.guardar(salir); else salir();
+}, true);
 addEventListener('popstate', () => {
   const s = history.state;
   if (!(s && s.capilla)) ocultarCapilla(); else if (cap.abierta) capVolverA(s);
@@ -257,6 +278,7 @@ const CAP_VISTAS = {
 
 function pintarCapilla() {
   const caja = $('#capIn');
+  cap.guardia = null;   // la pantalla que lo necesite, lo pone
   caja.replaceChildren(...solasEnVista(cap.vista, CAP_VISTAS[cap.vista]().filter(Boolean)));   // a-solas.js
   if (typeof pintarMasCapilla === 'function') pintarMasCapilla();
 }
@@ -361,12 +383,15 @@ function capMasAlAbrir() {
 }
 
 // Confirmación con <dialog> nativo: devuelve true solo si se pulsa el botón de la acción.
-function capConfirmar(titulo, texto, accion) {
-  const d = $('#capConfirma');
+function capConfirmar(titulo, texto, accion) { return capPreguntar(titulo, texto, accion, 'Cancelar').then(v => v === 'si'); }
+const capPreguntarGuardar = g => capPreguntar(g.titulo, g.texto(), 'Guardar', 'Salir sin guardar');
+// Devuelve 'si', 'no' o '' (cerrada sin elegir).
+function capPreguntar(titulo, texto, accion, no) {
+  const d = $('#capConfirma'); $('#capConfirmaNo').textContent = no;
   $('#capConfirmaT').textContent = titulo; $('#capConfirmaTxt').textContent = texto; $('#capConfirmaSi').textContent = accion;
   return new Promise(ok => {
     const fin = v => { d.removeEventListener('close', alCerrar); ok(v); };
-    const alCerrar = () => fin(d.returnValue === 'si');
+    const alCerrar = () => fin(d.returnValue);
     d.returnValue = ''; d.addEventListener('close', alCerrar);
     d.showModal(); $('#capConfirmaT').focus();
   });

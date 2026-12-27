@@ -22,4 +22,4 @@ El desplegable «¿Es por alguien de la familia?» y la casilla «Decirle que le
 El botón de WhatsApp de «Rezo por», en «Orar»: con una frase libre mandaría «La salud de Pepa, hoy he rezado por ti» (Juan, 26 dic).
 
 ## Pendiente
-Llevar «Te tengo presente» a La capilla, con su propio boceto. Hasta entonces no hay desde dónde enviarlo.
+Hecho el 27 dic (A45): «Te tengo presente» es la tercera puerta de La capilla. Se elige a una persona, sin nadie marcado de antemano, y le llega solo «[nombre] te tiene presente en su oración».
