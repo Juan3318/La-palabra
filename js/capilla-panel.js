@@ -236,9 +236,19 @@ function pViva() {
   return pTarjeta('panelVivaT', '¿Está viva La capilla?', ...personas,
     pFilas([['solas', 'Peticiones'], ['rosarios', 'Rosarios entre todos'], ['novenas', 'Novenas por una intención'], ['gracias', 'Acciones de gracias']]), pSemanal());
 }
+// Cómo va la copia de seguridad (worker/copia.js). El servidor no dice nada si aún no está puesta en marcha.
+function pintarCopia() {
+  const c = panel.datos && panel.datos.copia, p = $('#panelCopia');
+  p.hidden = !c; if (!c) { p.textContent = ''; return; }
+  const f = c.ultima && new Date(c.ultima), dia = f && f.toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
+  const cuando = f && `${dia === pHoy() ? 'hoy' : 'el ' + pDia(dia)}, ${f.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' })}`;
+  p.textContent = c.bien ? (f ? `Última copia: ${cuando}. Todo bien.` : 'La primera copia de seguridad se hará esta madrugada.')
+    : f ? `Última copia: ${cuando}. No se está guardando: avisa a Claude.` : 'La copia de seguridad no se está guardando: avisa a Claude.';
+}
 function pintarPanel() {
   const caja = $('#panelDatos');
   $('#panelAcciones').hidden = !panel.datos;
+  pintarCopia();
   if (!panel.datos) { caja.replaceChildren(); $('#panelNota').textContent = ''; return; }
   const { actual, datos_desde } = panel.datos;
   const familia = pTarjeta('panelFamT', '¿Cómo está la familia?', pGrande(pNum(actual.miembros), actual.miembros === 1 ? 'miembro' : 'miembros'),

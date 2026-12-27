@@ -2,6 +2,8 @@
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
 import { sumarSql, datosPanel } from './resumen.js';
 import { borrarColaDeAutor } from './avisos.js';
+import { borrarAnotando } from './borrados.js';
+import { estadoCopia } from './copia.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
 import { avisarPaso, despues } from './avisos.js';
@@ -40,7 +42,9 @@ export async function decidir(request, env, _jwks, [id, decision], ctx) {
   const { usuario: admin, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (decision === 'rechazar') {
-    const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id)).run();
+    const espera = await env.DB.prepare("SELECT 1 FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id)).first();
+    if (!espera) return error('no-existe', 404);
+    const [{ meta }] = await borrarAnotando(env, 'usuario', Number(id), 0, () => [env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id))]);
     return meta.changes ? json(null, 204) : error('no-existe', 404);
   }
   const cuerpo = await request.json().catch(() => ({})) || {};
@@ -70,7 +74,8 @@ export async function darDeBaja(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (Number(id) === usuario.id) return error('eres-tu', 400);
-  const [, { meta }] = await env.DB.batch([borrarColaDeAutor(env, Number(id)), env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id))]);
+  if (!await env.DB.prepare("SELECT 1 FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).first()) return error('no-existe', 404);
+  const [, { meta }] = await borrarAnotando(env, 'usuario', Number(id), 0, () => [borrarColaDeAutor(env, Number(id)), env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id))]);
   if (meta.changes) await sumarSql(env, 'bajas').run().catch(() => {});
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
@@ -129,5 +134,7 @@ export async function panel(request, env) {
   const { respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   const d = await datosPanel(env, Object.fromEntries(new URL(request.url).searchParams));
-  return d.error ? error(d.error, 400) : json(d);
+  if (d.error) return error(d.error, 400);
+  const c = await estadoCopia(env);
+  return json(c ? { ...d, copia: { ultima: c.ultima, bien: c.bien } } : d);
 }

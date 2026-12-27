@@ -15,8 +15,9 @@
   },
   // Tarea programada: cada madrugada (03:17 UTC, las 4:17 o 5:17 en Madrid) se cierran los periodos
   // terminados del panel de La capilla (worker/resumen.js).
+  // 3:47 a 3:50 UTC: copia de seguridad (worker/copia.js, pasoCopia); sin la base COPIAS, no hace nada.
   // 3:17 UTC: cierre de periodos del panel. Cada hora (minuto 3): avisos que esperaban del silencio nocturno.
-  "triggers": { "crons": ["17 3 * * *", "3 * * * *"] },
+  "triggers": { "crons": ["17 3 * * *", "47-50 3 * * *", "3 * * * *"] },
   "vars": {
     // Identificador público de «Continuar con Google» (no es un secreto).
     "GOOGLE_CLIENT_ID": "261046088080-lmc9466beqmh3sj8dut079fu7ghdl8ed.apps.googleusercontent.com"

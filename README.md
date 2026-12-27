@@ -117,7 +117,29 @@ La comunidad de oración (diseño en `docs/superpowers/specs/2026-12-12-comunida
 - **Clave del cifrado:** `TEXTO_CLAVE`, también de tipo «Secreto» en Cloudflare. Es una contraseña de 32 caracteres o más (se recomiendan 48) creada con el generador del gestor de contraseñas del administrador y **guardada allí**: es la única copia. Con ella se cifra el texto de peticiones y acciones de gracias antes de guardarlo. Si se pierde, esos textos no se pueden recuperar; si falta, La capilla no guarda nada nuevo (responde «sin-clave»). Nunca se escribe en el repositorio ni en un chat.
 - **Pruebas:** `npm run test:worker` (Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
 - **Estreno (15 dic 2026):** La capilla está visible para todos y ocupa el sitio de «Escuchar» en la barra; «Escuchar las lecturas» está en Hoy. Ya no hay interruptor oculto.
+- **Copia de seguridad:** ver el apartado siguiente.
 - **La base de datos se creó una vez** con el flujo manual «Crear base de datos» (`.github/workflows/crear-base-datos.yml`).
+
+## Copia de seguridad de La capilla
+
+Cada madrugada (4:47 en Madrid en invierno, 5:47 en verano) el servidor guarda una copia cifrada de La capilla en otra base de datos, `la-palabra-copias`, también en la Unión Europea. Diseño: `docs/superpowers/specs/2026-12-26-copia-base-datos-design.md`. Código: `worker/copia.js`, `worker/borrados.js` y `recuperar/`.
+
+- **Se copia** todo lo que la familia comparte. **No se copian** los accesos abiertos, los avisos activados ni lo que solo vive unos días. Las dos listas están en `worker/copia.js`; una tabla nueva sin apuntar en una de ellas hace fallar una prueba.
+- **La clave** sale de `TEXTO_CLAVE`: sin ella, las copias no se pueden abrir.
+- **Se comprueba** releyéndola entera. Solo entonces vale. Se guardan 21 días.
+- **Si falla** 36 horas seguidas, el administrador recibe un aviso al día. En su panel hay una línea con la última copia.
+- **Lo borrado a propósito** se anota (tipo, número y fechas, sin nombres ni textos) y no reaparece al recuperar. Los cambios de texto posteriores a la copia sí se pierden.
+- **No cubre** perder la cuenta de Cloudflare, donde están las dos bases, ni perder `TEXTO_CLAVE`.
+- **Límite:** el plan gratuito da 10 ms de proceso por tarea. Con datos inventados, alcanza hasta unas 600 peticiones y 5.000 velas. Si se pasa, la copia falla y llega el aviso: habría que repartirla en más tareas.
+
+**Ponerla en marcha (una sola vez).** Crear la base `la-palabra-copias` con jurisdicción UE, aplicarle `migrations-copias/` y añadirla en `wrangler.jsonc` con el nombre `COPIAS`. Mientras no exista, el código no hace nada.
+
+**Recuperar.** Antes de nada, probar la vuelta atrás de Cloudflare (Time Travel, 7 días): suele bastar. Si no:
+
+1. Anotar el punto actual de la base real: `npx wrangler d1 time-travel info la-palabra`. Es lo que permite deshacer.
+2. En `recuperar/wrangler.jsonc`, poner el identificador de `la-palabra-copias`. Desplegar con `npx wrangler deploy -c recuperar/wrangler.jsonc` y crear los secretos `TEXTO_CLAVE` (la de siempre) y `RECUPERAR_CLAVE` (nueva, de 32 caracteres o más).
+3. Ver las copias (`GET /`), ensayar (`POST /?copia=ID`) y, si las cifras cuadran, recuperar (`POST /?copia=ID&hacer=si`). Siempre con la cabecera `Authorization: Bearer <RECUPERAR_CLAVE>`.
+4. Borrar el servidor: `npx wrangler delete -c recuperar/wrangler.jsonc`. Cada persona tendrá que volver a entrar y a activar sus avisos.
 
 ## Instalarla en el móvil
 

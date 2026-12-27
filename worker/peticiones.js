@@ -1,6 +1,7 @@
 // Peticiones y acciones de gracias de La capilla, y sus velas.
 // La visibilidad se decide aquí, nunca solo en la pantalla: quien no puede ver una petición recibe 404,
 // para no revelar ni que existe. «Sin mi nombre»: el autor se guarda, pero nunca se envía a otro móvil.
+import { borrarAnotando } from './borrados.js';
 import { sumar } from './resumen.js';
 import { cerrarRosario } from './rosarios.js';
 import { json, error } from './respuestas.js';
@@ -223,7 +224,7 @@ export async function retirar(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const ros = await env.DB.prepare('SELECT r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
-  const { meta } = await env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id).run();
+  const [{ meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
   if (!meta.changes) return error('no-existe', 404);
   // Los avisos de esta petición (y de su Rosario o su novena) que esperaban a las 8:00 ya no tienen adónde llevar.
   await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?, ?)')

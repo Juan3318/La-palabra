@@ -2,6 +2,7 @@
 // Cuelga de una petición: quién lo ve, «sin mi nombre», la retirada y las bajas son los de esa petición.
 // Reglas de La capilla: siempre verdad, nunca se señala lo que falta ni quién falta. Todos ven el avance en positivo
 // («3 de 5 misterios rezados», Juan, 23 dic); nunca quién reza cada uno ni la palabra «faltan».
+import { borrarAnotando } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, encenderVelaDe, puedeVer, leerTexto, ALCANZA } from './peticiones.js';
@@ -310,8 +311,8 @@ export async function ponerIntencion(request, env, _jwks, [id]) {
 export async function quitarIntencion(request, env, _jwks, [id]) {
   const x = await prepararIntencion(request, env, id);
   if (x.respuesta) return x.respuesta;
-  await env.DB.prepare('UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ? AND usuario_id = ?')
-    .bind(x.r.id, x.usuario.id).run();
+  await borrarAnotando(env, 'intencion-rosario', x.r.id, x.usuario.id, () => [env.DB.prepare('UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ? AND usuario_id = ?')
+    .bind(x.r.id, x.usuario.id)]);
   return responderVista(env, x.r.id, x.usuario.id);
 }
 

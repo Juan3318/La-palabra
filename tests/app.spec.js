@@ -3493,6 +3493,17 @@ test.describe('La capilla', () => {
     await expect(page.locator('#panel')).not.toContainText('menos-de-3');
   });
 
+  test('panel: una línea dice cómo va la copia de seguridad', async ({ page }) => {
+    let copia; await servidor(page, conPanel({ 'GET /api/admin/panel': r => { const x = PANEL(new URL(r.url()).searchParams); return { ...x, datos: copia ? { ...x.datos, copia } : x.datos }; } }));
+    await abrirPanel(page); const linea = page.locator('#panelCopia');
+    await expect(page.locator('#panelNota')).toContainText('Hay datos desde'); await expect(linea).toBeHidden();
+    const ver = async (c, texto) => { copia = c; await page.selectOption('#panelTipo', await page.locator('#panelTipo').inputValue() === 'mes' ? 'semana' : 'mes'); await expect(linea).toHaveText(texto); };
+    await ver({ ultima: '2026-12-20T03:47:10.000Z', bien: true }, 'Última copia: hoy, 4:47. Todo bien.');
+    await ver({ ultima: '2026-12-18T03:47:10.000Z', bien: false }, 'Última copia: el 18 de diciembre de 2026, 4:47. No se está guardando: avisa a Claude.');
+    await ver({ ultima: null, bien: true }, 'La primera copia de seguridad se hará esta madrugada.');
+    await ver({ ultima: null, bien: false }, 'La copia de seguridad no se está guardando: avisa a Claude.');
+  });
+
   test('panel: elegir año y compararlo con el año anterior', async ({ page }) => {
     const recibido = await servidor(page, conPanel());
     await abrirPanel(page);
