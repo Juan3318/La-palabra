@@ -42,7 +42,7 @@ Si Juan pide algo que contradice una decisión ya tomada, Claude se lo dice **an
 
 Todo lo que entra en `main` se publica solo y llega a toda la familia. Como puede haber varias sesiones trabajando a la vez:
 
-1. **Nunca se sube nada directamente a `main`**, ni siquiera un arreglo pequeño. Cada tarea va en su rama y entra por pull request.
+1. **Nunca se sube nada directamente a `main`**, ni siquiera un arreglo pequeño. Cada tarea va en su rama y entra por pull request. **Única excepción** (Juan, 27 dic 2026): la tarea programada de cada mes sube y publica sola el PDF de las lecturas y las meditaciones, y Juan las lee después. Solo esos ficheros, con sus pruebas pasadas y respetando la regla 3.
 2. **Juan decide cuándo se publica**: Claude no fusiona una pull request sin que Juan lo pida para esa en concreto.
 3. **Una publicación cada vez**: antes de fusionar, comprobar que «Probar y publicar» no está en marcha ni en cola. Si lo está, esperar a que termine: GitHub guarda un solo turno de espera, y otra subida cancela la que aguarda.
 4. **El número de versión se pone al final**: justo antes de fusionar, traer `main` a la rama, ejecutar `scripts/nueva-version.py` y repetir las pruebas. Si `main` se mueve después, se repite este paso.

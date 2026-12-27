@@ -1,4 +1,4 @@
-/* capilla-novedades.js — Fase 2, parte 1: «Contar cómo va» (novedades), reacciones y «Decírselo por WhatsApp».
+/* capilla-novedades.js — Fase 2, parte 1: «Contar cómo va» (novedades), reacciones y «Decírselo a…» por WhatsApp.
    Lo propio cuenta cómo va; lo de otros recibe una reacción (una por persona: otra la cambia, la misma la quita).
    Quien escribió ve quién ha reaccionado; los demás, solo su propia reacción. Nunca hay recuentos a la vista. */
 
@@ -56,20 +56,26 @@ function capQuienReacciona(lista, p = null) {
   return caja;
 }
 
-// Icono verde de WhatsApp (el mismo de «Compartir»): abre WhatsApp con el texto escrito; cada uno elige a quién.
-function capBotonWhatsApp(texto) {
-  const b = capEl('button', { type: 'button', clase: 'cap-wa', 'aria-label': 'Decírselo por WhatsApp', title: 'Decírselo por WhatsApp' });
-  const ico = $('#optWa svg'); if (ico) b.append(ico.cloneNode(true));
+// «Decírselo a María»: abre WhatsApp con el texto escrito; cada uno elige a quién (la app no guarda teléfonos).
+// Con texto y no solo el icono (decisión de Juan, 27 dic): el icono solo se confundía con «Compartir».
+function capBotonWhatsApp(nombre, texto) {
+  const icono = capEl('span', { clase: 'cap-wa-ico', 'aria-hidden': 'true' });
+  const svg = $('#optWa svg'); if (svg) icono.append(svg.cloneNode(true));
+  const b = capEl('button', { type: 'button', clase: 'cap-wa', 'aria-label': `Decírselo a ${nombre} por WhatsApp` },
+    icono, capEl('span', { texto: `Decírselo a ${nombre}` }));
   b.addEventListener('click', () => { contar('capilla-whatsapp'); window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); });
   return b;
 }
-// Textos de 7.6 (con corazón rojo). Sin nombre o en lo propio no hay WhatsApp.
+// Textos de 7.6: dicen a qué se responde y de qué día, pero nunca copian lo que escribió la otra persona
+// (WhatsApp deja enviarlo a cualquiera). Sin nombre o en lo propio no hay WhatsApp.
 const capTextoWa = {
-  peticion: n => `🙏 ${n}, te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️`,
-  novedad: n => `❤️ Gracias por contarnos, ${n}. Seguimos rezando contigo 🙏`,
-  gracias: n => `🙌 ¡Qué alegría, ${n}! Damos gracias a Dios contigo ✨🙏`,
+  peticion: (n, dia) => `🙏 ${n}, he leído tu petición del ${dia} en La capilla y te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️`,
+  novedad: (n, dia) => `❤️ Gracias por contarnos cómo va, ${n}. He leído en La capilla lo que escribiste el ${dia}. Seguimos rezando contigo 🙏`,
+  gracias: (n, dia) => `🙌 ¡Qué alegría, ${n}! He leído tu acción de gracias del ${dia} en La capilla. Damos gracias a Dios contigo ✨🙏`,
 };
-const capWaDe = (p, tipo) => (!p.mia && p.autor ? capBotonWhatsApp(capTextoWa[tipo](p.autor)) : null);
+const capDiaWa = iso => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+// cuando: el día de lo que se responde (la petición, la novedad o las gracias).
+const capWaDe = (p, tipo, cuando) => (!p.mia && p.autor ? capBotonWhatsApp(p.autor, capTextoWa[tipo](p.autor, capDiaWa(cuando))) : null);
 
 // Sección «Novedades» del detalle, o null si no hay.
 function capNovedades(p) {
@@ -86,7 +92,7 @@ function capNovedades(p) {
         // Quien la contó puede corregirla, también ya dadas las gracias (decisión de Juan, 18 dic).
         p.mia ? capEl('button', { type: 'button', clase: 'btn link cap-nov-cambiar', texto: 'Cambiar', 'aria-label': 'Cambiar lo que contaste', on: () => capFormCambiarNovedad(n, art, pintar) }) : null,
         p.mia ? capQuienReacciona(n.reacciones, p) : capReacciones({ novedad: n.id }, n.mi_reaccion),
-        capWaDe(p, 'novedad')].filter(Boolean));
+        capWaDe(p, 'novedad', n.creada_en)].filter(Boolean));
       pintar();
       return art;
     }));
