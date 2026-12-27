@@ -5980,15 +5980,22 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('.cap-acompana, .cap-rato-inv')).toHaveCount(0);
   });
 
+  test('T43: si falla el servidor no se dice «Sin conexión», tampoco a quien aún no es de La capilla', async ({ page }) => {
+    await servidor(page, { 'GET /api/yo': { estado: 503, datos: {} } });
+    await abrir(page); await page.evaluate(() => abrirCapilla());
+    await expect(page.locator('#capilla [role=status]')).toHaveText('La capilla no responde ahora. No es tu conexión: inténtalo en un rato. «A solas con Él» funciona igual.');
+    await expect(page.locator('#capilla')).not.toContainText('Sin conexión');
+  });
+
   test('revisión 2b: si el servidor falla, la entrada lo dice y deja reintentar', async ({ page }) => {
     let r = { estado: 500, datos: {} };
     await servidor(page, { 'GET /api/capilla': () => r });
     await entrarEnCapilla(page);
-    await expect(page.locator('#capilla')).toContainText('Sin conexión. Lo verás al volver a tener red.');
+    await expect(page.locator('#capilla')).toContainText('La capilla no responde ahora. No es tu conexión: inténtalo en un rato.');
     r = { estado: 200, datos: CAPILLA({ velas_hoy: 2 }) };
     await page.getByRole('button', { name: 'Reintentar' }).click();
     await expect(page.locator('.cap-velas-hoy')).toBeVisible();
-    await expect(page.locator('#capilla')).not.toContainText('Sin conexión');
+    await expect(page.locator('#capilla')).not.toContainText('no responde ahora');
   });
 
   test('revisión 2b: el texto que escribes se ve normal en el paso 2 de pedir (no como una cita de despedida)', async ({ page }) => {

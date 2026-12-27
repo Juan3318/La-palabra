@@ -10,6 +10,7 @@ const CAP_TXT = {
   espera: 'Juan revisará tu solicitud. Vuelve aquí más tarde o pulsa «Comprobar ahora».',   // «Te avisaremos» cuando haya avisos (Fase 1C)
   rechazo: 'No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.',
   sinRed: 'Sin conexión. La capilla necesita internet; lo demás de la app funciona.',
+  sinServidor: 'La capilla no responde ahora. No es tu conexión: inténtalo en un rato.',   // hay red, pero falla el servidor (T43)
   errorEntrar: 'No se ha podido entrar. Inténtalo de nuevo.',
 };
 
@@ -123,8 +124,8 @@ async function comprobarCapilla() {
       const antes = capLeer('pl-capilla-estado');
       if (antes === 'pendiente') { capGuardar('pl-capilla-estado', null); cap.vista = 'rechazado'; }
       else cap.vista = antes === 'miembro' ? 'volver' : 'invitar';
-    } else { cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }
-  } catch { cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }   // quien ya es de La capilla entra igual: la lámpara no se apaga sin red
+    } else { cap.falla = true; cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }
+  } catch { cap.falla = false; cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }   // quien ya es de La capilla entra igual: la lámpara no se apaga sin red
   pintarCapilla();
 }
 async function capEntrar(credential) {
@@ -249,7 +250,7 @@ const CAP_VISTAS = {
 
   'sin-conexion': () => [
     capCabecera(CAP_LEMA),
-    capEstado(CAP_TXT.sinRed),
+    capEstado(cap.falla ? CAP_TXT.sinServidor : CAP_TXT.sinRed),
     capBoton('Reintentar', comprobarCapilla, false),
   ],
 };

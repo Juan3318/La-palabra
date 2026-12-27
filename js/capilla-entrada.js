@@ -163,7 +163,7 @@ CAP_PANTALLAS.portada = () => {
   // Sin red o con error del servidor: la entrada sigue sirviendo, con un aviso tranquilo (y «Reintentar» si hay red).
   const sinDatos = conRed => {
     if (!frase.isConnected) return;
-    medio.replaceChildren(capEl('div', { clase: 'cap-sin-datos' }, capEstado('Sin conexión. Lo verás al volver a tener red.'),
+    medio.replaceChildren(capEl('div', { clase: 'cap-sin-datos' }, capEstado(conRed ? CAP_TXT.sinServidor : 'Sin conexión. Lo verás al volver a tener red.'),
       conRed ? capBoton('Reintentar', () => pintarCapilla(), false) : null));
   };
   api('/api/capilla').then(r => {

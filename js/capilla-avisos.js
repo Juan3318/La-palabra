@@ -13,7 +13,7 @@ const AVISOS_TXT = {
 };
 const AVISOS_OPCIONES = [
   ['todo', 'Todo lo de la familia', 'Cada petición y acción de gracias que te llega, y lo que es para ti.'],
-  ['mio', 'Solo lo que me piden a mí', 'Lo dirigido a ti o a tus grupos, las velas por lo tuyo y quien te tiene presente.'],
+  ['mio', 'Solo lo que me piden a mí', 'Lo que te dirigen a ti, las velas por lo tuyo y quien te tiene presente.'],
   ['nada', 'Nada; ya entro yo', 'Lo verás todo al abrir La capilla.'],
 ];
 

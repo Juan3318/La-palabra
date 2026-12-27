@@ -205,7 +205,7 @@ CAP_PANTALLAS.misterio = d => {
     let r = null;
     try { r = await api(`/api/rosarios/${d.id}`); } catch {}
     hueco.removeAttribute('aria-busy');
-    if (!r || r.estado !== 200) { hueco.replaceChildren(capEstado(r && r.estado === 404 ? 'Este Rosario ya no está en La capilla.' : 'Sin conexión. Lo verás al volver a tener red.'),
+    if (!r || r.estado !== 200) { hueco.replaceChildren(capEstado(r && r.estado === 404 ? 'Este Rosario ya no está en La capilla.' : r ? CAP_TXT.sinServidor : 'Sin conexión. Lo verás al volver a tener red.'),
       capBoton('Volver al Rosario', () => capIr('rosario', { id: d.id }), false)); return; }
     rosRezar(r.datos, d.numero, cab, hueco);
   })();
@@ -378,7 +378,7 @@ CAP_PANTALLAS['ros-cambiar'] = d => {
     let r = null;
     try { r = await api(`/api/rosarios/${d.id}`); } catch {}
     hueco.removeAttribute('aria-busy');
-    if (!r || r.estado !== 200) { hueco.replaceChildren(capEstado('Sin conexión. Lo verás al volver a tener red.')); return; }
+    if (!r || r.estado !== 200) { hueco.replaceChildren(capEstado(r ? CAP_TXT.sinServidor : 'Sin conexión. Lo verás al volver a tener red.')); return; }
     const v = r.datos;
     const elegir = async (numero, boton) => {
       if (numero === d.de) { history.back(); return; }

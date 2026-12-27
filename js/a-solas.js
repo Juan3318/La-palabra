@@ -35,7 +35,8 @@ const solasConCuenta = () => [capEl('p', { clase: 'cap-solas-o', texto: 'O si lo
 // Sin cuenta, o esperando paso: la misma tarjeta, solo con «A solas con Él», entre la cabecera y lo de siempre (pintarCapilla, capilla.js)
 function solasEnVista(vista, nodos) {
   if (!['invitar', 'espera', 'volver', 'instalar', 'rechazado', 'sin-conexion'].includes(vista) && !(vista === 'cargando' && !capConocida())) return nodos;
-  if (vista === 'sin-conexion') nodos[1].textContent = 'Sin conexión. Para estar con la familia hace falta internet; «A solas con Él» funciona igual.';
+  if (vista === 'sin-conexion') nodos[1].textContent = cap.falla ? 'La capilla no responde ahora. No es tu conexión: inténtalo en un rato. «A solas con Él» funciona igual.'
+    : 'Sin conexión. Para estar con la familia hace falta internet; «A solas con Él» funciona igual.';
   const tarjeta = capEl('section', { clase: 'cap-traes', 'aria-labelledby': 'capTraesT' },
     capEl('h2', { clase: 'cap-traes-k', id: 'capTraesT', texto: 'Deja aquí lo que traes' }),
     capEl('p', { clase: 'cap-traes-t', texto: '¿Qué quieres poner en manos de Dios?' }), solasBoton(false));

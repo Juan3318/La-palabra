@@ -355,7 +355,7 @@ function familiaRosario(f) {
     if (R.famSinTexto) { f.append(elx('h3', 'k', 'Y por la familia'), elx('p', 'ov-mute izq peq', textoFamilia() + '.')); return; }
     if (R.fam === null) { f.append(elx('p', 'ov-mute izq peq', 'Buscando lo que pide la familia…')); return; }
     const h = elx('h3', 'k', 'Y por la familia');
-    if (R.fam === 'error') { f.append(h, elx('p', 'ov-mute izq peq', 'Sin conexión: hoy lo ofreces por lo tuyo. Lo de la familia aparecerá al volver a tener red.')); return; }
+    if (R.fam === 'error') { f.append(h, elx('p', 'ov-mute izq peq', R.famFalla ? 'La capilla no responde ahora: hoy lo ofreces por lo tuyo.' : 'Sin conexión: hoy lo ofreces por lo tuyo. Lo de la familia aparecerá al volver a tener red.')); return; }
     const pide = famDe('pide'), gr = famDe('gracias');
     if (!pide.length && !gr.length) { f.hidden = true; return; }
     if (R.famVer) { listaCompleta(R.famVer); return; }
@@ -409,8 +409,8 @@ function familiaRosario(f) {
     f.append(ul, listo);
   };
   if (R.fam === null) {
-    api('/api/peticiones?filtro=familia').then(r => { R.fam = r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => !x.mia) : 'error'; })
-      .catch(() => { R.fam = 'error'; }).finally(() => { if (f.isConnected) pinta(); });
+    api('/api/peticiones?filtro=familia').then(r => { R.fam = r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => !x.mia) : 'error'; R.famFalla = true; })
+      .catch(() => { R.fam = 'error'; R.famFalla = false; }).finally(() => { if (f.isConnected) pinta(); });
   }
   pinta();
 }
@@ -422,8 +422,8 @@ function enviarFamilia() {
   })();
   R.famRes = 'enviando';
   api('/api/rosario/ofrecido', { metodo: 'POST', cuerpo })
-    .then(r => { R.famRes = r.estado === 200 ? r.datos : 'error'; })
-    .catch(() => { R.famRes = 'error'; })
+    .then(r => { R.famRes = r.estado === 200 ? r.datos : 'error'; R.famFalla = true; })
+    .catch(() => { R.famRes = 'error'; R.famFalla = false; })
     .finally(() => { const e = $('#rsFinRes'); if (e) pintarFinFamilia(e); });
 }
 // «Terminar»: siempre hay una despedida (A38); si se ofreció por la familia, además se dice lo que ha llegado.
@@ -437,7 +437,7 @@ function pintarFinFamilia(e) {
   if (r === undefined) return;
   if (r === 'enviando') { e.append(elx('p', 'ov-mute', 'Llevando tu vela a la familia…')); return; }
   if (r === 'error') {
-    e.append(elx('p', null, 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
+    e.append(elx('p', null, orar.rosario.famFalla ? 'La capilla no responde ahora: tu vela no ha llegado todavía a la familia.' : 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
     const b = elx('button', 'ov-sec', 'Reintentar'); b.type = 'button';
     b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
     e.append(b); return;
