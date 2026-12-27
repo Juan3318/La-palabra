@@ -4500,7 +4500,7 @@ test.describe('La capilla · peticiones', () => {
     await servidor(page, { 'GET /api/capilla': 'cortar' });
     await entrarEnCapilla(page);
     await expect(page.getByRole('button', { name: /Pedir oración/ })).toBeVisible();
-    await expect(page.locator('.cap-puerta')).toHaveCount(2);
+    await expect(page.locator('.cap-puerta')).toHaveCount(3);   // Peticiones, Gracias y «Te tengo presente» (A45)
     await page.waitForTimeout(300);
     await expect(page.locator('.cap-puerta .num-nov:visible')).toHaveCount(0);
     await expect(page.locator('.cap-velas-hoy, .cap-abrazo')).toHaveCount(0);

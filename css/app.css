@@ -1616,4 +1616,4 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .cap-juntos-por{display:grid;gap:10px}
 .cap-juntos-por .btn{width:100%;min-height:52px;height:auto}
 .cap-juntos-por .link{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline}
-.cap-juntos-por .cap-cita{overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+.cap-juntos-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
