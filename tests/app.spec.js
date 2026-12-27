@@ -740,6 +740,32 @@ test.describe('Calendario completo y cumpleaños', () => {
     expect(errores).toEqual([]);
   });
 
+  for (const esquema of ['light', 'dark']) test(`«Rezar por Ana»: una oración por cada celebración, en modo ${esquema === 'light' ? 'claro' : 'noche'} y con la letra al máximo (A43)`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.emulateMedia({ colorScheme: esquema });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await conFechas(page, [
+      { id: 'r1', tipo: 'cumple', nombre: 'Ana', fecha: '12-02' }, { id: 'r2', tipo: 'santo', nombre: 'Bibiana', fecha: '12-02', santo: 'Santa Bibiana, mártir' },
+      { id: 'r3', tipo: 'santo', nombre: 'Pilar', fecha: '12-02', santo: 'Nuestra Señora del Pilar' }, { id: 'r4', tipo: 'boda', nombre: 'Luis y Marta', fecha: '12-02' },
+      { id: 'r5', tipo: 'otra', nombre: 'Bautizo de Leo', fecha: '12-02' }, { id: 'r6', tipo: 'aniv', nombre: 'el abuelo', fecha: '12-02' }]);
+    const errores = await abrir(page);
+    const hoja = page.locator('#rezarPor');
+    await expect(page.locator('#familia .recuerdo .ev-rezar')).toHaveCount(0);   // su tarjeta ya es una oración
+    if (process.env.CAPTURAS) { await page.locator('#familia .ev-rezar').first().scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.CAPTURAS}/tarjeta-${esquema}.png` }); }
+    const casos = [['.cumple', 'Rezar por Ana', 'la vida de Ana. Acompaña cada paso'], ['.onom >> nth=0', 'Rezar por Bibiana', 'Que Santa Bibiana, cuyo nombre lleva,'],
+      ['.onom >> nth=1', 'Rezar por Pilar', 'Cuida su vida y acércale siempre a ti.'], ['.celebra.boda', 'Rezar por Luis y Marta', 'el amor de Luis y Marta'], ['.celebra.otra', 'Rezar por este día', 'por este día']];
+    for (const [donde, boton, texto] of casos) {
+      const b = page.locator('#familia').locator(donde).getByRole('button', { name: boton, exact: true });
+      expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await b.click(); await expect(hoja).toContainText(texto); await expect(page.locator('#rezarPorFrase')).toHaveText(await page.locator('#fraseT').evaluate(e => `«${e.textContent}»`));
+      if (donde === '.cumple') {
+        if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/rezar-${esquema}.png` });
+        expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#rezarPor').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
+        expect(await hoja.evaluate(e => e.scrollWidth <= e.clientWidth), 'nada se sale por los lados').toBe(true);
+      }
+      await hoja.getByRole('button', { name: 'Amén' }).click(); await expect(hoja).toBeHidden(); await expect(b).toBeFocused();
+    }
+    expect(errores).toEqual([]);
+  });
   test('cumpleaños: tarjeta para felicitar, aviso previo, calendario y WhatsApp', async ({ page }) => {
     await conFechas(page, CUMPLES);
     const errores = await abrir(page);                        // hoy: 2 de diciembre

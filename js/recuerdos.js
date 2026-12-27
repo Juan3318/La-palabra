@@ -118,7 +118,37 @@ function celebraBloque(e) {
   box.append(botonWa(c.wa(e, t), 'Felicitar por WhatsApp'));
   return box;
 }
-function tarjetaEvento(e) {
+/* «Rezar por Ana» (Juan, 27 dic): una oración breve y la palabra del día. Los textos los aprobó Juan (A43).
+   El aniversario de un difunto no lo lleva: su tarjeta ya es una oración. */
+const REZAR_POR = {
+  cumple: { boton: e => `Rezar por ${e.nombre}`, titulo: e => `Por ${e.nombre}, en su cumpleaños`,
+    texto: e => `Gracias, Señor, por la vida de ${e.nombre}. Acompaña cada paso de su nuevo año y que nunca le falte tu alegría.` },
+  santo: { boton: e => `Rezar por ${e.nombre}`, titulo: e => `Por ${e.nombre}, en su santo`,
+    // Solo se nombra a quien es santo o santa: «Santísima Trinidad» o «Nuestra Señora» no encajan en la frase.
+    texto: e => `Gracias, Señor, por ${e.nombre}. ` + (/^(San|Santa|Santo) /.test(santoCorto(e)) && !/ y /.test(santoCorto(e))
+      ? `Que ${santoCorto(e)}, cuyo nombre lleva, interceda por su vida y le acerque siempre a ti.` : 'Cuida su vida y acércale siempre a ti.') },
+  boda: { boton: e => `Rezar por ${e.nombre}`, titulo: e => `Por ${e.nombre}, en su aniversario`,
+    texto: e => `Gracias, Señor, por el amor de ${e.nombre}. Renueva hoy su sí y sé tú el descanso de su casa.` },
+  otra: { boton: () => 'Rezar por este día', titulo: e => mayus(e.nombre),
+    texto: () => 'Gracias, Señor, por este día. Quédate con nosotros y con quienes hoy celebran.' },
+};
+function abrirRezarPor(e, palabra) {
+  const r = REZAR_POR[e.tipo];
+  $('#rezarPorT').textContent = r.titulo(e); $('#rezarPorTxt').textContent = r.texto(e);
+  $('#rezarPorPal').hidden = !palabra.frase;
+  $('#rezarPorFrase').textContent = palabra.frase ? `«${palabra.frase}»` : ''; $('#rezarPorCita').textContent = palabra.cita || '';
+  $('#rezarPor').showModal(); $('#rezarPorT').focus({ preventScroll: true });
+}
+// palabra: función que da la frase del día que se está viendo. Sin ella (vista previa al crear un evento) no hay botón.
+function tarjetaEvento(e, palabra = null) {
+  const box = tarjetaDe(e);
+  if (!palabra || !REZAR_POR[e.tipo]) return box;
+  const b = elx('button', 'btn ev-rezar', REZAR_POR[e.tipo].boton(e)); b.type = 'button';
+  b.addEventListener('click', () => abrirRezarPor(e, palabra()));
+  box.querySelector('.rc-wa').before(b);
+  return box;
+}
+function tarjetaDe(e) {
   return e.tipo === 'aniv' ? recuerdoBloque(e) : e.tipo === 'cumple' ? cumpleBloque(e) : e.tipo === 'santo' ? onomBloque(e) : celebraBloque(e);
 }
 
