@@ -480,7 +480,7 @@ function rezoPor(c) {
       if (det[k]) h.append(elx('span', null, ' · ' + det[k]));
       d.append(h, elx('p', null, PETICION[k] || '')); box.append(d);
     });
-    c.append(box, elx('h3', 'k ov-personas', 'Y por estas personas'));
+    c.append(box, elx('h3', 'k ov-personas', 'Y por tus intenciones'));
   }
   const ul = elx('ul', 'ov-lista'); c.append(ul);
   const pinta = () => {
@@ -488,22 +488,18 @@ function rezoPor(c) {
     const lista = pidoPor();
     lista.forEach(p => {
       const li = elx('li'), tx = elx('div'); tx.append(elx('b', null, p.n)); if (p.m) tx.append(elx('small', null, p.m));
-      const wa = elx('a', 'ov-wa', 'WhatsApp'); wa.target = '_blank'; wa.rel = 'noopener';
-      wa.href = 'https://wa.me/?text=' + encodeURIComponent(`${p.n}, hoy he rezado por ti${orar.med ? `. «${orar.med.frase}»` : ''}`);
-      wa.setAttribute('aria-label', `Decir a ${p.n} por WhatsApp que has rezado por él o ella`);
-      const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar a ${p.n} de la lista`);
+      const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar de la lista: ${p.n}`);
       x.addEventListener('click', () => { quitarIntencion(claveIntencion(p)); pinta(); });
-      li.append(tx, wa, x); ul.append(li);
+      li.append(tx, x); ul.append(li);
     });
-    if (!lista.length) ul.append(elx('li', 'ov-vacio', 'Añade a alguien por quien quieras rezar: un enfermo, un amigo que busca trabajo, alguien que lo está pasando mal.'));
+    if (!lista.length) ul.append(elx('li', 'ov-vacio', 'Escribe lo que quieras pedir: la salud de un enfermo, el trabajo de un amigo, tener más paciencia.'));
   };
   pinta();
-  const f = elx('form', 'ov-add'); f.setAttribute('aria-label', 'Añadir a alguien');
-  const n = elx('input'); n.placeholder = 'Nombre'; n.maxLength = 40; n.setAttribute('aria-label', 'Nombre'); n.autocomplete = 'off';
-  const m = elx('input'); m.placeholder = 'Motivo (opcional)'; m.maxLength = 60; m.setAttribute('aria-label', 'Motivo'); m.autocomplete = 'off';
+  const f = elx('form', 'ov-add'); f.setAttribute('aria-label', 'Añadir una intención');
+  const n = elx('input'); n.placeholder = 'Pido por… la salud de Pepa'; n.maxLength = MAX_INTENCION; n.setAttribute('aria-label', 'Pido por'); n.autocomplete = 'off'; n.setAttribute('autocapitalize', 'none');
   const b = elx('button', null, 'Añadir'); b.type = 'submit';
-  f.append(n, m, b); c.append(f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
-  f.addEventListener('submit', e => { e.preventDefault(); const nn = n.value.trim(); if (!nn) { n.focus(); return; } if (!anadirIntencion(nn, m.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = m.value = ''; pinta(); n.focus(); });
+  f.append(n, b); c.append(f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
+  f.addEventListener('submit', e => { e.preventDefault(); if (!fraseIntencion(n.value)) { n.focus(); return; } if (!anadirIntencion(n.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = ''; pinta(); n.focus(); });
 }
 
 /* Escuchar el paso en voz alta, con la voz del móvil. `leer`: los textos, o una función que los da al tocar */

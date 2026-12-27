@@ -34,6 +34,10 @@ La experiencia de uso es lo primero: cada pantalla de La capilla se revisa con e
 
 En cada fase, Claude propone por iniciativa propia mejoras que sirvan al propósito de la app, sin esperar a que Juan las pida. Cada propuesta dice a qué parte del propósito sirve (fe e ilusión, descansar en Dios, orar, compartir), cuánto cuesta y si choca con algún criterio. Se proponen pocas y bien pensadas, y se marcan como propuesta hasta que Juan decide. Lo descartado se anota para no volver a proponerlo.
 
+## Avisar cuando algo choca con un acuerdo (regla de Juan, 26 dic 2026)
+
+Si Juan pide algo que contradice una decisión ya tomada, Claude se lo dice **antes de hacerlo**: qué se acordó, cuándo, y qué cambiaría. Después decide Juan, y la decisión nueva se anota donde estaba la antigua. Vale también para lo que propone Claude: antes de proponer, se comprueba en `docs/`.
+
 ## Publicar de una en una (regla de Juan, 25 dic 2026)
 
 Todo lo que entra en `main` se publica solo y llega a toda la familia. Como puede haber varias sesiones trabajando a la vez:
