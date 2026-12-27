@@ -213,10 +213,11 @@ function pasoRosario(p, c, sig, alt) {
     const fo = textoFamilia(); if (fo) t('p', 'rs-ofr rs-fam-ofr', fo);
     if (!ofr.length && !fo) { const pe = t('div', 'rs-peticion');   // la petición fija, solo en el misterio que no lleva intención
       pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
-    // Las cuentas: se tocan al terminar cada oración
-    const cuentas = t('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
+    // Las cuentas: se tocan al terminar cada oración. Van fuera de lo que se desplaza, para no tener que buscarlas (A38)
+    const zona = $('#rsZona'), z = (tag, cls) => { const e = elx(tag, cls); zona.append(e); return e; }; zona.hidden = false;
+    const cuentas = z('div', 'rs-cuentas'); cuentas.setAttribute('aria-hidden', 'true');
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
-    const btn = t('button', 'rs-tap'); btn.type = 'button';
+    const btn = z('button', 'rs-tap'); btn.type = 'button';
     const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ayuda);
     // En el quinto misterio terminado, «Deshacer» deja su sitio a la otra conclusión y pasa aquí
     const desh = t('button', 'link rs-deshacer', 'Deshacer'); desh.type = 'button'; desh.hidden = true;
@@ -290,7 +291,7 @@ function pasoRosario(p, c, sig, alt) {
   } else if (p === 'r-fin') {
     $('#ovPaso').textContent = '';
     const f = t('div', 'rs-fin');
-    f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'));
+    f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'), elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
     f.firstChild.setAttribute('aria-hidden', 'true');
     const res = elx('div', 'rs-fin-res'); res.id = 'rsFinRes'; res.setAttribute('aria-live', 'polite'); f.append(res);
     pintarFinFamilia(res);
@@ -425,10 +426,10 @@ function enviarFamilia() {
     .catch(() => { R.famRes = 'error'; })
     .finally(() => { const e = $('#rsFinRes'); if (e) pintarFinFamilia(e); });
 }
-// «Terminar»: si se ofreció por la familia, antes de salir se dice lo que ha llegado; si no, se sale como siempre.
+// «Terminar»: siempre hay una despedida (A38); si se ofreció por la familia, además se dice lo que ha llegado.
 function terminarRosario() {
-  const R = orar.rosario;
-  if (R && R.famRes !== undefined) { orar.pasos.push('r-fin'); paso(orar.pasos.length - 1); } else cerrarOrar();
+  if (!orar.pasos.includes('r-fin')) orar.pasos.push('r-fin');
+  paso(orar.pasos.indexOf('r-fin'));
 }
 const rsPlural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 function pintarFinFamilia(e) {

@@ -353,7 +353,8 @@
   <div class="sh-head"><h2 id="evT" tabindex="-1" autofocus>Añadir un evento</h2><button class="x" id="evX" aria-label="Cerrar">×</button></div>
   <form id="evForm" novalidate>
     <div class="ev-tipos" role="group" aria-label="¿Qué es?" id="evTipos"></div>
-    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done" aria-describedby="evNombreE"></label>
+    <p class="ev-error" id="evNombreE" role="alert"></p>
     <label class="campo hidden" id="evSantoC"><span>¿Qué santo?</span><input id="evSanto" maxlength="60" autocomplete="off" placeholder="Por ejemplo, San Francisco Javier"></label>
     <div class="campo hidden" id="evEllaC" role="group" aria-labelledby="evEllaT"><span id="evEllaT">En la oración decimos</span>
       <div class="seg"><button type="button" data-ella="0" aria-pressed="true">Él</button><button type="button" data-ella="1" aria-pressed="false">Ella</button></div></div>
@@ -376,6 +377,7 @@
   <p class="ov-paso" id="ovPaso"></p>
   <button class="ov-fin" id="ovFin" hidden>Tu tiempo ha terminado. Puedes quedarte lo que quieras.</button>
   <div class="ov-c" id="ovC"></div>
+  <div class="rs-zona" id="rsZona" hidden></div>
   <div class="ov-nav"><button class="ov-atras" id="ovAtras" aria-label="Paso anterior">‹</button><button class="ov-alt" id="ovAlt" hidden></button><button class="ov-sig" id="ovSig">Seguir</button></div>
   <p class="sr" id="ovLive" aria-live="polite"></p>
 </div>

@@ -1348,6 +1348,32 @@ test.describe('Orar', () => {
     expect(errores).toEqual([]);
   });
 
+  test('Rosario: con la letra al máximo en un móvil pequeño, las cuentas se ven sin bajar, y al terminar hay despedida (A38)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.click('.orar-rosario'); await expect(page.locator('#rsZona')).toBeHidden(); await page.click('#ovSig');
+    const caja = await page.locator('.rs-tap').boundingBox(), nav = await page.locator('.ov-nav').boundingBox(), texto = await page.locator('#ovC').boundingBox();
+    expect(caja.y + caja.height).toBeLessThanOrEqual(nav.y + 1); expect(nav.y + nav.height).toBeLessThanOrEqual(641);
+    expect(texto.height).toBeGreaterThan(200);   // y queda sitio para leer el misterio
+    await auditar(page, 'cuentas a la vista');
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await expect(page.locator('#ovPaso')).toHaveText('Salve'); await expect(page.locator('#rsZona')).toBeHidden();
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu Rosario está rezado'); await expect(page.locator('.rs-fin')).toContainText('María lo lleva a su Hijo. Quédate en paz.');
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
+    await expect(page.locator('#orar')).toBeHidden(); expect(errores).toEqual([]);
+  });
+
+  test('«A solas con Él» se abre desde Hoy, sin estar en La capilla, y al salir el foco vuelve (A38)', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await page.locator('.orar-solas').focus(); await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: '¿Cómo llegas hoy?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('.orar-solas')).toBeFocused();
+    expect(errores).toEqual([]);
+  });
+
   test('el lunes tocan los misterios gozosos, y el jueves los luminosos', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-07T10:00:00+01:00') });
     await expect(page.locator('.orar-rosario')).toContainText('Misterios gozosos');
@@ -2127,7 +2153,7 @@ test.describe('Mis eventos: pantallas', () => {
     await f.getByRole('button', { name: 'Cumpleaños' }).click();
     await expect(f.getByRole('button', { name: 'Cumpleaños' })).toHaveAttribute('aria-pressed', 'true');
     await f.getByRole('button', { name: 'Guardar' }).click();                     // sin nombre: no guarda
-    await expect(f.locator('#evError')).toHaveText('Escribe un nombre.');
+    await expect(f.locator('#evNombreE')).toHaveText('Escribe un nombre para guardarlo.');   // junto al nombre (A38)
     await expect(f.getByLabel('¿De quién?')).toBeFocused();
     expect(await page.evaluate(() => localStorage.getItem('pl-eventos'))).toBeNull();
     await f.getByLabel('¿De quién?').fill('Marta');
@@ -2153,7 +2179,7 @@ test.describe('Mis eventos: pantallas', () => {
     await f.getByLabel('Día').selectOption('4');
     await f.getByLabel('Mes').selectOption({ label: 'Diciembre' });
     await f.getByRole('button', { name: 'Guardar' }).click();
-    await expect(f.locator('#evError')).toHaveText('Ya tienes esta fecha en «Mis eventos».');
+    await expect(f.locator('#evNombreE')).toHaveText('Ya tienes esta fecha en «Mis eventos».');
     expect(errores).toEqual([]);
   });
 
