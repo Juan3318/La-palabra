@@ -1787,7 +1787,7 @@ test.describe('Accesibilidad', () => {
       await page.locator('.orar-min').nth(1).click(); await page.click('#ovSig');
       await revisar('elegir, en blanco');
       for (const b of await page.getByRole('group', { name: 'Y cómo estás' }).getByRole('button').all()) await b.click();
-      await revisar('elegir, con las cuatro');
+      await revisar('elegir, con todas');
       await page.click('#ovSig'); await page.click('#ovSig'); await revisar('meditar');
       await page.click('#ovSig'); await page.click('#ovSig'); await revisar('rezo por');
     });
@@ -2396,7 +2396,7 @@ test.describe('Lo de hoy y lo de ayer', () => {
     localStorage.setItem('pl-orar-detalle', JSON.stringify({ salud: 'la operación de mi madre', trabajo: 'la reunión del lunes' }));
   };
   const chip = (page, t) => page.locator('.ov-chips button', { hasText: new RegExp('^' + t + '$') });
-  const concretar = (page, t) => page.locator('.ov-concretar label', { hasText: t }).locator('input');
+  const concretar = (page, t) => page.locator('.ov-linea', { hasText: t }).locator('textarea');
 
   test('cada día en blanco, con «Sigue» y «Dar gracias» para lo de ayer', async ({ page }) => {
     await page.addInitScript(AYER);
@@ -2444,7 +2444,7 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await chip(page, 'Familia').click(); await concretar(page, 'Familia').fill('el examen de Ana');
     await chip(page, 'Familia').click(); await chip(page, 'Familia').click();          // un toque sin querer no borra lo escrito
     await expect(concretar(page, 'Familia')).toHaveValue('el examen de Ana');
-    await page.click('#ovAlt');                                                       // «Nada en especial»
+    await chip(page, 'Familia').click(); await page.click('#ovAlt');                  // sin nada elegido, «Nada en especial»
     await page.goBack();
     await temas();
     await chip(page, 'Familia').click();
@@ -6836,11 +6836,12 @@ test.describe('La capilla · Novenas', () => {
   });
 });
 
-// «Y cómo estás»: cuatro estados de ánimo aparte de las nueve opciones (textos aprobados por Juan, 25 dic 2026)
+// «Y cómo estás»: estados de ánimo aparte de las nueve opciones (cuatro aprobados por Juan el 25 dic 2026; la alegría, pedida el 27)
 test.describe('Orar: «Y cómo estás»', () => {
   const DOMINGO = new Date('2026-12-06T10:00:00+01:00');
   const NUEVE = ['Trabajo', 'Estudios', 'Salud', 'Familia', 'Amigos', 'Una decisión', 'Algo que me preocupa', 'Dar gracias', 'Alguien que ya no está'];
   const ESTADOS = [
+    { k: 'alegria', nom: 'Con alegría', med: 'Trae también tu alegría. Jesús quiso que su alegría estuviera en nosotros. Disfrútala con Él, y piensa con quién podrías compartirla hoy.', rezo: 'Señor, gracias por esta alegría. Enséñame a cuidarla y a llevarla a quien hoy la necesite.' },
     { k: 'cansancio', nom: 'Con cansancio', med: 'Trae también tu cansancio. No tienes que rezar bien ni tener ganas: basta con estar. Deja que hoy sea Él quien te sostenga.', rezo: 'Señor, te doy mi cansancio. Dame descanso y fuerza para lo que toca hoy.' },
     { k: 'tristeza', nom: 'Con tristeza', med: 'No tienes que esconder la tristeza delante de Dios. Jesús también lloró. Déjate acompañar por Él y por alguien que te quiera.', rezo: 'Señor, quédate conmigo en esta tristeza. Que no me falte tu consuelo.' },
     { k: 'soledad', nom: 'Con soledad', med: 'Dile al Señor que te pesa la soledad, así, con esas palabras. Él está contigo. Y piensa a quién podrías llamar hoy.', rezo: 'Señor, acompáñame en esta soledad y acércame a quien también la vive.' },
@@ -6892,7 +6893,7 @@ test.describe('Orar: «Y cómo estás»', () => {
       await comprobar(page, [e]);
       expect(errores).toEqual([]);
     });
-    test(`las cuatro a la vez y mezcladas con las de siempre, en ${min} minutos`, async ({ page }) => {
+    test(`todas a la vez y mezcladas con las de siempre, en ${min} minutos`, async ({ page }) => {
       const errores = await abrir(page, { hoy: DOMINGO });
       await abrirTemas(page, min);
       const mezcla = [{ k: 'salud', nom: 'Salud' }, ...ESTADOS, { k: 'gracias', nom: 'Dar gracias' }];
@@ -6908,7 +6909,7 @@ test.describe('Orar: «Y cómo estás»', () => {
     await op(page, 'Con cansancio').click();
     await page.getByLabel('Con cansancio').fill('la semana de guardias');
     await aMeditar(page);
-    await expect(page.locator('.ov-tema')).toContainText(ESTADOS[0].med);
+    await expect(page.locator('.ov-tema')).toContainText(ESTADOS.find(e => e.k === 'cansancio').med);
     await expect(page.locator('.ov-tema-det')).toHaveText('la semana de guardias');
     await aRezo(page);
     await expect(page.locator('.ov-peticion b')).toHaveText('Con cansancio · la semana de guardias');
@@ -6936,15 +6937,15 @@ test.describe('Orar: «Y cómo estás»', () => {
 
   test('Cerrar el día las recuerda, se puede dar gracias y el paso de pedir perdón sigue siendo el suyo', async ({ page }) => {
     await page.addInitScript(() => {
-      if (!localStorage.getItem('pl-orar')) localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-06': { min: 5, temas: ['cansancio', 'tristeza', 'soledad', 'perdon'], det: {} } }));
+      if (!localStorage.getItem('pl-orar')) localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-06': { min: 5, temas: ['alegria', 'cansancio', 'tristeza', 'soledad', 'perdon'], det: {} } }));
     });
     const errores = await abrir(page, { hoy: new Date('2026-12-06T22:30:00+01:00') });
     await page.click('#orarHome .orar-go'); await page.click('#ovSig');
     const li = page.locator('.ov-recuerda li');
     await expect(li.locator('> span')).toHaveText(ESTADOS.map(e => e.nom));
-    await li.nth(3).getByRole('button', { name: 'Dar gracias' }).click();
+    await li.nth(4).getByRole('button', { name: 'Dar gracias' }).click();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].agradecido)).toEqual(['perdon']);
-    expect(await page.evaluate(() => loDeAyer('2026-12-07').map(x => x.k))).toEqual(['cansancio', 'tristeza', 'soledad']);
+    expect(await page.evaluate(() => loDeAyer('2026-12-07').map(x => x.k))).toEqual(['alegria', 'cansancio', 'tristeza', 'soledad']);
     await page.click('#ovSig');
     await expect(page.locator('.ov-preg')).toHaveText('¿Hay algo de hoy por lo que quieras pedir perdón?');
     await expect(page.locator('.ov-jesus')).toBeVisible();
@@ -6953,7 +6954,7 @@ test.describe('Orar: «Y cómo estás»', () => {
     expect(errores).toEqual([]);
   });
 
-  test('una copia de seguridad antigua se recupera bien, y una nueva guarda y devuelve los cuatro', async ({ page, browser }) => {
+  test('una copia de seguridad antigua se recupera bien, y una nueva guarda y devuelve todos', async ({ page, browser }) => {
     const restaurar = async (p, copia) => {
       await p.click('#moreBtn'); await p.click('#perfilBtn');
       p.once('dialog', d => d.accept());
@@ -6980,20 +6981,20 @@ test.describe('Orar: «Y cómo estás»', () => {
     await restaurar(p2, copia);
     expect(await p2.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-06'].temas)).toEqual(ESTADOS.map(e => e.k));
     await abrirTemas(p2, 2);
-    await expect(p2.locator('.ov-ayer-fila p')).toHaveText(['Con cansancio', 'Con tristeza', 'Con soledad · los domingos', 'Con necesidad de perdón']);
+    await expect(p2.locator('.ov-ayer-fila p')).toHaveText(['Con alegría', 'Con cansancio', 'Con tristeza', 'Con soledad · los domingos', 'Con necesidad de perdón']);
     await ctx2.close();
   });
 
   test('en el Rosario se ofrecen con palabras propias: «Lo ofreces por tu cansancio»', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('pl-orar-temas', JSON.stringify(['cansancio', 'tristeza', 'soledad', 'perdon', 'salud']));
+      localStorage.setItem('pl-orar-temas', JSON.stringify(['alegria', 'cansancio', 'tristeza', 'soledad', 'salud']));
       localStorage.setItem('pl-orar-temas-dia', JSON.stringify('2026-12-06'));
       localStorage.setItem('pl-orar-detalle', JSON.stringify({ tristeza: 'la mudanza', salud: 'la operación' }));
     });
     await abrir(page, { hoy: DOMINGO });
     await page.click('.orar-rosario');
-    await expect(page.locator('.rs-ofrece .ov-recuerda li')).toHaveText(['Mi cansancio', 'Mi tristeza · la mudanza', 'Mi soledad', 'Mi necesidad de perdón', 'Salud · la operación']);
-    for (const x of ['tu cansancio', 'tu tristeza · la mudanza', 'tu soledad', 'tu necesidad de perdón', 'Salud · la operación']) {
+    await expect(page.locator('.rs-ofrece .ov-recuerda li')).toHaveText(['Mi alegría', 'Mi cansancio', 'Mi tristeza · la mudanza', 'Mi soledad', 'Salud · la operación']);
+    for (const x of ['tu alegría', 'tu cansancio', 'tu tristeza · la mudanza', 'tu soledad', 'Salud · la operación']) {
       await page.click('#ovSig');
       await expect(page.locator('.rs-ofr')).toHaveText('Lo ofreces por ' + x);
     }
@@ -7003,7 +7004,7 @@ test.describe('Orar: «Y cómo estás»', () => {
     await abrir(page, { hoy: DOMINGO });
     await abrirTemas(page, 5);
     await op(page, 'Con necesidad de perdón').click();
-    await expect(page.locator('.ov-concretar')).toBeEmpty();
+    await expect(page.locator('.ov-concretar label')).toHaveCount(0);
     await op(page, 'Con soledad').click();
     await expect(page.locator('.ov-concretar label')).toHaveText(['Con soledad']);
   });
@@ -7015,7 +7016,62 @@ test.describe('Orar: «Y cómo estás»', () => {
     await expect(page.getByLabel('Con necesidad de perdón')).toHaveValue('algo mío');
     await page.getByLabel('Con necesidad de perdón').fill('');
     await page.click('#ovSig'); await page.click('#ovAtras');
-    await expect(page.locator('.ov-concretar')).toBeEmpty();
+    await expect(page.locator('.ov-concretar label')).toHaveCount(0);
+  });
+
+  for (const [ancho, alto, letra] of [[390, 844, ''], [390, 664, ''], [360, 740, ''], [360, 740, '26']]) {
+    test(`al elegir, la línea para escribir queda a la vista y nada se corta (${ancho}x${alto}${letra ? ', letra al máximo' : ''})`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: alto });
+      if (letra) await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+      await abrir(page, { hoy: DOMINGO });
+      await abrirTemas(page, 5);
+      for (const nom of [...NUEVE, ...ESTADOS.map(e => e.nom)].filter(n => n !== 'Con necesidad de perdón')) {
+        await op(page, nom).click();
+        await page.waitForTimeout(500);                                               // el desplazamiento suave
+        const caja = page.getByLabel(nom, { exact: true });
+        const r = await caja.evaluate(e => { const b = e.getBoundingClientRect(), c = document.querySelector('#ovC').getBoundingClientRect(), q = document.getElementById(e.getAttribute('aria-describedby')).getBoundingClientRect(); return { dentro: b.top >= c.top && b.bottom <= c.bottom, pregunta: q.top >= c.top && q.bottom <= b.top, vacio: !e.value && !e.placeholder }; });
+        expect(r, nom).toEqual({ dentro: true, pregunta: true, vacio: true });
+        await op(page, nom).click();
+      }
+      await op(page, 'Dar gracias').click();
+      const g = page.getByLabel('Dar gracias', { exact: true }), largo = 'Mi mujer y su reunión, mi hija y su examen, y la llamada de mi hermano';
+      await g.pressSequentially(largo);
+      await expect(g).toHaveValue(largo);
+      expect(await g.evaluate(e => e.scrollHeight <= e.clientHeight + 1), 'se ve entero').toBe(true);
+      await page.waitForTimeout(500);
+      expect(await g.evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector('#ovC').getBoundingClientRect().bottom - 22), 'al crecer no se mete bajo el velo').toBe(true);
+      await g.press('Enter');                                                         // cierra el teclado, no parte la línea
+      await expect(g).not.toBeFocused(); await expect(g).toHaveValue(largo);
+      await g.fill('a'.repeat(140));
+      await expect(page.locator('.ov-quedan')).toHaveText('Ya no cabe más.');
+    });
+  }
+
+  test('«Nada en especial» solo está cuando no hay nada elegido', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    await expect(page.locator('#ovAlt')).toHaveText('Nada en especial');
+    await op(page, 'Con alegría').click(); await expect(page.locator('#ovAlt')).toBeHidden();
+    await page.click('#ovSig'); await page.click('#ovAtras'); await expect(page.locator('#ovAlt')).toBeHidden();
+    await op(page, 'Con alegría').click(); await expect(page.locator('#ovAlt')).toBeVisible();
+  });
+
+  test('la vela espera a «La Palabra»: elegir y escribir no gasta el tiempo', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 2);
+    await page.clock.setFixedTime(new Date(DOMINGO.getTime() + 180_000)); await page.waitForTimeout(1300);
+    await expect(page.locator('#ovFin')).toBeHidden();
+    expect(await page.locator('#ovCera').evaluate(e => e.style.height)).toBe('70px');
+    await page.click('#ovSig');
+    await page.clock.setFixedTime(new Date(DOMINGO.getTime() + 180_000 + 125_000));
+    await expect(page.locator('#ovFin')).toBeVisible();
+  });
+
+  test('si no fue ayer, dice «La última vez»', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-orar', JSON.stringify({ '2026-12-01': { min: 5, temas: ['salud'], det: {} } })));
+    await abrir(page, { hoy: DOMINGO });
+    await abrirTemas(page, 5);
+    await expect(page.locator('.ov-ayer h3')).toHaveText('La última vez pusiste en sus manos');
   });
 
   test('el recuento de uso no dice qué estado se eligió', async ({ page }) => {

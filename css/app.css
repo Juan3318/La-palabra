@@ -546,10 +546,17 @@ body.orando .bar{display:none}
 .ov-silencio+.ov-nav .ov-alt:not([hidden])+.ov-sig{margin-left:0;padding:0 24px}
 @media(prefers-reduced-motion:reduce){.sil-luz{animation:none}}
 /* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
-.ov-concretar{margin-top:22px;display:flex;flex-direction:column;gap:10px}
-.ov-concretar label{display:flex;flex-direction:column;gap:6px;font:600 13px Inter,sans-serif;color:#e8a07a}
-.ov-concretar input{min-height:48px;padding:0 14px;border:1px solid rgba(241,226,201,.2);border-radius:14px;background:rgba(241,226,201,.06);color:#f1e2c9;font:400 16px Inter,sans-serif}
-.ov-concretar input::placeholder{color:#8a7760}
+.ov-concretar:empty{display:none}
+.ov-concretar{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.ov-concretar label{display:block;font:600 15px Inter,sans-serif;color:#e8a07a}
+.ov-crece{display:grid;margin-top:7px}   /* la copia invisible del texto da la altura al recuadro: nada queda cortado */
+.ov-crece::after{content:attr(data-t) ' ';visibility:hidden}
+.ov-crece::after,.ov-crece textarea{grid-area:1/1;min-width:0;min-height:48px;box-sizing:border-box;margin:0;padding:12px 14px;border:1px solid rgba(241,226,201,.45);border-radius:14px;font:400 16px/1.4 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.ov-crece textarea{width:100%;background:rgba(241,226,201,.06);color:#f1e2c9;resize:none;overflow:hidden}
+.ov-pregunta{margin:3px 0 0;font:400 15px/1.4 Inter,sans-serif;color:#d8c3a5}
+.ov-quedan{display:block;font:400 14px Inter,sans-serif;color:#d8c3a5}
+.ov-quedan:not(:empty){margin-top:6px}
+.ov-concretar .ov-mute{margin:0;font-size:14px}
 .ov-tema-det{font:italic 400 17px/1.4 Fraunces,Georgia,serif!important;color:#e8c9a8;margin:6px 0 0!important}
 .ov-peticiones{margin-top:22px;padding:18px;border-radius:20px;background:rgba(241,226,201,.08)}
 .ov-peticiones .k,.ov-personas{color:#e8a07a}
