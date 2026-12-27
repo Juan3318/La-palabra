@@ -240,6 +240,34 @@ test.describe('Lectura', () => {
     await expect(page.locator('#title')).toHaveText('Miércoles 2');
   });
 
+  test('«Compartir esta lectura»: solo esa, con su cita y la fuente, sin la dirección de la app; si se cierra el menú, no dice nada', async ({ page }) => {
+    await page.addInitScript(() => { window.__comp = []; navigator.share = async d => { window.__comp.push(d); if (window.__cierra) throw new DOMException('x', 'AbortError'); }; });
+    await abrir(page);
+    await page.locator('#rindex button').nth(1).click();                   // el salmo
+    const botones = page.getByRole('button', { name: 'Compartir esta lectura' });
+    await expect(botones).toHaveCount(await page.evaluate(() => visSecs(allDays().find(d => d.date === state.date).masses[0]).length));
+    await botones.nth(1).click();
+    await expect.poll(() => page.evaluate(() => window.__comp.length)).toBe(1);
+    const { d, s } = await page.evaluate(() => ({ d: window.__comp[0], s: visSecs(allDays().find(x => x.date === state.date).masses[0])[1] }));
+    expect(Object.keys(d)).toEqual(['text']);
+    expect(d.text.split('\n')[0]).toBe('*Salmo responsorial* · miércoles, 2 de diciembre');
+    expect(d.text).toContain(s.ref); expect(d.text.split(`_${s.antiphon}_`).length - 1).toBe(s.body.length);
+    expect(d.text.endsWith('Lecturas: Archidiócesis de Madrid')).toBe(true);
+    expect(d.text).not.toMatch(/lapalabradehoy|http|PRIMERA|EVANGELIO/i);
+    await page.evaluate(() => { window.__cierra = true; }); await botones.nth(1).click();
+    await expect.poll(() => page.evaluate(() => window.__comp.length)).toBe(2);
+    await expect(page.locator('#toast')).not.toContainText(/copiad|No se pudo/);
+  });
+
+  test('«Compartir esta lectura»: sin menú de compartir, copia el texto y lo dice', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copiado = t; } } }); });
+    await abrir(page);
+    await page.locator('#rindex button').first().click();
+    await page.getByRole('button', { name: 'Compartir esta lectura' }).first().click();
+    await expect(page.locator('#toast')).toContainText('Lectura copiada. Pégala en WhatsApp.');
+    expect(await page.evaluate(() => window.__copiado)).toMatch(/^\*Primera lectura\* · miércoles, 2 de diciembre\n/);
+  });
+
   test('el salmo repite la respuesta entera tras cada estrofa, más pequeña, y crece con la letra; también en WhatsApp', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
     await abrir(page);
@@ -3773,9 +3801,15 @@ test.describe('La capilla', () => {
   const TOT = (extra = {}) => ({ peticiones: 22, gracias: 6, respuestas: 4, velas: 147, presentes: 9, solicitudes: 'menos-de-3', altas: 3, bajas: 'menos-de-3',
     activos: 14, miembros: 18, peticiones_vistas: 22, peticiones_con_vela: 21, horas_primera_vela: 2,
     a_familia: 15, a_grupo: 5, a_personas: 8, anonimas: 'menos-de-3', retiradas: 1, dias_respuesta: 6, con_3_personas: 17, repiten: 11, horas_paso: 5, ...extra });
+  // Como el servidor: lo delicado, solo de meses, trimestres y años ya terminados (hoy es 20 de diciembre de 2026).
+  const SIN_DELICADAS = { activos: null, repiten: null, altas: null, bajas: null, solicitudes: null, anonimas: null, retiradas: null };
+  const tapa = (desde, hasta) => {
+    const [a, m] = desde.split('-').map(Number), fin = n => new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 10);
+    return desde.endsWith('-01') && hasta <= '2026-12-20' && [1, 3, 12].some(n => (m - 1) % n === 0 && fin(n) === hasta) ? {} : SIN_DELICADAS;
+  };
   const PANEL = q => ({ estado: 200, datos: {
-    actual: { desde: q.get('desde'), hasta: q.get('hasta'), ...TOT(q.get('tipo') ? {} : { activos: null }) },
-    antes: q.get('cdesde') ? { desde: q.get('cdesde'), hasta: q.get('chasta'), ...TOT({ peticiones: 18, gracias: 3, velas: 121, activos: q.get('tipo') ? 11 : null, peticiones_vistas: 18, peticiones_con_vela: 17, horas_primera_vela: 3, miembros: 15 }) } : null,
+    actual: { desde: q.get('desde'), hasta: q.get('hasta'), ...TOT(tapa(q.get('desde'), q.get('hasta'))) },
+    antes: q.get('cdesde') ? { desde: q.get('cdesde'), hasta: q.get('chasta'), ...TOT({ peticiones: 18, gracias: 3, velas: 121, activos: 11, peticiones_vistas: 18, peticiones_con_vela: 17, horas_primera_vela: 3, miembros: 15, ...tapa(q.get('cdesde'), q.get('chasta')) }) } : null,
     semanas: Array.from({ length: 12 }, (_, k) => ({ inicio: '2026-09-' + String(7 + k).padStart(2, '0'), peticiones: k })),
     datos_desde: '2026-09-01' } });
   const conPanel = (extra = {}) => conAdmin({ 'GET /api/admin/panel': r => PANEL(new URL(r.url()).searchParams), ...extra });
@@ -3796,11 +3830,32 @@ test.describe('La capilla', () => {
     await expect(fila(page, 'Peticiones')).toContainText('22'); await expect(fila(page, 'Peticiones')).toContainText('Antes: 18 · +4 (+22 %)');
     await expect(fila(page, 'Acciones de gracias')).toContainText('Antes: 3 · +3');
     await expect(fila(page, 'Acciones de gracias')).not.toContainText('%');   // con menos de 10 antes, sin porcentaje
-    await expect(pregunta(page, 'panelVivaT')).toContainText('14 personas'); await expect(pregunta(page, 'panelVivaT')).toContainText('Antes: 11 · +3 (+27 %)');
     await expect(page.locator('#panel')).toContainText('21 de 22 tuvieron al menos una vela');
-    await expect(page.locator('#panel')).toContainText('Bajas');
-    await expect(page.locator('#panel')).toContainText('menos de 3');
+    // Noviembre, ya terminado: ahora sí se dan las cifras delicadas, y se comparan con octubre.
+    await page.selectOption('#panelCual', { index: 1 });
+    await expect(pregunta(page, 'panelVivaT')).toContainText('14 personas'); await expect(pregunta(page, 'panelVivaT')).toContainText('Antes: 11 · +3 (+27 %)');
+    await expect(fila(page, 'Bajas')).toContainText('menos de 3');
     await expect(page.locator('#panel')).not.toContainText('menos-de-3');
+  });
+
+  test('panel: las cifras delicadas no salen en periodos sin terminar, semanas ni fechas a medida, y dice por qué', async ({ page }) => {
+    await servidor(page, conPanel());
+    await abrirPanel(page);
+    const sinDelicadas = async () => {
+      await expect(pregunta(page, 'panelVivaT')).toContainText('Cuántas personas han participado solo se dice de meses, trimestres y años ya terminados. Así ninguna cifra señala a nadie.');
+      await expect(pregunta(page, 'panelFamT')).toContainText('Las altas y las bajas, solo de meses, trimestres y años ya terminados.');
+      for (const f of ['Altas', 'Bajas', 'Sin nombre', 'Retiradas por su autor', 'Han pedido entrar', 'Ya participaron el periodo anterior']) await expect(fila(page, f)).toHaveCount(0);
+      await expect(fila(page, 'Peticiones')).toContainText('22');
+    };
+    await sinDelicadas();                                                  // el mes en curso
+    const [csv] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
+    expect(fs.readFileSync(await csv.path(), 'utf8')).not.toMatch(/Altas|Bajas|Sin nombre|Personas que han pedido/);
+    await page.selectOption('#panelTipo', 'semana'); await page.selectOption('#panelCual', { index: 1 }); await expect(page.locator('#panelResumen')).toContainText('Semana del 7'); await sinDelicadas();
+    // Un mes terminado comparado con fechas sueltas: se da la del mes, sin «Antes».
+    await page.selectOption('#panelTipo', 'mes'); await page.selectOption('#panelCual', { index: 1 }); await page.selectOption('#panelComparar', 'otro');
+    await page.fill('#panelCDesde', '2026-10-05'); await page.fill('#panelCHasta', '2026-10-20');
+    await expect(fila(page, 'Altas')).toHaveText('3');
+    await expect(fila(page, 'Peticiones')).toContainText('Antes: 18');
   });
 
   test('panel: una línea dice cómo va la copia de seguridad', async ({ page }) => {
@@ -3838,7 +3893,7 @@ test.describe('La capilla', () => {
     await page.fill('#panelHasta', '2026-11-16');
     await expect(page.locator('#panelResumen')).toHaveText('Del 3 de noviembre al 16 de noviembre de 2026 (14 días). Comparado con los 14 días anteriores.');
     await expect.poll(() => consultas(recibido).at(-1)).toEqual({ desde: '2026-11-03', hasta: '2026-11-17', cdesde: '2026-10-20', chasta: '2026-11-03' });
-    await expect(pregunta(page, 'panelVivaT')).toContainText('solo se sabe en semanas, meses, trimestres y años completos');
+    await expect(pregunta(page, 'panelVivaT')).toContainText('solo se dice de meses, trimestres y años ya terminados');
   });
 
   test('panel: antes de que hubiera datos lo dice, en vez de mostrar ceros', async ({ page }) => {
@@ -3858,15 +3913,15 @@ test.describe('La capilla', () => {
       navigator.share = async d => { const f = d.files[0]; window.__compartido.push({ nombre: f.name, tipo: f.type, texto: new TextDecoder('latin1').decode(await f.arrayBuffer()) }); };
       window.print = () => { throw new Error('no se debe imprimir'); };
     });
-    await abrirPanel(page);
-    await expect(fila(page, 'Peticiones')).toContainText('22');
+    await abrirPanel(page); await page.selectOption('#panelCual', { index: 1 });   // noviembre, ya terminado: con todas las filas
+    await expect(fila(page, 'Bajas')).toContainText('menos de 3');
     await page.click('#panelPdf');
     await expect.poll(() => page.evaluate(() => window.__compartido.length)).toBe(1);
     const [pdf] = await page.evaluate(() => window.__compartido);
-    expect(pdf.nombre).toBe('la-capilla-informe-2026-12-01.pdf');
+    expect(pdf.nombre).toBe('la-capilla-informe-2026-11-01.pdf');
     expect(pdf.tipo).toBe('application/pdf');
     expect(pdf.texto.startsWith('%PDF-')).toBe(true);
-    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Diciembre de 2026 \\(en curso\\). Comparado con los mismos días de noviembre de 2026 \\(hasta el 20 de noviembre\\).', 'Exportado el 20 de diciembre de 2026',
+    for (const t of ['La Palabra de hoy', 'LA CAPILLA · INFORME DEL PANEL', 'lapalabradehoy.org', 'Noviembre de 2026. Comparado con octubre de 2026.', 'Exportado el 20 de diciembre de 2026',
       'Peticiones', '+4 \\(+22 %\\)', 'Rosarios entre todos', 'Novedades contadas', 'Totales de la familia, sin nombres ni textos', '/DCTDecode', 'Retiradas por su autor', 'Lo pedido cada semana']) expect(pdf.texto).toContain(t);
     // Con todas las filas no cabe en una hoja: las semanas pasan a la segunda, y las dos llevan el pie.
     expect(pdf.texto).toContain('/Count 2');
@@ -3885,12 +3940,12 @@ test.describe('La capilla', () => {
 
   test('panel: descargar en una hoja de cálculo', async ({ page }) => {
     await servidor(page, conPanel());
-    await abrirPanel(page);
-    await expect(fila(page, 'Peticiones')).toContainText('22');
+    await abrirPanel(page); await page.selectOption('#panelCual', { index: 1 });   // noviembre, ya terminado
+    await expect(fila(page, 'Bajas')).toContainText('menos de 3');
     const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#panelCsv')]);
-    expect(descarga.suggestedFilename()).toBe('la-capilla-panel-2026-12-01.csv');
+    expect(descarga.suggestedFilename()).toBe('la-capilla-panel-2026-11-01.csv');
     const csv = fs.readFileSync(await descarga.path(), 'utf8');
-    expect(csv).toContain('Cifra;Diciembre de 2026 (en curso);Noviembre de 2026 (hasta el 20 de noviembre);Diferencia');
+    expect(csv).toContain('Cifra;Noviembre de 2026;Octubre de 2026;Diferencia');
     expect(csv).toContain('Peticiones;22;18;4');
     expect(csv).toContain('Bajas;menos de 3;menos de 3;');
     expect(csv).toContain('Para un grupo;5;5;0');
@@ -3899,7 +3954,7 @@ test.describe('La capilla', () => {
 
   test('panel: a quién se pide, si se acompaña de verdad y quién repite', async ({ page }) => {
     await servidor(page, conPanel());
-    await abrirPanel(page);
+    await abrirPanel(page); await page.selectOption('#panelCual', { index: 1 });   // noviembre, ya terminado
     const p = page.locator('#panel');
     await expect(pregunta(page, 'panelSolosT')).toContainText(/17 de 22\s*peticiones las acompañaron 3 personas o más\./);
     await desplegar(page, 'Ver más detalle');
