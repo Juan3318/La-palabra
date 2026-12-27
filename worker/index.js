@@ -17,6 +17,7 @@ import { JWKS_GOOGLE } from './google.js';
 import { clave, desuscribir, enviarPendientes, preferencia, prueba, suscribir } from './avisos.js';
 import { error } from './respuestas.js';
 import { cerrarPeriodos } from './resumen.js';
+import { pasoCopia, vigilarCopia } from './copia.js';
 import { comprobarOrigen } from './sesion.js';
 
 // Cada ruta: método y dirección → función (request, env, jwks, parámetros, ctx).
@@ -97,10 +98,12 @@ export function crearApp({ jwks }) {
       return error('no-existe', 404);
     },
     // Tareas programadas (wrangler.jsonc → triggers): cada madrugada se cierran los periodos terminados;
+    // un poco después se hace la copia de seguridad;
     // cada hora sale lo que esperaba del silencio nocturno (solo a partir de las 8:00 de Madrid).
     async scheduled(evento, env, ctx) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
-      else ctx.waitUntil(Promise.all([enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), avisarVisperas(env)]));
+      else if (evento.cron === '47-50 3 * * *') ctx.waitUntil(pasoCopia(env));
+      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), avisarVisperas(env)]));
     },
   };
 }

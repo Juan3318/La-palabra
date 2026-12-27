@@ -2,6 +2,7 @@
 // intención y el aviso de la víspera. Requisitos: docs/superpowers/specs/2026-12-24-novenas-requisitos.md.
 // Siempre verdad: se dice cuántas personas la rezan, nunca quién falta ni cuántos días ha rezado cada uno
 // (eso se queda en su móvil). Solo cuenta una novena cuyos textos ha revisado el párroco («revisado»: true).
+import { borrarAnotando } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, leerTexto } from './peticiones.js';
@@ -149,8 +150,8 @@ export async function ponerIntencion(request, env, _jwks, [clave]) {
 export async function quitarIntencion(request, env, _jwks, [clave]) {
   const x = await preparar(request, env, clave);
   if (x.respuesta) return x.respuesta;
-  await env.DB.prepare('UPDATE novena_miembros SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE novena_id = ? AND usuario_id = ?')
-    .bind(x.n.id, x.usuario.id).run();
+  await borrarAnotando(env, 'intencion-novena', x.n.id, x.usuario.id, () => [env.DB.prepare('UPDATE novena_miembros SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE novena_id = ? AND usuario_id = ?')
+    .bind(x.n.id, x.usuario.id)]);
   return responder(env, x);
 }
 

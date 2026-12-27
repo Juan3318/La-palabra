@@ -1,4 +1,5 @@
 // Mis grupos: listas de personas que cada miembro crea para sí. Solo las ve su dueño.
+import { borrarAnotando } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { cifrar, leerCampo, hayClave } from './cifrado.js';
@@ -82,6 +83,6 @@ export async function cambiarGrupo(request, env, _jwks, [id]) {
 export async function borrarGrupo(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
-  const { meta } = await env.DB.prepare('DELETE FROM grupos WHERE id = ? AND dueno_id = ?').bind(Number(id), usuario.id).run();
+  const [{ meta }] = await borrarAnotando(env, 'grupo', Number(id), usuario.id, () => [env.DB.prepare('DELETE FROM grupos WHERE id = ? AND dueno_id = ?').bind(Number(id), usuario.id)]);
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
