@@ -49,7 +49,7 @@ async function abrirNovena(n, t, dia = n.dia) {
   contar('novena');
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
-  try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}
+  pedirLuz();
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   paso(0);
 }

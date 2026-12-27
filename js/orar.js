@@ -177,10 +177,22 @@ async function abrirOrar(min, noche = false) {
   contar(noche ? 'orar-noche' : 'orar-' + min);
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
-  try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}   // que la pantalla no se apague mientras rezas
+  pedirLuz();   // que la pantalla no se apague mientras rezas
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   paso(0);
 }
+/* La pantalla encendida mientras se reza. El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar. */
+async function pedirLuz() {
+  let l = null; try { l = await navigator.wakeLock?.request('screen'); } catch {}
+  if (!l) return;
+  const antes = orar.lock; orar.lock = null;
+  if (antes) try { antes.release()?.catch?.(() => {}); } catch {}
+  if ($('#orar').hidden) { try { l.release()?.catch?.(() => {}); } catch {} return; }   // se ha salido mientras se pedía
+  orar.lock = l;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('#orar').hidden && !(typeof solas !== 'undefined' && solas.abierta)) pedirLuz();   // «A solas con Él» pide la suya
+});
 /* Al abrir la oración, el resto de la app queda inerte (ni el foco ni el lector de pantalla se escapan detrás) */
 function abrirCapa() {
   const a = document.activeElement;

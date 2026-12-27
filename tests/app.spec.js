@@ -1550,6 +1550,52 @@ test.describe('Copia de seguridad', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-novenas')))).toEqual({ 'navidad-2026': [1, 2], 'int-9': [3] });
   });
 
+  // T44: una copia nunca se recupera incompleta sin decirlo.
+  async function recuperar(page, datos, { movil = {}, antes } = {}) {
+    await page.addInitScript(m => { if (!sessionStorage.getItem('puesto')) { sessionStorage.setItem('puesto', '1'); for (const [k, v] of Object.entries(m)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, movil);
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
+    if (antes) await page.evaluate(antes);
+    let pregunta = ''; page.once('dialog', d => { pregunta = d.message(); d.accept(); });
+    const texto = JSON.stringify({ app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-12-01', datos: Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])) });
+    await page.setInputFiles('#copiaFile', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(texto) });
+    await expect(page.locator('#toast')).toContainText(/Copia recuperada|No se ha podido recuperar/);
+    return { pregunta, leer: k => page.evaluate(k => JSON.parse(localStorage.getItem(k)), k) };
+  }
+
+  test('una lista muy larga se recupera entera', async ({ page }) => {
+    const muchas = Array.from({ length: 2500 }, (_, k) => ({ n: `Intención número ${k} ${'a'.repeat(60)}`, m: 'motivo' }));
+    expect(JSON.stringify(muchas).length).toBeGreaterThan(200_000);
+    const { pregunta, leer } = await recuperar(page, { 'pl-rezo': muchas });
+    expect(pregunta).toContain('2500 intenciones'); expect(pregunta).not.toContain('Atención');
+    expect((await leer('pl-rezo')).length).toBe(2500);
+  });
+
+  test('lo que no se puede leer se dice antes de recuperar, y lo demás entra', async ({ page }) => {
+    const { pregunta, leer } = await recuperar(page, { 'pl-rezo': [{ n: 'Luis', m: '' }, { m: 'sin nombre' }], 'pl-orar': { '2026-12-01': { min: 5 }, 'ayer': { min: 2 } }, 'pl-eventos': 'roto' });
+    expect(pregunta).toContain('Atención'); expect(pregunta).toContain('intenciones, días de oración y fechas de «Mis eventos»');
+    await expect(page.locator('#toast')).toContainText('menos lo que no se podía leer');
+    expect((await leer('pl-rezo')).map(p => p.n)).toEqual(['Luis']); expect(Object.keys(await leer('pl-orar'))).toEqual(['2026-12-01']);
+  });
+
+  test('lo ya agradecido en este móvil no vuelve a pedirse', async ({ page }) => {
+    const { leer } = await recuperar(page, { 'pl-rezo': [{ n: 'Luis', m: '' }, { n: 'Ana', m: '' }] }, { movil: { 'pl-rezo': [{ n: 'Luis', m: '', g: '2026-12-01' }] } });
+    expect(await leer('pl-rezo')).toEqual([{ n: 'Luis', m: '', g: '2026-12-01' }, { n: 'Ana', m: '' }]);
+  });
+
+  test('dice todo lo que cambia: novenas, guardadas, el corazón y los ajustes', async ({ page }) => {
+    const { pregunta } = await recuperar(page, { 'pl-novenas': { 'navidad-2026': [1, 2] }, 'pl-guardadas': [{ id: 'x', iso: '2026-12-01', titulo: 'Evangelio' }], 'pl-orar-temas': ['Luis'], 'pl-fs': '23' });
+    expect(pregunta).toContain('Se añadirán 2 días de novena y 1 a «Guardadas».');
+    expect(pregunta).toContain('También vendrá lo que llevas en el corazón.');
+    expect(pregunta).toContain('Los ajustes (letra, modo noche y otros) quedarán como en la copia.');
+  });
+
+  test('si el móvil no tiene sitio, no se cambia nada y se dice', async ({ page }) => {
+    const { leer } = await recuperar(page, { 'pl-orar': { '2026-12-01': { min: 5 } }, 'pl-guardadas': [{ id: 'x', iso: '2026-12-01', titulo: 'Evangelio' }] }, { movil: { 'pl-orar': { '2026-12-02': { min: 10 } } },
+      antes: () => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'pl-guardadas') throw new DOMException('lleno', 'QuotaExceededError'); return f.call(this, k, v); }; } });
+    await expect(page.locator('#toast')).toContainText('Todo sigue como estaba');
+    expect(await leer('pl-orar')).toEqual({ '2026-12-02': { min: 10 } }); expect(await leer('pl-guardadas')).toBeNull();
+  });
+
   test('un archivo que no es una copia se rechaza sin tocar nada', async ({ page }) => {
     await abrir(page);
     await page.click('#moreBtn');
@@ -6451,6 +6497,20 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect.poll(() => page.evaluate(() => window.__luz.sueltas)).toBe(1);
   });
 
+  test('misterio: al volver de otra app la pantalla sigue encendida, y al salir se suelta', async ({ page }) => {
+    await luzFalsa(page);
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page);
+    await expect.poll(() => encendidas(page)).toBe(1);
+    await otraApp(page);
+    await expect.poll(() => encendidas(page)).toBe(1);
+    await page.goBack();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+    await expect.poll(() => encendidas(page)).toBe(0);
+    await otraApp(page);   // fuera del misterio ya no se pide
+    await page.waitForTimeout(200); expect(await encendidas(page)).toBe(0);
+  });
+
   test('alargar: un doble toque hace una sola llamada y no da un error falso', async ({ page }) => {
     let veces = 0;
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ mio: true, convoca: { quedan: 3, puede_ayuda: false, puede_alargar: true } }) },
@@ -6468,6 +6528,34 @@ test.describe('La capilla · Rosario viviente', () => {
     await abrirRosarioViviente(page);
     await expect(cap(page)).toContainText('Gracias por uniros en oración.');
     await expect(cap(page)).not.toContainText(/0 misterios|ningún misterio/);
+  });
+});
+
+// ---------- La pantalla encendida al rezar (T40) ----------
+// Imita al móvil: al irse a otra app el sistema apaga la luz concedida, y la app tiene que volver a pedirla.
+function luzFalsa(page) {
+  return page.addInitScript(() => { window.__luces = new Set();
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { const l = { release: async () => { window.__luces.delete(l); } }; window.__luces.add(l); return l; } } }); });
+}
+const encendidas = page => page.evaluate(() => window.__luces.size);
+const otraApp = page => page.evaluate(() => {
+  const ver = v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+  ver('hidden'); window.__luces.clear(); ver('visible');
+});
+test.describe('La pantalla no se apaga al rezar', () => {
+  const rezos = {
+    'orar': page => page.evaluate(() => { abrirOrar(5); }),
+    'el Rosario': page => page.evaluate(() => { abrirRosario(); }),
+    'la novena': page => page.evaluate(() => { nvTextos('navidad').then(t => abrirNovena({ id: 'navidad', desde: '2026-12-16', dia: 1 }, t)); }),
+  };
+  for (const [nombre, entrar] of Object.entries(rezos)) test(`${nombre}: vuelve a encenderse al regresar de otra app, y al salir se suelta`, async ({ page }) => {
+    await luzFalsa(page); await abrir(page);
+    await entrar(page); await expect(page.locator('#orar')).toBeVisible();
+    await expect.poll(() => encendidas(page)).toBe(1);
+    await otraApp(page); await expect.poll(() => encendidas(page)).toBe(1);
+    await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden();
+    await expect.poll(() => encendidas(page)).toBe(0);
+    await otraApp(page); await page.waitForTimeout(200); expect(await encendidas(page)).toBe(0);
   });
 });
 
