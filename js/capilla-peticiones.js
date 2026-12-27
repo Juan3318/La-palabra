@@ -22,6 +22,7 @@ function capSustituir(pantalla, datos = {}, aviso = '') {
 }
 // Llamada desde el popstate de capilla.js con el estado al que se ha vuelto.
 function capVolverA(s) {
+  if (capNav.alLlegar && s && s.capilla) { const sigue = capNav.alLlegar; capNav.alLlegar = null; capNav.n = s.n || 0; sigue(); return; }   // tras enviar (capTrasEnviar)
   if (capNav.siguiente && s && s.capilla) {
     const { pantalla, datos, aviso } = capNav.siguiente; capNav.siguiente = null;
     s = { ...s, pantalla, datos };

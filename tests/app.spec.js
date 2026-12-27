@@ -2627,7 +2627,8 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await expect(concretar(page, 'Familia')).toHaveValue('el examen de Ana');
     await chip(page, 'Familia').click(); await page.click('#ovAlt');                  // sin nada elegido, «Nada en especial»
     await page.goBack();
-    await temas();
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]');
+    await page.getByRole('button', { name: 'Empezar de nuevo' }).click(); await page.click('#ovSig');   // quedó a medias: pregunta (A34)
     await chip(page, 'Familia').click();
     await expect(concretar(page, 'Familia')).toHaveValue('');
   });
@@ -4470,7 +4471,7 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Mías' }).click();
     await expect(caja).toContainText('Aún no has pedido oración. Cuando lo necesites, la familia está aquí.');
     await caja.getByRole('button', { name: 'Pedir oración' }).click();
-    await expect(page.getByLabel(/¿Por qué quieres que recemos\?/)).toBeVisible();
+    await expect(page.getByLabel(/¿Qué traes hoy\?/)).toBeVisible();
     await page.goBack();
     await page.getByRole('button', { name: 'Gracias', exact: true }).click();
     await expect(caja).toContainText('Cuando alguien de la familia dé gracias, aparecerá aquí.');
@@ -4579,11 +4580,82 @@ test.describe('La capilla · peticiones', () => {
     await page.getByLabel('Sin mi nombre').check(); await expect(aviso).toBeVisible();
     await expect(aviso).not.toHaveCSS('color', 'rgb(142, 47, 42)');   // informa, no es un error
     await page.getByLabel('Con mi nombre').check(); await expect(aviso).toBeHidden();
-    await expect(page.locator('#capResumen')).toContainText('Lo verá toda la familia, con tu nombre');
+    await expect(page.locator('#capResumen')).toContainText('Lo verá toda la familia (3 personas), con tu nombre');
     // «Enviar» se ve sin desplazarse y no queda debajo de la barra de abajo.
     await expect(page.locator('#capEnviar')).toBeInViewport({ ratio: 1 });
     const boton = await page.locator('#capEnviar').boundingBox(), barra = await page.locator('.tabbar').boundingBox();
     expect(boton.y + boton.height).toBeLessThanOrEqual(barra.y + 1);
+  });
+
+  const BORRADOR = 'pl-capilla-borradores';
+  test('pedir (T19): pregunta «¿Qué traes hoy?» y, si se cierra la app, lo escrito sigue ahí con quién lo vería', async ({ page }) => {
+    await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 1 } } });
+    await entrarEnCapilla(page); await empezarPedir(page, null);
+    await expect(page.getByLabel('¿Qué traes hoy?')).toBeVisible();
+    await expect(page.locator('#capGuia')).toContainText('Con pocas palabras basta');
+    await expect(page.locator('.cap-sigue-aqui')).toHaveCount(0);
+    await page.locator('#capTexto').fill('Por mi madre'); await siguiente(page);
+    await page.getByLabel('Elegir personas').check(); await page.getByLabel('Luis').check(); await page.getByLabel('Sin mi nombre').check();
+    await page.reload(); await page.click('#navCapilla');
+    await page.getByRole('button', { name: 'Pedir oración' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue('Por mi madre');
+    await expect(page.locator('.cap-sigue-aqui')).toContainText('Aquí sigue lo que estabas escribiendo.');
+    await siguiente(page);
+    await expect(page.locator('#capResumen')).toContainText('Lo verá Luis, sin tu nombre');   // nunca vuelve a «toda la familia» sin decirlo
+    await page.click('#capEnviar');
+    await expect(page.locator('#capT')).toHaveText('Ya no lo llevas solo');
+    expect(await page.evaluate(k => localStorage.getItem(k), BORRADOR)).toBeNull();   // enviado: no queda en el móvil
+  });
+
+  test('pedir (T19): lo que quedó a medias se puede borrar, caduca a los 7 días y no lo ve otra persona', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    const poner = (dias, nombre) => page.evaluate(([k, d, n]) => { localStorage.setItem(k, JSON.stringify({ pide: { texto: 'Algo mío', para: { todos: true }, anonima: false, cuando: Date.now() - d * 864e5 } })); if (n) localStorage.setItem('pl-capilla-nombre', n); }, [BORRADOR, dias, nombre]);
+    const abrirPedir = async () => { await page.reload(); await page.click('#navCapilla'); await page.getByRole('button', { name: 'Pedir oración' }).click(); };
+    const queda = () => page.evaluate(k => localStorage.getItem(k), BORRADOR);
+    await poner(1); await abrirPedir();
+    await page.getByRole('button', { name: 'Borrarlo' }).click();
+    await expect(page.locator('#capTexto')).toHaveValue(''); expect(await queda()).toBeNull();
+    await poner(8); await abrirPedir();
+    await expect(page.locator('#capTexto')).toHaveValue(''); expect(await queda()).toBeNull();
+    await poner(1, 'Otra persona'); await abrirPedir();
+    await expect(page.locator('#capTexto')).toHaveValue(''); expect(await queda()).toBeNull();
+    // Y al cerrar la sesión o darse de baja, tampoco queda.
+    await poner(1); await page.evaluate(() => capOlvidarBorradores()); expect(await queda()).toBeNull();
+  });
+
+  for (const [que, abrirlo] of [['pedir oración', null], ['dar gracias', 'Dar gracias']]) {
+    test(`${que} (T20): «atrás» y «‹» vuelven al paso anterior; después de enviar, a la entrada`, async ({ page }) => {
+      await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 1 } } });
+      await entrarEnCapilla(page);
+      await page.getByRole('button', { name: abrirlo || 'Pedir oración' }).click();
+      await page.locator('#capTexto').fill('Por mi madre'); await siguiente(page);
+      await expect(page.locator('#capilla')).toContainText('Paso 2 de 2');
+      await page.goBack(); await expect(page.locator('#capilla')).toContainText('Paso 1 de 2');
+      await expect(page.locator('#capTexto')).toHaveValue('Por mi madre');
+      await siguiente(page); await page.click('.cap-sub .pa-atras'); await expect(page.locator('#capilla')).toContainText('Paso 1 de 2');
+      await siguiente(page); await page.click('#capEnviar');
+      await expect(page.locator('#capVolverCapilla')).toBeVisible();
+      await page.goBack(); await expect(page.getByRole('button', { name: 'Pedir oración' })).toBeVisible();   // la entrada, no un formulario ya enviado
+      await page.goBack(); await expect(page.locator('#home')).toBeVisible();
+    });
+  }
+
+  for (const esquema of ['light', 'dark']) test(`pedir (T19): a 360 px con la letra al máximo, con lo que quedó a medias, en modo ${esquema === 'light' ? 'claro' : 'noche'}`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: esquema }); await page.setViewportSize({ width: 360, height: 740 });
+    await page.addInitScript(k => { localStorage.setItem('pl-fs', '26'); localStorage.setItem(k, JSON.stringify({ pide: { texto: 'Por mi madre', para: { todos: true }, anonima: false, cuando: Date.now() } })); }, BORRADOR);
+    await servidor(page); await entrarEnCapilla(page); await empezarPedir(page, null);
+    await expect(page.locator('.cap-sigue-aqui')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await auditar(page, 'paso 1');
+    await page.screenshot({ path: info.outputPath('paso-1.png'), fullPage: true });
+  });
+
+  test('pedir (T20): la cuenta de letras solo sale cuando queda poco sitio', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page); await empezarPedir(page, 'Por mi madre');
+    await expect(page.locator('#capCuenta')).toBeHidden();
+    await page.locator('#capTexto').fill('a'.repeat(241)); await expect(page.locator('#capCuenta')).toHaveText('241 de 280');
   });
 
   test('pedir: vacío o con más de 280 letras no se sigue, y se dice por qué', async ({ page }) => {

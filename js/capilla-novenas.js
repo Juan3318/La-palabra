@@ -292,8 +292,8 @@ function nvProponerPaso4(b) {
     enviar.disabled = false;
     if (r && r.estado === 201) {
       contar('capilla-novena-proponer');
-      capBorrador = capBorradores.novena = null;
-      capSustituir('novena', { clave: r.datos.clave }, 'Novena propuesta. Ya la rezáis juntos.'); return;
+      enviar.disabled = true;
+      capTrasEnviar('novena', () => capSustituir('novena', { clave: r.datos.clave }, 'Novena propuesta. Ya la rezáis juntos.')); return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchas-novenas' ? 'Ya tienes dos novenas en marcha. Cuando termine una, podrás proponer otra.'

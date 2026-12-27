@@ -440,9 +440,9 @@ function rosConvocarPaso3(b) {
     enviar.disabled = false;
     if (r && r.estado === 201) {
       contar('capilla-rosario-convocar');
-      capBorrador = capBorradores.rosario = null;
+      enviar.disabled = true;
       // El Rosario ocupa el sitio del formulario: «atrás» vuelve a la entrada.
-      rosSustituir('rosario', { id: r.datos.id }, 'Rosario convocado. Ya puedes rezar el primer misterio.'); return;
+      capTrasEnviar('rosario', () => rosSustituir('rosario', { id: r.datos.id }, 'Rosario convocado. Ya puedes rezar el primer misterio.')); return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (r && r.estado === 429) { capDecir(r.datos && r.datos.error === 'muchos-rosarios' ? 'Ya tienes dos Rosarios abiertos. Cuando se cierre uno, podrás convocar otro.'
