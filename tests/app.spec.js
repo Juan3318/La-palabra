@@ -941,6 +941,7 @@ test.describe('Publicación', () => {
     expect(mal(c(false))).toBe(1);
     for (const f of fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.endsWith('.pdf'))) expect(mal(c(false, 'data/pdf/' + f)), f).toBe(0);
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
+    expect(yml).toContain('parte: [1, 2]'); expect(yml).toContain('--shard=${{ matrix.parte }}/2');   // las dos mitades: ninguna prueba se queda sin pasar
     expect(yml).toContain('node scripts/revisar-origen.mjs'); expect(yml).toContain('needs: [origen, pruebas]');
   });
 

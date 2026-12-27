@@ -4,7 +4,7 @@
 #   2. Solo si todo pasa, publica la app en Cloudflare (lapalabradehoy.org).
 # La dirección antigua (juan3318.github.io/La-palabra) ya no se actualiza: quedó congelada con el aviso de mudanza.
 # Si una prueba falla, la app sigue con la versión anterior y GitHub avisa por correo.
-# El informe de la prueba fallida queda en la pestaña «Actions», en «informe-pruebas».
+# El informe de la prueba fallida queda en la pestaña «Actions», en «informe-pruebas-1» o «-2».
 name: Probar y publicar
 
 on:
@@ -34,9 +34,14 @@ jobs:
           ANTES: ${{ github.event.before }}
         run: node scripts/revisar-origen.mjs
 
+  # Las mismas pruebas, repartidas en dos mitades a la vez: juntas tardaban casi 15 minutos, que era el límite.
+  # Solo se publica si pasan las dos.
   pruebas:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        parte: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,14 +50,15 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Pruebas del servidor de la comunidad (worker/)
+        if: matrix.parte == 1
         run: npm run test:worker
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test --fully-parallel --shard=${{ matrix.parte }}/2
       - name: Guardar el informe si algo falla
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: informe-pruebas
+          name: informe-pruebas-${{ matrix.parte }}
           path: playwright-report
           retention-days: 14
 
