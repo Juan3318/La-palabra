@@ -120,7 +120,7 @@ const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; 
 // El Rosario cuenta como rezado al terminar el quinto misterio o al pasar a la conclusión; allí se recuerda la elección
 function marcarRezado() {
   const R = orar.rosario; if (R.rezado) return;
-  R.rezado = true; contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
+  R.rezado = true; dejarAMedias('rosario'); contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
   if (famElegido()) enviarFamilia();   // RU-10: la vela llega al terminar, nunca al empezar
 }
 function entrarConclusion(cual) {
@@ -133,12 +133,39 @@ async function abrirRosario(tipo = misteriosDeHoy()) {
   Object.assign(orar, { min: 20, noche: false, novena: null, rosario: { tipo, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined },
     iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO() });
   ponerConclusion(finalElegido());
-  contar('rosario');
+  const m = rosarioAMedias(), empezar = () => { dejarAMedias('rosario'); contar('rosario'); orar.t0 = Date.now(); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   pedirLuz();
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
-  paso(0);
+  if (!m) { empezar(); return; }
+  preguntaSeguir('Aquí sigue tu Rosario.', `Lo dejaste en el ${ORDINAL[m.m].toLowerCase()} misterio.`, () => {
+    const R = orar.rosario;
+    Object.assign(R, { tipo: m.tipo, cuenta: m.cuenta, como: m.como === 'yo' ? 'yo' : null });
+    if (R.como && ['elegir', 'todas'].includes(m.famModo)) {
+      // Lo elegido de la familia vuelve sin sus textos (no se guardan en el móvil); si hay red, se traen otra vez
+      R.famModo = m.famModo; R.fam = (Array.isArray(m.fam) ? m.fam : []).filter(x => x && x.id).map(x => ({ id: x.id, estado: x.estado }));
+      R.famSel = new Set(R.fam.map(x => x.id)); R.famSinTexto = true;
+      api('/api/peticiones?filtro=familia').then(r => {
+        if (r.estado !== 200 || !Array.isArray(r.datos) || R.rezado) return;
+        R.fam = r.datos.filter(x => !x.mia); R.famSinTexto = false;
+        const e = $('#ovC .rs-fam-ofr'); if (e && orar.rosario === R) { e.textContent = textoFamilia(); e.hidden = !e.textContent; }
+      }).catch(() => {});
+    }
+    orar.t0 = reanudarVela(m.seg); paso(1 + m.m);
+  }, empezar);
+}
+// Lo guardado al dejar el Rosario, si tiene sentido: el misterio y las cuentas de cada uno
+function rosarioAMedias() {
+  const x = aMedias('rosario');
+  return x && MISTERIOS[x.tipo] && Number.isInteger(x.m) && x.m >= 0 && x.m <= 4 && Array.isArray(x.cuenta) && x.cuenta.length === 5
+    && x.cuenta.every(n => Number.isInteger(n) && n >= 0 && n <= 12) ? x : null;
+}
+function dejarRosario(m) {
+  const R = orar.rosario;
+  if (R.rezado || (!m && !R.cuenta[0])) { dejarAMedias('rosario'); return; }
+  dejarAMedias('rosario', { tipo: R.tipo, m, cuenta: R.cuenta, como: R.como, seg: segundosRezados(), famModo: R.famModo,
+    fam: R.famModo === 'elegir' ? famElegidas().map(x => ({ id: x.id, estado: x.estado })) : [] });
 }
 
 // La oración escrita, plegada: quien se la sabe no la necesita; un niño, sí
@@ -214,6 +241,7 @@ function pasoRosario(p, c, sig, alt) {
       if (ult) { alt.textContent = NOMBRE_FINAL[otro]; alt.onclick = () => { ponerConclusion(otro); paso(orar.i + 1); }; }
       else { alt.textContent = 'Deshacer'; alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } }; }
       $('#ovLive').textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
+      dejarRosario(m);
     };
     btn.addEventListener('click', () => { R.cuenta[m]++; try { navigator.vibrate?.(8); } catch {} pinta(); });
     alt.hidden = false;
@@ -316,12 +344,14 @@ function textoFamilia() {
   if (!famElegido()) return '';
   if (R.famModo === 'todas') return 'Y por todo lo que pide la familia';
   const e = famElegidas();
+  if (R.famSinTexto) return 'Y por lo que elegiste de la familia';
   return `Y por la familia: «${e[0].texto}»` + (e.length > 1 ? ` y ${e.length - 1} más` : '');
 }
 function familiaRosario(f) {
   const R = orar.rosario;
   const pinta = () => {
     f.innerHTML = ''; f.hidden = false;
+    if (R.famSinTexto) { f.append(elx('h3', 'k', 'Y por la familia'), elx('p', 'ov-mute izq peq', textoFamilia() + '.')); return; }
     if (R.fam === null) { f.append(elx('p', 'ov-mute izq peq', 'Buscando lo que pide la familia…')); return; }
     const h = elx('h3', 'k', 'Y por la familia');
     if (R.fam === 'error') { f.append(h, elx('p', 'ov-mute izq peq', 'Sin conexión: hoy lo ofreces por lo tuyo. Lo de la familia aparecerá al volver a tener red.')); return; }

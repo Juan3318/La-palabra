@@ -36,7 +36,7 @@ const cap = { vista: 'cargando', aviso: '', persona: null, edad: false, consient
 const capEnIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const capInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/* ---------- Google: el script se carga solo cuando hace falta, nunca al abrir la app ---------- */
+/* ---------- Google: su código se carga al marcar las dos casillas (o al volver a entrar), nunca antes ---------- */
 let capGoogle = null;
 function cargarGoogle() {
   if (!capGoogle) capGoogle = new Promise((ok, mal) => {
@@ -52,10 +52,14 @@ function cargarGoogle() {
   return capGoogle;
 }
 function pintarBotonGoogle(hueco) {
+  hueco.replaceChildren(capEl('p', { clase: 'cap-nota', texto: 'Un momento…' }));
   cargarGoogle().then(() => {
     if (!hueco.isConnected) return;
+    hueco.replaceChildren();
     google.accounts.id.renderButton(hueco, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: 300 });
-  }).catch(() => { cap.aviso = CAP_TXT.sinRed; pintarCapilla(); });
+  }).catch(() => hueco.replaceChildren(   // sin repintar la página: no se pierde el sitio ni se reintenta solo una y otra vez
+    capEl('p', { clase: 'cap-nota', role: 'alert', texto: CAP_TXT.sinRed }),
+    capEl('button', { clase: 'btn', type: 'button', texto: 'Volver a intentarlo', on: () => pintarBotonGoogle(hueco) })));
 }
 
 /* ---------- abrir y cerrar (con el historial, para que «atrás» vuelva a Hoy) ---------- */
@@ -179,7 +183,6 @@ const CAP_VISTAS = {
     const listo = cap.edad && cap.consiento;
     const hueco = capHuecoGoogle(listo);
     const alCambiar = () => { const h = $('#gsiHueco'); if (h) h.replaceWith(capHuecoGoogle(cap.edad && cap.consiento)); };
-    cargarGoogle().catch(() => {});   // se adelanta la carga mientras se leen las casillas
     return [
       capCabecera(CAP_LEMA),
       capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un rato rezando por todos y un Rosario entre todos.' }),

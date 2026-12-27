@@ -881,13 +881,13 @@ test.describe('App instalable', () => {
 
   test('las cabeceras de seguridad están en _headers y se publican en Cloudflare', () => {
     const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
-    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', 'Content-Security-Policy-Report-Only:']) expect(h).toContain(c);
+    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', "Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client;"]) expect(h).toContain(c);
     expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8')).toMatch(/privacidad _headers _site\//);
   });
 
   test('con la política de contenido completa, los recorridos no tienen bloqueos', async ({ page }) => {
     const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
-    const csp = h.match(/Content-Security-Policy-Report-Only: (.+)/)[1].trim();
+    const csp = h.match(/Content-Security-Policy: (.+)/)[1].trim();
     await page.route('**/*', async route => {
       const r = await route.fetch();
       const cab = { ...r.headers() };
@@ -899,6 +899,14 @@ test.describe('App instalable', () => {
     await abrir(page);   // lee el PDF con pdf.js y su worker
     await page.locator('#rindex button').first().click();
     await page.waitForTimeout(500);
+    expect(fallos).toEqual([]);
+    // Y lo ajeno se bloquea de verdad: ni un script de fuera ni uno escrito dentro de la página
+    const ajeno = await page.evaluate(() => new Promise(ok => {
+      const d = document.createElement('script'); d.textContent = 'window.__dentro = 1'; document.head.append(d);
+      const f = document.createElement('script'); f.src = 'https://ejemplo.invalid/x.js'; f.onerror = () => ok({ dentro: window.__dentro }); document.head.append(f);
+    }));
+    expect(ajeno.dentro).toBeUndefined();
+    await expect.poll(() => fallos.length).toBeGreaterThanOrEqual(2); fallos.length = 0;
     await page.goto('/privacidad/');
     expect(fallos).toEqual([]);
     await page.unrouteAll({ behavior: 'ignoreErrors' });   // una imagen a medias no debe tirar las demás pruebas
@@ -1165,7 +1173,7 @@ test.describe('Orar', () => {
       await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' });
       await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
       await hastaPerdon(page);
-      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
       const revisar = async () => {
         expect(await page.evaluate(async () => (await axe.run('#orar', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')))).toEqual([]);
         expect(await page.evaluate(() => { const c = document.querySelector('#ovC'); return Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth); })).toBeLessThanOrEqual(0);
@@ -1433,7 +1441,7 @@ test.describe('Novenas: rezarla a solas', () => {
       await abrir(page, { hoy: dia(3) });
       await expect(fila(page)).toBeVisible(); await page.waitForTimeout(400);   // como auditar(): sin animaciones a medias
       const b = await fila(page).boundingBox(); expect(b.height).toBeGreaterThanOrEqual(44); expect(b.x + b.width).toBeLessThanOrEqual(360);
-      await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+      await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
       // Solo lo nuevo (el bloque «Orar» y la capa): la portada entera ya se audita en «Accesibilidad».
       const fallos = async sel => page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')), sel);
       expect(await fallos('#orarHome'), 'Hoy').toEqual([]);
@@ -1874,7 +1882,7 @@ test.describe('Mis intenciones y Santo Rosario en la portada', () => {
 test.describe('Accesibilidad', () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(600); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(600); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -2531,7 +2539,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
     await conLista(page, [...TRES, { n: 'Electroencefalogramas pendientes de Ana', m: 'Que todo salga bien y no tenga que volver al hospital' }, { n: 'Marta', m: '', g: '2026-12-01' }]);
     await abrir(page);
-    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
     const bien = async (sel, donde) => {
       await page.waitForTimeout(300);
       expect(await page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(' | ')), sel), donde).toEqual([]);
@@ -2659,6 +2667,71 @@ test.describe('Lo de hoy y lo de ayer', () => {
     await page.locator('.ov-add').getByLabel('Pido por').fill('luis'); await page.locator('.ov-add button').click();
     await expect(page.locator('#toast')).toHaveText('Ya la tienes en la lista.');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
+  });
+});
+
+test.describe('Seguir donde lo dejaste', () => {
+  const orarA = (page, p) => page.evaluate(async p => { await abrirOrar(5); paso(orar.pasos.indexOf(p)); }, p);
+  const auditarCapa = async page => { const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze(); expect(r.violations.map(v => v.id)).toEqual([]); };
+
+  test('Rosario: al volver el mismo día sigue en su misterio y su cuenta, aunque se cierre la app', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page);
+    await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');
+    for (let k = 0; k < 4; k++) await page.click('.rs-tap');
+    await page.reload(); await page.click('.orar-rosario');
+    await expect(page.locator('#ovC h2')).toHaveText('Aquí sigue tu Rosario.'); await expect(page.locator('#ovC h2')).toBeFocused();
+    await expect(page.locator('#ovC')).toContainText('Lo dejaste en el tercer misterio.');
+    await page.waitForTimeout(700); await auditarCapa(page);
+    for (const n of ['Seguir desde ahí', 'Empezar de nuevo']) { const b = page.getByRole('button', { name: n }); await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44); }
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('#ovPaso')).toContainText('Tercer misterio');
+    expect(await page.evaluate(() => orar.rosario.cuenta)).toEqual([0, 0, 4, 0, 0]);
+    await expect(page.locator('#ovSig')).toBeVisible();
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');   // al terminarlo ya no queda nada a medias
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+  });
+
+  test('Rosario: «Empezar de nuevo» empieza de cero; al día siguiente no queda nada', async ({ page }) => {
+    await abrir(page);
+    const dejar = async () => { await page.click('#ovSig'); await page.click('#ovSig'); await page.click('.rs-tap'); await page.keyboard.press('Escape'); await page.evaluate(() => cerrarOrar()); };
+    await page.click('.orar-rosario'); await dejar();
+    await page.click('.orar-rosario'); await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('#ovC h2')).toContainText('Misterios'); expect(await page.evaluate(() => orar.rosario.cuenta)).toEqual([0, 0, 0, 0, 0]);
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    await dejar(); expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).not.toBeNull();
+    await page.clock.setFixedTime(new Date(HOY.getTime() + 864e5)); await page.reload();
+    await expect(page.locator('.orar-rosario')).toBeVisible({ timeout: 20000 });
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+  });
+
+  test('Orar: sigue en el paso donde se dejó, con el tiempo elegido entonces; al terminar no queda nada', async ({ page }) => {
+    await abrir(page);
+    await orarA(page, 'temas'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2)); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);   // antes de «La Palabra» no hay nada que seguir
+    await page.evaluate(() => cerrarOrar());
+    await orarA(page, 'hoy'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2));
+    await expect(page.locator('#ovC')).toContainText('La dejaste en «Para hoy».');
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Para hoy'); expect(await page.evaluate(() => orar.min)).toBe(5);
+    await page.click('#ovSig'); await page.click('#ovSig');
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    // Cerrar el día no se mezcla con la oración de la mañana
+    await page.evaluate(() => cerrarOrar()); await orarA(page, 'rezo'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2, true)); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+  });
+
+  test('lo guardado que no tiene sentido se ignora', async ({ page }) => {
+    await abrir(page);
+    for (const x of ['"x"', '{"dia":"HOY","rosario":{"tipo":"nada","m":9}}', '{"dia":"HOY","rosario":{"tipo":"gozosos","m":2,"cuenta":[1,99]},"orar":{"p":"final"}}']) {
+      await page.evaluate(x => localStorage.setItem('pl-a-medias', x.replace('HOY', todayISO())), x);
+      await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+      await page.evaluate(() => cerrarOrar());
+    }
   });
 });
 
@@ -2938,14 +3011,32 @@ test.describe('La capilla', () => {
     await expect.poll(() => page.evaluate(() => speechSynthesis.leidos)).toBeGreaterThan(0);
   });
 
-  test('el script de Google no se carga al abrir la app, solo al invitar a unirse', async ({ page }) => {
+  test('el código de Google no se carga hasta marcar las dos casillas', async ({ page }) => {
     const google = []; page.on('request', r => { if (r.url().includes('accounts.google.com')) google.push(r.url()); });
     await servidor(page);
     await abrir(page, { ruta: '/?capilla=1' });
     await page.waitForTimeout(300);
     expect(google).toEqual([]);
     await abrirCapilla(page);
-    await expect.poll(() => google.length).toBeGreaterThan(0);
+    await expect(page.locator('#capEdad')).toBeVisible();
+    await page.click('#gsiEspera'); await page.check('#capEdad'); await page.waitForTimeout(300);
+    expect(google).toEqual([]);   // leer la invitación, o marcar solo una, no avisa a Google
+    await page.check('#capConsiento');
+    await expect(page.locator('#gsiBtn')).toBeVisible(); expect(google.length).toBeGreaterThan(0);
+  });
+
+  test('si Google no carga, lo dice sin perder las casillas y se puede volver a intentar', async ({ page }) => {
+    let red = false, veces = 0;
+    await servidor(page);
+    await page.route('https://accounts.google.com/gsi/client', r => { veces++; red ? r.fulfill({ body: GSI, contentType: 'text/javascript' }) : r.abort(); });
+    await abrir(page, { ruta: '/?capilla=1' });
+    await abrirCapilla(page);
+    await page.check('#capEdad'); await page.check('#capConsiento');
+    await expect(page.locator('#gsiHueco')).toContainText(SIN_RED);
+    await page.waitForTimeout(400); expect(veces).toBe(1);   // no insiste solo
+    await expect(page.locator('#capEdad')).toBeChecked(); await expect(page.locator('#capConsiento')).toBeChecked();
+    red = true; await page.getByRole('button', { name: 'Volver a intentarlo' }).click();
+    await expect(page.locator('#gsiBtn')).toBeVisible(); await expect(page.locator('#gsiHueco')).not.toContainText('Sin conexión');
   });
 
   test('la invitación no promete avisos que todavía no existen', async ({ page }) => {
@@ -3071,7 +3162,7 @@ test.describe('La capilla', () => {
 
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(500); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(500); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -4038,7 +4129,7 @@ test.describe('La capilla · peticiones', () => {
     // Se mira la pantalla ya quieta: los pasos de la oración entran con un fundido de un segundo, y a medias el texto aún está tenue.
     await page.waitForTimeout(400);
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
-    await page.addScriptTag({ content: AXE });
+    await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -4097,6 +4188,23 @@ test.describe('La capilla · peticiones', () => {
     await auditar(page, 'rosario: final con la familia');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden();
+  });
+
+  test('Rosario a medias: lo elegido de la familia no se pierde, ni se guardan sus textos en el móvil', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/rosario/ofrecido': { estado: 200, datos: { velas: 1, gracias: 0 } } });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Elegir qué ofrecer' }).click();
+    await page.getByRole('button', { name: 'Por mi padre, que está ingresado' }).click();
+    await page.click('#ovSig'); await page.click('#ovSig');
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).not.toContain('padre');
+    await page.evaluate(() => cerrarOrar()); await page.evaluate(() => abrirRosario());
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('.rs-fam-ofr')).toHaveText('Y por la familia: «Por mi padre, que está ingresado»');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ pide: [5] }]);
   });
 
   test('RU-10: «Por todo lo que pide la familia» y «Ver todas»', async ({ page }) => {
@@ -5751,7 +5859,7 @@ test.describe('La capilla · avisos al móvil', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -5989,7 +6097,7 @@ test.describe('La capilla · Rosario viviente', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -6104,6 +6212,20 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.locator('.ros-cuenta-btn')).toHaveCount(12);
   };
   const rezarTodas = async page => { for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click(); };
+
+  test('tu misterio a medias: se sigue en la misma cuenta, o se empieza de nuevo', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page);
+    for (let k = 0; k < 5; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
+    const volver = async () => { await page.evaluate(() => capAtras()); await page.getByRole('button', { name: 'Rezar mi misterio' }).click(); await expect(cap(page)).toContainText('Aquí sigue tu misterio.'); };
+    await volver(); await expect(cap(page)).toContainText('Lo dejaste en: Avemaría 5 de 10.');
+    const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#capilla').analyze(); expect(r.violations.map(v => v.id)).toEqual([]);
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(5); await expect(page.locator('.ros-paso')).toContainText('5 de 12');
+    await volver(); await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('.ros-cuenta-btn')).toHaveCount(12); await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+  });
 
   test('la escena del misterio', async ({ page }) => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
@@ -6813,7 +6935,7 @@ test.describe('La capilla · Novenas', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -7510,7 +7632,7 @@ test.describe('Mudanza', () => {
     await servirAntigua(page);
     await abrir(page, { ruta: ANTIGUA });
     await page.waitForTimeout(700);
-    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
     const fallos = await page.evaluate(async () => (await axe.run('#mudanza', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
     expect(fallos).toEqual([]);
     const b = await page.locator('#mudanza a').boundingBox();
