@@ -12,7 +12,7 @@ function buildSection(s, k, o = {}) {
   if (s.antiphon) sec.append(elx('p', 'ant', 'R. ' + s.antiphon));
   const di = s.kind === 'prose' ? s.body.findIndex((p, i) => i < 2 && p.length > 50 && /^[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p)) : -1;
   if (s.kind === 'prose') s.body.forEach((p, j) => sec.append(elx('p', j === di ? 'first' : null, p)));
-  else s.body.forEach(st => { const d = elx('div', 'st'); st.forEach((ln, j) => { const sp = elx('span', null, ln); if (s.antiphon && j === st.length - 1) { sp.append(' '); sp.append(elx('em', null, 'R.')); } d.append(sp); }); sec.append(d); });
+  else s.body.forEach(st => { const d = elx('div', 'st'); st.forEach(ln => d.append(elx('span', null, ln))); sec.append(d); if (s.antiphon) sec.append(elx('p', 'ant ant-r', s.antiphon)); });   // la respuesta entera tras cada estrofa, como al escucharlo (idea de Borja, A30)
   return sec;
 }
 

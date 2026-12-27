@@ -126,10 +126,10 @@ body.leyendo .mudanza,body.en-capilla .mudanza{display:none}
 .read p.first::first-letter{float:left;font:500 3.4em/.82 Fraunces,Georgia,serif;color:var(--rub);margin:.08em .1em 0 0}
 .read h3{font:italic 500 25px/1.2 Fraunces,Georgia,serif;margin:0 0 6px;text-wrap:balance}
 .read .ref{font:500 14px Inter,sans-serif;color:var(--mute);margin:0 0 12px}
-.read .ant{font:600 18px/1.45 Fraunces,Georgia,serif;color:var(--rub);margin:0 0 12px}
+.read .ant{font:600 var(--fs)/1.45 Fraunces,Georgia,serif;color:var(--rub);margin:0 0 12px}
 .read p,.read .st{font:400 19px/1.65 Fraunces,Georgia,serif;margin:0 0 12px;max-width:66ch}
 .read .st span{display:block;padding-left:1.2em;text-indent:-1.2em}
-.read .st em{font-style:normal;font-weight:600;color:var(--rub)}
+.read .ant-r{font-size:calc(var(--fs) * .8);font-weight:500;margin:-6px 0 18px}
 .read .src{font-size:14px;color:var(--mute);margin-top:22px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:6px max(2vw,8px) calc(4px + env(safe-area-inset-bottom))!important;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
 /* Barra de navegación inferior */

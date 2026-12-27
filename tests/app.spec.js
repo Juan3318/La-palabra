@@ -240,6 +240,23 @@ test.describe('Lectura', () => {
     await expect(page.locator('#title')).toHaveText('Miércoles 2');
   });
 
+  test('el salmo repite la respuesta entera tras cada estrofa, más pequeña, y crece con la letra; también en WhatsApp', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const s = diaVisto().masses[0].sections.find(x => x.name.startsWith('Salmo'));
+      s.body = [...s.body, ['Otra estrofa,', 'con dos versos.']];   // el salmo de ejemplo solo trae una
+      const sec = buildSection(s, 0), wa = whatsappText();
+      const caja = document.createElement('div'); caja.className = 'read'; caja.append(sec); document.body.append(caja);
+      return { estrofas: s.body.length, tras: [...sec.querySelectorAll('.st')].map(e => e.nextElementSibling.textContent === s.antiphon), texto: sec.textContent,
+        letra: getComputedStyle(sec.querySelector('.ant-r')).fontSize, wa: wa.split(`_${s.antiphon}_`).length - 1, suelta: / \*R\.\*/.test(wa) };
+    });
+    expect(r.estrofas).toBeGreaterThan(1); expect(r.tras).toEqual(Array(r.estrofas).fill(true));
+    expect(r.texto.match(/R\./g)).toHaveLength(1);   // solo la primera, que dice cuál es la respuesta
+    expect(r.wa).toBe(r.estrofas); expect(r.suelta).toBe(false);
+    expect(parseFloat(r.letra)).toBeCloseTo(26 * .8, 1);   // de apoyo: más pequeña que el salmo (Juan, 27 dic)
+  });
+
   // T37: sin las lecturas de hoy, la app sigue sirviendo y no enseña otro día como si fuera hoy (boceto aprobado, A32)
   const FEBRERO = new Date('2027-02-03T10:00:00+01:00');
   test('faltan las de hoy: enseña la fecha de hoy, lo dice y deja rezar y ver el santo', async ({ page }) => {
@@ -330,7 +347,7 @@ test.describe('Firma', () => {
   test('«jtrifón» va en negrita en todos los sitios de la página', async ({ page }) => {
     await abrir(page);
     const pesos = await page.locator('.firma', { hasText: 'jtrifón' }).evaluateAll(es => es.map(e => getComputedStyle(e).fontWeight));
-    expect(pesos).toEqual(['700', '700', '700']);   // aviso de lecturas, página vacía y pie
+    expect(pesos).toEqual(['700']);   // el pie: el aviso y la página vacía dejaron de existir con la A32
   });
 
   for (const tema of ['claro', 'noche']) for (const letra of ['normal', 'al máximo']) test(`el pie cabe a 360 px, sin partir líneas (${tema}, letra ${letra})`, async ({ page }) => {
