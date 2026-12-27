@@ -240,7 +240,7 @@ El Rosario viviente, la novena en comunidad y el Rosario en directo son tres for
 
 **Fase 2, parte 1: novedades y reacciones (decidido con Juan el 17 dic 2026).** Orden de la Fase 2: 1) novedades y reacciones, 2) Rosario viviente, 3) novenas. No habrá memoria de gracias esta Navidad (La capilla se estrenó el 15 y no hay acciones de gracias suficientes); la primera será en Pascua.
 - **«Contar cómo va» y «Dar gracias» al mismo nivel** (decisión de Juan): uno junto al otro, con el mismo aspecto; ninguno destaca.
-- **WhatsApp como icono** (decisión de Juan): el círculo verde que ya usa «Compartir», de 48 px, con el nombre «Decírselo por WhatsApp» para el lector de pantalla.
+- **WhatsApp como icono** (decisión de Juan; sustituida el 27 dic por el botón «Decírselo a…», ver 7.6): el círculo verde que ya usa «Compartir», de 48 px, con el nombre «Decírselo por WhatsApp» para el lector de pantalla.
 - **«Contar cómo va»** en la propia petición, junto a «Cambiar el texto» (que sigue sustituyendo el texto sin avisar). Cada novedad se añade debajo con su fecha, sin borrar las anteriores; se puede contar varias veces. Solo su autor. Si la petición va sin nombre, la novedad también.
 - **Aviso al móvil (decisión de Juan): a todas las personas que ven la petición**, hayan encendido vela o no, respetando la preferencia de cada uno («Solo lo que me piden a mí» cuenta si la petición iba a esa persona) y el silencio nocturno. Texto: «María cuenta cómo va 🙏» o «Alguien de la familia cuenta cómo va»; nunca el texto de la novedad en la pantalla de bloqueo. [propuesta de Claude] También entra en «Para ti» y en el número del icono.
 - Quien ve la petición lee las novedades dentro, de la más reciente a la más antigua. En la lista, solo «Hay novedades · 17 dic».
@@ -256,6 +256,15 @@ Botón junto a «Rezo por» que abre WhatsApp con un mensaje ya escrito, editabl
 - Acción de gracias: «🙌 ¡Qué alegría, María! Damos gracias a Dios contigo ✨🙏»
 
 No aparece en peticiones sin nombre.
+
+**Cambio aprobado por Juan el 27 dic 2026 (programado el mismo día, tarea T46 del plan, adelantada por decisión de Juan).** Origen: Borja creyó que el icono servía para compartir, y el mensaje no decía a qué respondía. Sustituye a «WhatsApp como icono» (17 dic, 7.5) y a los tres textos de arriba:
+- Botón ancho con el icono verde y texto visible: **«Decírselo a María»** (el nombre de quien escribió).
+- Petición: «🙏 María, he leído tu petición del 26 de diciembre en La capilla y te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️»
+- Novedad: «❤️ Gracias por contarnos cómo va, María. He leído en La capilla lo que escribiste el 26 de diciembre. Seguimos rezando contigo 🙏»
+- Acción de gracias: «🙌 ¡Qué alegría, María! He leído tu acción de gracias del 26 de diciembre en La capilla. Damos gracias a Dios contigo ✨🙏»
+- **Nunca se copia lo que escribió la otra persona**: WhatsApp deja enviarlo a cualquiera, y lo compartido llega solo a quien se eligió.
+- Sigue sin aparecer en lo propio ni en lo que va sin nombre.
+- Bocetos: `img/decirselo-a-1.webp` (botón y mensajes) y `img/decirselo-a-2.webp` (cómo está hoy, modo noche y letra al máximo).
 
 ### 7.7 Memoria de gracias
 - Personal: cada uno recibe **la suya**, con las acciones de gracias que ha podido ver.

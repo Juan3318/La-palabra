@@ -4808,28 +4808,48 @@ test.describe('La capilla · peticiones', () => {
     expect(recibido.find(x => x.clave === 'PUT /api/reacciones').cuerpo).toBe('{"gracias":9,"r":"gracias"}');
   });
 
-  test('WhatsApp: icono con nombre y el texto ya escrito; no en lo anónimo ni en lo propio', async ({ page }) => {
+  test('WhatsApp: «Decírselo a» con el nombre; el mensaje dice a qué responde sin copiarlo; no en lo anónimo ni en lo propio', async ({ page }) => {
     await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA },
       'GET /api/peticiones/6': { estado: 200, datos: { ...LISTA[1], novedades: [NOV(50, 'Mejor')] } },
       'GET /api/peticiones/8': { estado: 200, datos: { ...MIA, novedades: [NOV(40, 'Algo', { reacciones: [] })] } } });
     await page.addInitScript(() => { window.open = u => { window.__abierto = u; return null; }; });
     await entrarEnCapilla(page); await abrirDeMaria(page);
-    const wa = page.getByRole('button', { name: 'Decírselo por WhatsApp' });
+    const wa = page.getByRole('button', { name: 'Decírselo a María por WhatsApp' });
     await expect(wa).toHaveCount(3);   // la petición y sus dos novedades
+    await expect(wa.first()).toHaveText('Decírselo a María');
+    const dia = iso => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+    const mensaje = async () => decodeURIComponent((await page.evaluate(() => window.__abierto)).split('text=')[1]);
     await wa.nth(1).click();
     const url = await page.evaluate(() => window.__abierto);
     expect(url.startsWith('https://wa.me/?text=')).toBe(true);
-    expect(decodeURIComponent(url.split('text=')[1])).toBe('❤️ Gracias por contarnos, María. Seguimos rezando contigo 🙏');
+    const segunda = [...DE_MARIA.novedades].sort((a, b) => b.creada_en.localeCompare(a.creada_en))[1];
+    expect(await mensaje()).toBe(`❤️ Gracias por contarnos cómo va, María. He leído en La capilla lo que escribiste el ${dia(segunda.creada_en)}. Seguimos rezando contigo 🙏`);
     await wa.first().click();
-    expect(decodeURIComponent((await page.evaluate(() => window.__abierto)).split('text=')[1])).toContain('María, te tengo presente en mi oración');
+    expect(await mensaje()).toBe(`🙏 María, he leído tu petición del ${dia(DE_MARIA.creada_en)} en La capilla y te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️`);
+    // Lo que escribió la otra persona nunca sale de La capilla.
+    for (const t of [DE_MARIA.texto, ...DE_MARIA.novedades.map(n => n.texto)]) expect(await mensaje()).not.toContain(t);
     await page.getByRole('button', { name: 'Volver', exact: true }).click();
     await page.locator('.cap-tarjeta').nth(1).getByRole('button', { name: 'Ver la petición' }).click();
     await expect(page.locator('.cap-novedad')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Decírselo por WhatsApp' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Decírselo a/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Volver', exact: true }).click();
     await page.locator('.cap-tarjeta').nth(3).getByRole('button', { name: 'Ver la petición' }).click();
     await expect(page.locator('.cap-novedad')).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Decírselo por WhatsApp' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Decírselo a/ })).toHaveCount(0);
+  });
+
+  test('WhatsApp en una acción de gracias: usa el día en que se dieron las gracias', async ({ page }) => {
+    const gracias = { ...LISTA[4], autor: 'Juan', mia: false, creada_en: '2026-12-02T10:00:00.000Z', gracias_en: '2026-12-15T10:00:00.000Z', novedades: [], mi_reaccion: null };
+    await servidor(page, { 'GET /api/peticiones/9': { estado: 200, datos: gracias } });
+    await page.addInitScript(() => { window.open = u => { window.__abierto = u; return null; }; });
+    await entrarEnCapilla(page); await abrirLista(page);
+    await page.getByRole('button', { name: 'Gracias', exact: true }).click();
+    await page.locator('.cap-tarjeta').first().getByRole('button', { name: 'Ver la petición' }).click();
+    const wa = page.getByRole('button', { name: 'Decírselo a Juan por WhatsApp' });
+    await wa.click();
+    expect(decodeURIComponent((await page.evaluate(() => window.__abierto)).split('text=')[1]))
+      .toBe('🙌 ¡Qué alegría, Juan! He leído tu acción de gracias del 15 de diciembre en La capilla. Damos gracias a Dios contigo ✨🙏');
+    expect((await wa.boundingBox()).height).toBeGreaterThanOrEqual(44);
   });
 
   test('la lista marca «Hay novedades»', async ({ page }) => {
@@ -4912,7 +4932,7 @@ test.describe('La capilla · peticiones', () => {
     await servidor(page, { 'GET /api/peticiones/5': { estado: 200, datos: DE_MARIA }, 'PUT /api/reacciones': { estado: 200, datos: { r: 'acompano' } } });
     await entrarEnCapilla(page); await abrirDeMaria(page);
     await page.locator('.cap-novedad').first().getByRole('button', { name: 'Te acompaño' }).click();
-    await page.getByRole('button', { name: 'Decírselo por WhatsApp' }).first().click();
+    await page.getByRole('button', { name: 'Decírselo a María por WhatsApp' }).first().click();
     await expect.poll(() => enviados.map(u => new URL(u).searchParams.get('p'))).toEqual(expect.arrayContaining(['capilla-reaccion', 'capilla-whatsapp']));
     for (const u of enviados) { expect(u).not.toMatch(/planta|Mar%C3%ADa|María/); }
   });

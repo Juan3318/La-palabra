@@ -1181,9 +1181,10 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-reac-btn[aria-pressed=true]{background:var(--card);border-color:var(--cap-ink);box-shadow:inset 0 0 0 1px var(--cap-ink)}
 .cap-reac-e{display:inline-block;font-size:1.25em;line-height:1}
 .cap-reac-quien{margin:4px 0 0;font-size:15px;color:var(--mute)}
-.cap-wa{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
-.cap-wa svg{width:26px;height:26px}
-.cap-novedad>.cap-wa{display:flex;margin:8px 0 0 auto}
+.cap-wa{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:6px 16px 6px 8px;border-radius:26px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 17px Inter,system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.cap-wa>span{min-width:0}
+.cap-wa .cap-wa-ico{flex:none;width:40px;height:40px;border-radius:50%;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.cap-wa svg{width:23px;height:23px}
 
 /* Parte 2a (20 dic): número o «Nueva» en cada tarjeta, y lo nuevo en negrita dentro de ella */
 .cap-tarjeta.con-aviso{position:relative}

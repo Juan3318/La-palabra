@@ -302,7 +302,7 @@ CAP_PANTALLAS.detalle = d => {
     const llevar = p.mia || p.estado !== 'pide' ? null : capEl('button', { type: 'button', clase: 'btn link', texto: '+ Llevarla a mis intenciones', on: () => capLlevarAIntenciones(p) });
     // Una acción de gracias de otro se celebra con una reacción; quien la escribió ve quién reaccionó.
     const reac = p.estado === 'gracias' ? (p.mia ? capQuienReacciona(p.reacciones, p) : capReacciones({ gracias: p.id }, p.mi_reaccion)) : null;
-    const wa = capWaDe(p, p.estado === 'gracias' ? 'gracias' : 'peticion');
+    const wa = p.estado === 'gracias' ? capWaDe(p, 'gracias', p.gracias_en || p.creada_en) : capWaDe(p, 'peticion', p.creada_en);
     // Sin novedades no hay sección: replaceChildren pintaría «null» como texto.
     const mia = p.mia ? capMiPeticion(p) : {};
     // A los 14 días, la pregunta; sin respuesta, en reposo (capilla-reposo.js). «gracias»: se viene de tocar «Dar gracias» en la entrada.
