@@ -2624,6 +2624,29 @@ test.describe('Lo de hoy y lo de ayer', () => {
     expect(await page.evaluate(() => loDeAyer('2026-12-07'))).toEqual([]);
   });
 
+  test('Orar: al quitar una intención queda «Deshacer» en su sitio, y la devuelve tal como estaba', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.addInitScript(() => { localStorage.setItem('pl-fs', '26'); localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Ana' }, { n: 'la salud de Pepa', m: '' }, { n: 'Luis' }])); });
+    await abrir(page);
+    await page.evaluate(async () => { await abrirOrar(2); paso(orar.pasos.indexOf('rezo')); });
+    const filas = page.locator('.ov-lista li'), antes = await page.evaluate(() => JSON.stringify(misIntenciones()));
+    await page.getByRole('button', { name: 'Quitar de la lista: la salud de Pepa' }).click();
+    await expect(filas).toHaveCount(3); await expect(filas.nth(1)).toContainText('Has quitado «la salud de Pepa».');
+    expect(await page.evaluate(() => pidoPor().map(p => p.n))).toEqual(['Ana', 'Luis']);   // se quita de verdad: si no se deshace, no vuelve
+    const b = page.getByRole('button', { name: 'Deshacer: volver a poner la salud de Pepa' });
+    await expect(b).toBeFocused(); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.querySelector('#ovC')?.scrollWidth > innerWidth || document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('.ov-lista').analyze(); expect(r.violations.map(v => v.id)).toEqual([]);
+    await b.click();
+    expect(await page.evaluate(() => JSON.stringify(misIntenciones()))).toBe(antes);
+    await expect(filas.nth(1)).toContainText('la salud de Pepa'); await expect(page.locator('.ov-quitada')).toHaveCount(0);
+    // La última, y la única: el aviso también sale; y al añadir otra desaparece sin perder nada
+    for (const n of ['Luis', 'la salud de Pepa', 'Ana']) await page.getByRole('button', { name: `Quitar de la lista: ${n}` }).click();
+    await expect(filas).toHaveCount(1); await expect(filas.first()).toContainText('Has quitado «Ana».');
+    await page.fill('.ov-add input', 'Marta'); await page.click('.ov-add button');
+    await expect(page.locator('.ov-quitada')).toHaveCount(0); expect(await page.evaluate(() => pidoPor().map(p => p.n))).toEqual(['Marta']);
+  });
+
   test('«Rezo por» usa «Mis intenciones»: sin las agradecidas y sin repetidas', async ({ page }) => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Vieja', m: '', g: '2026-12-01' }, { n: 'Luis', m: '' }]));
