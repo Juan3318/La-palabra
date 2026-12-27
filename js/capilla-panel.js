@@ -159,6 +159,7 @@ function pAntes(campo) {
   const { antes } = panel.datos;
   if (!panel.eleccion.antes) return '';
   if (pSinDatos()) return 'Antes: sin datos de entonces';
+  if (PANEL_DELICADAS.has(campo) && antes[campo] == null) return '';
   const dif = pDif(campo);
   return `Antes: ${pNum(antes[campo])}` + (dif ? ` · ${dif}` : '');
 }
@@ -181,11 +182,16 @@ const PANEL_FILAS = [
   ['anonimas', 'Sin nombre'], ['retiradas', 'Retiradas por su autor'],
 ];
 
+// Las delicadas solo llegan de meses, trimestres y años ya terminados (worker/resumen.js, mesesCerrados).
+// Si no llegan, no se pinta una fila vacía: una frase dice cuándo se ven.
+const PANEL_DELICADAS = new Set(['activos', 'repiten', 'altas', 'bajas', 'solicitudes', 'anonimas', 'retiradas']);
+const pSeDa = campo => !(PANEL_DELICADAS.has(campo) && panel.datos.actual[campo] == null);
+
 /* ---------- pintar: tres preguntas, y lo demás en «Ver más detalle» ---------- */
 const pTarjeta = (id, titulo, ...dentro) => capEl('section', { clase: 'panel-tarjeta', 'aria-labelledby': id }, capEl('h3', { id, texto: titulo }), ...dentro.filter(Boolean));
 const pGrande = (cifra, texto) => capEl('p', { clase: 'panel-grande' }, capEl('b', { texto: cifra }), ' ' + texto);
 const pPista = texto => capEl('p', { clase: 'adm-pista', texto });
-const pFilas = filas => capEl('dl', { clase: 'panel-familia' }, ...filas.flatMap(([campo, texto]) =>
+const pFilas = filas => capEl('dl', { clase: 'panel-familia' }, ...filas.filter(([campo]) => pSeDa(campo)).flatMap(([campo, texto]) =>
   [capEl('dt', { texto }), capEl('dd', {}, capEl('b', { texto: pNum(panel.datos.actual[campo]) }), pAntesEl(campo))]));
 // Un desplegable que sigue abierto aunque se cambie de periodo.
 function pDesplegable(clave, titulo, ...dentro) {
@@ -230,8 +236,8 @@ function pSemanal() {
 }
 function pViva() {
   const { actual: a } = panel.datos;
-  // «menos de 3 personas»; en fechas a medida, esa cifra no se da.
-  const personas = a.activos == null ? [pPista('Cuántas personas han participado solo se sabe en semanas, meses, trimestres y años completos.')]
+  // «menos de 3 personas»; en semanas, fechas a medida y periodos sin terminar, esa cifra no se da.
+  const personas = a.activos == null ? [pPista('Cuántas personas han participado solo se dice de meses, trimestres y años ya terminados. Así ninguna cifra señala a nadie.')]
     : [pGrande(pNum(a.activos), 'personas'), capEl('p', { texto: 'han pedido, dado gracias o acompañado.' }), panel.eleccion.antes && capEl('p', {}, pAntesEl('activos'))];
   return pTarjeta('panelVivaT', '¿Está viva La capilla?', ...personas,
     pFilas([['solas', 'Peticiones'], ['rosarios', 'Rosarios entre todos'], ['novenas', 'Novenas por una intención'], ['gracias', 'Acciones de gracias']]), pSemanal());
@@ -253,7 +259,8 @@ function pintarPanel() {
   const { actual, datos_desde } = panel.datos;
   const familia = pTarjeta('panelFamT', '¿Cómo está la familia?', pGrande(pNum(actual.miembros), actual.miembros === 1 ? 'miembro' : 'miembros'),
     panel.eleccion.antes && capEl('p', {}, pAntesEl('miembros')),
-    pFilas([['altas', 'Altas'], ['bajas', 'Bajas'], ...(actual.repiten == null ? [] : [['repiten', 'Ya participaron el periodo anterior']])]));
+    pFilas([['altas', 'Altas'], ['bajas', 'Bajas'], ['repiten', 'Ya participaron el periodo anterior']]),
+    !pSeDa('altas') && pPista('Las altas y las bajas, solo de meses, trimestres y años ya terminados.'));
   const detalle = capEl('section', { clase: 'panel-tarjeta', 'aria-label': 'Más detalle' }, pDesplegable('detalle', 'Ver más detalle', pFilas([
     ['velas', 'Velas encendidas'], ['presentes', 'Avisos de «te tengo presente»'], ['novedades', 'Novedades contadas'], ['reacciones', 'Reacciones'],
     ['respuestas', 'Peticiones con respuesta'], ['dias_respuesta', 'Días hasta dar gracias (mediana)'],
@@ -271,7 +278,7 @@ function panelFiltros(abrir) {
 /* ---------- exportar ---------- */
 function panelTabla() {
   const { actual, antes } = panel.datos, conAntes = !!panel.eleccion.antes, sinDatos = conAntes && pSinDatos();
-  return PANEL_FILAS.map(([campo, texto]) => {
+  return PANEL_FILAS.filter(([campo]) => pSeDa(campo)).map(([campo, texto]) => {
     const fila = [texto, pNum(actual[campo])];
     if (conAntes) fila.push(sinDatos ? 'sin datos' : pNum(antes[campo]), sinDatos ? '' : pDif(campo));
     return fila;
@@ -374,7 +381,7 @@ function descargarCsv() {
   const limpia = v => /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
   // En la hoja, la diferencia va como número (sin «+» ni porcentaje), para poder calcular con ella.
   const { actual, antes } = panel.datos, sinDatos = el.antes && pSinDatos();
-  const filas = PANEL_FILAS.map(([campo, texto]) => {
+  const filas = PANEL_FILAS.filter(([campo]) => pSeDa(campo)).map(([campo, texto]) => {
     const a = actual[campo], f = [texto, pNum(a)];
     if (el.antes) {
       const b = sinDatos ? null : antes[campo];

@@ -111,7 +111,17 @@ const dias = (a, b) => (Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00
 const TIPOS = new Set(['semana', 'mes', 'trimestre', 'año']);
 const POCO = v => (typeof v === 'number' && v < 3 ? 'menos-de-3' : v);   // cifras de personas: nunca por debajo de 3
 
+// Las cifras delicadas (cuántas personas, altas, bajas, sin nombre…) solo se dan por meses, trimestres y años ya
+// terminados (Juan, 27 dic 2026). Con dos periodos casi iguales, restando se sabría qué pasó en un solo día.
+// Se comprueba aquí, con las fechas, y no se confía en el «tipo» que mande la pantalla.
+export function mesesCerrados(desde, hasta, hoy = hoyMadrid()) {
+  if (!desde.endsWith('-01') || hasta > hoy) return false;
+  const [y, m] = desde.split('-').map(Number);
+  return [1, 3, 12].some(n => (m - 1) % n === 0 && hasta === texto(y, m + n, 1));
+}
+
 async function totales(env, tipo, desde, hasta) {
+  const cerrado = mesesCerrados(desde, hasta), delicada = v => (cerrado && v != null ? POCO(v) : null);
   const suma = await env.DB.prepare(`SELECT COALESCE(SUM(peticiones),0) peticiones, COALESCE(SUM(gracias),0) gracias, COALESCE(SUM(respuestas),0) respuestas,
       COALESCE(SUM(velas),0) velas, COALESCE(SUM(presentes),0) presentes, COALESCE(SUM(solicitudes),0) solicitudes,
       COALESCE(SUM(altas),0) altas, COALESCE(SUM(bajas),0) bajas, COALESCE(SUM(a_familia),0) a_familia, COALESCE(SUM(a_grupo),0) a_grupo,
@@ -121,12 +131,12 @@ async function totales(env, tipo, desde, hasta) {
   // Lo del periodo entero: el guardado si el periodo natural ya se cerró; si no, calculado ahora.
   let p = tipo ? await env.DB.prepare('SELECT activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso FROM resumen_periodo WHERE tipo = ? AND inicio = ? AND fin = ?').bind(tipo, desde, hasta).first() : null;
   if (!p) p = await calcularPeriodo(env, desde, hasta);
-  return { desde, hasta, ...suma, altas: POCO(suma.altas), bajas: POCO(suma.bajas), solicitudes: POCO(suma.solicitudes),
-    anonimas: POCO(suma.anonimas), retiradas: POCO(suma.retiradas),
-    activos: tipo ? POCO(p.activos) : null,   // en fechas a medida no se da: solo en periodos naturales completos
+  return { desde, hasta, ...suma, altas: delicada(suma.altas), bajas: delicada(suma.bajas), solicitudes: delicada(suma.solicitudes),
+    anonimas: delicada(suma.anonimas), retiradas: delicada(suma.retiradas),
+    activos: delicada(p.activos),
     miembros: p.miembros, peticiones_vistas: p.peticiones_vistas, peticiones_recientes: p.peticiones_recientes || 0, peticiones_con_vela: p.peticiones_con_vela, horas_primera_vela: p.horas_primera_vela,
     dias_respuesta: p.dias_respuesta ?? null, con_3_personas: p.con_3_personas ?? null, horas_paso: p.horas_paso ?? null,
-    repiten: tipo && p.repiten != null ? POCO(p.repiten) : null };   // como «activos»: solo en periodos naturales
+    repiten: delicada(p.repiten) };
 }
 
 export async function datosPanel(env, q) {
