@@ -13,12 +13,20 @@ const TEMAS_ORAR = [
 ];
 // «Y cómo estás»: van en su propia línea, aparte de las nueve de arriba. Son temas como los demás.
 // 'perdon' es aquí un tema; no tiene que ver con el paso 'perdon' de «Cerrar el día».
+// La alegría va la primera: no todo son penas (Juan, 27 dic 2026).
 const ESTADOS_ORAR = [
-  ['cansancio', 'Con cansancio'], ['tristeza', 'Con tristeza'], ['soledad', 'Con soledad'], ['perdon', 'Con necesidad de perdón'],
+  ['alegria', 'Con alegría'], ['cansancio', 'Con cansancio'], ['tristeza', 'Con tristeza'], ['soledad', 'Con soledad'], ['perdon', 'Con necesidad de perdón'],
 ];
 // Cómo se dicen al ofrecer el Rosario: «Mi cansancio» en las listas y «Lo ofreces por tu cansancio» en el misterio
-const ESTADO_ROSARIO = { cansancio: 'cansancio', tristeza: 'tristeza', soledad: 'soledad', perdon: 'necesidad de perdón' };
+const ESTADO_ROSARIO = { alegria: 'alegría', cansancio: 'cansancio', tristeza: 'tristeza', soledad: 'soledad', perdon: 'necesidad de perdón' };
 const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
+// La pregunta que se ve en cada línea vacía. Cortas, para que quepan enteras a 360 px con la letra al máximo
+const PREGUNTA_ORAR = {
+  trabajo: '¿Qué tienes hoy?', estudios: '¿Qué tienes hoy?', salud: '¿Por quién pides?', familia: '¿Por quién pides?', amigos: '¿Por quién pides?',
+  decision: '¿Qué te toca decidir?', preocupa: '¿Qué te preocupa?', gracias: '¿Por qué das gracias?', duelo: '¿A quién recuerdas?',
+  alegria: '¿Qué te alegra hoy?', cansancio: '¿Qué te cansa?', tristeza: '¿Qué te entristece?', soledad: '¿A quién echas de menos?',
+};
+const MAX_CONCRETAR = 140;
 const TEMA_GENERICO = {
   trabajo: 'Pon en manos del Señor tu trabajo de hoy: lo que te ilusiona y lo que te cuesta. Pídele hacerlo con paz y con amor.',
   estudios: 'Pon en manos del Señor tus estudios de hoy: lo que te cuesta entender, los exámenes, los nervios. Pídele constancia y calma.',
@@ -30,6 +38,7 @@ const TEMA_GENERICO = {
   gracias: 'Da gracias por tres cosas buenas de estos días, aunque sean pequeñas.',
   duelo: 'Pon en manos de Dios a quien ya no está. Él guarda su vida, y a ti te consuela.',
   // Los estados de ánimo no están en data/meditaciones: siempre se usa este texto
+  alegria: 'Trae también tu alegría. Jesús quiso que su alegría estuviera en nosotros. Disfrútala con Él, y piensa con quién podrías compartirla hoy.',
   cansancio: 'Trae también tu cansancio. No tienes que rezar bien ni tener ganas: basta con estar. Deja que hoy sea Él quien te sostenga.',
   tristeza: 'No tienes que esconder la tristeza delante de Dios. Jesús también lloró. Déjate acompañar por Él y por alguien que te quiera.',
   soledad: 'Dile al Señor que te pesa la soledad, así, con esas palabras. Él está contigo. Y piensa a quién podrías llamar hoy.',
@@ -46,6 +55,7 @@ const PETICION = {
   preocupa: 'Señor, dejo en tus manos lo que me preocupa. Haz tú lo que yo no puedo.',
   gracias: 'Señor, gracias por todo lo bueno que me has dado.',
   duelo: 'Señor, dale el descanso eterno a quien echo de menos, y consuélame con la esperanza del encuentro.',
+  alegria: 'Señor, gracias por esta alegría. Enséñame a cuidarla y a llevarla a quien hoy la necesite.',
   cansancio: 'Señor, te doy mi cansancio. Dame descanso y fuerza para lo que toca hoy.',
   tristeza: 'Señor, quédate conmigo en esta tristeza. Que no me falte tu consuelo.',
   soledad: 'Señor, acompáñame en esta soledad y acércame a quien también la vive.',
@@ -161,7 +171,7 @@ async function abrirOrar(min, noche = false) {
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
-    ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: min === 10, iso: day.date, i: 0, t0: Date.now(), diaTemas: todayISO() });
+    ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: min === 10, iso: day.date, i: 0, t0: noche ? Date.now() : 0, diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
   orar.pasos = noche ? ['respira', 'noche', 'perdon', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
   contar(noche ? 'orar-noche' : 'orar-' + min);
@@ -197,7 +207,8 @@ addEventListener('popstate', () => cerrarOrar(true));
 
 /* La vela se consume en el tiempo elegido: dice cuánto queda sin mostrar un reloj */
 function vela() {
-  const total = orar.min * 60_000, f = Math.min(1, (Date.now() - orar.t0) / total);
+  // Elegir y escribir lo que llevas no gasta tiempo de oración: la vela espera entera hasta «La Palabra» (t0 a cero)
+  const total = orar.min * 60_000, f = orar.t0 ? Math.min(1, (Date.now() - orar.t0) / total) : 0;
   $('#ovCera').style.height = (8 + 62 * (1 - f)) + 'px';
   const fin = $('#ovFin');
   if (orar.enSilencio) fin.hidden = true;   // nada interrumpe el silencio: el aviso espera al paso siguiente
@@ -236,42 +247,43 @@ function paso(i) {
     const sel = new Set(temasDeHoy());
     const ayerBox = t('div', 'ov-ayer'), box = t('div', 'ov-chips');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
+    const lineas = t('div', 'ov-concretar');   // lo que se escribe va justo debajo del grupo donde se ha tocado
     const rotulo = t('h3', 'ov-estados-t', 'Y cómo estás'), estados = t('div', 'ov-chips ov-estados');
     rotulo.id = 'ovEstadosT'; estados.setAttribute('role', 'group'); estados.setAttribute('aria-labelledby', rotulo.id);
     const botones = {};   // clave del tema → su botón, esté en el grupo que esté
-    const det = detalleOrar(), concretar = t('div', 'ov-concretar');
+    const det = detalleOrar(), lineasEstados = t('div', 'ov-concretar');
     // Al entrar se olvida lo escrito en temas sin elegir: al pulsarlos, la línea empieza vacía.
     // Se hace aquí y no al desmarcar, para que un toque sin querer no borre lo que se acaba de escribir
     Object.keys(det).forEach(k => { if (!sel.has(k)) delete det[k]; });
     guardar('pl-orar-detalle', det);
     // Si quieres, concreta cada cosa en una línea: volverá en «Rezo por» y al cerrar el día
     const pintaConcretar = () => {
-      concretar.innerHTML = '';
-      // «Con necesidad de perdón» no pide escribir nada, por delicadeza. Si ya había algo escrito, se ve para poder borrarlo
-      const ks = TODO_ORAR.map(x => x[0]).filter(k => sel.has(k) && (k !== 'perdon' || det[k]));
-      if (!ks.length) return;
-      concretar.append(elx('p', 'ov-mute izq peq', 'Si quieres, concreta. Lo pondrás en sus manos más adelante.'));
-      ks.forEach(k => {
-        const l = elx('label'); l.append(elx('span', null, nombreTema(k)));
-        const i = elx('input'); i.value = det[k] || ''; i.maxLength = 60; i.autocomplete = 'off';
-        i.placeholder = { salud: 'Por ejemplo: la operación de mi madre', duelo: 'Por ejemplo: el abuelo', trabajo: 'Por ejemplo: la reunión del lunes', estudios: 'Por ejemplo: el examen del viernes', gracias: 'Por ejemplo: que la operación salió bien' }[k] || 'Por ejemplo: por quién o por qué';
-        i.addEventListener('input', () => { det[k] = i.value.trim(); guardar('pl-orar-detalle', det); });
-        l.append(i); concretar.append(l);
+      alt.hidden = sel.size > 0;   // con algo elegido, «Nada en especial» lo borraría todo
+      [[TEMAS_ORAR, lineas], [ESTADOS_ORAR, lineasEstados]].forEach(([grupo, donde]) => {
+        donde.innerHTML = '';
+        // «Con necesidad de perdón» no pide escribir nada, por delicadeza. Si ya había algo escrito, se ve para poder borrarlo
+        grupo.map(x => x[0]).filter(k => sel.has(k) && (k !== 'perdon' || det[k])).forEach(k => donde.append(lineaConcretar(k, det)));
       });
+      const primera = [lineas, lineasEstados].find(d => d.firstChild);   // se dice una vez, no en cada grupo
+      if (primera) primera.append(elx('p', 'ov-mute izq peq', 'Escribe solo si quieres. Se guarda en tu móvil y nadie más lo ve.'));
     };
     const opcion = donde => ([k, nom]) => {
       const b = elx('button', null, nom); b.setAttribute('aria-pressed', sel.has(k));
-      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); marcarTemasHoy([...sel]); pintaConcretar(); repintarAyer.forEach(f => f()); });
+      b.addEventListener('click', () => { sel.has(k) ? sel.delete(k) : sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); marcarTemasHoy([...sel]); pintaConcretar(); repintarAyer.forEach(f => f()); if (sel.has(k)) verLinea(c, k); });
       donde.append(b); botones[k] = b;
     };
     TEMAS_ORAR.forEach(opcion(box)); ESTADOS_ORAR.forEach(opcion(estados));
+    alt.textContent = 'Nada en especial';
+    alt.onclick = () => { marcarTemasHoy([]); paso(orar.i + 1); };
     pintaConcretar();
     // Lo de la última oración: «Sigue» lo vuelve a marcar hoy; «Dar gracias» lo convierte en agradecimiento
     const refrescar = () => { Object.entries(botones).forEach(([k, b]) => b.setAttribute('aria-pressed', sel.has(k))); marcarTemasHoy([...sel]); guardar('pl-orar-detalle', det); pintaConcretar(); };
     const graciasDe = () => (det.gracias || '').split(' · ').filter(Boolean);
     const ayer = loDeAyer(orar.iso); repintarAyer.length = 0;
     if (ayer.length) {
-      ayerBox.append(elx('h3', 'k', 'Ayer pusiste en sus manos'));
+      // Puede ser de hace hasta siete días: «Ayer» solo se dice si fue ayer
+      const deAyer = ((diasOrados()[isoMas(orar.iso, -1)] || {}).temas || []).length > 0;
+      ayerBox.append(elx('h3', 'k', (deAyer ? 'Ayer' : 'La última vez') + ' pusiste en sus manos'));
       ayer.forEach(({ k, det: dtx }) => {
         const texto = dtx || nombreTema(k), fila = elx('div', 'ov-ayer-fila');
         const pinta = () => {
@@ -299,10 +311,9 @@ function paso(i) {
         pinta(); ayerBox.append(fila); repintarAyer.push(pinta);
       });
     }
-    alt.hidden = false; alt.textContent = 'Nada en especial';
-    alt.onclick = () => { marcarTemasHoy([]); paso(orar.i + 1); };
     sig.textContent = 'Seguir';
   } else if (p === 'palabra') {
+    if (!orar.t0) orar.t0 = Date.now();   // aquí empieza a contar el tiempo elegido
     t('p', 'ov-ev', `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
     pasoEvangelio(c, med.frase);
     sig.textContent = 'Meditar';
@@ -370,6 +381,36 @@ function paso(i) {
   orar.pasos.forEach((_, k) => dots.append(elx('i', k === orar.i ? 'on' : k < orar.i ? 'ya' : '')));
   if (!orar.enSilencio) $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
   requestAnimationFrame(() => { c.scrollTop = 0; const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+}
+
+/* Una línea para concretar un tema. Crece con lo escrito (lo hace el CSS con la copia de data-t), así que siempre se ve entero */
+function lineaConcretar(k, det) {
+  const l = elx('label'), caja = elx('span', 'ov-crece'), i = elx('textarea'), quedan = elx('span', 'ov-quedan');
+  l.dataset.k = k; quedan.setAttribute('aria-live', 'polite');
+  i.value = det[k] || ''; i.rows = 1; i.maxLength = MAX_CONCRETAR; i.autocomplete = 'off'; i.placeholder = PREGUNTA_ORAR[k] || '';
+  i.setAttribute('enterkeyhint', 'done');
+  const mide = () => {
+    caja.dataset.t = i.value;
+    const n = MAX_CONCRETAR - i.value.length;   // solo se avisa cuando queda poco
+    quedan.textContent = n > 20 ? '' : n > 0 ? 'Queda poco sitio.' : 'Ya no cabe más.';
+  };
+  i.addEventListener('input', () => {
+    if (/\n/.test(i.value)) i.value = i.value.replace(/\s*\n\s*/g, ' ');   // al pegar varias líneas, una sola frase
+    det[k] = i.value.trim(); guardar('pl-orar-detalle', det); mide(); acercar(l);   // al crecer, no se mete bajo el velo
+  });
+  i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); i.blur(); } });   // «Intro» cierra el teclado
+  mide(); caja.append(i); l.append(elx('span', null, nombreTema(k)), caja);
+  const f = elx('div', 'ov-linea'); f.append(l, quedan); return f;
+}
+/* Al elegir algo, su línea se acerca a la vista si ha quedado fuera. No se le da el foco: abriría el teclado sin pedirlo */
+function verLinea(c, k) {
+  const l = c.querySelector(`.ov-concretar [data-k="${k}"]`); if (!l) return;
+  $('#ovLive').textContent = `Debajo puedes escribir, si quieres. ${PREGUNTA_ORAR[k] || ''}`;
+  acercar(l);
+}
+function acercar(l) {
+  const c = $('#ovC'), falta = l.getBoundingClientRect().bottom - (c.getBoundingClientRect().bottom - 30);   // 30: el velo de abajo
+  if (falta > 0) c.scrollBy({ top: falta, behavior: menosMovimiento() ? 'auto' : 'smooth' });
 }
 
 /* La Palabra: la frase y, debajo, el Evangelio entero. En 10 minutos ya está abierto; en 2 y 5 lo abre un botón.
