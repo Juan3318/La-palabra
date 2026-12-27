@@ -7694,7 +7694,7 @@ test.describe('Mudanza', () => {
 
   test('solo se publica en lapalabradehoy.org: la antigua queda congelada con su aviso', () => {
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
-    expect([...yml.split('\njobs:')[1].matchAll(/^  ([\w-]+):$/gm)].map(m => m[1])).toEqual(['pruebas', 'publicar-cloudflare']);
+    expect([...yml.split('\njobs:')[1].matchAll(/^  ([\w-]+):$/gm)].map(m => m[1])).toEqual(['origen', 'pruebas', 'publicar-cloudflare']);
     expect(yml).not.toMatch(/deploy-pages|pages: write|id-token: write/);
   });
 
