@@ -2662,6 +2662,71 @@ test.describe('Lo de hoy y lo de ayer', () => {
   });
 });
 
+test.describe('Seguir donde lo dejaste', () => {
+  const orarA = (page, p) => page.evaluate(async p => { await abrirOrar(5); paso(orar.pasos.indexOf(p)); }, p);
+  const auditarCapa = async page => { const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze(); expect(r.violations.map(v => v.id)).toEqual([]); };
+
+  test('Rosario: al volver el mismo día sigue en su misterio y su cuenta, aunque se cierre la app', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page);
+    await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');
+    for (let k = 0; k < 4; k++) await page.click('.rs-tap');
+    await page.reload(); await page.click('.orar-rosario');
+    await expect(page.locator('#ovC h2')).toHaveText('Aquí sigue tu Rosario.'); await expect(page.locator('#ovC h2')).toBeFocused();
+    await expect(page.locator('#ovC')).toContainText('Lo dejaste en el tercer misterio.');
+    await page.waitForTimeout(700); await auditarCapa(page);
+    for (const n of ['Seguir desde ahí', 'Empezar de nuevo']) { const b = page.getByRole('button', { name: n }); await expect(b).toBeInViewport({ ratio: 1 }); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44); }
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('#ovPaso')).toContainText('Tercer misterio');
+    expect(await page.evaluate(() => orar.rosario.cuenta)).toEqual([0, 0, 4, 0, 0]);
+    await expect(page.locator('#ovSig')).toBeVisible();
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');   // al terminarlo ya no queda nada a medias
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+  });
+
+  test('Rosario: «Empezar de nuevo» empieza de cero; al día siguiente no queda nada', async ({ page }) => {
+    await abrir(page);
+    const dejar = async () => { await page.click('#ovSig'); await page.click('#ovSig'); await page.click('.rs-tap'); await page.keyboard.press('Escape'); await page.evaluate(() => cerrarOrar()); };
+    await page.click('.orar-rosario'); await dejar();
+    await page.click('.orar-rosario'); await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('#ovC h2')).toContainText('Misterios'); expect(await page.evaluate(() => orar.rosario.cuenta)).toEqual([0, 0, 0, 0, 0]);
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    await dejar(); expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).not.toBeNull();
+    await page.clock.setFixedTime(new Date(HOY.getTime() + 864e5)); await page.reload();
+    await expect(page.locator('.orar-rosario')).toBeVisible({ timeout: 20000 });
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+  });
+
+  test('Orar: sigue en el paso donde se dejó, con el tiempo elegido entonces; al terminar no queda nada', async ({ page }) => {
+    await abrir(page);
+    await orarA(page, 'temas'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2)); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);   // antes de «La Palabra» no hay nada que seguir
+    await page.evaluate(() => cerrarOrar());
+    await orarA(page, 'hoy'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2));
+    await expect(page.locator('#ovC')).toContainText('La dejaste en «Para hoy».');
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('#ovPaso')).toHaveText('Para hoy'); expect(await page.evaluate(() => orar.min)).toBe(5);
+    await page.click('#ovSig'); await page.click('#ovSig');
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+    // Cerrar el día no se mezcla con la oración de la mañana
+    await page.evaluate(() => cerrarOrar()); await orarA(page, 'rezo'); await page.evaluate(() => cerrarOrar());
+    await page.evaluate(() => abrirOrar(2, true)); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+  });
+
+  test('lo guardado que no tiene sentido se ignora', async ({ page }) => {
+    await abrir(page);
+    for (const x of ['"x"', '{"dia":"HOY","rosario":{"tipo":"nada","m":9}}', '{"dia":"HOY","rosario":{"tipo":"gozosos","m":2,"cuenta":[1,99]},"orar":{"p":"final"}}']) {
+      await page.evaluate(x => localStorage.setItem('pl-a-medias', x.replace('HOY', todayISO())), x);
+      await page.click('.orar-rosario'); await expect(page.getByRole('button', { name: 'Seguir desde ahí' })).toHaveCount(0);
+      await page.evaluate(() => cerrarOrar());
+    }
+  });
+});
+
 test.describe('Rosario: ofrecido por', () => {
   const DOM = new Date('2026-12-06T10:00:00+01:00');
   const DOS = () => { if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Luis', m: '' }, { n: 'Ana', m: '' }])); };
@@ -4115,6 +4180,23 @@ test.describe('La capilla · peticiones', () => {
     await auditar(page, 'rosario: final con la familia');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden();
+  });
+
+  test('Rosario a medias: lo elegido de la familia no se pierde, ni se guardan sus textos en el móvil', async ({ page }) => {
+    const recibido = await servidor(page, { 'POST /api/rosario/ofrecido': { estado: 200, datos: { velas: 1, gracias: 0 } } });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Elegir qué ofrecer' }).click();
+    await page.getByRole('button', { name: 'Por mi padre, que está ingresado' }).click();
+    await page.click('#ovSig'); await page.click('#ovSig');
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).not.toContain('padre');
+    await page.evaluate(() => cerrarOrar()); await page.evaluate(() => abrirRosario());
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('.rs-fam-ofr')).toHaveText('Y por la familia: «Por mi padre, que está ingresado»');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ pide: [5] }]);
   });
 
   test('RU-10: «Por todo lo que pide la familia» y «Ver todas»', async ({ page }) => {
@@ -6122,6 +6204,20 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.locator('.ros-cuenta-btn')).toHaveCount(12);
   };
   const rezarTodas = async page => { for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click(); };
+
+  test('tu misterio a medias: se sigue en la misma cuenta, o se empieza de nuevo', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page);
+    for (let k = 0; k < 5; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
+    const volver = async () => { await page.evaluate(() => capAtras()); await page.getByRole('button', { name: 'Rezar mi misterio' }).click(); await expect(cap(page)).toContainText('Aquí sigue tu misterio.'); };
+    await volver(); await expect(cap(page)).toContainText('Lo dejaste en: Avemaría 5 de 10.');
+    const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#capilla').analyze(); expect(r.violations.map(v => v.id)).toEqual([]);
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
+    await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(5); await expect(page.locator('.ros-paso')).toContainText('5 de 12');
+    await volver(); await page.getByRole('button', { name: 'Empezar de nuevo' }).click();
+    await expect(page.locator('.ros-cuenta-btn')).toHaveCount(12); await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
+  });
 
   test('la escena del misterio', async ({ page }) => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });

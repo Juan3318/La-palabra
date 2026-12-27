@@ -166,6 +166,34 @@ function pintarOrarHome(day, mass) {
   if (hecho && !noche) palB.after(box); else home.insertBefore(box, palB);
 }
 
+/* ---------- seguir donde lo dejaste (boceto aprobado por Juan, 27 dic) ----------
+   Una llamada o un hijo que entra no debe costar tres misterios. Se guarda solo en este móvil y solo por hoy:
+   { dia, orar, rosario, viviente }. No recuerda ni reprocha nada: solo se ofrece al volver a entrar. */
+const A_MEDIAS = 'pl-a-medias';
+const mediasDeHoy = () => { const x = guardado(A_MEDIAS, null); return x && typeof x === 'object' && x.dia === todayISO() ? x : null; };
+const aMedias = cual => { const x = mediasDeHoy(), v = x && x[cual]; return v && typeof v === 'object' ? v : null; };
+function dejarAMedias(cual, v) {
+  const x = mediasDeHoy() || { dia: todayISO() };
+  if (v) x[cual] = v; else if (x[cual]) delete x[cual]; else return;
+  if (Object.keys(x).length > 1) guardar(A_MEDIAS, x); else borrarMedias();
+}
+const borrarMedias = () => { try { localStorage.removeItem(A_MEDIAS); } catch {} };
+if (!mediasDeHoy()) borrarMedias();   // de un día para otro no queda nada
+const segundosRezados = () => orar.t0 ? Math.max(0, Math.round((Date.now() - orar.t0) / 1000)) : 0;
+const reanudarVela = seg => Date.now() - (Number.isFinite(seg) && seg > 0 ? seg * 1000 : 0);
+function preguntaSeguir(titulo, donde, seguir, nuevo) {
+  const c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-sigue';
+  ['#ovAtras', '#ovSig', '#ovAlt'].forEach(b => $(b).hidden = true);
+  $('#ovPaso').textContent = ''; $('#ovDots').innerHTML = '';
+  const h = elx('h2', 'ov-preg', titulo), bs = elx('div', 'ov-btns');
+  const a = elx('button', 'ov-prim', 'Seguir desde ahí'), b = elx('button', 'ov-sec', 'Empezar de nuevo');
+  a.type = b.type = 'button'; a.addEventListener('click', seguir); b.addEventListener('click', nuevo);
+  bs.append(a, b); c.append(h, elx('p', 'ov-mute izq', donde), bs);
+  $('#ovLive').textContent = `${titulo} ${donde}`;
+  h.tabIndex = -1; h.focus({ preventScroll: true });
+}
+const NOMBRE_PASO = { palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por' };
+
 /* ---------- el modo oración ---------- */
 async function abrirOrar(min, noche = false) {
   const day = diaVisto(); if (!day) return;
@@ -175,12 +203,16 @@ async function abrirOrar(min, noche = false) {
     ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: min === 10, iso: day.date, i: 0, t0: noche ? Date.now() : 0, diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
   orar.pasos = noche ? ['respira', 'noche', 'perdon', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
-  contar(noche ? 'orar-noche' : 'orar-' + min);
+  const m = noche ? null : aMedias('orar'), k = m && m.iso === day.date && NOMBRE_PASO[m.p] ? orar.pasos.indexOf(m.p) : -1;
+  const empezar = () => { if (!noche) dejarAMedias('orar'); contar(noche ? 'orar-noche' : 'orar-' + min); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   pedirLuz();   // que la pantalla no se apague mientras rezas
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
-  paso(0);
+  if (k < 0) { empezar(); return; }
+  preguntaSeguir('Aquí sigue tu oración.', `La dejaste en «${NOMBRE_PASO[m.p]}».`, () => {
+    orar.min = [2, 5, 10].includes(m.min) ? m.min : min; orar.evAbierto = orar.min === 10; orar.t0 = reanudarVela(m.seg); paso(k);
+  }, empezar);
 }
 /* La pantalla encendida mientras se reza. El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar. */
 async function pedirLuz() {
@@ -389,6 +421,9 @@ function paso(i) {
     t('p', 'ov-amen', 'En tus manos, Señor, pongo este día y a los que quiero. Dame una noche tranquila. Amén.');
     const bs = t('div', 'ov-btns'); const a = elx('button', 'ov-prim', 'Buenas noches'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
     sig.hidden = true;
+  }
+  if (!orar.rosario && !orar.novena && !orar.noche) {
+    if (p === 'final') dejarAMedias('orar'); else if (NOMBRE_PASO[p]) dejarAMedias('orar', { iso: orar.iso, min: orar.min, p, seg: segundosRezados() });
   }
   // Puntos discretos de avance y foco al principio del paso (para lectores de pantalla)
   const dots = $('#ovDots'); dots.innerHTML = '';

@@ -1312,6 +1312,9 @@ html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.
 .ros-cruz::before{left:10px;top:0;width:6px;height:36px}.ros-cruz::after{left:2px;top:9px;width:22px;height:6px}
 .ros-crece-txt{margin:0;font:600 18px/1.3 Fraunces,Georgia,serif;color:#f6d690}
 @keyframes ros-brilla{50%{box-shadow:0 0 20px rgba(242,196,109,.85)}}
+.ros-sigue{margin:18px 0 6px;font:500 24px/1.25 Fraunces,Georgia,serif;text-align:center}
+.ros-sigue:focus{outline:none}
+.ros-sigue+.cap-nota{text-align:center;font-size:17px}
 .ros-fin{font:500 19px/1.4 Fraunces,Georgia,serif;text-align:center;margin:14px 0}
 .ros-mio{border:1px solid var(--cap-ink);border-radius:18px;padding:14px 16px;margin:12px 0;background:var(--card)}
 .ros-mio-t{margin:0 0 6px;font:600 19px/1.3 Fraunces,Georgia,serif}
