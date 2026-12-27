@@ -7,7 +7,7 @@ const W = 1080, PAD = 92, BAND = 176, TOP = 250, BOT = 184, MINH = 1350, MAXH = 
 const F = {
   label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif', firma: '400 34px "Pinyon Script", cursive', firmaB: '700 34px "Pinyon Script", cursive',
   title: 'italic 500 50px "EB Garamond", Georgia, serif', body: '400 35px "Source Serif 4", Georgia, serif',
-  bodyB: '600 35px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
+  bodyB: '600 35px "Source Serif 4", Georgia, serif', antR: '600 28px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
   cele: '600 50px "EB Garamond", Georgia, serif', quote: 'italic 500 58px "EB Garamond", Georgia, serif', ref: '400 31px "Source Serif 4", Georgia, serif',
   drop: '600 120px "EB Garamond", Georgia, serif'
 };
@@ -42,7 +42,7 @@ function shortRef(ref) {
 
 function sectionLines(ctx, s) {
   const L = []; const width = W - PAD * 2;
-  const push = (font, color, text, lh, opts = {}) => { ctx.font = font; wrap(ctx, text, width - (opts.indent || 0) - (opts.box ? 72 : 0)).forEach((t, k) => L.push({ font, color, text: t, lh, x: PAD + (k ? (opts.hang || 0) : 0) + (opts.indent || 0) + (opts.box ? 36 : 0), gap: k ? 0 : (opts.gap || 0), keep: opts.keep, box: opts.box, suffix: null })); };
+  const push = (font, color, text, lh, opts = {}) => { ctx.font = font; wrap(ctx, text, width - (opts.indent || 0) - (opts.box ? 72 : 0)).forEach((t, k) => L.push({ font, color, text: t, lh, x: PAD + (k ? (opts.hang || 0) : 0) + (opts.indent || 0) + (opts.box ? 36 : 0), gap: k ? 0 : (opts.gap || 0), keep: opts.keep, box: opts.box })); };
   if (s.title) push(F.title, INK, s.title, 62, { keep: true });
   if (s.ref) push(F.small, MUTE, s.ref, 40, { gap: s.title ? 18 : 0, keep: true });
   if (s.antiphon) push(F.bodyB, RUBRICA, 'R. ' + s.antiphon, 50, { gap: 34, keep: true });
@@ -54,11 +54,11 @@ function sectionLines(ctx, s) {
     ctx.font = F.body; const words = m[3].split(' '); const lines = []; let line = '';
     for (const w of words) { const lim = lines.length < 2 ? width - dw : width; const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > lim && line) { lines.push(line); line = w; } else line = t; }
     if (line) lines.push(line);
-    lines.forEach((t, i) => L.push({ font: F.body, color: INK, text: t, lh: 53, x: PAD + (i < 2 ? dw : 0), gap: i ? 0 : 34, keep: i === 0, drop: i === 0 ? lead : null, suffix: null }));
+    lines.forEach((t, i) => L.push({ font: F.body, color: INK, text: t, lh: 53, x: PAD + (i < 2 ? dw : 0), gap: i ? 0 : 34, keep: i === 0, drop: i === 0 ? lead : null }));
   });
   else s.body.forEach((st, k) => {
     st.forEach((ln, j) => push(F.body, INK, ln, 51, { gap: j ? 0 : (k || !s.antiphon ? 32 : 30), hang: 36 }));
-    if (s.antiphon) L[L.length - 1].suffix = 'R.';
+    if (s.antiphon) { L[L.length - 1].keep = true; push(F.antR, RUBRICA, s.antiphon, 42, { gap: 8 }); }   // la respuesta no se separa del final de su estrofa
   });
   L.push({ cross: true, lh: 46, gap: 18, text: '', x: PAD });
   return L;
@@ -183,7 +183,6 @@ async function drawCards(day, mass) {
       x.font = l.font; x.fillStyle = l.color === 'ACCENT' ? accent : l.color;
       x.fillText(l.text, l.x, pos[i] - 14);
       if (l.drop) { x.font = F.drop; x.fillStyle = RUBRICA; x.fillText(l.drop, PAD - 4, pos[i] - 14 + 53); }
-      if (l.suffix) { const w = x.measureText(l.text + ' ').width; x.font = F.bodyB; x.fillStyle = RUBRICA; x.fillText(l.suffix, l.x + w, pos[i] - 14); }
     });
     if (p.more) { x.font = 'italic 400 28px "Source Serif 4", Georgia, serif'; x.fillStyle = MUTE; x.textAlign = 'right'; x.fillText('continúa →', W - PAD, y + 50); x.textAlign = 'left'; }
     footer(x, h, k + 2, total);

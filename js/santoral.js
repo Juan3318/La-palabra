@@ -66,7 +66,7 @@ async function cargarSantoral(m) {
   }
   if ($('#more').open) renderCal();
   if (santoral.meses[m] && state.date && state.date.slice(5, 7) === m) {
-    const day = allDays().find(d => d.date === state.date);
+    const day = diaVisto();
     if (day) { const mass = day.masses[state.mass] || day.masses[0]; renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa(); }
     // Descarga por adelantado las imágenes de los próximos días, para tenerlas sin conexión
     const hoy = Number(state.date.slice(8, 10));

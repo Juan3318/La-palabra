@@ -182,7 +182,21 @@ function rosDespuesDeUnirse(v) {
    y las intenciones alrededor. Al terminar se guarda; si falla, nada se pierde y se puede volver a intentar. */
 const ROS_CUENTAS = ['Padrenuestro', ...Array.from({ length: 10 }, (_, k) => `Avemaría ${k + 1} de 10`), 'Gloria'];
 let rosLuz = null;   // la pantalla no se apaga mientras se reza
-const rosSoltarLuz = () => { try { rosLuz && rosLuz.release(); } catch {} rosLuz = null; };
+let rosHueco = null;   // la pantalla del misterio que se está rezando; vacía al terminar o salir
+const rosApagar = () => { try { rosLuz && rosLuz.release(); } catch {} rosLuz = null; };
+const rosSoltarLuz = () => { rosHueco = null; rosApagar(); };
+function rosPedirLuz() {
+  const h = rosHueco, sigue = () => h && h === rosHueco && h.isConnected && capNav.pantalla === 'misterio';
+  if (!sigue() || !navigator.wakeLock) return;
+  try {
+    navigator.wakeLock.request('screen').then(l => {
+      if (!sigue()) { l.release().catch(() => {}); return; }   // ya se ha salido
+      rosApagar(); rosLuz = l;
+    }).catch(() => {});
+  } catch {}
+}
+// El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rosPedirLuz(); });
 
 CAP_PANTALLAS.misterio = d => {
   const cab = capSubCab('Tu misterio', () => { rosSoltarLuz(); capAtras(); });
@@ -206,12 +220,7 @@ function rosRezar(v, numero, cab, hueco) {
       capBoton('Volver al Rosario', () => rosSustituir('rosario', { id: v.id }), false));
     return;
   }
-  try {
-    if (hueco.isConnected && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => {
-      rosSoltarLuz(); rosLuz = l;
-      if (capNav.pantalla !== 'misterio' || !hueco.isConnected) rosSoltarLuz();   // ya se ha salido
-    }).catch(() => {});
-  } catch {}
+  rosHueco = hueco; rosPedirLuz();
   let hechas = 0;
   const texto = capEl('div', { clase: 'ros-texto', id: 'rosTexto', hidden: '' });
   const ver = capEl('button', { type: 'button', clase: 'btn link ros-ver', 'aria-expanded': 'false', 'aria-controls': 'rosTexto', texto: 'Ver el texto' });
@@ -440,9 +449,8 @@ function rosConvocarPaso3(b) {
       ...ROS_PLAZOS.map(([k, t]) => capOpcion('radio', 'rosPlazo', `rosP-${k}`, t, b.plazo === k, () => { b.plazo = k; actualizar(); })),
       campoFecha, cierre),
     capEl('p', { clase: 'cap-resumen', texto: 'Cada uno rezará un misterio desde su casa, cuando pueda.' }),
-    capMsg(),
     // Fijo, solo el botón: con la letra grande, la frase taparía las opciones.
-    capEl('div', { clase: 'cap-pie-fijo' }, capEl('div', { clase: 'cap-pie-btns' }, enviar)),
+    capEl('div', { clase: 'cap-pie-fijo' }, capMsg(), capEl('div', { clase: 'cap-pie-btns' }, enviar)),
   ];
   actualizar();
   return nodos;

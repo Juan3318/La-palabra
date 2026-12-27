@@ -153,8 +153,7 @@ async function rezarIntenciones() {
   const ov = $('#orar'); ov.classList.add('solas'); ov.setAttribute('aria-label', 'Rezar por mis intenciones');
   try { history[mia ? 'replaceState' : 'pushState']({ orar: 1 }, ''); } catch {}
   rezarUna(lista, 0);
-  let luz = null; try { luz = await navigator.wakeLock?.request('screen'); } catch {}   // que la pantalla no se apague
-  if (luz) { if (orar.alCerrar === rezarAlCerrar) orar.lock = luz; else luz.release().catch(() => {}); }
+  pedirLuz();   // que la pantalla no se apague
 }
 function rezarAlCerrar() {
   const ov = $('#orar'); ov.classList.remove('solas'); ov.setAttribute('aria-label', 'Orar');

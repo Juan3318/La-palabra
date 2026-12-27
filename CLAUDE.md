@@ -38,6 +38,15 @@ En cada fase, Claude propone por iniciativa propia mejoras que sirvan al propós
 
 Si Juan pide algo que contradice una decisión ya tomada, Claude se lo dice **antes de hacerlo**: qué se acordó, cuándo, y qué cambiaría. Después decide Juan, y la decisión nueva se anota donde estaba la antigua. Vale también para lo que propone Claude: antes de proponer, se comprueba en `docs/`.
 
+## Todo se autoriza en el panel, y después se documenta (regla de Juan, 27 dic 2026)
+
+1. **Lo que necesita el visto bueno de Juan se le pregunta en el [panel](https://claude.ai/artifact/9U7BhNKYqkuvRRcow32bLQ), en «Decidir»**, con las opciones y la recomendación. También el permiso para publicar cada pull request. En el chat solo se le avisa de que lo tiene allí.
+2. **Una vez aprobado, se actualiza la documentación** en la misma respuesta: el plan, el registro de decisiones, el documento que cambie y el panel. Hasta entonces no se da por cerrado.
+
+## Sin tiempos muertos (regla de Juan, 27 dic 2026)
+
+Mientras queden tareas aprobadas en el plan, siempre hay una en marcha. Si una espera a Juan o a una publicación, se empieza la siguiente, en el orden aprobado. No cambia lo demás: nada se publica sin su visto bueno, y lo que no está aprobado no se construye.
+
 ## Publicar de una en una (regla de Juan, 25 dic 2026)
 
 Todo lo que entra en `main` se publica solo y llega a toda la familia. Como puede haber varias sesiones trabajando a la vez:

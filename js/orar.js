@@ -124,6 +124,7 @@ function pintarOrarHome(day, mass) {
   box.innerHTML = '';
   // «Tu palabra de hoy»: después de orar, la frase y la pregunta acompañan el resto del día
   const pal = $('#palT');
+  $('#palabra').classList.toggle('hidden', !!day.falta && !hecho); $('#leerBtn').classList.toggle('hidden', !!day.falta); $('#escucharHoy').classList.toggle('hidden', !!day.falta);
   pal.textContent = hecho ? (hoy ? 'Tu palabra de hoy' : 'Tu palabra de este día') : 'Palabra del día';
   $('#fraseT').textContent = med.frase; $('#fraseR').textContent = med.cita || ''; $('#frase').classList.remove('hidden');
   let q = $('#palPreg'); if (!q) { q = elx('p', 'pal-preg'); q.id = 'palPreg'; $('#frase').after(q); }
@@ -167,7 +168,7 @@ function pintarOrarHome(day, mass) {
 
 /* ---------- el modo oración ---------- */
 async function abrirOrar(min, noche = false) {
-  const day = allDays().find(d => d.date === state.date); if (!day) return;
+  const day = diaVisto(); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
@@ -177,10 +178,22 @@ async function abrirOrar(min, noche = false) {
   contar(noche ? 'orar-noche' : 'orar-' + min);
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
-  try { orar.lock = await navigator.wakeLock?.request('screen'); } catch {}   // que la pantalla no se apague mientras rezas
+  pedirLuz();   // que la pantalla no se apague mientras rezas
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   paso(0);
 }
+/* La pantalla encendida mientras se reza. El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar. */
+async function pedirLuz() {
+  let l = null; try { l = await navigator.wakeLock?.request('screen'); } catch {}
+  if (!l) return;
+  const antes = orar.lock; orar.lock = null;
+  if (antes) try { antes.release()?.catch?.(() => {}); } catch {}
+  if ($('#orar').hidden) { try { l.release()?.catch?.(() => {}); } catch {} return; }   // se ha salido mientras se pedía
+  orar.lock = l;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !$('#orar').hidden && !(typeof solas !== 'undefined' && solas.abierta)) pedirLuz();   // «A solas con Él» pide la suya
+});
 /* Al abrir la oración, el resto de la app queda inerte (ni el foco ni el lector de pantalla se escapan detrás) */
 function abrirCapa() {
   const a = document.activeElement;
@@ -198,7 +211,7 @@ function cerrarOrar(desdeAtras = false) {
   ov.hidden = true; document.body.classList.remove('orando');
   [...document.body.children].forEach(e => e.inert = false);
   if (!desdeAtras && history.state && history.state.orar) history.back();
-  const day = allDays().find(d => d.date === state.date); if (day) pintarOrarHome(day, day.masses[state.mass] || day.masses[0]);
+  const day = diaVisto(); if (day) pintarOrarHome(day, day.masses[state.mass] || day.masses[0]);
   const v = typeof orar.volver === 'string' ? $(orar.volver) : orar.volver;
   if (v && document.contains(v)) v.focus({ preventScroll: true });
   scrollTo({ top: 0, behavior: 'smooth' });
@@ -541,16 +554,29 @@ function rezoPor(c) {
     c.append(box, elx('h3', 'k ov-personas', 'Y por tus intenciones'));
   }
   const ul = elx('ul', 'ov-lista'); c.append(ul);
-  const pinta = () => {
+  // Al quitar una, en su mismo sitio queda «Deshacer» hasta el siguiente cambio: no hay que darse prisa
+  const pinta = quitada => {
     ul.innerHTML = '';
     const lista = pidoPor();
-    lista.forEach(p => {
+    const hueco = () => {
+      const li = elx('li', 'ov-quitada'), b = elx('button', 'ov-deshacer', 'Deshacer'); b.type = 'button';
+      b.setAttribute('aria-label', `Deshacer: volver a poner ${quitada.n}`);
+      b.addEventListener('click', () => {
+        guardarIntenciones(quitada.antes); pinta(); $('#ovLive').textContent = 'Vuelve a estar en la lista.';
+        ul.querySelectorAll('.ov-quitar')[quitada.k]?.focus({ preventScroll: true });
+      });
+      li.append(elx('span', null, `Has quitado «${quitada.n}».`), b); ul.append(li);
+      b.focus({ preventScroll: true }); $('#ovLive').textContent = `Has quitado «${quitada.n}».`;
+    };
+    lista.forEach((p, k) => {
+      if (quitada && quitada.k === k) hueco();
       const li = elx('li'), tx = elx('div'); tx.append(elx('b', null, p.n)); if (p.m) tx.append(elx('small', null, p.m));
       const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar de la lista: ${p.n}`);
-      x.addEventListener('click', () => { quitarIntencion(claveIntencion(p)); pinta(); });
+      x.addEventListener('click', () => { const antes = misIntenciones(); quitarIntencion(claveIntencion(p)); pinta({ n: p.n, k, antes }); });
       li.append(tx, x); ul.append(li);
     });
-    if (!lista.length) ul.append(elx('li', 'ov-vacio', 'Escribe lo que quieras pedir: la salud de un enfermo, el trabajo de un amigo, tener más paciencia.'));
+    if (quitada && quitada.k >= lista.length) hueco();
+    if (!lista.length && !quitada) ul.append(elx('li', 'ov-vacio', 'Escribe lo que quieras pedir: la salud de un enfermo, el trabajo de un amigo, tener más paciencia.'));
   };
   pinta();
   const f = elx('form', 'ov-add'); f.setAttribute('aria-label', 'Añadir una intención');

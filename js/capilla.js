@@ -387,12 +387,13 @@ async function cargarAdmin() {
     if (adm.bajas.length) api('/api/admin/bajas/vistas', { metodo: 'POST', cuerpo: { hasta: Math.max(...adm.bajas.map(x => x.id)) } }).then(pintarResumen).catch(() => {});
   } catch { $('#adminNovedades').replaceChildren(); adminAviso(CAP_TXT.sinRed, true); }
 }
-async function adminAccion(metodo, ruta, hecho, cuerpo) {
+// «avisar»: dónde se dice si falla. Con una ventana abierta encima, tiene que ser en ella.
+async function adminAccion(metodo, ruta, hecho, cuerpo, avisar = adminAviso) {
   try {
     const r = await api(ruta, { metodo, cuerpo });
     if (r.estado >= 200 && r.estado < 300) { hecho(r.datos); pintarAdmin(); pintarResumen(); return true; }
-    adminAviso(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido hacer. Inténtalo de nuevo.');
-  } catch { adminAviso(CAP_TXT.sinRed); }
+    avisar(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido hacer. Inténtalo de nuevo.');
+  } catch { avisar(CAP_TXT.sinRed); }
   return false;
 }
 // «Dar paso…»: primero se elige el nombre con el que la verá la familia (viene el de Google escrito).
@@ -499,7 +500,7 @@ async function bajaDesdeFicha() {
   if (!await capConfirmar(`¿Dar de baja a ${m.nombre}?`, 'Se borrará su nombre, su correo y todo lo que haya compartido. No se puede deshacer.', 'Dar de baja')) return;
   const hecho = await adminAccion('DELETE', `/api/admin/miembros/${m.id}`, () => {
     adm.miembros = adm.miembros.filter(x => x.id !== m.id);
-  });
+  }, undefined, t => { const e = $('#fichaEstado'); e.textContent = t; e.hidden = false; e.focus(); });
   if (hecho) { $('#ficha').close(); adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`); }
 }
 // Encima de los Ajustes, sin cerrarlos: «atrás» vuelve a ellos (Juan, 23 dic).

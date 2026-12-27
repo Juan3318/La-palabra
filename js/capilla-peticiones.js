@@ -72,6 +72,14 @@ const capMsg = () => capEl('p', { clase: 'cap-msg', role: 'status', id: 'capMsg'
 function capDecir(texto, error = false) {
   const m = $('#capMsg'); if (!m) return;
   m.textContent = texto; m.classList.toggle('cap-error', error);
+  if (error && texto) capALaVista(m);
+}
+// Un aviso de error se tiene que ver: si queda fuera de la pantalla o debajo de la barra, se trae al centro.
+// En los formularios largos no hace falta: el aviso va en el pie fijo, junto al botón que ha fallado.
+function capALaVista(m) {
+  const r = m.getBoundingClientRect(), barra = document.querySelector('.tabbar');
+  const suelo = barra && barra.offsetHeight ? barra.getBoundingClientRect().top : innerHeight;
+  if (r.top < 0 || r.bottom > suelo) m.scrollIntoView({ block: 'center' });
 }
 
 // Pide algo al servidor y pinta lo que toque si falla. Devuelve los datos o null.

@@ -136,8 +136,9 @@ test.describe('Lecturas que llegan solas', () => {
 
   test('sin nada publicado se explica y se puede cargar a mano', async ({ page }) => {
     await abrir(page, { pdfs: {}, esperar: false });
-    await expect(page.locator('#empty h2')).toHaveText('Las lecturas aún no han llegado');
-    await page.setInputFiles('#empty .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));
+    await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado');
+    await expect(page.locator('#home .pick')).toHaveCount(0);   // «Cargar PDF» no está en la portada: queda en Más (Juan, A32)
+    await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));
     await expect(page.locator('#rindex button').first()).toBeVisible();
     await expect(page.locator('#toast')).toContainText('los 31 días están completos');
   });
@@ -239,9 +240,81 @@ test.describe('Lectura', () => {
     await expect(page.locator('#title')).toHaveText('Miércoles 2');
   });
 
+  test('el salmo repite la respuesta entera tras cada estrofa, más pequeña, y crece con la letra; también en WhatsApp', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const s = diaVisto().masses[0].sections.find(x => x.name.startsWith('Salmo'));
+      s.body = [...s.body, ['Otra estrofa,', 'con dos versos.']];   // el salmo de ejemplo solo trae una
+      const sec = buildSection(s, 0), wa = whatsappText();
+      const caja = document.createElement('div'); caja.className = 'read'; caja.append(sec); document.body.append(caja);
+      return { estrofas: s.body.length, tras: [...sec.querySelectorAll('.st')].map(e => e.nextElementSibling.textContent === s.antiphon), texto: sec.textContent,
+        letra: getComputedStyle(sec.querySelector('.ant-r')).fontSize, wa: wa.split(`_${s.antiphon}_`).length - 1, suelta: / \*R\.\*/.test(wa) };
+    });
+    expect(r.estrofas).toBeGreaterThan(1); expect(r.tras).toEqual(Array(r.estrofas).fill(true));
+    expect(r.texto.match(/R\./g)).toHaveLength(1);   // solo la primera, que dice cuál es la respuesta
+    expect(r.wa).toBe(r.estrofas); expect(r.suelta).toBe(false);
+    expect(parseFloat(r.letra)).toBeCloseTo(26 * .8, 1);   // de apoyo: más pequeña que el salmo (Juan, 27 dic)
+  });
+
+  // T37: sin las lecturas de hoy, la app sigue sirviendo y no enseña otro día como si fuera hoy (boceto aprobado, A32)
+  const FEBRERO = new Date('2027-02-03T10:00:00+01:00');
+  test('faltan las de hoy: enseña la fecha de hoy, lo dice y deja rezar y ver el santo', async ({ page }) => {
+    const errores = await abrir(page, { hoy: FEBRERO, esperar: false });
+    await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-diciembre.pdf'));   // tiene otro mes, no el de hoy
+    await expect(page.locator('#toast')).toContainText('Cargado');   // sin esperar, se recargaría antes de leerlo
+    await expect.poll(() => page.evaluate(async () => Object.keys(await idb.all()).join())).toBe('2026-12');
+    await page.reload();
+    await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado');
+    await expect(page.locator('#title')).toHaveText('Miércoles 3'); await expect(page.locator('#eyebrow')).toContainText('Hoy');
+    await expect(page.locator('#cele')).toHaveText('Aún no están las lecturas de hoy');
+    for (const q of ['#palabra', '#lecturas', '#semana', '#pill']) await expect(page.locator(q)).toBeHidden();
+    await expect(page.locator('#santoHome')).toBeVisible();
+    await page.locator('.orar-min').first().click(); await expect(page.locator('#orar')).toBeVisible(); await page.click('#ovX');
+    await page.click('#shareBtn'); await expect(page.locator('#toast')).toContainText('Cuando lleguen las lecturas');
+    await page.locator('#santoHome button').click(); await expect(page.locator('#lectorT')).toHaveText('Santo del miércoles 3'); await page.click('#backBtn');
+    await page.click('#faltanDia'); await expect(page.locator('#more')).toBeVisible();
+    await page.evaluate(() => goDay('2026-12-02'));
+    await expect(page.locator('#title')).toHaveText('Miércoles 2'); await expect(page.locator('#empty')).toBeHidden(); await expect(page.locator('#lecturas')).toBeVisible();
+    await page.click('#navToday'); await expect(page.locator('#title')).toHaveText('Miércoles 3'); await expect(page.locator('#empty')).toBeVisible();
+    expect(errores).toEqual([]);
+  });
+
+  test('la primera vez sin lecturas también se puede rezar, y «Volver a intentarlo» las trae', async ({ page }) => {
+    const pdfs = {};
+    await abrir(page, { pdfs, esperar: false });
+    await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado'); await expect(page.locator('#faltanDia')).toBeHidden();
+    await expect(page.locator('.orar-min')).toHaveCount(3); await expect(page.locator('#bar')).toBeVisible();
+    await page.click('#faltanOtra'); await expect(page.locator('#faltanT')).toHaveText('Aún no han llegado');
+    pdfs['Diciembre_2026.pdf'] = FIX('prueba-diciembre.pdf');
+    await page.click('#faltanOtra');
+    await expect(page.locator('#rindex button').first()).toBeVisible(); await expect(page.locator('#empty')).toBeHidden();
+  });
+
+  test('sin conexión lo dice, y al volver la red llegan solas', async ({ page }) => {
+    const pdfs = {};
+    await page.addInitScript(() => Object.defineProperty(navigator, 'onLine', { get: () => window.__red === true }));
+    await abrir(page, { pdfs, esperar: false });
+    await expect(page.locator('#faltanT')).toHaveText('No hay conexión');
+    pdfs['Diciembre_2026.pdf'] = FIX('prueba-diciembre.pdf');
+    await page.evaluate(() => { window.__red = true; dispatchEvent(new Event('online')); });
+    await expect(page.locator('#rindex button').first()).toBeVisible();
+  });
+
+  for (const esquema of ['light', 'dark']) test(`la portada sin lecturas, sin fallos WCAG 2.2 AA (${esquema}, 360 px, letra máxima)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: esquema }); await page.setViewportSize({ width: 360, height: 740 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page, { pdfs: {}, esperar: false });
+    await expect(page.locator('#empty')).toBeVisible();
+    const { AxeBuilder } = require('@axe-core/playwright');
+    const { violations } = await new AxeBuilder({ page }).include('#empty').include('#santoHome').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(violations.map(v => v.id + ': ' + v.nodes[0].target)).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test('las nueve ilustraciones litúrgicas se dibujan sin errores', async ({ page }) => {
     const errores = await abrir(page, { pdfs: {}, esperar: false });
-    await page.setInputFiles('#empty .pick', path.join(__dirname, 'fixtures', 'prueba-escenas.pdf'));
+    await page.setInputFiles('#months .pick', path.join(__dirname, 'fixtures', 'prueba-escenas.pdf'));
     await expect(page.locator('#rindex button').first()).toBeVisible();
     for (let i = 0; i < 9; i++) {
       await page.locator('#days .day').nth(i).click();
@@ -274,7 +347,7 @@ test.describe('Firma', () => {
   test('«jtrifón» va en negrita en todos los sitios de la página', async ({ page }) => {
     await abrir(page);
     const pesos = await page.locator('.firma', { hasText: 'jtrifón' }).evaluateAll(es => es.map(e => getComputedStyle(e).fontWeight));
-    expect(pesos).toEqual(['700', '700', '700']);   // aviso de lecturas, página vacía y pie
+    expect(pesos).toEqual(['700']);   // el pie: el aviso y la página vacía dejaron de existir con la A32
   });
 
   for (const tema of ['claro', 'noche']) for (const letra of ['normal', 'al máximo']) test(`el pie cabe a 360 px, sin partir líneas (${tema}, letra ${letra})`, async ({ page }) => {
@@ -1550,6 +1623,52 @@ test.describe('Copia de seguridad', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-novenas')))).toEqual({ 'navidad-2026': [1, 2], 'int-9': [3] });
   });
 
+  // T44: una copia nunca se recupera incompleta sin decirlo.
+  async function recuperar(page, datos, { movil = {}, antes } = {}) {
+    await page.addInitScript(m => { if (!sessionStorage.getItem('puesto')) { sessionStorage.setItem('puesto', '1'); for (const [k, v] of Object.entries(m)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, movil);
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
+    if (antes) await page.evaluate(antes);
+    let pregunta = ''; page.once('dialog', d => { pregunta = d.message(); d.accept(); });
+    const texto = JSON.stringify({ app: 'la-palabra-de-hoy', tipo: 'copia', version: 1, fecha: '2026-12-01', datos: Object.fromEntries(Object.entries(datos).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)])) });
+    await page.setInputFiles('#copiaFile', { name: 'c.json', mimeType: 'application/json', buffer: Buffer.from(texto) });
+    await expect(page.locator('#toast')).toContainText(/Copia recuperada|No se ha podido recuperar/);
+    return { pregunta, leer: k => page.evaluate(k => JSON.parse(localStorage.getItem(k)), k) };
+  }
+
+  test('una lista muy larga se recupera entera', async ({ page }) => {
+    const muchas = Array.from({ length: 2500 }, (_, k) => ({ n: `Intención número ${k} ${'a'.repeat(60)}`, m: 'motivo' }));
+    expect(JSON.stringify(muchas).length).toBeGreaterThan(200_000);
+    const { pregunta, leer } = await recuperar(page, { 'pl-rezo': muchas });
+    expect(pregunta).toContain('2500 intenciones'); expect(pregunta).not.toContain('Atención');
+    expect((await leer('pl-rezo')).length).toBe(2500);
+  });
+
+  test('lo que no se puede leer se dice antes de recuperar, y lo demás entra', async ({ page }) => {
+    const { pregunta, leer } = await recuperar(page, { 'pl-rezo': [{ n: 'Luis', m: '' }, { m: 'sin nombre' }], 'pl-orar': { '2026-12-01': { min: 5 }, 'ayer': { min: 2 } }, 'pl-eventos': 'roto' });
+    expect(pregunta).toContain('Atención'); expect(pregunta).toContain('intenciones, días de oración y fechas de «Mis eventos»');
+    await expect(page.locator('#toast')).toContainText('menos lo que no se podía leer');
+    expect((await leer('pl-rezo')).map(p => p.n)).toEqual(['Luis']); expect(Object.keys(await leer('pl-orar'))).toEqual(['2026-12-01']);
+  });
+
+  test('lo ya agradecido en este móvil no vuelve a pedirse', async ({ page }) => {
+    const { leer } = await recuperar(page, { 'pl-rezo': [{ n: 'Luis', m: '' }, { n: 'Ana', m: '' }] }, { movil: { 'pl-rezo': [{ n: 'Luis', m: '', g: '2026-12-01' }] } });
+    expect(await leer('pl-rezo')).toEqual([{ n: 'Luis', m: '', g: '2026-12-01' }, { n: 'Ana', m: '' }]);
+  });
+
+  test('dice todo lo que cambia: novenas, guardadas, el corazón y los ajustes', async ({ page }) => {
+    const { pregunta } = await recuperar(page, { 'pl-novenas': { 'navidad-2026': [1, 2] }, 'pl-guardadas': [{ id: 'x', iso: '2026-12-01', titulo: 'Evangelio' }], 'pl-orar-temas': ['Luis'], 'pl-fs': '23' });
+    expect(pregunta).toContain('Se añadirán 2 días de novena y 1 a «Guardadas».');
+    expect(pregunta).toContain('También vendrá lo que llevas en el corazón.');
+    expect(pregunta).toContain('Los ajustes (letra, modo noche y otros) quedarán como en la copia.');
+  });
+
+  test('si el móvil no tiene sitio, no se cambia nada y se dice', async ({ page }) => {
+    const { leer } = await recuperar(page, { 'pl-orar': { '2026-12-01': { min: 5 } }, 'pl-guardadas': [{ id: 'x', iso: '2026-12-01', titulo: 'Evangelio' }] }, { movil: { 'pl-orar': { '2026-12-02': { min: 10 } } },
+      antes: () => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'pl-guardadas') throw new DOMException('lleno', 'QuotaExceededError'); return f.call(this, k, v); }; } });
+    await expect(page.locator('#toast')).toContainText('Todo sigue como estaba');
+    expect(await leer('pl-orar')).toEqual({ '2026-12-02': { min: 10 } }); expect(await leer('pl-guardadas')).toBeNull();
+  });
+
   test('un archivo que no es una copia se rechaza sin tocar nada', async ({ page }) => {
     await abrir(page);
     await page.click('#moreBtn');
@@ -2505,6 +2624,29 @@ test.describe('Lo de hoy y lo de ayer', () => {
     expect(await page.evaluate(() => loDeAyer('2026-12-07'))).toEqual([]);
   });
 
+  test('Orar: al quitar una intención queda «Deshacer» en su sitio, y la devuelve tal como estaba', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.addInitScript(() => { localStorage.setItem('pl-fs', '26'); localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Ana' }, { n: 'la salud de Pepa', m: '' }, { n: 'Luis' }])); });
+    await abrir(page);
+    await page.evaluate(async () => { await abrirOrar(2); paso(orar.pasos.indexOf('rezo')); });
+    const filas = page.locator('.ov-lista li'), antes = await page.evaluate(() => JSON.stringify(misIntenciones()));
+    await page.getByRole('button', { name: 'Quitar de la lista: la salud de Pepa' }).click();
+    await expect(filas).toHaveCount(3); await expect(filas.nth(1)).toContainText('Has quitado «la salud de Pepa».');
+    expect(await page.evaluate(() => pidoPor().map(p => p.n))).toEqual(['Ana', 'Luis']);   // se quita de verdad: si no se deshace, no vuelve
+    const b = page.getByRole('button', { name: 'Deshacer: volver a poner la salud de Pepa' });
+    await expect(b).toBeFocused(); expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.querySelector('#ovC')?.scrollWidth > innerWidth || document.documentElement.scrollWidth > innerWidth)).toBe(false);
+    const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('.ov-lista').analyze(); expect(r.violations.map(v => v.id)).toEqual([]);
+    await b.click();
+    expect(await page.evaluate(() => JSON.stringify(misIntenciones()))).toBe(antes);
+    await expect(filas.nth(1)).toContainText('la salud de Pepa'); await expect(page.locator('.ov-quitada')).toHaveCount(0);
+    // La última, y la única: el aviso también sale; y al añadir otra desaparece sin perder nada
+    for (const n of ['Luis', 'la salud de Pepa', 'Ana']) await page.getByRole('button', { name: `Quitar de la lista: ${n}` }).click();
+    await expect(filas).toHaveCount(1); await expect(filas.first()).toContainText('Has quitado «Ana».');
+    await page.fill('.ov-add input', 'Marta'); await page.click('.ov-add button');
+    await expect(page.locator('.ov-quitada')).toHaveCount(0); expect(await page.evaluate(() => pidoPor().map(p => p.n))).toEqual(['Marta']);
+  });
+
   test('«Rezo por» usa «Mis intenciones»: sin las agradecidas y sin repetidas', async ({ page }) => {
     await page.addInitScript(() => {
       if (!localStorage.getItem('pl-rezo')) localStorage.setItem('pl-rezo', JSON.stringify([{ n: 'Vieja', m: '', g: '2026-12-01' }, { n: 'Luis', m: '' }]));
@@ -3428,6 +3570,23 @@ test.describe('La capilla', () => {
     expect(recibido.map(r => r.clave)).toContain('DELETE /api/admin/miembros/3');
   });
 
+  // T45: la ficha es una ventana encima de la administración; el aviso tiene que salir en ella, no detrás.
+  for (const [caso, resp, dice] of [['sin red', 'cortar', /Sin conexión|conexión/], ['error del servidor', { estado: 500, datos: { error: 'x' } }, 'No se ha podido hacer. Inténtalo de nuevo.']]) {
+    test(`si falla la baja de un miembro (${caso}), se dice en su ficha y sigue en la lista`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+      await servidor(page, conAdmin({ 'DELETE /api/admin/miembros/3': resp }));
+      await abrirMas(page); await page.click('#abrirAdmin');
+      await page.getByRole('button', { name: 'Pedro: ver su ficha' }).click();
+      await page.click('#fichaBaja'); await page.click('#capConfirmaSi');
+      await expect(page.locator('#fichaEstado')).toHaveText(dice);
+      await expect(page.locator('#fichaEstado')).toBeInViewport({ ratio: 1 });
+      await expect(page.locator('#ficha')).toBeVisible();
+      await expect(page.locator('#adminEstado')).toBeHidden();
+      await expect(page.locator('#adminMiembros li')).toHaveCount(2);
+    });
+  }
+
   test('la pantalla de administración no muestra peticiones', async ({ page }) => {
     await servidor(page, conAdmin());
     await abrirMas(page); await page.click('#abrirAdmin');
@@ -4335,6 +4494,29 @@ test.describe('La capilla · peticiones', () => {
       await expect(page.locator('#capTexto')).toHaveValue('Por mi abuela');
     });
   }
+
+  // T18: si falla el envío, el aviso se ve entero, junto al botón, también en un móvil bajo y con la letra al máximo.
+  for (const [nombre, clave, abrir] of [
+    ['pedir oración', 'POST /api/peticiones', async page => { await empezarPedir(page); await siguiente(page); await page.click('#capEnviar'); }],
+    ['dar gracias', 'POST /api/peticiones', async page => { await page.getByRole('button', { name: 'Dar gracias' }).click(); await page.locator('#capTexto').fill('Por el trabajo'); await siguiente(page); await page.click('#capEnviar'); }],
+    ['convocar un Rosario', 'POST /api/rosarios', async page => { await page.locator('#capJuntos').click(); await page.getByRole('button', { name: /Rosario viviente/ }).click(); await page.locator('#capTexto').fill('Por mi madre'); await siguiente(page); await siguiente(page); await page.click('#rosConvocar'); }],
+    ['proponer una novena', 'POST /api/novenas', async page => { await page.locator('#capJuntos').click(); await page.getByRole('button', { name: /^Novena Nueve días/ }).click(); await page.locator('#capTexto').fill('Por mi padre'); await siguiente(page); await siguiente(page); await siguiente(page); await page.click('#nvProponer'); }],
+  ]) for (const [ancho, alto, letra] of [[390, 844, '19'], [360, 640, '19'], [360, 640, '26']]) {
+    test(`si falla ${nombre}, el aviso se ve entero (${ancho} × ${alto}, letra ${letra})`, async ({ page }) => {
+      await page.setViewportSize({ width: ancho, height: alto });
+      await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+      await servidor(page, { [clave]: { estado: 500, datos: { error: 'x' } } });
+      await entrarEnCapilla(page); await abrir(page);
+      await expect(page.locator('#capMsg')).toContainText('No se ha podido');
+      expect(await avisoALaVista(page)).toBe(true);
+      await expect(page.locator('#capMsg')).toHaveCount(1);
+    });
+  }
+  // Ni fuera de la pantalla ni debajo de otra cosa: se mira qué hay de verdad arriba, en el centro y abajo del aviso.
+  const avisoALaVista = page => page.locator('#capMsg').evaluate(m => {
+    const r = m.getBoundingClientRect(), x = r.left + r.width / 2;
+    return r.height > 0 && [r.top + 2, r.top + r.height / 2, r.bottom - 2].every(y => m.contains(document.elementFromPoint(x, y)));
+  });
 
   test('dar gracias usa su propia pregunta y envía estado «gracias»', async ({ page }) => {
     const recibido = await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 21, avisados: 3 } } });
@@ -6411,6 +6593,20 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect.poll(() => page.evaluate(() => window.__luz.sueltas)).toBe(1);
   });
 
+  test('misterio: al volver de otra app la pantalla sigue encendida, y al salir se suelta', async ({ page }) => {
+    await luzFalsa(page);
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page);
+    await expect.poll(() => encendidas(page)).toBe(1);
+    await otraApp(page);
+    await expect.poll(() => encendidas(page)).toBe(1);
+    await page.goBack();
+    await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
+    await expect.poll(() => encendidas(page)).toBe(0);
+    await otraApp(page);   // fuera del misterio ya no se pide
+    await page.waitForTimeout(200); expect(await encendidas(page)).toBe(0);
+  });
+
   test('alargar: un doble toque hace una sola llamada y no da un error falso', async ({ page }) => {
     let veces = 0;
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ mio: true, convoca: { quedan: 3, puede_ayuda: false, puede_alargar: true } }) },
@@ -6428,6 +6624,34 @@ test.describe('La capilla · Rosario viviente', () => {
     await abrirRosarioViviente(page);
     await expect(cap(page)).toContainText('Gracias por uniros en oración.');
     await expect(cap(page)).not.toContainText(/0 misterios|ningún misterio/);
+  });
+});
+
+// ---------- La pantalla encendida al rezar (T40) ----------
+// Imita al móvil: al irse a otra app el sistema apaga la luz concedida, y la app tiene que volver a pedirla.
+function luzFalsa(page) {
+  return page.addInitScript(() => { window.__luces = new Set();
+    Object.defineProperty(navigator, 'wakeLock', { value: { request: async () => { const l = { release: async () => { window.__luces.delete(l); } }; window.__luces.add(l); return l; } } }); });
+}
+const encendidas = page => page.evaluate(() => window.__luces.size);
+const otraApp = page => page.evaluate(() => {
+  const ver = v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+  ver('hidden'); window.__luces.clear(); ver('visible');
+});
+test.describe('La pantalla no se apaga al rezar', () => {
+  const rezos = {
+    'orar': page => page.evaluate(() => { abrirOrar(5); }),
+    'el Rosario': page => page.evaluate(() => { abrirRosario(); }),
+    'la novena': page => page.evaluate(() => { nvTextos('navidad').then(t => abrirNovena({ id: 'navidad', desde: '2026-12-16', dia: 1 }, t)); }),
+  };
+  for (const [nombre, entrar] of Object.entries(rezos)) test(`${nombre}: vuelve a encenderse al regresar de otra app, y al salir se suelta`, async ({ page }) => {
+    await luzFalsa(page); await abrir(page);
+    await entrar(page); await expect(page.locator('#orar')).toBeVisible();
+    await expect.poll(() => encendidas(page)).toBe(1);
+    await otraApp(page); await expect.poll(() => encendidas(page)).toBe(1);
+    await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden();
+    await expect.poll(() => encendidas(page)).toBe(0);
+    await otraApp(page); await page.waitForTimeout(200); expect(await encendidas(page)).toBe(0);
   });
 });
 
