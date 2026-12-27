@@ -237,7 +237,7 @@ function pViva() {
     pFilas([['solas', 'Peticiones'], ['rosarios', 'Rosarios entre todos'], ['novenas', 'Novenas por una intención'], ['gracias', 'Acciones de gracias']]), pSemanal());
 }
 // Cómo va la copia de seguridad (worker/copia.js). El servidor no dice nada si aún no está puesta en marcha.
-function pintarCopia() {
+function pintarCopiaServidor() {
   const c = panel.datos && panel.datos.copia, p = $('#panelCopia');
   p.hidden = !c; if (!c) { p.textContent = ''; return; }
   const f = c.ultima && new Date(c.ultima), dia = f && f.toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
@@ -248,7 +248,7 @@ function pintarCopia() {
 function pintarPanel() {
   const caja = $('#panelDatos');
   $('#panelAcciones').hidden = !panel.datos;
-  pintarCopia();
+  pintarCopiaServidor();
   if (!panel.datos) { caja.replaceChildren(); $('#panelNota').textContent = ''; return; }
   const { actual, datos_desde } = panel.datos;
   const familia = pTarjeta('panelFamT', '¿Cómo está la familia?', pGrande(pNum(actual.miembros), actual.miembros === 1 ? 'miembro' : 'miembros'),
