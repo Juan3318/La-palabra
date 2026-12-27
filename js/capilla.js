@@ -52,7 +52,7 @@ function cargarGoogle() {
   return capGoogle;
 }
 function pintarBotonGoogle(hueco) {
-  hueco.replaceChildren(capEl('p', { clase: 'cap-nota', role: 'status', texto: 'Un momento…' }));
+  hueco.replaceChildren(capEl('p', { clase: 'cap-nota', texto: 'Un momento…' }));
   cargarGoogle().then(() => {
     if (!hueco.isConnected) return;
     hueco.replaceChildren();

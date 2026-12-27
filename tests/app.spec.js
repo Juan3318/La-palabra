@@ -881,13 +881,13 @@ test.describe('App instalable', () => {
 
   test('las cabeceras de seguridad están en _headers y se publican en Cloudflare', () => {
     const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
-    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', 'Content-Security-Policy-Report-Only:']) expect(h).toContain(c);
+    for (const c of ['Strict-Transport-Security: max-age=31536000', 'X-Content-Type-Options: nosniff', "frame-ancestors 'none'", 'Referrer-Policy:', 'Permissions-Policy:', "Content-Security-Policy: default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client;"]) expect(h).toContain(c);
     expect(fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8')).toMatch(/privacidad _headers _site\//);
   });
 
   test('con la política de contenido completa, los recorridos no tienen bloqueos', async ({ page }) => {
     const h = fs.readFileSync(path.join(RAIZ, '_headers'), 'utf8');
-    const csp = h.match(/Content-Security-Policy-Report-Only: (.+)/)[1].trim();
+    const csp = h.match(/Content-Security-Policy: (.+)/)[1].trim();
     await page.route('**/*', async route => {
       const r = await route.fetch();
       const cab = { ...r.headers() };
@@ -899,6 +899,14 @@ test.describe('App instalable', () => {
     await abrir(page);   // lee el PDF con pdf.js y su worker
     await page.locator('#rindex button').first().click();
     await page.waitForTimeout(500);
+    expect(fallos).toEqual([]);
+    // Y lo ajeno se bloquea de verdad: ni un script de fuera ni uno escrito dentro de la página
+    const ajeno = await page.evaluate(() => new Promise(ok => {
+      const d = document.createElement('script'); d.textContent = 'window.__dentro = 1'; document.head.append(d);
+      const f = document.createElement('script'); f.src = 'https://ejemplo.invalid/x.js'; f.onerror = () => ok({ dentro: window.__dentro }); document.head.append(f);
+    }));
+    expect(ajeno.dentro).toBeUndefined();
+    await expect.poll(() => fallos.length).toBeGreaterThanOrEqual(2); fallos.length = 0;
     await page.goto('/privacidad/');
     expect(fallos).toEqual([]);
     await page.unrouteAll({ behavior: 'ignoreErrors' });   // una imagen a medias no debe tirar las demás pruebas
@@ -1165,7 +1173,7 @@ test.describe('Orar', () => {
       await page.emulateMedia({ colorScheme: esquema, reducedMotion: 'reduce' });
       await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
       await hastaPerdon(page);
-      await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+      await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
       const revisar = async () => {
         expect(await page.evaluate(async () => (await axe.run('#orar', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(', ')))).toEqual([]);
         expect(await page.evaluate(() => { const c = document.querySelector('#ovC'); return Math.max(c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth); })).toBeLessThanOrEqual(0);
@@ -1433,7 +1441,7 @@ test.describe('Novenas: rezarla a solas', () => {
       await abrir(page, { hoy: dia(3) });
       await expect(fila(page)).toBeVisible(); await page.waitForTimeout(400);   // como auditar(): sin animaciones a medias
       const b = await fila(page).boundingBox(); expect(b.height).toBeGreaterThanOrEqual(44); expect(b.x + b.width).toBeLessThanOrEqual(360);
-      await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+      await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
       // Solo lo nuevo (el bloque «Orar» y la capa): la portada entera ya se audita en «Accesibilidad».
       const fallos = async sel => page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')), sel);
       expect(await fallos('#orarHome'), 'Hoy').toEqual([]);
@@ -1874,7 +1882,7 @@ test.describe('Mis intenciones y Santo Rosario en la portada', () => {
 test.describe('Accesibilidad', () => {
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(600); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(600); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -2531,7 +2539,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
     await conLista(page, [...TRES, { n: 'Electroencefalogramas pendientes de Ana', m: 'Que todo salga bien y no tenga que volver al hospital' }, { n: 'Marta', m: '', g: '2026-12-01' }]);
     await abrir(page);
-    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
     const bien = async (sel, donde) => {
       await page.waitForTimeout(300);
       expect(await page.evaluate(async s => (await axe.run(s, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).join(' | ')), sel), donde).toEqual([]);
@@ -3154,7 +3162,7 @@ test.describe('La capilla', () => {
 
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(500); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(500); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -4121,7 +4129,7 @@ test.describe('La capilla · peticiones', () => {
     // Se mira la pantalla ya quieta: los pasos de la oración entran con un fundido de un segundo, y a medias el texto aún está tenue.
     await page.waitForTimeout(400);
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
-    await page.addScriptTag({ content: AXE });
+    await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -5851,7 +5859,7 @@ test.describe('La capilla · avisos al móvil', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -6089,7 +6097,7 @@ test.describe('La capilla · Rosario viviente', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -6927,7 +6935,7 @@ test.describe('La capilla · Novenas', () => {
   };
   const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
   const auditar = async (page, donde) => {
-    await page.waitForTimeout(400); await page.addScriptTag({ content: AXE });
+    await page.waitForTimeout(400); await page.evaluate(AXE);
     const fallos = await page.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'] }))
       .violations.map(v => `${v.id}: ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`));
     expect(fallos, donde).toEqual([]);
@@ -7624,7 +7632,7 @@ test.describe('Mudanza', () => {
     await servirAntigua(page);
     await abrir(page, { ruta: ANTIGUA });
     await page.waitForTimeout(700);
-    await page.addScriptTag({ content: fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8') });
+    await page.evaluate(fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'));
     const fallos = await page.evaluate(async () => (await axe.run('#mudanza', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(v => v.id));
     expect(fallos).toEqual([]);
     const b = await page.locator('#mudanza a').boundingBox();
