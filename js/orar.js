@@ -338,6 +338,7 @@ function paso(i) {
   } else if (p === 'final') {
     contar('orar-terminada');
     marcarOrado(orar.iso, orar.min);
+    tarjetaAlegria(c);
     t('p', 'ov-amen', med.oracion);
     const bs = t('div', 'ov-btns');
     const a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.addEventListener('click', () => cerrarOrar());
@@ -412,6 +413,21 @@ function verLinea(c, k) {
 function acercar(l) {
   const c = $('#ovC'), falta = l.getBoundingClientRect().bottom - (c.getBoundingClientRect().bottom - 30);   // 30: el velo de abajo
   if (falta > 0) c.scrollBy({ top: falta, behavior: menosMovimiento() ? 'auto' : 'smooth' });
+}
+
+/* Al terminar, lo que has agradecido o te alegra, con tus palabras (boceto aprobado por Juan, 27 dic 2026).
+   Si hoy no hay nada de eso no sale nada: nunca se señala lo que falta. Se queda aquí: no va en el mensaje de WhatsApp */
+function tarjetaAlegria(c) {
+  const temas = temasDeHoy(), det = detalleOrar(), hay = ['gracias', 'alegria'].filter(k => temas.includes(k));
+  if (!hay.length) return;
+  const caja = elx('div', 'ov-alegria'), dichas = hay.filter(k => det[k]);
+  dichas.forEach(k => {
+    caja.append(elx('h2', null, k === 'gracias' ? 'Hoy das gracias por' : 'Hoy te alegra'));
+    det[k].split(' · ').filter(Boolean).forEach(x => caja.append(elx('p', 'ov-alegria-t', x)));   // lo agradecido de ayer llega unido con « · »
+  });
+  if (!dichas.length) caja.append(elx('h2', null, 'Gracias, Señor, por lo bueno de hoy'));
+  caja.append(elx('p', 'ov-alegria-c', 'Él se alegra contigo.'));
+  c.append(caja);
 }
 
 /* La Palabra: la frase y, debajo, el Evangelio entero. En 10 minutos ya está abierto; en 2 y 5 lo abre un botón.

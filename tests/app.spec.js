@@ -1792,6 +1792,18 @@ test.describe('Accesibilidad', () => {
       await page.click('#ovSig'); await page.click('#ovSig'); await revisar('rezo por');
     });
   }
+  for (const esquema of ['light', 'dark']) test(`final con alegría, a 360 px con la letra al máximo, en modo ${esquema === 'light' ? 'claro' : 'noche'}, se lee entera`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await page.emulateMedia({ colorScheme: esquema });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+    await page.locator('.orar-min').nth(1).click(); await page.click('#ovSig');
+    await page.getByRole('button', { name: 'Dar gracias', exact: true }).click(); await page.getByLabel('Dar gracias', { exact: true }).fill('x'.repeat(60) + ' ' + 'mi hermano y los suyos '.repeat(3));
+    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await page.waitForTimeout(1200);
+    await auditar(page, 'final con alegría');
+    expect(await page.locator('.ov-alegria').evaluate(e => { const b = e.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1; })).toBe(true);
+    await page.locator('.ov-prim').scrollIntoViewIfNeeded(); await expect(page.locator('.ov-prim')).toBeInViewport();
+  });
   test('la oración atrapa el foco y al salir lo devuelve al botón que la abrió', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
     await page.locator('.orar-rosario').focus(); await page.keyboard.press('Enter');
@@ -7072,6 +7084,33 @@ test.describe('Orar: «Y cómo estás»', () => {
     await abrir(page, { hoy: DOMINGO });
     await abrirTemas(page, 5);
     await expect(page.locator('.ov-ayer h3')).toHaveText('La última vez pusiste en sus manos');
+  });
+
+  test.describe('al terminar, la alegría', () => {
+    const alFinal = async page => { for (let k = 0; k < 5; k++) await page.click('#ovSig'); await expect(page.locator('.ov-amen')).toBeVisible(); };
+    const tarjeta = page => page.locator('.ov-alegria');
+
+    test('recoge lo escrito, y no lo manda por WhatsApp', async ({ page }) => {
+      const errores = await abrir(page, { hoy: DOMINGO });
+      await abrirTemas(page, 5);
+      await op(page, 'Dar gracias').click(); await page.getByLabel('Dar gracias', { exact: true }).fill('mi hija y su examen');
+      await op(page, 'Con alegría').click(); await page.getByLabel('Con alegría').fill('volver a casa');
+      await alFinal(page);
+      await expect(tarjeta(page).locator('h2, p')).toHaveText(['Hoy das gracias por', 'mi hija y su examen', 'Hoy te alegra', 'volver a casa', 'Él se alegra contigo.']);
+      const wa = decodeURIComponent(await page.locator('.ov-btns a').getAttribute('href'));
+      expect(wa).toContain('Hoy he rezado con esta palabra'); expect(wa).not.toMatch(/examen|volver a casa/);
+      expect(errores).toEqual([]);
+    });
+    test('sin nada escrito, una sola frase', async ({ page }) => {
+      await abrir(page, { hoy: DOMINGO });
+      await abrirTemas(page, 5); await op(page, 'Con alegría').click(); await alFinal(page);
+      await expect(tarjeta(page).locator('h2, p')).toHaveText(['Gracias, Señor, por lo bueno de hoy', 'Él se alegra contigo.']);
+    });
+    test('si no toca, no aparece ni se señala', async ({ page }) => {
+      await abrir(page, { hoy: DOMINGO });
+      await abrirTemas(page, 5); await op(page, 'Con tristeza').click(); await alFinal(page);
+      await expect(tarjeta(page)).toHaveCount(0);
+    });
   });
 
   test('el recuento de uso no dice qué estado se eligió', async ({ page }) => {
