@@ -1,6 +1,7 @@
 # Cada vez que se sube un cambio a main, GitHub:
+#   0. Comprueba que lo que entra pasó por una pull request (o es el PDF y las meditaciones de cada mes).
 #   1. Ejecuta las pruebas automáticas (tests/app.spec.js) en un móvil simulado.
-#   2. Solo si todas pasan, publica la app en Cloudflare (lapalabradehoy.org).
+#   2. Solo si todo pasa, publica la app en Cloudflare (lapalabradehoy.org).
 # La dirección antigua (juan3318.github.io/La-palabra) ya no se actualiza: quedó congelada con el aviso de mudanza.
 # Si una prueba falla, la app sigue con la versión anterior y GitHub avisa por correo.
 # El informe de la prueba fallida queda en la pestaña «Actions», en «informe-pruebas».
@@ -13,12 +14,26 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read       # para saber si un cambio viene de una pull request
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  origen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comprobar que nada ha entrado sin revisión
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTES: ${{ github.event.before }}
+        run: node scripts/revisar-origen.mjs
+
   pruebas:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -46,7 +61,7 @@ jobs:
   # Necesita los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID
   # (Settings → Secrets and variables → Actions).
   publicar-cloudflare:
-    needs: pruebas
+    needs: [origen, pruebas]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

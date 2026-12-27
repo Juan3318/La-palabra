@@ -931,6 +931,19 @@ test.describe('App instalable', () => {
 });
 
 test.describe('Publicación', () => {
+  test('solo se publica lo que pasó por una pull request, o el PDF y las meditaciones de cada mes', async () => {
+    const { sinRevisar } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
+    const c = (revisado, ...ficheros) => ({ revisado, ficheros }), mal = x => sinRevisar([x]).length;
+    expect(mal(c(true, 'js/orar.js', 'sw.js'))).toBe(0);
+    for (const f of ['data/pdf/Febrero_2027.pdf', 'data/meditaciones/2027-02.json']) expect(mal(c(false, f)), f).toBe(0);
+    for (const f of ['js/orar.js', 'index.html', '.github/workflows/publicar.yml', 'data/santoral/03.json', 'data/pdf/x.js', 'data/pdf/../../js/a_2027.pdf', 'data/meditaciones/2027-02.json.js']) expect(mal(c(false, f)), f).toBe(1);
+    expect(mal(c(false, 'data/pdf/Febrero_2027.pdf', 'js/orar.js'))).toBe(1);   // mezclado, tampoco
+    expect(mal(c(false))).toBe(1);
+    for (const f of fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.endsWith('.pdf'))) expect(mal(c(false, 'data/pdf/' + f)), f).toBe(0);
+    const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
+    expect(yml).toContain('node scripts/revisar-origen.mjs'); expect(yml).toContain('needs: [origen, pruebas]');
+  });
+
   test('la publicación prueba el servidor y aplica las migraciones antes de desplegar', () => {
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
     expect(yml).toContain('npm run test:worker');
