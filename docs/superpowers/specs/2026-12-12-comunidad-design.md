@@ -257,6 +257,15 @@ Botón junto a «Rezo por» que abre WhatsApp con un mensaje ya escrito, editabl
 
 No aparece en peticiones sin nombre.
 
+**Cambio aprobado por Juan el 27 dic 2026 (sin construir, tarea T46 del plan).** Origen: Borja creyó que el icono servía para compartir, y el mensaje no decía a qué respondía. Sustituye a «WhatsApp como icono» (17 dic, 7.5) y a los tres textos de arriba:
+- Botón ancho con el icono verde y texto visible: **«Decírselo a María»** (el nombre de quien escribió).
+- Petición: «🙏 María, he leído tu petición del 26 de diciembre en La capilla y te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️»
+- Novedad: «❤️ Gracias por contarnos cómo va, María. He leído en La capilla lo que escribiste el 26 de diciembre. Seguimos rezando contigo 🙏»
+- Acción de gracias: «🙌 ¡Qué alegría, María! He leído tu acción de gracias del 26 de diciembre en La capilla. Damos gracias a Dios contigo ✨🙏»
+- **Nunca se copia lo que escribió la otra persona**: WhatsApp deja enviarlo a cualquiera, y lo compartido llega solo a quien se eligió.
+- Sigue sin aparecer en lo propio ni en lo que va sin nombre.
+- Bocetos: `img/decirselo-a-1.webp` (botón y mensajes) y `img/decirselo-a-2.webp` (cómo está hoy, modo noche y letra al máximo).
+
 ### 7.7 Memoria de gracias
 - Personal: cada uno recibe **la suya**, con las acciones de gracias que ha podido ver.
 - Tres veces al año: **Navidad, Pascua de Resurrección y la Asunción (15 de agosto)**, unos cuatro meses entre cada una. Si en un periodo hay pocas (menos de 3), se junta con el siguiente: nunca una memoria casi vacía.
