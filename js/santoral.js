@@ -90,6 +90,12 @@ function santoFila(s, irA) {
 
 /* Contenido completo: imagen, nombre, quién fue, biografía y crédito de la imagen.
    Un santo diocesano añade su lema, el enlace a la web de la diócesis y, plegado, el santo general. */
+/* La invocación de siempre (A39). Solo para santos, beatos y la Virgen: en fiestas como la Navidad no sale */
+function invocacionSanto(s) {
+  const n = String(s.nombre || '').split(',')[0].trim();
+  if (!/^(San|Santa|Santo|Santos|Santas|Beat[oa]s?|Nuestra Señora) /.test(n)) return '';
+  return `${n}, ${/^(Santos|Santas|Beat[oa]s) | y compañer/.test(n) ? 'rogad' : 'ruega'} por nosotros.`;
+}
 function santoContenido(s, conTitulo) {
   const sec = elx('section', 'santo');
   if (conTitulo) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, rotuloSanto(s))); sec.append(hd); }
@@ -107,6 +113,7 @@ function santoContenido(s, conTitulo) {
     a.href = s.enlace; a.target = '_blank'; a.rel = 'noopener'; sec.append(a);
   }
   if (s.credito) sec.append(elx('p', 'santo-cred', s.credito));
+  const inv = invocacionSanto(s); if (inv) sec.append(elx('p', 'santo-inv', inv));
   if (s.general) {
     const d = elx('details', 'santo-tb');
     d.append(elx('summary', null, `Hoy también se celebra a ${s.general.nombre}`));

@@ -148,7 +148,7 @@ function pintarOrarHome(day, mass) {
     box.append(elx('h2', 'k', 'Orar'), elx('p', 'orar-t', '¿Cuánto tiempo tienes para estar con Él?'));
     const r = elx('div', 'orar-mins');
     [2, 5, 10].forEach(m => {
-      const b = elx('button', 'orar-min'); b.append(elx('b', null, String(m)), elx('span', null, 'min'));
+      const b = elx('button', 'orar-min'); b.append(elx('b', null, String(m)), ' ', elx('span', null, 'min'));
       b.setAttribute('aria-label', `Orar ${m} minutos`); b.addEventListener('click', () => abrirOrar(m)); r.append(b);
     });
     box.append(r);
