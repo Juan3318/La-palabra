@@ -16,3 +16,11 @@ Amplía los cuatro estados del 25 dic y va la primera. Textos propuestos por Cla
 - Meditación: «Trae también tu alegría. Jesús quiso que su alegría estuviera en nosotros. Disfrútala con Él, y piensa con quién podrías compartirla hoy.» (se apoya en Juan 15, 11)
 - Petición: «Señor, gracias por esta alegría. Enséñame a cuidarla y a llevarla a quien hoy la necesite.»
 - En el Rosario: «Mi alegría» y «Lo ofreces por tu alegría».
+
+## El final, con alegría (boceto aprobado por Juan, 27 dic)
+Al terminar de orar, una tarjeta dorada encima de la oración final recoge lo escrito: «Hoy das gracias por…», «Hoy te alegra…» y «Él se alegra contigo».
+- Solo sale si se eligió «Dar gracias» o «Con alegría». Si no, el final queda como siempre, sin señalar nada.
+- Sin nada escrito: «Gracias, Señor, por lo bueno de hoy».
+- No entra en el mensaje de WhatsApp: es privado.
+
+Propuestas sin decidir: recordar de vez en cuando algo agradecido hace semanas, y llevar una alegría a «Gracias» de La capilla.

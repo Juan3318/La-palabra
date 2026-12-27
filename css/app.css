@@ -557,6 +557,11 @@ body.orando .bar{display:none}
 .ov-quedan{display:block;font:400 14px Inter,sans-serif;color:#d8c3a5}
 .ov-quedan:not(:empty){margin-top:6px}
 .ov-concretar .ov-mute{margin:0;font-size:14px}
+.ov-alegria{margin-bottom:30px;padding:20px 18px;border:1px solid rgba(243,196,107,.35);border-radius:20px;background:rgba(243,196,107,.12);text-align:center;text-wrap:balance}
+.ov-alegria h2{margin:0;font:600 15px/1.4 Inter,sans-serif;color:#f3c46b}
+.ov-alegria-t{margin:8px 0 0;font:italic 400 21px/1.4 Fraunces,Georgia,serif;color:#f1e2c9;overflow-wrap:anywhere}
+.ov-alegria-t+h2{margin-top:18px}
+.ov-alegria-c{margin:12px 0 0;font:400 16px/1.45 Inter,sans-serif;color:#d8c3a5}
 .ov-tema-det{font:italic 400 17px/1.4 Fraunces,Georgia,serif!important;color:#e8c9a8;margin:6px 0 0!important}
 .ov-peticiones{margin-top:22px;padding:18px;border-radius:20px;background:rgba(241,226,201,.08)}
 .ov-peticiones .k,.ov-personas{color:#e8a07a}
