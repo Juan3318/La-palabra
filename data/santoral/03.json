@@ -1,0 +1,217 @@
+{
+ "_nota": "Santoral de marzo. Un santo por día: el que celebra la liturgia en España o, si no hay celebración, el más conocido de la fecha. Biografías originales; imágenes de Wikimedia Commons con su crédito.",
+ "mes": 3,
+ "santos": {
+  "01": {
+   "nombre": "San Rosendo",
+   "subtitulo": "Obispo y abad (907-977)",
+   "bio": "Nació en una familia noble de Galicia, emparentada con los reyes de León. Fue obispo de Mondoñedo siendo muy joven y fundó varios monasterios, entre ellos el de Celanova, en Orense, que llegó a ser uno de los más importantes de su tierra. En años de ataques normandos y de luchas entre nobles, los reyes le confiaron también el gobierno de Galicia. Cumplió aquel encargo, pero su corazón estaba en el monasterio: allí volvió en cuanto pudo, vivió como un monje más y murió el 1 de marzo de 977.",
+   "imagen": "03-01.webp",
+   "credito": "Luis Miguel Bugallo Sánchez. CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "02": {
+   "nombre": "Santa Inés de Bohemia",
+   "subtitulo": "Princesa y clarisa (1211-1282)",
+   "bio": "Hija del rey Otakar I de Bohemia, desde niña quisieron casarla por razones políticas, incluso con el emperador. Ella prefirió a Cristo y pidió ayuda al papa Gregorio IX para seguir su vocación. Fundó en Praga un hospital para los pobres y un convento al que santa Clara de Asís envió cinco hermanas. Las dos se escribieron durante más de veinte años, sin llegar a verse nunca, y se conservan cartas de Clara llenas de cariño. Siendo abadesa, seguía cocinando y cuidando a los enfermos. San Juan Pablo II la canonizó en 1989.",
+   "imagen": "03-02.webp",
+   "credito": "Maestro bohemio de 1482. Dominio público. Wikimedia Commons."
+  },
+  "03": {
+   "nombre": "Santos Emeterio y Celedonio",
+   "subtitulo": "Mártires de Calahorra (hacia el año 300)",
+   "bio": "Eran soldados romanos, y la tradición los tiene por hermanos. Servían en Calahorra, en La Rioja, cuando les dieron a elegir entre el ejército y su fe. Eligieron la fe. Los encarcelaron y los decapitaron a orillas del río Cidacos, donde hoy se levanta la catedral que guarda sus reliquias. El poeta Prudencio les dedicó uno de sus himnos. Sus cabezas se veneran en la catedral de Santander, ciudad que debe su nombre a san Emeterio. Son patronos de Calahorra, de Santander y de sus diócesis.",
+   "imagen": "03-03.webp",
+   "credito": "BigSus. CC BY 2.5. Wikimedia Commons."
+  },
+  "04": {
+   "nombre": "San Casimiro",
+   "subtitulo": "Príncipe de Polonia y Lituania (1458-1484)",
+   "bio": "Hijo del rey Casimiro IV de Polonia, pudo tenerlo todo y eligió vivir con sencillez. De joven intentaron hacerlo rey de Hungría, pero la empresa fracasó y no quiso volver a intentarlo. Ayudó a su padre en el gobierno y se ganó el cariño de la gente por su justicia y por su atención a los pobres. Pasaba largos ratos de oración y tenía un gran amor a la Virgen. Murió de tuberculosis en Grodno, con 25 años, el 4 de marzo de 1484. Está enterrado en Vilna y es patrono de Lituania y de Polonia.",
+   "imagen": "03-04.webp",
+   "credito": "Konstanty Władysław Majeranowski. CC0 (dominio público). Wikimedia Commons."
+  },
+  "05": {
+   "nombre": "San Juan José de la Cruz",
+   "subtitulo": "Franciscano (1654-1734)",
+   "bio": "Nació en la isla italiana de Ischia y con 16 años entró en Nápoles en los franciscanos descalzos, que seguían la reforma del español san Pedro de Alcántara. Vivió con una pobreza alegre: llevó durante años el mismo hábito, tan remendado que lo llamaban «fray Cien Parches». Aunque fue superior, se quedaba con las tareas más humildes, y salía a buscar a los pobres por las calles de Nápoles. Cuando lo calumniaron, respondió con el silencio. Solía decir que todo lo que Dios permite, lo permite para nuestro bien. Fue canonizado en 1839."
+  },
+  "06": {
+   "nombre": "San Olegario",
+   "subtitulo": "Obispo de Barcelona (1060-1137)",
+   "bio": "Nació en Barcelona y sus padres lo confiaron de niño a la catedral, donde se formó. Fue prior de varias comunidades de canónigos y en 1116 lo nombraron obispo de su ciudad. Poco después recibió también la sede de Tarragona, recién recuperada, y puso todo su empeño en levantar de nuevo aquella Iglesia. Los condes de Barcelona le pedían consejo, y en 1134 viajó a Zaragoza para ayudar a poner paz entre los reyes de Aragón y de Castilla. Murió el 6 de marzo de 1137. Sus restos se veneran en la catedral de Barcelona.",
+   "imagen": "03-06.webp",
+   "credito": "Didier Descouens. Dominio público. Wikimedia Commons."
+  },
+  "07": {
+   "nombre": "Santas Perpetua y Felicidad",
+   "subtitulo": "Mártires de Cartago (año 203)",
+   "bio": "Perpetua tenía 22 años, era de buena familia y acababa de tener un hijo. Felicidad era esclava y dio a luz en la cárcel. Las detuvieron juntas en Cartago, en el norte de África, cuando se preparaban para el bautismo, durante la persecución del emperador Septimio Severo. En la prisión, Perpetua escribió un diario que ha llegado hasta nosotros, uno de los textos cristianos más antiguos escritos por una mujer. Murieron en el anfiteatro el 7 de marzo de 203, después de darse el beso de la paz. La misa las recuerda en la primera plegaria eucarística.",
+   "imagen": "03-07.webp",
+   "credito": "Gaetan Poix. CC BY 3.0. Wikimedia Commons."
+  },
+  "08": {
+   "nombre": "San Juan de Dios",
+   "subtitulo": "Fundador de los Hermanos Hospitalarios (1495-1550)",
+   "bio": "Fue pastor, soldado y vendedor de libros antes de encontrar su camino. En 1539, en Granada, un sermón de san Juan de Ávila le cambió la vida con tanta fuerza que lo tomaron por loco y lo encerraron en el Hospital Real. Allí vio cómo se trataba a los enfermos y decidió cuidarlos de otra manera. Abrió su propio hospital y pedía por las calles: «Haceos bien a vosotros mismos, hermanos». Murió el 8 de marzo de 1550, de una pulmonía, tras lanzarse al río Genil para salvar a un muchacho. Es patrono de los enfermos y de los hospitales.",
+   "imagen": "03-08.webp",
+   "credito": "Bartolomé Esteban Murillo. Dominio público. Wikimedia Commons."
+  },
+  "09": {
+   "nombre": "Santa Francisca Romana",
+   "subtitulo": "Madre de familia y religiosa (1384-1440)",
+   "bio": "De niña quería ser monja, pero sus padres la casaron con Lorenzo Ponziani, y fueron un matrimonio unido durante cuarenta años. Vivió en una Roma castigada por la guerra, el hambre y la peste, que le quitó a dos de sus hijos. Aquel dolor le abrió los ojos al dolor de los demás: repartió lo que tenía y convirtió su casa en refugio de enfermos. Fundó una comunidad de mujeres dedicada a la oración y a los pobres, y al quedar viuda se fue a vivir con ellas. Decía sentir siempre a su lado a su ángel de la guarda.",
+   "imagen": "03-09.webp",
+   "credito": "Giovanni Antonio Galli, Lo Spadarino. Dominio público. Wikimedia Commons."
+  },
+  "10": {
+   "nombre": "Santa María Eugenia de Jesús",
+   "subtitulo": "Fundadora de las Religiosas de la Asunción (1817-1898)",
+   "bio": "Ana Eugenia Milleret nació en Metz, en Francia, en una familia poco creyente. Siendo adolescente vio arruinarse a su padre, separarse a sus padres y morir a su madre de cólera. A los 18 años, unas predicaciones de Cuaresma en Notre-Dame de París despertaron su fe. En 1839, con solo 21 años, fundó con otras jóvenes las Religiosas de la Asunción, convencida de que una buena educación cristiana de las mujeres podía transformar la sociedad. Sus colegios se extendieron por muchos países, también por España. Murió el 10 de marzo de 1898 y fue canonizada en 2007.",
+   "imagen": "03-10.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "11": {
+   "nombre": "San Eulogio de Córdoba",
+   "subtitulo": "Presbítero y mártir (hacia 800-859)",
+   "bio": "Sacerdote mozárabe, es decir, cristiano en la Córdoba gobernada por los musulmanes. Era un hombre culto y de trato amable, según cuenta su amigo Álvaro, que escribió su vida. Viajó por los monasterios del Pirineo y volvió cargado de libros para que su comunidad no perdiera sus raíces. Cuando empezó la persecución, animó a los cristianos encarcelados y escribió la historia de los mártires. Lo eligieron arzobispo de Toledo, pero no llegó a ocupar la sede. Fue decapitado el 11 de marzo de 859, por haber acogido a una joven convertida, santa Leocricia.",
+   "imagen": "03-11.webp",
+   "credito": "José Luiz. CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "12": {
+   "nombre": "San Luis Orione",
+   "subtitulo": "Sacerdote y fundador (1872-1940)",
+   "bio": "Hijo de una familia muy pobre del norte de Italia, de niño ayudó a su padre a empedrar calles. Estudió con los salesianos de Turín, donde conoció a san Juan Bosco. Siendo aún seminarista abrió una casa para chicos sin recursos, y de ahí nació la Pequeña Obra de la Divina Providencia, dedicada a los más abandonados: huérfanos, ancianos y enfermos. Tras los terremotos de Mesina, en 1908, y de la Marsica, en 1915, corrió a recoger a los niños que se habían quedado solos. Repetía que solo la caridad salvará al mundo. Fue canonizado en 2004.",
+   "imagen": "03-12.webp",
+   "credito": "Bbruno. CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "13": {
+   "nombre": "Santos Rodrigo y Salomón",
+   "subtitulo": "Mártires de Córdoba (año 857)",
+   "bio": "Rodrigo era sacerdote, natural de Cabra, en Córdoba. Uno de sus hermanos se había hecho musulmán y otro seguía siendo cristiano. Una noche quiso separarlos en una pelea y acabó malherido. Aprovechando que estaba sin sentido, su hermano dijo a todos que había renegado de su fe, y más tarde lo denunció. Rodrigo declaró ante el juez que nunca había dejado de ser cristiano. En la cárcel se hizo amigo de Salomón, preso por la misma causa, y se prepararon juntos rezando. Murieron el mismo día, el 13 de marzo de 857. Rodrigo es patrono de Cabra.",
+   "imagen": "03-13.webp",
+   "credito": "Bartolomé Esteban Murillo. Dominio público. Wikimedia Commons."
+  },
+  "14": {
+   "nombre": "Santa Matilde",
+   "subtitulo": "Reina de Alemania (hacia 895-968)",
+   "bio": "Se educó en el monasterio de Herford, en Sajonia, con su abuela, que era la abadesa. Se casó con el futuro rey Enrique I, y fueron un matrimonio feliz. En la corte vivió con sencillez y dedicó buena parte de sus bienes a los pobres y a los enfermos. Al quedar viuda sufrió mucho por el enfrentamiento entre sus hijos y porque le reprocharon que daba demasiadas limosnas. Lo llevó con paciencia, y ellos acabaron pidiéndole perdón. Fundó varios monasterios y murió en el de Quedlinburg el 14 de marzo de 968.",
+   "imagen": "03-14.webp",
+   "credito": "Crónica de Núremberg (1493), Rijksmuseum. CC0 (dominio público). Wikimedia Commons."
+  },
+  "15": {
+   "nombre": "Santa Luisa de Marillac",
+   "subtitulo": "Fundadora de las Hijas de la Caridad (1591-1660)",
+   "bio": "Nació en París, no conoció a su madre y perdió a su padre a los 13 años. Se casó, tuvo un hijo y enviudó pronto, después de cuidar a su marido durante una larga enfermedad. Entonces encontró en san Vicente de Paúl a un guía y a un amigo. Con él fundó en 1633 las Hijas de la Caridad, mujeres que no vivían en clausura, sino en la calle, con los enfermos, los niños abandonados y los presos. Murió el 15 de marzo de 1660, seis meses antes que Vicente. Es patrona de los trabajadores sociales.",
+   "imagen": "03-15.webp",
+   "credito": "Autor desconocido. CC0 (dominio público). Wikimedia Commons."
+  },
+  "16": {
+   "nombre": "San José Gabriel Brochero",
+   "subtitulo": "Sacerdote, el «cura gaucho» (1840-1914)",
+   "bio": "Fue párroco en Traslasierra, una comarca argentina pobre y aislada entre montañas. La recorría en mula, con frío o con calor, para que nadie se quedara sin sacramentos ni sin compañía. Junto a sus vecinos, y con sus propias manos, levantó iglesias y escuelas y abrió caminos. Hablaba como la gente sencilla y todos lo entendían. Visitaba a los enfermos de lepra y tomaba mate con ellos, hasta que se contagió. Murió ciego y sordo el 26 de enero de 1914. El papa Francisco lo canonizó en 2016. Su fiesta es el 16 de marzo, día en que nació.",
+   "imagen": "03-16.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "17": {
+   "nombre": "San Patricio",
+   "subtitulo": "Obispo, patrono de Irlanda (siglo V)",
+   "bio": "Nació en la Britania romana. Con unos 16 años lo raptaron unos piratas y lo vendieron como esclavo en Irlanda, donde cuidó rebaños durante seis años. En aquella soledad aprendió a rezar. Logró escapar y volver con su familia, pero sintió que Dios lo llamaba a regresar con quienes lo habían esclavizado. Volvió como obispo y anunció el Evangelio por toda la isla. Él mismo lo cuenta en su «Confesión», con mucha humildad. La tradición dice que explicaba la Trinidad con un trébol: tres hojas y una sola planta.",
+   "imagen": "03-17.webp",
+   "credito": "Nheyob. CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "18": {
+   "nombre": "San Cirilo de Jerusalén",
+   "subtitulo": "Obispo y doctor de la Iglesia (hacia 315-386)",
+   "bio": "Fue obispo de Jerusalén en un tiempo de grandes discusiones sobre la fe. Defendió que Jesús es verdadero Dios, y por eso lo desterraron varias veces; en total pasó muchos años lejos de su ciudad. También lo acusaron de vender bienes de la iglesia: lo había hecho para dar de comer a los pobres. Se conservan sus «Catequesis», con las que preparaba a quienes iban a recibir el bautismo en Pascua. Son claras y cercanas, y todavía hoy se leen con provecho. León XIII lo declaró doctor de la Iglesia.",
+   "imagen": "03-18.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "19": {
+   "nombre": "San José",
+   "subtitulo": "Esposo de la Virgen María · Solemnidad",
+   "bio": "El Evangelio no recoge ni una palabra suya, pero cuenta lo que hizo. Era artesano y estaba prometido con María. Cuando supo que ella esperaba un hijo, un ángel le dijo en sueños que no temiera, y él la recibió en su casa. Protegió a Jesús en la huida a Egipto, le enseñó su oficio y lo buscó con angustia cuando se perdió en el templo. Pío IX lo nombró patrono de toda la Iglesia en 1870. Es también patrono de los trabajadores, de las familias y de la buena muerte. En España, hoy se celebra el Día del Padre.",
+   "imagen": "03-19.webp",
+   "credito": "Guido Reni. Dominio público. Wikimedia Commons."
+  },
+  "20": {
+   "nombre": "Santa María Josefa del Corazón de Jesús",
+   "subtitulo": "Fundadora de las Siervas de Jesús (1842-1912)",
+   "bio": "María Josefa Sancho nació en Vitoria, en una familia de artesanos, y perdió a su padre a los siete años. Entró en las Siervas de María, en Madrid, pero comprendió que Dios le pedía otro camino. En 1871, con unas pocas compañeras, fundó en Bilbao las Siervas de Jesús de la Caridad para atender a los enfermos en los hospitales y en sus propias casas, donde más compañía les hacía falta. Dirigió la congregación durante 41 años. Murió en Bilbao el 20 de marzo de 1912. San Juan Pablo II la canonizó en el año 2000.",
+   "imagen": "03-20.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "21": {
+   "nombre": "San Nicolás de Flüe",
+   "subtitulo": "Ermitaño, patrono de Suiza (1417-1487)",
+   "bio": "Campesino suizo, fue soldado, juez y consejero de su cantón. Se casó con Dorotea y tuvieron diez hijos. A los 50 años, con el consentimiento de ella, se retiró a rezar a una ermita cercana a su casa, donde vivió casi veinte años. Lo llamaban «hermano Klaus», y acudían a pedirle consejo tanto los vecinos como los gobernantes. En 1481, cuando los cantones suizos estaban a punto de enfrentarse, un mensaje suyo les devolvió la paz. Murió el 21 de marzo de 1487. Pío XII lo canonizó en 1947.",
+   "imagen": "03-21.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "22": {
+   "nombre": "Santa Lea",
+   "subtitulo": "Viuda romana (siglo IV)",
+   "bio": "Lo que sabemos de ella se lo debemos a una carta de su amigo san Jerónimo. Era una señora rica de Roma que enviudó joven. Podía haber vivido con comodidad, pero dejó su posición y se unió a una comunidad de mujeres que rezaban juntas y vivían con sencillez, donde llegó a ser la superiora. San Jerónimo cuenta que pasaba las noches en oración, que enseñaba más con el ejemplo que con las palabras y que era tan humilde que nadie habría dicho que había tenido muchos criados. Murió en el año 384."
+  },
+  "23": {
+   "nombre": "Santo Toribio de Mogrovejo",
+   "subtitulo": "Arzobispo de Lima (1538-1606)",
+   "bio": "Nació en Mayorga, en Valladolid, y era un jurista de prestigio cuando Felipe II lo propuso para arzobispo de Lima. Todavía no era sacerdote. Llegó a Perú en 1581 y pasó la mayor parte de sus veinticuatro años de obispo recorriendo a pie o en mula una diócesis inmensa, de los Andes a la costa. Defendió a los indígenas, quiso que se les predicara en su lengua e hizo publicar el catecismo en quechua y en aimara. Murió en uno de esos viajes, en Zaña, el 23 de marzo de 1606. Es patrono de los obispos de Hispanoamérica.",
+   "imagen": "03-23.webp",
+   "credito": "Museo Nacional de Bellas Artes, Argentina. Dominio público. Wikimedia Commons."
+  },
+  "24": {
+   "nombre": "San Óscar Romero",
+   "subtitulo": "Arzobispo de San Salvador y mártir (1917-1980)",
+   "bio": "Nació en Ciudad Barrios, en El Salvador, en una familia humilde. Era un hombre tímido y de estudio cuando lo nombraron arzobispo, en 1977. Pocas semanas después mataron a su amigo Rutilio Grande, sacerdote dedicado a los campesinos, y desde entonces alzó la voz por los que sufrían la violencia. Cada domingo, miles de personas escuchaban sus homilías por la radio. El 24 de marzo de 1980 lo mataron de un disparo mientras celebraba la misa en la capilla de un hospital. El papa Francisco lo canonizó en 2018.",
+   "imagen": "03-24.webp",
+   "credito": "Arzobispado de San Salvador. Dominio público. Wikimedia Commons."
+  },
+  "25": {
+   "nombre": "La Anunciación del Señor",
+   "subtitulo": "Solemnidad · Jornada por la Vida",
+   "bio": "El ángel Gabriel visita a María, una joven de Nazaret, y le anuncia que será la madre del Hijo de Dios. Ella pregunta, escucha y responde: «Hágase en mí según tu palabra». En ese momento Dios se hace hombre, y por eso la fiesta se celebra nueve meses antes de Navidad. La recordamos cada día al rezar el Ángelus y en el primer misterio gozoso del Rosario. En España es también la Jornada por la Vida. Cuando el 25 de marzo cae en Semana Santa o en la semana de Pascua, la fiesta se traslada a después.",
+   "imagen": "03-25.webp",
+   "credito": "Fra Angelico. Dominio público. Wikimedia Commons."
+  },
+  "26": {
+   "nombre": "San Braulio de Zaragoza",
+   "subtitulo": "Obispo (hacia 590-651)",
+   "bio": "Obispo de Zaragoza durante veinte años, fue uno de los hombres más sabios de la España visigoda. Lo unió una gran amistad con san Isidoro de Sevilla, a quien animó a terminar las «Etimologías», la enciclopedia de su tiempo; después, él mismo las ordenó en libros. Escribió la vida de san Millán de la Cogolla y participó en los concilios de Toledo. Se conservan 44 cartas de su correspondencia, y en ellas se ve a un pastor cercano, que consuela a quien ha perdido a un ser querido. Es patrono de la Universidad de Zaragoza.",
+   "imagen": "03-26.webp",
+   "credito": "Bartolomé Bermejo. Dominio público. Wikimedia Commons."
+  },
+  "27": {
+   "nombre": "San Ruperto de Salzburgo",
+   "subtitulo": "Obispo y misionero (siglos VII-VIII)",
+   "bio": "Era obispo de Worms, en la actual Alemania, cuando el duque de Baviera lo llamó para anunciar el Evangelio en sus tierras. Recorrió las orillas del Danubio y llegó a las ruinas de una antigua ciudad romana, Juvavum. Allí levantó una iglesia, el monasterio de San Pedro y otro de monjas, y a su alrededor nació Salzburgo, que en alemán significa «ciudad de la sal». También impulsó las minas de sal que dieron trabajo a la comarca, y por eso se le representa con un barril de sal en la mano. Es patrono de Salzburgo.",
+   "imagen": "03-27.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "28": {
+   "nombre": "San Esteban Harding",
+   "subtitulo": "Abad del Císter (hacia 1060-1134)",
+   "bio": "Nació en Inglaterra, fue monje de joven y luego estudiante viajero. De camino encontró en Borgoña a unos monjes que querían vivir la regla de san Benito con más sencillez, y se quedó con ellos. En 1098 fundaron juntos el monasterio del Císter. Fue su tercer abad, en años de pobreza en los que apenas llegaban vocaciones, hasta que llamó a la puerta el joven san Bernardo con un grupo de compañeros. Escribió la «Carta de caridad», que une a los monasterios cistercienses por el amor y no por el poder. Murió el 28 de marzo de 1134.",
+   "imagen": "03-28.webp",
+   "credito": "Doncsecz. CC BY-SA 3.0. Wikimedia Commons."
+  },
+  "29": {
+   "nombre": "San Eustasio de Luxeuil",
+   "subtitulo": "Abad (hacia 560-629)",
+   "bio": "Monje en Luxeuil, en la actual Francia, fue discípulo de san Columbano, el gran misionero irlandés. Cuando el rey desterró a su maestro, Eustasio quedó al frente del monasterio. Años después viajó a Italia para pedirle que volviera; Columbano prefirió quedarse, y él regresó para seguir cuidando de la comunidad. Anunció también el Evangelio en Baviera. Tuvo que defender la regla de su maestro frente a un monje que la atacaba, y lo hizo con firmeza y con paciencia. Con él, Luxeuil se llenó de vida y formó a muchos misioneros.",
+   "imagen": "03-29.webp",
+   "credito": "Autor desconocido. CC BY-SA 4.0. Wikimedia Commons."
+  },
+  "30": {
+   "nombre": "San Juan Clímaco",
+   "subtitulo": "Abad del monte Sinaí (siglos VI-VII)",
+   "bio": "Fue monje al pie del monte Sinaí, en Egipto, donde Moisés recibió los mandamientos. Vivió unos cuarenta años como ermitaño, aunque muchos subían a pedirle consejo, y ya mayor lo eligieron abad del monasterio de Santa Catalina. Escribió «La escalera del Paraíso», que le dio su nombre: «clímax» significa escalera en griego. En treinta peldaños, tantos como los años de la vida oculta de Jesús, enseña a acercarse a Dios poco a poco, y en el último pone la fe, la esperanza y el amor. Aún se lee en los monasterios de Oriente.",
+   "imagen": "03-30.webp",
+   "credito": "Autor desconocido. Dominio público. Wikimedia Commons."
+  },
+  "31": {
+   "nombre": "San Benjamín",
+   "subtitulo": "Diácono y mártir (siglo V)",
+   "bio": "Era un diácono joven de Persia, el actual Irán, que hablaba de Jesús con entusiasmo. Lo encarcelaron durante un año, hasta que un embajador del emperador Teodosio II consiguió su libertad, con la condición de que no volviera a predicar. Benjamín respondió que no podía guardar para sí la luz que había recibido, y siguió anunciando el Evangelio y ayudando a los necesitados. Volvieron a detenerlo y murió mártir hacia el año 424, durante la persecución del rey Bahram V. Su nombre recuerda al hijo pequeño de Jacob."
+  }
+ }
+}
