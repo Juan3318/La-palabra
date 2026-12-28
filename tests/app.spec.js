@@ -2030,7 +2030,8 @@ test.describe('Mis intenciones y Santo Rosario en la portada', () => {
     await page.setViewportSize({ width: ancho, height: 844 });
     await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
     await abrir(page); await page.evaluate(() => document.fonts.ready);
-    const a = await page.locator('.orar-intenciones').boundingBox(), b = await page.locator('.orar-rosario').boundingBox();
+    // Los dos a la vez: la tarjeta se repinta al llegar las meditaciones, y entre dos medidas podría no estar
+    const [a, b] = await page.evaluate(() => ['.orar-intenciones', '.orar-rosario'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
     if (!juntos) { expect(b.y).toBeGreaterThan(a.y + a.height); return; }
     expect(b.y).toBeCloseTo(a.y, 0); expect(b.height).toBeCloseTo(a.height, 0); expect(Math.abs(a.width - b.width)).toBeLessThan(2);
   });
