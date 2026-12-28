@@ -295,6 +295,21 @@ test.describe('Lectura', () => {
     expect(context.pages()).toHaveLength(1);
   });
 
+  for (const [ancho, letra, noche] of [[360, '17', 'no'], [320, '26', 'si']]) test(`«Leer más en la Biblia», también en «Todo seguido» (${ancho} px, letra ${letra}, noche: ${noche})`, async ({ page }) => {
+    const { AxeBuilder } = require('@axe-core/playwright');
+    await page.setViewportSize({ width: ancho, height: 740 });
+    await page.addInitScript(([l, n]) => { localStorage.setItem('pl-view', 'read'); localStorage.setItem('pl-fs', l); localStorage.setItem('pl-noche', n); }, [letra, noche]);
+    await abrir(page); await page.click('#leerBtn');
+    const v = page.locator('#viewRead'); await expect(v).toBeVisible();
+    // Una por cada lectura con cita, al final de su texto y con el mismo destino que en «Por lecturas»; en la Aclamación, ninguna
+    const r = await page.evaluate(() => ({ seguido: [...document.querySelectorAll('#viewRead .rbiblia')].map(a => a.href), tarjetas: [...document.querySelectorAll('#rtrack .rbiblia')].map(a => a.href),
+      alFinal: [...document.querySelectorAll('#viewRead section')].every(s => !s.querySelector('.rbiblia') || s.lastElementChild.matches('.rbiblia')), alto: Math.min(...[...document.querySelectorAll('#viewRead .rbiblia')].map(a => a.offsetHeight)),
+      cabe: document.documentElement.scrollWidth <= innerWidth }));
+    expect(r.seguido.length).toBeGreaterThan(1); expect(r.seguido).toEqual(r.tarjetas);
+    expect(r.alFinal).toBe(true); expect(r.alto).toBeGreaterThanOrEqual(44); expect(r.cabe).toBe(true);
+    expect((await new AxeBuilder({ page }).include('#viewRead').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(x => x.id)).toEqual([]);
+  });
+
   for (const [ancho, letra, noche] of [[360, '17', 'no'], [320, '26', 'si']]) test(`La Biblia, en «Más»: los 71 libros, y «atrás» vuelve (${ancho} px, letra ${letra}, noche ${noche})`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 760 });
     await page.addInitScript(([l, n]) => { localStorage.setItem('pl-fs', l); localStorage.setItem('pl-noche', n); }, [letra, noche]);

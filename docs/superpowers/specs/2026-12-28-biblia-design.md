@@ -17,3 +17,7 @@ La misa numera los salmos como la Biblia latina; la web de la CEE, como la hebre
 - Si no se reconoce la cita, no sale el botón: mejor nada que un sitio equivocado.
 - Judas, Filemón, Abdías, 2 Juan y 3 Juan abren su página, sin marca de capítulo.
 - Las direcciones están en `js/biblia.js`. Comprobadas el 28 dic 2026: las 71 páginas responden. Si la CEE las cambia, solo hay que tocar ese fichero.
+
+## Cambio del 28 dic 2026 (A59)
+
+El botón sale también en «Todo seguido», al terminar cada lectura con cita (versión 139). Juan leía así y no lo encontraba. «Compartir esta lectura» sigue solo en «Por lecturas».
