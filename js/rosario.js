@@ -121,7 +121,7 @@ const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; 
 // El Rosario cuenta como rezado al terminar el quinto misterio o al pasar a la conclusión; allí se recuerda la elección
 function marcarRezado() {
   const R = orar.rosario; if (R.rezado) return;
-  R.rezado = true; dejarAMedias(R.hora ? 'hora' : 'rosario'); contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
+  R.rezado = true; dejarAMedias(R.hora ? 'hora' : 'rosario'); if (R.hora) dejarAMedias('horaHecha', { id: R.hora.id }); contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
   if (famElegido()) enviarFamilia();   // RU-10: la vela llega al terminar, nunca al empezar
 }
 function entrarConclusion(cual) {

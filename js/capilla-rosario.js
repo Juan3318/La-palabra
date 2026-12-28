@@ -352,6 +352,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
     const contador = capEl('p', { clase: 'cap-contador', id: 'rosCuenta' });
     const contar = () => { const n = capLargo(area.value); contador.textContent = `${n} de ${CAP_MAX}`; contador.classList.toggle('cap-error', n > CAP_MAX); area.setAttribute('aria-invalid', String(n > CAP_MAX)); };
     area.addEventListener('input', () => { borrador.texto = area.value; contar(); }); contar();
+    if (!borrador.texto) delete borrador.anonima;   // sin nada escrito, manda lo que está guardado
     let anonima = borrador.anonima ?? (mia ? mia.autor === null : false);
     // Se ve quién se ha unido: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
     const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'rosAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en este Rosario, alguien podría imaginarlo.' });
@@ -624,8 +625,9 @@ function rosMem(x) {
 CAP_PANTALLAS['ros-memoria'] = () => {
   const lista = capEl('div', { clase: 'ros-lista-mem' });
   rosCargarLista('/api/rosarios?cerrados=1', lista, async l => {
-    const horas = await horasLista(true) || [], cuando = x => x.cerrado_en || x.empieza_en;
+    const h = await horasLista(true), horas = h || [], cuando = x => x.cerrado_en || x.empieza_en;
     const todo = [...l.map(x => [cuando(x), rosMem(x)]), ...horas.map(x => [cuando(x), horaMem(x)])].sort((a, b) => b[0].localeCompare(a[0])).map(x => x[1]);
+    if (!h) return [...todo, horaNoSeSabe('No se han podido ver los Rosarios a una hora.')];
     return todo.length ? todo : [capEl('p', { clase: 'ros-invita', texto: 'Aquí quedarán los Rosarios que recéis juntos, para dar gracias por ellos.' })];
   });
   return [capSubCab('Rosarios ya rezados'), capMsg(), capEl('p', { clase: 'ros-mem-intro', texto: 'Lo que hemos rezado juntos. Para dar gracias.' }), lista];

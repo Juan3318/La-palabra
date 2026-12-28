@@ -31,7 +31,8 @@ function capBorradorDe(estado) {
 }
 function capOlvidarBorrador(estado) { capGuardarBorrador({ estado, texto: '' }); delete capBorradores[estado]; }
 // Al darse de baja o cerrar la sesión: en el móvil no queda nada de lo que se estaba escribiendo.
-function capOlvidarBorradores() { capGuardar(CAP_BORRADORES, null); Object.keys(capBorradores).forEach(k => delete capBorradores[k]); capBorrador = null; }
+function capOlvidarBorradores() { capGuardar(CAP_BORRADORES, null); Object.keys(capBorradores).forEach(k => delete capBorradores[k]); capBorrador = null;
+  if (typeof horaBorradores !== 'undefined') Object.keys(horaBorradores).forEach(k => delete horaBorradores[k]); }
 
 // Una casilla o un botón de radio con su texto, del tamaño de un dedo.
 function capOpcion(tipo, nombre, id, texto, marcada, alCambiar, sub) {

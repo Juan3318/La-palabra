@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { llamar, miembro } from './ayuda.js';
 import { borrarColaDeAutor } from '../../worker/avisos.js';
+import { crearApp } from '../../worker/index.js';
 import { avisarPronto, cerrarHoras, cuandoTxt, empiezaDe } from '../../worker/horas.js';
 
 const noche = { ...env, AVISOS_HORA: '23' };
@@ -169,5 +170,11 @@ describe('Rosario a una hora', () => {
     expect(await este(b)).toMatchObject([{ fase: 'despues' }]);
     expect(await este(a)).toEqual([]);
     await mover(id, -95); expect(await este(b)).toEqual([]);
+  });
+
+  it('la tarea programada de y 20 y menos 10 es la que avisa', async () => {
+    const a = await miembro('ho-a22', 'Ana'), { id } = (await convocar(a)).datos, tareas = [];
+    await mover(id, 10); await crearApp({ jwks: null }).scheduled({ cron: '20,50 6-20 * * *' }, noche, { waitUntil: t => tareas.push(t) }); await Promise.all(tareas);
+    expect((await env.DB.prepare('SELECT avisado_en FROM rosarios_hora WHERE id = ?').bind(id).first()).avisado_en).not.toBe(null);
   });
 });

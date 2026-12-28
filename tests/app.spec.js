@@ -1113,8 +1113,13 @@ test.describe('Publicación', () => {
     // Lo que se quedó bloqueado sigue bloqueando la publicación siguiente, hasta que una pull request lo quita o lo corrige
     const colada = c(false, 'data/meditaciones/2027-02.json');
     expect(sinRevisar([c(true, 'js/orar.js'), colada])).toEqual([colada]);
-    expect(sinRevisar([c(true, 'data/meditaciones/2027-02.json'), colada])).toEqual([]);
-    expect(sinRevisar([colada, c(true, 'data/meditaciones/2027-02.json')])).toEqual([colada]);   // la revisión de antes no vale
+    expect(sinRevisar([c(true, 'data/meditaciones/2027-02.json'), colada])).toEqual([colada]);   // tocarlo no basta
+    expect(sinRevisar([{ ...colada, deshechos: ['data/meditaciones/2027-02.json'] }])).toEqual([]);
+    const { deshechos } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
+    const F = 'data/meditaciones/2027-02.json', dos = [{ sha: 'pr', revisado: true, ficheros: [F] }, { sha: 'mal', revisado: false, ficheros: [F] }];
+    const en = x => sha => ({ 'mal^1': '', base: '', mal: 'todo el mes', pr: x })[sha];
+    expect(deshechos(dos, 1, 'base', en('todo el mes, con una línea corregida'))).toEqual([]);
+    expect(deshechos(dos, 1, 'base', en(''))).toEqual([F]);
     const { ultimaPublicada } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
     const responde = runs => async url => { expect(url).toContain('branch=main&status=success'); return { ok: true, json: async () => ({ workflow_runs: runs }) }; };
     expect(await ultimaPublicada('a/b', 't', responde([{ head_sha: 'a'.repeat(40) }]))).toBe('a'.repeat(40));

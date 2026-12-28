@@ -68,7 +68,7 @@ function horaPintar(v, cab, hueco) {
   else if (v.fase === 'ahora') nodos.push(...horaAhora(v));
   else nodos.push(...horaDespues(v));
   if (v.fase !== 'despues') {
-    if (!v.mio) {
+    if (!v.mio && !horaHecha(v.id)) {
       nodos.push(capEl('h2', { clase: 'cap-h2 hora-h2', texto: 'Si no puedes a esa hora' }),
         capEl('p', { clase: 'hora-txt', texto: `No pasa nada. Puedes entrar cuando quieras hasta las ${horaHasta(v.empieza_en)}, o añadir tu intención y la llevarán ellos.` }));
     }
@@ -337,9 +337,9 @@ async function horasLista(memoria = false) {
     return r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => memoria || x.fase !== 'despues' || horaMedias(x.id)) : null;
   } catch { return null; }
 }
-const horaNoSeSabe = () => capEl('div', { clase: 'hora-nose' }, capEl('p', { clase: 'cap-estado', texto: 'No se ha podido ver si hay un Rosario a una hora.' }),
+const horaNoSeSabe = (texto = 'No se ha podido ver si hay un Rosario a una hora.') => capEl('div', { clase: 'hora-nose' }, capEl('p', { clase: 'cap-estado', texto }),
   capBoton('Reintentar', () => pintarCapilla(), false));
-const horaEstado = x => (x.fase === 'despues' ? 'Lo dejaste a medias. Puedes terminarlo' : x.fase === 'ahora' ? `Ha empezado. Puedes entrar hasta las ${horaHasta(x.empieza_en)}` : `${mayus(horaCuando(x.empieza_en))}, a las ${horaTxt(x.empieza_en)}`);
+const horaEstado = x => (horaHecha(x.id) ? 'Ya lo has rezado' : x.fase === 'despues' ? 'Lo dejaste a medias. Puedes terminarlo' : x.fase === 'ahora' ? `Ha empezado. Puedes entrar hasta las ${horaHasta(x.empieza_en)}` : `${mayus(horaCuando(x.empieza_en))}, a las ${horaTxt(x.empieza_en)}`);
 function horaFila(x) {
   const quien = x.mio ? 'lo propones tú' : x.autor ? `lo propone ${x.autor}` : 'lo propone alguien de la familia';
   return capEl('button', { type: 'button', clase: 'ros-fila hora-fila', on: () => capIr('hora', { id: x.id }) },

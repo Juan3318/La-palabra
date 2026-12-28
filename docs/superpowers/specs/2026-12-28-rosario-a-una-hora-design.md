@@ -29,4 +29,4 @@ Aprobado por Juan el 28 dic 2026 (A64, boceto «Rosario a una hora» del panel).
 
 Lo escrito en la intención se conserva al unirse o al reabrir; la invitación en espera se borra si quien convoca se da de baja; no se promete un aviso que no llegará; si la lista falla, se dice; quien ya lo ha rezado no vuelve a ver «Entrar a rezar».
 
-**Por decidir con Juan:** si quien convoca se da de baja o da gracias antes de la hora, qué se dice a los unidos.
+**Por decidir con Juan:** si quien convoca se da de baja o da gracias antes de la hora, qué se dice a los unidos. Y el tope de dos Rosarios, que se salta si se convocan varios en el mismo instante.

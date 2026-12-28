@@ -9,11 +9,17 @@ const DE_CADA_MES = [/^data\/pdf\/[A-Za-zñÑ]+_\d{4}\.pdf$/];
 export const soloDeCadaMes = ficheros => ficheros.length > 0 && ficheros.every(f => DE_CADA_MES.some(r => r.test(f)));
 
 // cambios: [{ sha, titulo, ficheros, revisado }], del más nuevo al más antiguo. Devuelve los que no deberían publicarse.
-// Un fichero que entró sin revisar deja de estorbar cuando una pull request posterior lo quita o lo corrige.
-export const sinRevisar = cambios => cambios.filter((c, i) => {
+// Un fichero que entró sin revisar solo deja de estorbar cuando una pull request posterior lo deja como estaba antes
+// (está en «deshechos»). Que lo toque no basta: podría corregir una línea y dar por bueno el resto.
+export const sinRevisar = cambios => cambios.filter(c => {
   if (c.revisado || soloDeCadaMes(c.ficheros)) return false;
-  const despues = new Set(cambios.slice(0, i).filter(x => x.revisado).flatMap(x => x.ficheros)), quedan = c.ficheros.filter(f => !despues.has(f));
+  const quedan = c.ficheros.filter(f => !(c.deshechos || []).includes(f));
   return !c.ficheros.length || (quedan.length > 0 && !soloDeCadaMes(quedan));
+});
+// contenido(sha, fichero): cómo estaba el fichero en ese cambio ('' si no existía).
+export const deshechos = (cambios, i, desde, contenido) => cambios[i].ficheros.filter(f => {
+  const antes = [contenido(`${cambios[i].sha}^1`, f), contenido(desde, f)];
+  return cambios.slice(0, i).some(x => x.revisado && x.ficheros.includes(f) && antes.includes(contenido(x.sha, f)));
 });
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
@@ -36,14 +42,16 @@ export async function ultimaPublicada(repo, token, pedir = fetch) {
 async function principal() {
   const { GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
   const desde = await ultimaPublicada(GITHUB_REPOSITORY, GITHUB_TOKEN);
-  try { git('merge-base', '--is-ancestor', desde, GITHUB_SHA); } catch { throw new Error('La historia de main se ha reescrito. No se publica.'); }
+  try { git('merge-base', '--is-ancestor', desde, GITHUB_SHA); } catch { throw new Error('Este cambio no viene después de la última versión publicada. No se publica: para volver atrás, hace falta una pull request que deshaga el cambio.'); }
   const cambios = [];
   for (const sha of git('rev-list', '--first-parent', `${desde}..${GITHUB_SHA}`).split('\n').filter(Boolean)) {
     cambios.push({ sha, titulo: git('log', '-1', '--format=%s', sha), ficheros: git('-c', 'core.quotePath=false', 'diff', '--no-renames', '--name-only', `${sha}^1`, sha).split('\n').filter(Boolean),
       revisado: await vieneDePR(GITHUB_REPOSITORY, sha, GITHUB_TOKEN) });
   }
+  const contenido = (sha, f) => git('ls-tree', sha, '--', f);
+  cambios.forEach((c, i) => { if (!c.revisado) c.deshechos = deshechos(cambios, i, desde, contenido); });
   const mal = sinRevisar(cambios);
   for (const c of cambios) console.log(`${mal.includes(c) ? 'NO' : 'sí'}  ${c.sha.slice(0, 7)}  ${c.titulo}`);
-  if (mal.length) throw new Error('Ha entrado en main algo que no pasó por una pull request. No se publica; la app sigue como estaba.');
+  if (mal.length) throw new Error('Ha entrado en main algo que no pasó por una pull request. No se publica nada hasta que otra pull request deje esos ficheros como estaban; después, lo bueno entra por la suya.');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) principal().catch(e => { console.error(`::error::${e.message}`); process.exit(1); });
