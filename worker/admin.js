@@ -110,6 +110,14 @@ export async function resumen(request, env) {
   return json({ solicitudes: fila.solicitudes, bajas: fila.bajas });
 }
 
+// GET /api/admin/copia: cómo va la copia de seguridad, para «Mi perfil». null si no está puesta en marcha.
+export async function copia(request, env) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const c = await estadoCopia(env);
+  return json(c && { ultima: c.ultima, bien: c.bien });
+}
+
 // GET /api/admin/bajas: los avisos de baja pendientes de ver.
 export async function bajas(request, env) {
   const { respuesta } = await soloAdmin(request, env);

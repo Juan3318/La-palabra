@@ -92,6 +92,11 @@ async function parseBuffer(buf) {
   });
 })();
 
+/* La versión de la página abierta: el número que scripts/nueva-version.py pone detrás de cada fichero («?v=138»).
+   Sale al final de «Mi perfil», para que quien cuente un fallo pueda decir cuál tiene (Juan, 28 dic). */
+const VERSION_APP = Number((/[?&]v=(\d+)/.exec(document.querySelector('script[src*="js/base.js"]').getAttribute('src')) || [])[1]) || 0;
+if (VERSION_APP) $('#perfilVersion').textContent = `Versión ${VERSION_APP} de la app`;
+
 /* ---------- Pantallas «Calendario» y «Ajustes» (boceto del 22 dic) ----------
    Son <dialog> no modales a pantalla completa, por encima del contenido y por debajo de la barra:
    la barra sigue a la vista y se vuelve con «‹», con el «atrás» del móvil o con Escape. */

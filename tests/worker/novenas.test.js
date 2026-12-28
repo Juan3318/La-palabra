@@ -85,7 +85,8 @@ describe('la novena del calendario en familia', () => {
       { texto: 'Por la paz en casa', autor: 'Ana', mia: true }, { texto: 'Por un trabajo', autor: null, mia: false }]);
     expect((await navidad(b)).intenciones[1]).toEqual({ texto: 'Por un trabajo', autor: null, mia: true });
     const guardado = await env.DB.prepare('SELECT intencion FROM novena_miembros WHERE usuario_id = ?').bind(a.id).first();
-    expect(guardado.intencion).not.toContain('paz');
+    // Con espacio: el cifrado son letras al azar, y «paz» sola salió una vez por casualidad (28 dic 2026)
+    expect(guardado.intencion).toMatch(/^v2\./); expect(guardado.intencion).not.toContain('paz en casa');
     await pedir(a, '/api/novenas/navidad-2026/intencion', { metodo: 'PUT', cuerpo: { texto: 'Por la paz en casa y en el trabajo' } });
     expect((await navidad(b)).intenciones[0].texto).toBe('Por la paz en casa y en el trabajo');
     expect((await pedir(a, '/api/novenas/navidad-2026/intencion', { metodo: 'DELETE' })).datos).toMatchObject({ unido: true, personas: 2 });

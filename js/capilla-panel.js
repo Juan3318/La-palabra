@@ -243,11 +243,14 @@ function pViva() {
     pFilas([['solas', 'Peticiones'], ['rosarios', 'Rosarios entre todos'], ['novenas', 'Novenas por una intención'], ['gracias', 'Acciones de gracias']]), pSemanal());
 }
 // Cómo va la copia de seguridad (worker/copia.js). El servidor no dice nada si aún no está puesta en marcha.
+function cuandoCopia(ultima) {   // «hoy, 4:47»; también en «Mi perfil»
+  const f = ultima && new Date(ultima), dia = f && f.toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
+  return f && `${dia === pHoy() ? 'hoy' : 'el ' + pDia(dia)}, ${f.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' })}`;
+}
 function pintarCopiaServidor() {
   const c = panel.datos && panel.datos.copia, p = $('#panelCopia');
   p.hidden = !c; if (!c) { p.textContent = ''; return; }
-  const f = c.ultima && new Date(c.ultima), dia = f && f.toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
-  const cuando = f && `${dia === pHoy() ? 'hoy' : 'el ' + pDia(dia)}, ${f.toLocaleTimeString('es-ES', { timeZone: 'Europe/Madrid', hour: 'numeric', minute: '2-digit' })}`;
+  const cuando = cuandoCopia(c.ultima), f = !!cuando;
   p.textContent = c.bien ? (f ? `Última copia: ${cuando}. Todo bien.` : 'La primera copia de seguridad se hará esta madrugada.')
     : f ? `Última copia: ${cuando}. No se está guardando: avisa a Claude.` : 'La copia de seguridad no se está guardando: avisa a Claude.';
 }
