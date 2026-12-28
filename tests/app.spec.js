@@ -7281,8 +7281,8 @@ test.describe('La capilla · Rosario viviente', () => {
     expect(veces).toBe(1);
     await page.getByRole('button', { name: 'Alargar el plazo' }).click();
     await page.getByRole('button', { name: 'Un día más' }).click();
+    await expect(page.getByRole('button', { name: 'Alargar el plazo' })).toHaveCount(0);   // sale cuando contesta el servidor
     expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/rosarios/7/alargar').cuerpo)).toEqual({ horas: 24 });
-    await expect(page.getByRole('button', { name: 'Alargar el plazo' })).toHaveCount(0);
   });
 
   test('cerrado: quien convoca puede dar gracias', async ({ page }) => {
