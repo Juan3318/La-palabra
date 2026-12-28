@@ -1102,17 +1102,33 @@ test.describe('App instalable', () => {
 });
 
 test.describe('Publicación', () => {
-  test('solo se publica lo que pasó por una pull request, o el PDF y las meditaciones de cada mes', async () => {
+  test('solo se publica lo que pasó por una pull request, o el PDF de cada mes; las meditaciones, solo aprobadas', async () => {
     const { sinRevisar } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
     const c = (revisado, ...ficheros) => ({ revisado, ficheros }), mal = x => sinRevisar([x]).length;
     expect(mal(c(true, 'js/orar.js', 'sw.js'))).toBe(0);
-    for (const f of ['data/pdf/Febrero_2027.pdf', 'data/meditaciones/2027-02.json']) expect(mal(c(false, f)), f).toBe(0);
-    for (const f of ['js/orar.js', 'index.html', '.github/workflows/publicar.yml', 'data/santoral/03.json', 'data/pdf/x.js', 'data/pdf/../../js/a_2027.pdf', 'data/meditaciones/2027-02.json.js']) expect(mal(c(false, f)), f).toBe(1);
+    for (const f of ['data/pdf/Febrero_2027.pdf']) expect(mal(c(false, f)), f).toBe(0);
+    for (const f of ['js/orar.js', 'index.html', '.github/workflows/publicar.yml', 'data/santoral/03.json', 'data/pdf/x.js', 'data/pdf/../../js/a_2027.pdf', 'data/meditaciones/2027-02.json', 'data/meditaciones/2027-02.json.js']) expect(mal(c(false, f)), f).toBe(1);
     expect(mal(c(false, 'data/pdf/Febrero_2027.pdf', 'js/orar.js'))).toBe(1);   // mezclado, tampoco
     expect(mal(c(false))).toBe(1);
+    // Lo que se quedó bloqueado sigue bloqueando la publicación siguiente, hasta que una pull request lo quita o lo corrige
+    const colada = c(false, 'data/meditaciones/2027-02.json');
+    expect(sinRevisar([c(true, 'js/orar.js'), colada])).toEqual([colada]);
+    expect(sinRevisar([c(true, 'data/meditaciones/2027-02.json'), colada])).toEqual([colada]);   // tocarlo no basta
+    expect(sinRevisar([{ ...colada, deshechos: ['data/meditaciones/2027-02.json'] }])).toEqual([]);
+    const { deshechos } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
+    const F = 'data/meditaciones/2027-02.json', dos = [{ sha: 'pr', revisado: true, ficheros: [F] }, { sha: 'mal', revisado: false, ficheros: [F] }];
+    const en = x => sha => ({ 'mal^1': '', base: '', mal: 'todo el mes', pr: x })[sha];
+    expect(deshechos(dos, 1, 'base', en('todo el mes, con una línea corregida'))).toEqual([]);
+    expect(deshechos(dos, 1, 'base', en(''))).toEqual([F]);
+    const { ultimaPublicada } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
+    const responde = runs => async url => { expect(url).toContain('branch=main&status=success'); return { ok: true, json: async () => ({ workflow_runs: runs }) }; };
+    expect(await ultimaPublicada('a/b', 't', responde([{ head_sha: 'a'.repeat(40) }]))).toBe('a'.repeat(40));
+    await expect(ultimaPublicada('a/b', 't', responde([]))).rejects.toThrow(/no se publica/i);
+    await expect(ultimaPublicada('a/b', 't', async () => ({ ok: false, status: 500 }))).rejects.toThrow(/no se publica/i);
     for (const f of fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.endsWith('.pdf'))) expect(mal(c(false, 'data/pdf/' + f)), f).toBe(0);
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
     expect(yml).toContain('parte: [1, 2]'); expect(yml).toContain('--shard=${{ matrix.parte }}/2');   // las dos mitades: ninguna prueba se queda sin pasar
+    expect(yml).toContain('actions: read');
     expect(yml).toContain('node scripts/revisar-origen.mjs'); expect(yml).toContain('needs: [origen, pruebas]');
   });
 
@@ -6626,6 +6642,7 @@ test.describe('La capilla · Rosario viviente', () => {
       'GET /api/familia': { estado: 200, datos: [] },
       'GET /api/grupos': { estado: 200, datos: [] },
       'GET /api/rosarios': { estado: 200, datos: [] },
+      'GET /api/horas': { estado: 200, datos: [] },
       'GET /api/rosarios/7': { estado: 200, datos: VISTA() },
       ...extra,
     };
@@ -7096,8 +7113,8 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(fila.locator('.ros-cuenta.apagada')).toHaveCount(2);
     await expect(cap(page)).not.toContainText(/faltan|quedan|Ya cerrado/i);
     await expect(cap(page)).toContainText('Rosario a una hora');
-    await expect(cap(page)).toContainText('próximamente');
-    await expect(page.getByRole('button', { name: /Rosario a una hora/ })).toHaveCount(0);
+    await expect(cap(page)).not.toContainText('próximamente');   // desde la 142 ya se puede (A64)
+    await expect(page.getByRole('button', { name: /Rosario a una hora/ })).toHaveCount(1);
     await auditar(page, 'rezar juntos');
     await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'rezar juntos noche');
     await fila.click();

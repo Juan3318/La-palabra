@@ -129,13 +129,16 @@ function rosPintar(v, cab, hueco, op = {}) {
   // «Rezar otro misterio», siempre a mano mientras siga abierto y el mío esté rezado (no solo justo al terminar).
   if (v.abierto && v.unido && !v.completo && v.mis.length && v.mis.every(m => m.rezado)) nodos.push(rosOtroBoton(v));
   if (typeof rosConvoca === 'function' && v.mio) nodos.push(rosConvoca(v, cab, hueco));
-  nodos.push(capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-labelledby': 'rosIntT' },
-    capEl('h2', { clase: 'cap-h2', id: 'rosIntT', texto: 'Por qué rezamos' }), rosCorona(v.intenciones),
-    capEl('ul', { clase: 'ros-lista' }, ...v.intenciones.map(i => capEl('li', {},
-      rosSvg('ros-rosa-mini', ROS_ROSA), capEl('span', {}, capEl('span', { texto: i.texto }), capEl('small', { texto: i.mia ? 'Tú' : i.autor || 'Alguien de la familia' })))))));
+  nodos.push(rosPorQue(v.intenciones));
   nodos.push(rosMiIntencion(v, cab, hueco, op.ofrecer));
   hueco.replaceChildren(...nodos.filter(Boolean));
 }
+
+// Por qué rezamos: la corona y las intenciones, con quién las trae.
+const rosPorQue = intenciones => capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-labelledby': 'rosIntT' },
+  capEl('h2', { clase: 'cap-h2', id: 'rosIntT', texto: 'Por qué rezamos' }), rosCorona(intenciones),
+  capEl('ul', { clase: 'ros-lista' }, ...intenciones.map(i => capEl('li', {},
+    rosSvg('ros-rosa-mini', ROS_ROSA), capEl('span', {}, capEl('span', { texto: i.texto }), capEl('small', { texto: i.mia ? 'Tú' : i.autor || 'Alguien de la familia' }))))));
 
 // Pide otro misterio y, si lo hay, lleva a rezarlo; si ya están todos repartidos, lo dice con calma.
 function rosOtroBoton(v) {
@@ -160,15 +163,15 @@ function rosOtroBoton(v) {
 const rosSustituir = (pantalla, datos, aviso = '') => capSustituir(pantalla, datos, aviso);
 
 // Con más de tres, «Ver a todos» abre la lista por orden de llegada (Juan, 28 dic). Solo quién se ha unido; nunca quién ha rezado.
-function rosRezanContigo(v) {
+function rosRezanContigo(v, rotulo = 'Rezan contigo') {
   if (!v.unidos.nombres.length) return null;
-  const linea = capEl('p', { clase: 'ros-contigo', texto: `Rezan contigo: ${capNombres(v.unidos)}` });
+  const linea = capEl('p', { clase: 'ros-contigo', texto: `${rotulo}: ${capNombres(v.unidos)}` });
   if (!v.unidos.todos) return linea;
   const lista = capEl('ul', { clase: 'ros-todos', id: 'rosTodos', hidden: '' }, ...v.unidos.todos.map(n => capEl('li', { texto: n })));
   const b = capEl('button', { type: 'button', clase: 'ros-ver', 'aria-expanded': 'false', 'aria-controls': 'rosTodos', texto: 'Ver a todos', on: () => {
     lista.hidden = !lista.hidden; b.setAttribute('aria-expanded', String(!lista.hidden));
     b.textContent = lista.hidden ? 'Ver a todos' : 'Cerrar';
-    linea.textContent = lista.hidden ? `Rezan contigo: ${capNombres(v.unidos)}` : 'Rezan contigo';
+    linea.textContent = lista.hidden ? `${rotulo}: ${capNombres(v.unidos)}` : rotulo;
   } });
   return capEl('div', { clase: 'ros-quienes' }, linea, lista, b);
 }
@@ -323,8 +326,9 @@ function rosRezadoCierre(v, hueco) {
 }
 
 /* ---------- mi intención ----------
-   Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos. */
-function rosMiIntencion(v, cab, hueco, ofrecer) {
+   Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
+   El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', borrador = {} } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
   const caja = capEl('section', { clase: 'ros-mia', 'aria-label': 'Lo que llevas' });
@@ -334,23 +338,26 @@ function rosMiIntencion(v, cab, hueco, ofrecer) {
       capEl('p', { clase: 'cap-opc-sub', texto: 'Se rezará también por lo que llevas. Puedes hacerlo ahora o más tarde.' }));
     const fila = capEl('div', { clase: 'cap-acciones' });
     if (!mia) {
-      fila.append(capBoton('Añadir mi intención', formulario, !!ofrecer));
+      fila.append(capBoton('Añadir mi intención', abrir, !!ofrecer));
       if (ofrecer) fila.append(capBoton('Ahora no', () => { ofrecer = false; botones(); }, false));
-    } else fila.append(capBoton('Cambiar mi intención', formulario, false),
+    } else fila.append(capBoton('Cambiar mi intención', abrir, false),
       capBoton('Retirar mi intención', retirar, false));
     caja.append(fila);
   };
-  const formulario = () => {
+  const olvidar = () => { delete borrador.texto; delete borrador.anonima; };
+  const abrir = () => formulario(true);
+  const formulario = enfocar => {
     const area = capEl('textarea', { id: 'rosIntencion', rows: '4', 'aria-describedby': 'rosCuenta' });
-    area.value = mia ? mia.texto : '';
+    area.value = borrador.texto || (mia ? mia.texto : '');
     const contador = capEl('p', { clase: 'cap-contador', id: 'rosCuenta' });
     const contar = () => { const n = capLargo(area.value); contador.textContent = `${n} de ${CAP_MAX}`; contador.classList.toggle('cap-error', n > CAP_MAX); area.setAttribute('aria-invalid', String(n > CAP_MAX)); };
-    area.addEventListener('input', contar); contar();
-    let anonima = mia ? mia.autor === null : false;
+    area.addEventListener('input', () => { borrador.texto = area.value; contar(); }); contar();
+    if (!borrador.texto) delete borrador.anonima;   // sin nada escrito, manda lo que está guardado
+    let anonima = borrador.anonima ?? (mia ? mia.autor === null : false);
     // Se ve quién se ha unido: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
     const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'rosAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en este Rosario, alguien podría imaginarlo.' });
     aviso.hidden = !anonima;
-    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { anonima = true; aviso.hidden = false; });
+    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { borrador.anonima = anonima = true; aviso.hidden = false; });
     sinNombre.querySelector('input').setAttribute('aria-describedby', 'rosAvisoAnon');
     const guardar = capBoton('Guardar mi intención', async () => {
       const n = capLargo(area.value);
@@ -359,28 +366,29 @@ function rosMiIntencion(v, cab, hueco, ofrecer) {
       if (guardar.disabled) return;
       guardar.disabled = true;
       let r = null;
-      try { r = await api(`/api/rosarios/${v.id}/intencion`, { metodo: 'PUT', cuerpo: { texto: area.value.trim(), anonima } }); } catch {}
+      try { r = await api(`${base}/intencion`, { metodo: 'PUT', cuerpo: { texto: area.value.trim(), anonima } }); } catch {}
       guardar.disabled = false;
-      if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco); capDecir('Tu intención ya es una rosa más en la corona.'); return; }
+      if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
+      if (r && r.estado === 409) { capDecir('Este Rosario ya ha terminado y no admite más intenciones. Puedes copiar lo escrito y pedir oración con ello.', true); return; }
       capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
     }, true);
     caja.replaceChildren(
       capCampo('rosIntencion', 'Tu intención', area, contador),
       capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Con tu nombre?' }),
-        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { anonima = false; aviso.hidden = true; }),
+        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { borrador.anonima = anonima = false; aviso.hidden = true; }),
         sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso)),
-      capEl('div', { clase: 'cap-acciones' }, guardar, capBoton('Cancelar', botones, false)));
-    area.focus();
+      capEl('div', { clase: 'cap-acciones' }, guardar, capBoton('Cancelar', () => { olvidar(); botones(); }, false)));
+    if (enfocar) area.focus();
   };
   const retirar = async () => {
     if (!await capConfirmar('¿Retirar tu intención?', 'Se borrará para todos los que rezan este Rosario.', 'Retirar')) return;
     let r = null;
-    try { r = await api(`/api/rosarios/${v.id}/intencion`, { metodo: 'DELETE' }); } catch {}
-    if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco); capDecir('Has retirado tu intención.'); return; }
+    try { r = await api(`${base}/intencion`, { metodo: 'DELETE' }); } catch {}
+    if (r && r.estado === 200) { pintar(r.datos); capDecir('Has retirado tu intención.'); return; }
     capDecir('No se ha podido. Inténtalo de nuevo.', true);
   };
-  botones();
+  if (borrador.texto) formulario(false); else botones();   // lo que se estaba escribiendo sigue ahí al redibujar
   return caja;
 }
 
@@ -559,13 +567,15 @@ function rosCargarLista(ruta, hueco, pintar) {
     let r = null;
     try { r = await api(ruta); } catch {}
     if (!hueco.isConnected) return;
-    hueco.removeAttribute('aria-busy');
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (!r || r.estado !== 200 || !Array.isArray(r.datos)) {
+      hueco.removeAttribute('aria-busy');
       hueco.replaceChildren(capEstado(r ? 'No se ha podido cargar ahora. Inténtalo de nuevo en un rato.' : 'Sin conexión. Lo verás al volver a tener red.'), capBoton('Reintentar', cargar, false));
       return;
     }
-    hueco.replaceChildren(...pintar(r.datos));
+    const nodos = await pintar(r.datos);
+    if (!hueco.isConnected) return;
+    hueco.removeAttribute('aria-busy'); hueco.replaceChildren(...nodos);
   };
   cargar();
 }
@@ -575,20 +585,20 @@ CAP_PANTALLAS.juntos = () => {
   // Las novenas (capilla-novenas.js) van delante de los Rosarios, y su «Empezar» entre los dos de siempre.
   const novenas = capEl('div', { clase: 'nv-lista-marcha' });
   const enMarcha = capEl('div', { clase: 'ros-lista-marcha' });
-  rosCargarLista('/api/rosarios', enMarcha, lista => {
-    const abiertos = lista.filter(x => x.abierto);
+  rosCargarLista('/api/rosarios', enMarcha, async lista => {
+    const h = await horasLista(), horas = h || [], abiertos = lista.filter(x => x.abierto);   // capilla-hora.js: van primero, tienen hora
     // La invitación solo si no hay nada en marcha: ni Rosarios ni novenas (que pueden llegar antes o después).
-    return abiertos.length ? abiertos.map(rosFila) : novenas.childElementCount ? []
+    if (!h) return [horaNoSeSabe(), ...abiertos.map(rosFila)];
+    return horas.length || abiertos.length ? [...horas.map(horaFila), ...abiertos.map(rosFila)] : novenas.childElementCount ? []
       : [capEl('p', { clase: 'ros-invita', texto: 'Cada uno reza desde su casa, un misterio del Rosario o un día de una novena, y entre todos se completa.' })];
   });
   const tiles = capEl('div', { clase: 'cap-tiles dos' },
     capEl('button', { type: 'button', clase: 'cap-tile ancho', on: () => capIr('pedir', { estado: 'rosario' }) },
       capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '📿' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario viviente' }),
       capEl('span', { clase: 'cap-tile-s', texto: 'Cada uno su misterio, a su ritmo' })),
-    // Aún no existe (Fase 3): se anuncia, pero no es un botón que no haga nada.
-    capEl('div', { clase: 'cap-tile ancho prox' },
+    capEl('button', { type: 'button', clase: 'cap-tile ancho hora', on: () => capIr('pedir', { estado: 'hora' }) },
       capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '🕯️' }), capEl('span', { clase: 'cap-tile-x', texto: 'Rosario a una hora' }),
-      capEl('span', { clase: 'cap-tile-s', texto: 'Todos a la vez · próximamente' })));
+      capEl('span', { clase: 'cap-tile-s', texto: 'Todos a la vez, cada uno desde su casa' })));
   if (typeof nvEnJuntos === 'function') nvEnJuntos(novenas, tiles);
   const enlace = (texto, pantalla) => capEl('button', { type: 'button', clase: 'ros-memoria-enl', on: () => capIr(pantalla) },
     capEl('span', { texto }), capEl('span', { 'aria-hidden': 'true', texto: '›' }));
@@ -614,8 +624,12 @@ function rosMem(x) {
 
 CAP_PANTALLAS['ros-memoria'] = () => {
   const lista = capEl('div', { clase: 'ros-lista-mem' });
-  rosCargarLista('/api/rosarios?cerrados=1', lista, l => l.length ? l.map(rosMem)
-    : [capEl('p', { clase: 'ros-invita', texto: 'Aquí quedarán los Rosarios que recéis juntos, para dar gracias por ellos.' })]);
+  rosCargarLista('/api/rosarios?cerrados=1', lista, async l => {
+    const h = await horasLista(true), horas = h || [], cuando = x => x.cerrado_en || x.empieza_en;
+    const todo = [...l.map(x => [cuando(x), rosMem(x)]), ...horas.map(x => [cuando(x), horaMem(x)])].sort((a, b) => b[0].localeCompare(a[0])).map(x => x[1]);
+    if (!h) return [...todo, horaNoSeSabe('No se han podido ver los Rosarios a una hora.')];
+    return todo.length ? todo : [capEl('p', { clase: 'ros-invita', texto: 'Aquí quedarán los Rosarios que recéis juntos, para dar gracias por ellos.' })];
+  });
   return [capSubCab('Rosarios ya rezados'), capMsg(), capEl('p', { clase: 'ros-mem-intro', texto: 'Lo que hemos rezado juntos. Para dar gracias.' }), lista];
 };
 

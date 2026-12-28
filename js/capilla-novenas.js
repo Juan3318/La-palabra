@@ -59,7 +59,7 @@ function nvEnJuntos(hueco, tiles) {
     if (!t || !tiles.isConnected) return;
     tiles.insertBefore(capEl('button', { type: 'button', clase: 'cap-tile ancho', on: () => capIr('pedir', { estado: 'novena' }) },
       capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: '🕯️' }), capEl('span', { clase: 'cap-tile-x', texto: 'Novena' }),
-      capEl('span', { clase: 'cap-tile-s', texto: 'Nueve días, cada uno desde su casa' })), tiles.querySelector('.prox'));
+      capEl('span', { clase: 'cap-tile-s', texto: 'Nueve días, cada uno desde su casa' })), tiles.querySelector('.hora'));
   });
 }
 

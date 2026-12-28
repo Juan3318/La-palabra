@@ -5,6 +5,7 @@ const ORIGEN = {
   peticion: 'SELECT id, 0, creada_en FROM peticiones WHERE id = ?3 AND autor_id = ?4',
   grupo: 'SELECT id, 0, creado_en FROM grupos WHERE id = ?3 AND dueno_id = ?4',
   'intencion-rosario': 'SELECT rosario_id, usuario_id, intencion_en FROM rosario_unidos WHERE rosario_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
+  'intencion-hora': 'SELECT rosario_id, usuario_id, intencion_en FROM rosario_hora_gente WHERE rosario_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
   'intencion-novena': 'SELECT novena_id, usuario_id, intencion_en FROM novena_miembros WHERE novena_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
 };
 

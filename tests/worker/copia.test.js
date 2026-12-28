@@ -34,6 +34,8 @@ async function capilla() {
     env.DB.prepare("INSERT INTO rosarios (id, peticion_id, n_misterios, serie, inicio_en, cierre_en, libera_en, de_otro, ofrece_id) VALUES (7, ?, 5, 'gozosos', ?2, ?2, ?2, 1, ?3)").bind(p, t, b.id),
     env.DB.prepare("INSERT INTO rosario_unidos (rosario_id, usuario_id, unido_en, intencion, intencion_en) VALUES (7, ?, ?2, 'v2.x', ?2)").bind(b.id, t),
     env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (7, 1, ?, ?)').bind(b.id, t),
+    env.DB.prepare("INSERT INTO rosarios_hora (id, peticion_id, serie, empieza_en, creado_en) VALUES (5, ?, 'gozosos', ?2, ?2)").bind(p, t),
+    env.DB.prepare("INSERT INTO rosario_hora_gente (rosario_id, usuario_id, unido_en, intencion, intencion_en) VALUES (5, ?, ?2, 'v2.z', ?2)").bind(b.id, t),
     env.DB.prepare("INSERT INTO novenas (id, clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id) VALUES (3, 'int-3', 'intencion', 'san-jose', ?, '2026-12-27', '2027-01-04', ?, 1, ?)").bind(q, t, a.id),
     env.DB.prepare("INSERT INTO novena_miembros (novena_id, usuario_id, unido_en, intencion, intencion_en) VALUES (3, ?, ?2, 'v2.y', ?2)").bind(a.id, t),
     env.DB.prepare("INSERT INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, calculado_en) VALUES ('semana', '2026-12-14', '2026-12-21', 4, 5, 6, 7, 1.25, ?)").bind(t),

@@ -121,7 +121,7 @@ const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; 
 // El Rosario cuenta como rezado al terminar el quinto misterio o al pasar a la conclusión; allí se recuerda la elección
 function marcarRezado() {
   const R = orar.rosario; if (R.rezado) return;
-  R.rezado = true; dejarAMedias('rosario'); contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
+  R.rezado = true; dejarAMedias(R.hora ? 'hora' : 'rosario'); if (R.hora) dejarAMedias('horaHecha', { id: R.hora.id }); contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
   if (famElegido()) enviarFamilia();   // RU-10: la vela llega al terminar, nunca al empezar
 }
 function entrarConclusion(cual) {
@@ -164,6 +164,7 @@ function rosarioAMedias() {
 }
 function dejarRosario(m) {
   const R = orar.rosario;
+  if (R.hora) { horaDejar(m); return; }   // capilla-hora.js
   if (R.rezado || (!m && !R.cuenta[0])) { dejarAMedias('rosario'); return; }
   dejarAMedias('rosario', { tipo: R.tipo, m, cuenta: R.cuenta, como: R.como, seg: segundosRezados(), famModo: R.famModo,
     fam: R.famModo === 'elegir' ? famElegidas().map(x => ({ id: x.id, estado: x.estado })) : [] });
@@ -178,10 +179,21 @@ function oracionPlegable(c, titulo, texto) {
   c.append(d); return d;
 }
 
-/* Lo llama paso() de orar.js para los pasos del Rosario */
+function rosarioComienzo(t) {
+  const ini = t('div', 'rs-ini');
+  [['En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.', 'Se hace la señal de la cruz'],
+   ['Abre, Señor, mis labios.', 'Y mi boca proclamará tu alabanza.'],
+   ['Dios mío, ven en mi auxilio.', 'Señor, date prisa en socorrerme.']].forEach(([v, r]) => {
+    const p_ = elx('p'); p_.append(elx('span', null, v), elx('small', null, r)); ini.append(p_);
+  });
+}
+
+/* Lo llama paso() de orar.js para los pasos del Rosario. Con R.hora, el Rosario a una hora (capilla-hora.js) */
 function pasoRosario(p, c, sig, alt) {
   const R = orar.rosario, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
-  if (p === 'r-inicio' && !R.como && rosarioEnCapilla()) {
+  if (p === 'r-inicio' && R.hora) {
+    horaInicio(t, sig);
+  } else if (p === 'r-inicio' && !R.como && rosarioEnCapilla()) {
     preguntaComo(t, sig);
   } else if (p === 'r-inicio') {
     $('#ovPaso').textContent = 'Santo Rosario';
@@ -195,24 +207,21 @@ function pasoRosario(p, c, sig, alt) {
     });
     if (todasParaRosario().length) ofrecidoPor(t('div', 'ov-tema rs-ofrece'));
     if (R.como === 'yo') familiaRosario(t('div', 'ov-tema rs-fam'));
-    const ini = t('div', 'rs-ini');
-    [['En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.', 'Se hace la señal de la cruz'],
-     ['Abre, Señor, mis labios.', 'Y mi boca proclamará tu alabanza.'],
-     ['Dios mío, ven en mi auxilio.', 'Señor, date prisa en socorrerme.']].forEach(([v, r]) => {
-      const p_ = elx('p'); p_.append(elx('span', null, v), elx('small', null, r)); ini.append(p_);
-    });
+    rosarioComienzo(t);
     t('p', 'ov-mute izq peq', 'Si rezáis en familia, uno dice la primera parte de cada oración y los demás responden.');
     sig.textContent = 'Empezar';
   } else if (p.startsWith('r-m')) {
     const m = Number(p.slice(3)), [tit, frase, cita, linea] = MISTERIOS[R.tipo][m];
     $('#ovPaso').textContent = `${ORDINAL[m]} misterio ${R.tipo.slice(0, -1)}`;
+    if (R.hora) horaCon(t);
     t('h2', 'ov-preg rs-tit', tit);
     const ev = t('blockquote', 'rs-ev'); ev.append(elx('p', null, `«${frase}»`), elx('cite', null, cita));
     t('p', 'rs-linea', linea);
-    const ofr = ofrecimientos()[m];
+    const ofr = R.hora ? [] : ofrecimientos()[m];
     if (ofr.length) t('p', 'rs-ofr', 'Lo ofreces por ' + ofr.join(', '));
     const fo = textoFamilia(); if (fo) t('p', 'rs-ofr rs-fam-ofr', fo);
-    if (!ofr.length && !fo) { const pe = t('div', 'rs-peticion');   // la petición fija, solo en el misterio que no lleva intención
+    if (R.hora) horaPorQuien(t, m);
+    else if (!ofr.length && !fo) { const pe = t('div', 'rs-peticion');   // la petición fija, solo en el misterio que no lleva intención
       pe.append(elx('small', null, ROTULO_PETICION), elx('p', null, PETICIONES_ROSARIO[R.tipo][m])); }
     // Las cuentas: se tocan al terminar cada oración. Van fuera de lo que se desplaza, para no tener que buscarlas (A38)
     const zona = $('#rsZona'), z = (tag, cls) => { const e = elx(tag, cls); zona.append(e); return e; }; zona.hidden = false;
@@ -291,6 +300,7 @@ function pasoRosario(p, c, sig, alt) {
     }
   } else if (p === 'r-fin') {
     $('#ovPaso').textContent = '';
+    if (R.hora) { horaFin(t, sig); return; }
     const f = t('div', 'rs-fin');
     f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'), elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
     f.firstChild.setAttribute('aria-hidden', 'true');

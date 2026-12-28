@@ -1417,8 +1417,6 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .cap-tile-n{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--rub);color:var(--card);font:700 12px/22px Inter,sans-serif}
 .cap-tile.ancho{align-items:flex-start;text-align:left;padding:14px}
 .cap-tile-s{color:var(--mute);font:400 13px/1.3 Inter,sans-serif}
-.cap-tile.prox{cursor:default;background:color-mix(in srgb,var(--ink) 5%,var(--card))}
-.cap-tile.prox .cap-tile-x{color:var(--mute)}
 @media (max-width:370px){.cap-tiles{gap:8px}.cap-tile{font-size:14px}}
 .ros-k{margin:18px 2px 10px;font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cap-ink)}
 .ros-fila,.ros-mem{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
@@ -1641,3 +1639,24 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .cap-juntos-por .link{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline}
 .cap-juntos-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
 #ovSig.sin-ver{visibility:hidden}
+
+/* ---------- Rosario a una hora (T59; js/capilla-hora.js) ---------- */
+.hora-txt{margin:6px 0 12px;font-size:17px;line-height:1.5}
+.hora-h2{margin:26px 0 4px}
+.hora-aviso{margin:10px 0;color:var(--mute);font-size:16px;line-height:1.45;text-align:center}
+.hora-aviso p{margin:0 0 8px}
+.hora-unido{margin:12px 0 0;font-size:17px;text-align:center}
+.hora-fila-h{color:var(--cap-ink);font:600 15px/1.35 Inter,sans-serif}
+.hora-dias-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(78px*var(--ui,1))),1fr));gap:8px;padding:4px 0 6px}
+.hora-dias .hora-dias-f .cap-casilla{position:relative;align-items:center;justify-content:center;min-height:52px;padding:8px;border:1px solid var(--line);border-radius:14px;text-align:center;font-weight:500}
+.hora-dias-f .cap-casilla input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.hora-dias-f .cap-casilla:has(:checked){background:var(--cap-ink);border-color:var(--cap-ink);color:var(--card)}
+.hora-dias-f .cap-casilla:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+#horaHora{width:100%;min-height:58px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:500 24px Fraunces,Georgia,serif;text-align:center;text-align-last:center}
+/* En la capa de oración, siempre oscura */
+.hora-con{display:flex;flex-direction:column;gap:2px;margin-bottom:18px;padding:12px 16px;border:1px solid rgba(241,226,201,.2);border-radius:16px;background:rgba(241,226,201,.06);color:#e8d8c4;font:400 17px/1.4 Inter,sans-serif;overflow-wrap:anywhere}
+.hora-con.acompanado{background:#2b2013;border-color:#6b5427}
+.hora-con b{color:#f2c46d;font-weight:600}
+.hora-con.acompanado b::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:#f2c46d;box-shadow:0 0 10px #f2c46d}
+.hora-int{margin:6px 0 0;font:400 18px/1.45 Fraunces,Georgia,serif;color:#efdfc4}
+.hora-fin-t{margin:12px 0 0;font:400 18px/1.5 Inter,sans-serif;color:#efdfc4}

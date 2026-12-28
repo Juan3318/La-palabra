@@ -9,6 +9,7 @@ const REPETIR = {       // cómo se vuelve a borrar cada cosa que alguien borró
   peticion: 'DELETE FROM peticiones WHERE id = ?1 AND creada_en = ?3 AND ?2 = 0',
   grupo: 'DELETE FROM grupos WHERE id = ?1 AND creado_en = ?3 AND ?2 = 0',
   'intencion-rosario': 'UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
+  'intencion-hora': 'UPDATE rosario_hora_gente SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
   'intencion-novena': 'UPDATE novena_miembros SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE novena_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
 };
 
