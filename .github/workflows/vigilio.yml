@@ -65,7 +65,8 @@ jobs:
         run: |
           TITULO='Vigilio: hay un problema en la app'
           if head -1 "$INFORME" 2>/dev/null | grep -q 'Esto es una prueba'; then TITULO='Vigilio: prueba del correo, la app está bien'; fi
-          ABIERTAS=$(gh issue list --state open --author 'app/github-actions' --json number,title --jq '.[] | select(.title | startswith("Vigilio:")) | "\(.number) \(.title)"') || ABIERTAS=''   # mejor una nota repetida que ninguna
+          # Se pregunta a la API: «gh issue list» no encuentra las notas que crea el propio Vigilio
+          ABIERTAS=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq '.[] | select(.title | startswith("Vigilio:")) | "\(.number) \(.title)"') || { ABIERTAS=''; echo '::warning::No se han podido mirar las notas abiertas.'; }   # mejor una nota repetida que ninguna
           NOTA=$(printf '%s\n' "$ABIERTAS" | grep -F " $TITULO" | head -1 | cut -d' ' -f1) || NOTA=''   # una prueba y un problema de verdad no comparten nota
           if [ "$RESULTADO" = success ]; then
             if [ "$COMPARADO" = si ]; then for N in $(printf '%s\n' "$ABIERTAS" | cut -d' ' -f1); do gh issue close "$N" --comment 'Todo vuelve a estar bien.'; done; fi

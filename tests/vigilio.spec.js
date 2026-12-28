@@ -53,6 +53,28 @@ test('Vigilio: el correo de una prueba lo dice lo primero, y enseña un ejemplo'
   expect(carta(roto, juzgar(roto), { ensayo: true })).toContain('# Hay un problema en la app');
 });
 
+// 28 dic 2026: la nota de la prueba se quedó abierta. «gh issue list --author app/github-actions» no la encontraba.
+test('Vigilio: encuentra sus notas abiertas; no las repite, y las cierra cuando todo vuelve a estar bien', async ({}, info) => {
+  const fs = require('fs'), { execFileSync } = require('child_process');
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'vigilio.yml'), 'utf8');
+  const paso = yml.split('- name: Avisar, o cerrar')[1].split('run: |\n')[1].replace(/^ {10}/gm, '');
+  const dir = info.outputPath('bin'), inf = info.outputPath('informe.md'); fs.mkdirSync(dir, { recursive: true });
+  // Un «gh» de mentira que contesta como GitHub: solo da las notas si se le pregunta por la API y por el autor de verdad
+  fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/bash
+if [ "$1" = api ]; then case "$2" in *state=open*creator=github-actions%5Bbot%5D*) printf '%s' "$ABIERTAS_EN_GITHUB";; esac
+elif [ "$2" != list ]; then echo "$2 $3 $4"; fi\n`, { mode: 0o755 });
+  const correr = (resultado, abiertas, informe) => {
+    fs.writeFileSync(inf, informe);
+    return execFileSync('bash', ['-e', '-c', paso], { encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}`, RESULTADO: resultado, COMPARADO: 'si', INFORME: inf, RONDA: 'x', GH_REPO: 'a/b', GITHUB_REPOSITORY_OWNER: 'yo', ABIERTAS_EN_GITHUB: abiertas } }).trim();
+  };
+  const mal = '# Hay un problema en la app\n', prueba = '7 Vigilio: prueba del correo, la app está bien\n', problema = '8 Vigilio: hay un problema en la app\n';
+  expect(correr('failure', '', mal)).toBe('create --title Vigilio: hay un problema en la app');
+  expect(correr('failure', problema, mal)).toBe('comment 8 --body-file');
+  expect(correr('failure', prueba, mal)).toBe('create --title Vigilio: hay un problema en la app');   // un problema de verdad no se esconde en la nota de una prueba
+  expect(correr('success', prueba + problema, '# Todo bien\n')).toBe('close 7 --comment\nclose 8 --comment');
+  expect(correr('success', '', '# Todo bien\n')).toBe('');
+});
+
 test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async () => {
   const { hoyEnMadrid, mas, diasQueQuedan } = await vigilio();
   expect(hoyEnMadrid(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
