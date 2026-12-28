@@ -59,6 +59,7 @@ Si Juan pide algo que contradice una decisión ya tomada, Claude se lo dice **an
 
 1. **Lo que necesita el visto bueno de Juan se le pregunta en el [panel](https://claude.ai/artifact/9U7BhNKYqkuvRRcow32bLQ), en «Decidir»**, con las opciones y la recomendación. También el permiso para publicar cada pull request. En el chat solo se le avisa de que lo tiene allí.
 2. **Una vez aprobado, se actualiza la documentación** en la misma respuesta: el plan, el registro de decisiones, el documento que cambie y el panel. Hasta entonces no se da por cerrado.
+3. **El panel es el único sitio donde Juan responde y opina** (28 dic 2026): decisiones, comentarios y resultado de sus pruebas. En el chat Juan da las instrucciones y avisa con «mira el panel». Si algo llega por el chat, Claude lo anota en el panel. Cada comentario se contesta allí, con lo que se ha hecho.
 
 ## Sin tiempos muertos (regla de Juan, 27 dic 2026)
 
