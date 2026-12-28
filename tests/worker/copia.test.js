@@ -273,12 +273,12 @@ describe('la última copia, en «Mi perfil»', () => {
 
 describe('GET /api/salud, para Vigilio', () => {
   it('la contesta sin sesión y solo dice sí o no', async () => {
-    await hacerCopia(env, new Date());
+    await capilla(); await hacerCopia(env, new Date());
     const r = await llamar('/api/salud');
     expect(r.estado).toBe(200); expect(r.datos).toEqual({ bien: true, copia: true });
   });
-  it('si la copia lleva 36 horas sin hacerse, lo dice', async () => {
-    await env.DB.prepare("INSERT INTO copia_estado (clave, valor) VALUES ('ultima', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(new Date(Date.now() - 37 * 36e5).toISOString()).run();
+  it('si la de anoche no se ha hecho, lo dice por la mañana', async () => {
+    await env.DB.prepare("INSERT INTO copia_estado (clave, valor) VALUES ('ultima', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(new Date(Date.now() - 25.6 * 36e5).toISOString()).run();
     expect((await llamar('/api/salud')).datos).toEqual({ bien: true, copia: false });
   });
 });

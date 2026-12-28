@@ -23,15 +23,13 @@ permissions:
   contents: read
   actions: read             # para saber cuál fue la última publicación que salió bien
 
-concurrency:
-  group: vigilio
-  cancel-in-progress: true
-
 jobs:
   mirar:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    concurrency:            # dentro del trabajo: así una publicación fallida no corta una ronda en marcha
+      group: vigilio
     steps:
       - uses: actions/checkout@v4
         with:

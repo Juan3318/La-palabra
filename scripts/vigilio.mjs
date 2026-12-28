@@ -26,7 +26,7 @@ export function juzgar(d) {
   const graves = [], avisos = [];
   if (!d.version) graves.push('La web no abre.');
   else if (d.toca && d.version !== d.toca) graves.push(`La web sirve la versión ${d.version} y la última publicada es la ${d.toca}.`);
-  if (d.distintos.length) graves.push(`No coinciden con lo publicado: ${d.distintos.join(', ')}.`);
+  if (d.distintos.length) graves.push(`No coinciden con lo publicado: ${d.distintos.slice(0, 5).join(', ')}${d.distintos.length > 5 ? ` y ${d.distintos.length - 5} más` : ''}.`);
   for (const x of d.dias) {
     if (x.fallo) { graves.push(`${x.cuando}: la app no ha podido abrirse (${x.fallo}).`); continue; }
     if (!x.lecturas) graves.push(`${x.cuando}: faltan las lecturas.`);
@@ -36,7 +36,7 @@ export function juzgar(d) {
   if (d.version && !d.toca) avisos.push('No se ha podido comparar con lo publicado.');
   if (!d.capilla) graves.push('La capilla no responde.');
   else if (d.capilla.copia !== true) avisos.push('La copia de seguridad no está al día.');
-  for (const [que, n] of Object.entries(d.quedan)) if (n < AVISAR_CON) avisos.push(`${que}: ${n ? `quedan ${n} ${n === 1 ? 'día' : 'días'}, contando hoy` : 'no hay para hoy'}.`);
+  for (const [que, n] of Object.entries(d.quedan)) if (n < AVISAR_CON) avisos.push(`${que}: ${n ? n === 1 ? 'solo las de hoy' : `quedan ${n} días, contando hoy` : 'no hay para hoy'}.`);
   return { graves, avisos };
 }
 
@@ -48,20 +48,34 @@ export function informe(d, { graves, avisos }) {
 }
 
 // ---- Mirar ----
-const pedir = (ruta, method = 'GET') => fetch(new URL(ruta, WEB), { method, cache: 'no-store', signal: AbortSignal.timeout(20_000) });
+const pedir = ruta => fetch(new URL(ruta, WEB), { cache: 'no-store', signal: AbortSignal.timeout(20_000) });
 const git = (...a) => execFileSync('git', a, { maxBuffer: 50e6 });
 const versionDe = texto => (/const VERSION = 'v(\d+)'/.exec(texto) || [])[1] || null;
 
+// Lo mismo que reúne publicar.yml, menos _headers, que no se puede pedir
+const LO_PUBLICADO = ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons', 'img', 'vendor', 'data', 'privacidad'];
 async function ficheros(sha) {
   const web = await pedir('sw.js').then(r => (r.ok ? r.text() : ''), () => '');
   if (!sha) return { version: versionDe(web), toca: null, distintos: [] };
-  const lista = git('ls-tree', '-r', '--name-only', sha, 'index.html', 'sw.js', 'js', 'css').toString().trim().split('\n');
+  const lista = git('ls-tree', '-r', '-z', '--name-only', sha, ...LO_PUBLICADO).toString().split('\0').filter(f => f && !f.endsWith('.md'));
   const distintos = [];
-  await Promise.all(lista.map(async f => {
-    const bien = await pedir(f === 'index.html' ? '' : f).then(async r => r.ok && Buffer.from(await r.arrayBuffer()).equals(git('show', `${sha}:${f}`)), () => false);
+  const uno = async f => {
+    const bien = await pedir(encodeURI(f.replace(/(^|\/)index\.html$/, '$1'))).then(async r => r.ok && Buffer.from(await r.arrayBuffer()).equals(git('show', `${sha}:${f}`)), () => false);
     if (!bien) distintos.push(f);
-  }));
+  };
+  await Promise.all(Array.from({ length: 12 }, async () => { while (lista.length) await uno(lista.pop()); }));   // de doce en doce
   return { version: versionDe(web), toca: versionDe(git('show', `${sha}:sw.js`).toString()), distintos };
+}
+
+const llano = t => t.replace(/\s+/g, '');
+// Dentro de la app: qué días tienen de verdad 1ª lectura, salmo y Evangelio, cada uno con su texto, y cómo empieza el Evangelio
+// del día. Contar letras de la pantalla no basta: los títulos y los botones ya son muchas (lo vio Versiono, 28 dic 2026).
+function leidas(dia) {
+  const texto = s => (s ? s.body.flat(3).join(' ') : ''), de = (misa, nombre) => texto(misa.sections.find(s => nombre.test(s.name)));
+  const entera = misa => de(misa, /^primera lectura/i).length > 80 && de(misa, /^salmo/i).length > 30 && de(misa, /^evangelio/i).length > 80;
+  const todos = Object.values(state.months).flatMap(m => m.days);
+  const misa = (todos.find(x => x.date === dia) || { masses: [] }).masses[0];
+  return { completos: todos.filter(x => x.masses.length && x.masses.every(entera)).map(x => x.date), evangelio: misa ? de(misa, /^evangelio/i).slice(0, 60) : '' };
 }
 
 // «web», «antes» y «espera» son para las pruebas: otra dirección, preparar el fallo que se quiere ver y no esperar tanto.
@@ -74,26 +88,30 @@ export async function abrir(navegador, dia, cuando, { web = WEB, antes = null, e
     p.on('pageerror', e => errores.push(e.message.slice(0, 160)));
     await p.clock.install({ time: new Date(dia + 'T09:00:00Z') });
     await p.goto(web, { waitUntil: 'load', timeout: 40_000 });
-    let lecturas = false;
+    let lecturas = false, dias = [];
     try {
-      await p.locator('#lecturas').getByText('Evangelio', { exact: true }).first().waitFor({ timeout: espera });
-      await p.locator('#leerBtn').click();
-      await p.locator('#lector').waitFor({ timeout: 10_000 });
-      lecturas = (await p.locator('#lector').innerText()).length > 300;   // que haya texto, no solo títulos
+      await p.waitForFunction(d => state.months[d.slice(0, 7)], dia, { timeout: espera });
+      await p.evaluate(() => autoMonths());   // termina cuando también ha mirado el mes que viene
+      const { completos, evangelio } = await p.evaluate(leidas, dia);
+      dias = completos;
+      if (completos.includes(dia)) {
+        await p.locator('#leerBtn').click();
+        await p.locator('#lector').waitFor({ timeout: 10_000 });
+        lecturas = llano(await p.locator('#lector').textContent()).includes(llano(evangelio));   // y que se ve en la pantalla
+      }
     } catch { /* faltan */ }
     // getSanto pide el mes la primera vez y contesta cuando ha llegado
     const santo = await p.waitForFunction(d => !!getSanto(d), dia, { timeout: Math.min(espera, 15_000) }).then(() => true, () => false);
-    return { cuando, lecturas, santo, errores };
+    return { cuando, lecturas, santo, errores, dias };
   } catch (e) { return { cuando, fallo: e.message.split('\n')[0].slice(0, 160), errores: [] }; } finally { await c.close(); }
 }
 
-const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-async function quedan(hoy) {
+// Las lecturas se cuentan como las ha leído la app, no por los ficheros: un PDF puede traer días de menos.
+async function quedan(hoy, leidos) {
   const guardado = {}, una = (k, f) => (guardado[k] ??= f().catch(() => null));
   const datos = ruta => una(ruta, async () => { const r = await pedir(ruta); return r.ok ? r.json() : null; });
-  const pdf = d => una('pdf' + d.slice(0, 7), async () => (await pedir(`data/pdf/${MESES[d.slice(5, 7) - 1]}_${d.slice(0, 4)}.pdf`, 'HEAD')).ok);
   return {
-    Lecturas: await diasQueQuedan(hoy, pdf),
+    Lecturas: await diasQueQuedan(hoy, d => leidos.includes(d)),
     Meditaciones: await diasQueQuedan(hoy, async d => !!(await datos(`data/meditaciones/${d.slice(0, 7)}.json`))?.dias?.[d]),
     Santos: await diasQueQuedan(hoy, async d => !!(await datos(`data/santoral/${d.slice(5, 7)}.json`))?.santos?.[d.slice(8)]),
   };
@@ -103,9 +121,9 @@ export async function mirar(sha) {
   const { chromium } = await import('playwright');
   const navegador = await chromium.launch(), hoy = hoyEnMadrid();
   try {
-    const [f, dia1, dia2, capilla, q] = await Promise.all([ficheros(sha), abrir(navegador, hoy, 'Hoy'), abrir(navegador, mas(hoy, 1), 'Mañana'),
-      pedir('api/salud').then(r => (r.ok ? r.json() : null), () => null), quedan(hoy)]);
-    return { ...f, dias: [dia1, dia2], capilla, quedan: q };
+    const [f, dia1, dia2, capilla] = await Promise.all([ficheros(sha), abrir(navegador, hoy, 'Hoy'), abrir(navegador, mas(hoy, 1), 'Mañana'),
+      pedir('api/salud').then(r => (r.ok ? r.json() : null), () => null)]);
+    return { ...f, dias: [dia1, dia2], capilla, quedan: await quedan(hoy, dia1.dias || []) };
   } finally { await navegador.close(); }
 }
 

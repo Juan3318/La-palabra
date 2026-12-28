@@ -21,6 +21,7 @@ test('Vigilio: lo que deja a la familia sin app es grave; lo que se acaba, un av
   expect(graves({ capilla: null })).toEqual(['La capilla no responde.']);
   expect(avisos({ capilla: { bien: true, copia: false } })).toEqual(['La copia de seguridad no está al día.']);
   expect(avisos({ quedan: { Lecturas: 6 } })).toEqual(['Lecturas: quedan 6 días, contando hoy.']);
+  expect(avisos({ quedan: { Lecturas: 1 } })).toEqual(['Lecturas: solo las de hoy.']);
   expect(avisos({ quedan: { Lecturas: 7 } })).toEqual([]);
   expect(avisos({ quedan: { Santos: 0 } })).toEqual(['Santos: no hay para hoy.']);
   expect(avisos({ toca: null })).toEqual(['No se ha podido comparar con lo publicado.']);
@@ -36,7 +37,7 @@ test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async 
 test('Vigilio: abre la app como un móvil; ve las lecturas y el santo, y no sale a ningún otro sitio', async ({ browser }) => {
   const { abrir } = await vigilio(), fuera = [];
   const r = await abrir(browser, DIA, 'Hoy', { web: LOCAL, antes: c => c.on('requestfinished', q => { if (!q.url().startsWith('http://localhost:8765')) fuera.push(q.url()); }) });
-  expect(r).toEqual({ cuando: 'Hoy', lecturas: true, santo: true, errores: [] }); expect(fuera).toEqual([]);
+  expect(r).toMatchObject({ cuando: 'Hoy', lecturas: true, santo: true, errores: [] }); expect(r.dias).toContain('2027-01-31'); expect(fuera).toEqual([]);
 });
 
 test('Vigilio: se entera si faltan las lecturas, si falta el santo y si la app da un error', async ({ browser }) => {
@@ -46,3 +47,17 @@ test('Vigilio: se entera si faltan las lecturas, si falta el santo y si la app d
     abrir(browser, DIA, 'Hoy', { web: LOCAL, antes: c => c.addInitScript(() => { throw new Error('roto a propósito'); }) })]);
   expect(sin).toMatchObject({ lecturas: false, santo: false }); expect(roto.errores[0]).toContain('roto a propósito');
 });
+
+// Versiono, 28 dic 2026: con los títulos y los botones bastaba para dar las lecturas por buenas.
+for (const [que, estropear] of [
+  ['llegan sin texto', "for (const s of m.sections) s.body = [];"],
+  ['solo llega el Evangelio', "m.sections = m.sections.filter(s => s.name === 'Evangelio');"]])
+  test(`Vigilio: se entera si las lecturas ${que}`, async ({ browser }) => {
+    const { abrir } = await vigilio();
+    const r = await abrir(browser, DIA, 'Hoy', { web: LOCAL, espera: 10_000, antes: c => c.route(/js\/datos\.js/, async ruta => {
+      const res = await ruta.fetch(), js = await res.text(), a = 'const days = await parseBuffer(await res.arrayBuffer());';
+      if (!js.includes(a)) throw new Error('ha cambiado js/datos.js');
+      await ruta.fulfill({ response: res, body: js.replace(a, `${a}\nfor (const d of days) for (const m of d.masses) { ${estropear} }`) });
+    }) });
+    expect(r).toMatchObject({ lecturas: false, dias: [], errores: [] });
+  });
