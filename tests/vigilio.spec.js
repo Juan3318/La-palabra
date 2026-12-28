@@ -27,6 +27,54 @@ test('Vigilio: lo que deja a la familia sin app es grave; lo que se acaba, un av
   expect(avisos({ toca: null })).toEqual(['No se ha podido comparar con lo publicado.']);
 });
 
+// Juan, 28 dic 2026: «Envía el correo con detalle del problema y con instrucciones».
+test('Vigilio: el correo dice qué pasa, qué nota la familia y qué hacer', async () => {
+  const { juzgar, carta } = await vigilio(), ahora = new Date('2027-01-04T05:23:00Z');
+  const de = (d, mas = {}) => carta({ ...bien, ...d }, juzgar({ ...bien, ...d }), { ahora, ...mas });
+  const sin = de({ dias: [{ cuando: 'Mañana', lecturas: false, santo: true, errores: [] }], capilla: { bien: true, copia: false } });
+  for (const x of ['## Qué pasa', 'Mañana: faltan las lecturas.', '## Qué nota la familia', '## Qué hacer', '## Lo demás', 'La capilla responde', 'La copia de seguridad no está al día.', '4 de enero a las 6:23', 'dos veces']) expect(sin).toContain(x);
+  expect(sin).toMatch(/^1\. /m);
+  expect(sin).toMatch(/```\n[^`]*Mañana: faltan las lecturas\.[^`]*No publiques nada sin mi permiso[^`]*\n```/);   // el texto para pegar en Claude Code
+  expect(de({ capilla: null }, { repetido: false })).not.toContain('dos veces');
+  expect(de({ capilla: null })).not.toContain('La capilla responde');
+  expect(de({ version: null, dias: [{ cuando: 'Hoy', fallo: 'no carga', errores: [] }] })).not.toContain('La web abre');
+  // Cada fallo grave tiene su explicación y su paso, no una frase para todo
+  const todos = [{ version: null }, { version: '143' }, { distintos: ['js/orar.js'] }, { capilla: null }, ...[{ fallo: 'no carga' }, { lecturas: false }, { errores: ['x'] }].map(x => ({ dias: [{ cuando: 'Hoy', lecturas: true, santo: true, errores: [], ...x }] }))];
+  const familia = todos.map(d => de(d).split('## Qué nota la familia')[1].split('##')[0].trim());
+  expect(familia.every(x => x.length > 30)).toBe(true); expect(new Set(familia).size).toBe(todos.length);
+});
+
+test('Vigilio: el correo de una prueba lo dice lo primero, y enseña un ejemplo', async () => {
+  const { juzgar, carta } = await vigilio(), t = carta(bien, juzgar(bien), { ensayo: true });
+  expect(t.split('\n')[0]).toBe('# Esto es una prueba: la app está bien');
+  expect(t).toContain('No tienes que hacer nada'); expect(t).toContain('## Ejemplo'); expect(t).toContain('### Qué hacer');
+  expect(t).not.toContain('# Hay un problema');
+  const roto = { ...bien, capilla: null };   // si durante la prueba hay un fallo de verdad, manda el fallo
+  expect(carta(roto, juzgar(roto), { ensayo: true })).toContain('# Hay un problema en la app');
+});
+
+// 28 dic 2026: la nota de la prueba se quedó abierta. «gh issue list --author app/github-actions» no la encontraba.
+test('Vigilio: encuentra sus notas abiertas; no las repite, y las cierra cuando todo vuelve a estar bien', async ({}, info) => {
+  const fs = require('fs'), { execFileSync } = require('child_process');
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'vigilio.yml'), 'utf8');
+  const paso = yml.split('- name: Avisar, o cerrar')[1].split('run: |\n')[1].replace(/^ {10}/gm, '');
+  const dir = info.outputPath('bin'), inf = info.outputPath('informe.md'); fs.mkdirSync(dir, { recursive: true });
+  // Un «gh» de mentira que contesta como GitHub: solo da las notas si se le pregunta por la API y por el autor de verdad
+  fs.writeFileSync(path.join(dir, 'gh'), `#!/bin/bash
+if [ "$1" = api ]; then case "$2" in *state=open*creator=github-actions%5Bbot%5D*) printf '%s' "$ABIERTAS_EN_GITHUB";; esac
+elif [ "$2" != list ]; then echo "$2 $3 $4"; fi\n`, { mode: 0o755 });
+  const correr = (resultado, abiertas, informe) => {
+    fs.writeFileSync(inf, informe);
+    return execFileSync('bash', ['-e', '-c', paso], { encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}`, RESULTADO: resultado, COMPARADO: 'si', INFORME: inf, RONDA: 'x', GH_REPO: 'a/b', GITHUB_REPOSITORY_OWNER: 'yo', ABIERTAS_EN_GITHUB: abiertas } }).trim();
+  };
+  const mal = '# Hay un problema en la app\n', prueba = '7 Vigilio: prueba del correo, la app está bien\n', problema = '8 Vigilio: hay un problema en la app\n';
+  expect(correr('failure', '', mal)).toBe('create --title Vigilio: hay un problema en la app');
+  expect(correr('failure', problema, mal)).toBe('comment 8 --body-file');
+  expect(correr('failure', prueba, mal)).toBe('create --title Vigilio: hay un problema en la app');   // un problema de verdad no se esconde en la nota de una prueba
+  expect(correr('success', prueba + problema, '# Todo bien\n')).toBe('close 7 --comment\nclose 8 --comment');
+  expect(correr('success', '', '# Todo bien\n')).toBe('');
+});
+
 test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async () => {
   const { hoyEnMadrid, mas, diasQueQuedan } = await vigilio();
   expect(hoyEnMadrid(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
