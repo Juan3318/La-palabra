@@ -37,6 +37,13 @@ const QUE_GUARDA = {
   resumen_periodo: ['tipo inicio fin activos miembros peticiones_vistas peticiones_con_vela horas_primera_vela calculado_en dias_respuesta con_3_personas repiten horas_paso', 'El administrador: solo totales', 'Siempre: no es de nadie'],
 };
 
+// La otra base: las copias de seguridad.
+const EN_COPIAS = {
+  copias: ['id creada_en filas trozos buena', 'Nadie: fechas y tamaño', '21 días'],
+  copia_trozos: ['copia_id n datos', 'Nadie: cifrado entero, con lo de SE_COPIA (worker/copia.js)', '21 días'],
+  borrados: ['tipo a_id b_id creado_en borrado_en', 'Nadie: números, sin nombres ni textos', '28 días'],
+};
+
 const HOY = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' });
 const pasado = new Date(Date.parse(`${HOY}T12:00:00Z`) + 2 * 864e5).toISOString().slice(0, 10);
 const entorno = { ...env, AVISOS_HORA: '23', NOVENAS_HOY: HOY, ASSETS: { fetch: async () => Response.json({ id: 'por-una-intencion', nombre: 'Novena', revisado: true }) } };
@@ -68,11 +75,13 @@ beforeAll(async () => {
 
 describe('Privadio: qué se guarda', () => {
   it('cada dato del servidor está en la tabla, con quién lo ve y cuánto dura', async () => {
-    const { results: tablas } = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != 'd1_migrations'").all();
-    const hay = {};
-    for (const { name } of tablas) hay[name] = (await env.DB.prepare(`SELECT name FROM pragma_table_info('${name}')`).all()).results.map(c => c.name).sort();
-    expect(hay, 'apunta el dato nuevo en QUE_GUARDA').toEqual(Object.fromEntries(Object.entries(QUE_GUARDA).map(([t, [c]]) => [t, c.split(' ').sort()])));
-    for (const [t, [, quien, cuanto]] of Object.entries(QUE_GUARDA)) expect(quien && cuanto, t).toBeTruthy();
+    for (const [base, tabla] of [[env.DB, QUE_GUARDA], [env.COPIAS, EN_COPIAS]]) {
+      const { results: tablas } = await base.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name != 'd1_migrations'").all();
+      const hay = {};
+      for (const { name } of tablas) hay[name] = (await base.prepare(`SELECT name FROM pragma_table_info('${name}')`).all()).results.map(c => c.name).sort();
+      expect(hay, 'apunta el dato nuevo en la tabla').toEqual(Object.fromEntries(Object.entries(tabla).map(([t, [c]]) => [t, c.split(' ').sort()])));
+      for (const [t, [, quien, cuanto]] of Object.entries(tabla)) expect(quien && cuanto, t).toBeTruthy();
+    }
   });
 });
 
@@ -108,6 +117,21 @@ describe('Privadio: quién ve qué', () => {
 });
 
 describe('Privadio: lo que se borra, se borra', () => {
+  // Una persona recién llegada se une de noche a un Rosario y se va antes de la mañana. Otra se une después, en otro aviso.
+  for (const [quien, irse] of [['se va ella', x => hecho(x, 'DELETE', '/api/yo')], ['la da de baja el administrador', x => hecho(admin, 'DELETE', `/api/admin/miembros/${x.id}`)]])
+    it(`si ${quien}, su nombre no sale en el aviso de la mañana, y el de los demás sí`, async () => {
+      const dora = await miembro('pri-dora', 'Dora Privada'), eva = await miembro('pri-eva', 'Eva Privada');
+      const { id } = await hecho(caro, 'POST', '/api/rosarios', { texto: 'PRIVADO de Caro', para: { personas: [dora.id, eva.id] }, anonima: false, misterios: 5, serie: 'gozosos', plazo: { fecha: pasado } });
+      for (const x of [dora, eva]) { await env.DB.prepare('UPDATE rosarios SET union_avisada_en = NULL WHERE id = ?').bind(id).run(); await hecho(x, 'POST', `/api/rosarios/${id}/unirse`); }
+      const avisos = async () => (await filas('avisos_pendientes')).filter(f => f.destino === `rosario:${id}` && f.usuario_id === caro.id).map(f => f.cuerpo);
+      expect(await avisos()).toEqual(['Dora Privada se ha unido a tu Rosario 📿', 'Eva Privada se ha unido a tu Rosario 📿']);
+      await irse(dora);
+      expect(await avisos()).toEqual(['Eva Privada se ha unido a tu Rosario 📿']);
+      // Se recoge todo: la vuelta siguiente reutiliza el número del Rosario.
+      await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+      await env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(eva.id).run(); await env.DB.prepare('DELETE FROM peticiones WHERE autor_id = ?').bind(caro.id).run();
+    });
+
   it('al darse de baja no queda nada suyo en ninguna tabla', async () => {
     const suyo = async () => {
       const donde = [];

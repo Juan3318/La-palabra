@@ -291,4 +291,4 @@ export const borrarColaDeAutor = (env, uid) => env.DB.prepare(`DELETE FROM aviso
   UNION SELECT 'hora:' || h.id FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.autor_id = ?1
   UNION SELECT 'novena:' || n.clave FROM novenas n JOIN peticiones p ON p.id = n.peticion_id WHERE p.autor_id = ?1)
   -- «Ana y Luis se han unido»: lleva su nombre y no se puede deshacer en parte. Quien convoca lo sigue viendo al abrir el Rosario.
-  OR (cuerpo LIKE '% unido a tu Rosario%' AND destino IN (SELECT 'rosario:' || rosario_id FROM rosario_unidos WHERE usuario_id = ?1))`).bind(uid);
+  OR (cuerpo LIKE '% unido a tu Rosario%' AND instr(cuerpo, (SELECT nombre FROM usuarios WHERE id = ?1)) > 0 AND destino IN (SELECT 'rosario:' || rosario_id FROM rosario_unidos WHERE usuario_id = ?1))`).bind(uid);
