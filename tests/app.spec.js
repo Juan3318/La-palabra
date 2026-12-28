@@ -295,6 +295,21 @@ test.describe('Lectura', () => {
     expect(context.pages()).toHaveLength(1);
   });
 
+  for (const [ancho, letra, noche] of [[360, '17', 'no'], [320, '26', 'si']]) test(`«Leer más en la Biblia», también en «Todo seguido» (${ancho} px, letra ${letra}, noche: ${noche})`, async ({ page }) => {
+    const { AxeBuilder } = require('@axe-core/playwright');
+    await page.setViewportSize({ width: ancho, height: 740 });
+    await page.addInitScript(([l, n]) => { localStorage.setItem('pl-view', 'read'); localStorage.setItem('pl-fs', l); localStorage.setItem('pl-noche', n); }, [letra, noche]);
+    await abrir(page); await page.click('#leerBtn');
+    const v = page.locator('#viewRead'); await expect(v).toBeVisible();
+    // Una por cada lectura con cita, al final de su texto y con el mismo destino que en «Por lecturas»; en la Aclamación, ninguna
+    const r = await page.evaluate(() => ({ seguido: [...document.querySelectorAll('#viewRead .rbiblia')].map(a => a.href), tarjetas: [...document.querySelectorAll('#rtrack .rbiblia')].map(a => a.href),
+      alFinal: [...document.querySelectorAll('#viewRead section')].every(s => !s.querySelector('.rbiblia') || s.lastElementChild.matches('.rbiblia')), alto: Math.min(...[...document.querySelectorAll('#viewRead .rbiblia')].map(a => a.offsetHeight)),
+      cabe: document.documentElement.scrollWidth <= innerWidth }));
+    expect(r.seguido.length).toBeGreaterThan(1); expect(r.seguido).toEqual(r.tarjetas);
+    expect(r.alFinal).toBe(true); expect(r.alto).toBeGreaterThanOrEqual(44); expect(r.cabe).toBe(true);
+    expect((await new AxeBuilder({ page }).include('#viewRead').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(x => x.id)).toEqual([]);
+  });
+
   for (const [ancho, letra, noche] of [[360, '17', 'no'], [320, '26', 'si']]) test(`La Biblia, en «Más»: los 71 libros, y «atrás» vuelve (${ancho} px, letra ${letra}, noche ${noche})`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 760 });
     await page.addInitScript(([l, n]) => { localStorage.setItem('pl-fs', l); localStorage.setItem('pl-noche', n); }, [letra, noche]);
@@ -5138,6 +5153,52 @@ test.describe('La capilla · peticiones', () => {
     await abrirlo(); await page.getByLabel('Luis').uncheck(); await page.click('#navToday');
     await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page.locator('#capilla')).toBeHidden(); await expect(page.locator('#rindex')).toBeVisible(); expect(guardados()).toBe(1);
+  });
+
+  // Juan, 28 dic: tocar «La capilla» en la barra lleva a su entrada desde cualquier pantalla de dentro.
+  test('tocar «La capilla» vuelve a la entrada desde dentro; después, «atrás» sale a Hoy', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page);
+    const entrada = page.locator('#capMisGrupos'), titulo = page.locator('#capT');
+    await page.click('#capMisGrupos'); await page.getByRole('button', { name: /Hermanos/ }).click(); await expect(page.getByLabel('Luis')).toBeChecked();
+    await page.click('#navCapilla');                                  // dos pantallas adentro
+    await expect(entrada).toBeVisible(); await expect(titulo).not.toHaveText('Mis grupos');
+    await page.click('#navCapilla'); await expect(entrada).toBeVisible();   // en la entrada, se queda en ella
+    await empezarPedir(page, 'Por la operación de mi tía'); await page.click('#navCapilla');
+    await expect(entrada).toBeVisible();
+    await page.getByRole('button', { name: /Pedir oración/ }).first().click();
+    await expect(page.locator('#capTexto')).toHaveValue('Por la operación de mi tía');   // lo escrito no se pierde
+    await page.click('#navCapilla'); await expect(entrada).toBeVisible();
+    await page.goBack(); await expect(page.locator('#capilla')).toBeHidden(); await expect(page.locator('#rindex')).toBeVisible();
+  });
+
+  test('dentro de La capilla la posición la pone la app, no el móvil; al salir, Hoy vuelve a donde estaba', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page); await page.click('#navToday'); await expect(page.locator('#capilla')).toBeHidden();
+    const modo = () => page.evaluate(() => history.scrollRestoration), y = () => page.evaluate(() => Math.round(scrollY));
+    expect(await modo()).toBe('auto');
+    await page.evaluate(() => scrollTo(0, 300)); await expect.poll(y).toBe(300);
+    await page.click('#navCapilla'); await expect(page.locator('#capMisGrupos')).toBeVisible(); expect(await modo()).toBe('manual');
+    await page.click('#capMisGrupos'); await expect(page.locator('#capT')).toHaveText('Mis grupos'); expect(await modo()).toBe('manual');
+    await page.goBack(); await expect(page.locator('#capMisGrupos')).toBeVisible(); expect(await modo()).toBe('manual'); expect(await y()).toBe(0);
+    await page.goBack(); await expect(page.locator('#capilla')).toBeHidden(); expect(await modo()).toBe('auto'); await expect.poll(y).toBe(300);
+  });
+
+  test('tocar «La capilla» con un grupo sin guardar pregunta antes; y desde «Mis grupos» de los Ajustes también lleva a la entrada', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page); await page.click('#navToday');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    const hoja = page.locator('#capConfirma');
+    await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
+    await page.click('#navCapilla'); await expect(hoja).toContainText('aún no se ha guardado');
+    await page.keyboard.press('Escape'); await expect(hoja).toBeHidden(); await expect(page.getByLabel('Pedro')).toBeChecked();
+    await page.goBack(); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();   // «atrás» sigue yendo a la anterior, no a la entrada
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
+    await page.click('#navCapilla'); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page.locator('#capMisGrupos')).toBeVisible();
+    await page.locator('#capMisGrupos').click(); await page.click('#navCapilla'); await expect(page.locator('#capMisGrupos')).toBeVisible();
   });
 
   test('grupos: «Cambiar» desde «Pedir» y al guardar se vuelve con lo escrito y el grupo elegido', async ({ page }) => {

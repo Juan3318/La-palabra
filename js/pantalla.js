@@ -163,6 +163,7 @@ function renderRead(day, mass) {
     const id = 'sec' + k;
     const a = el('a', null, short[s.name] || s.name); a.href = '#'; a.addEventListener('click', e => { e.preventDefault(); document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }); jump.append(a);
     const sec = buildSection(s, k, { id, head: true });
+    const bib = botonBiblia(s.ref); if (bib) sec.append(bib);   // también aquí (Juan, 28 dic)
     v.append(sec);
   });
   const santo = getSanto(day.date); if (santo) v.append(santoContenido(santo, true));

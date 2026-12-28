@@ -32,8 +32,11 @@ function capVolverA(s) {
     try { history.replaceState(s, ''); } catch {}
     capNav.aviso = aviso;
   }
+  // Tocar «La capilla» lleva a la entrada, aunque se hubiera entrado por otra pantalla («Mis grupos», desde los Ajustes)
+  if (capNav.aEntrada) { capNav.aEntrada = false; s = { capilla: 1, n: s.n || 0 }; try { history.replaceState(s, ''); } catch {} }
   capNav.pantalla = s.pantalla || 'portada'; capNav.datos = s.datos || {}; capNav.n = s.n || 0; capNav.foco = true;
-  if (cap.vista === 'miembro') { pintarCapilla(); scrollTo(0, 0); }
+  // Primero arriba y luego se pinta: así no se cambia la página bajo un desplazamiento a medias. Y otra vez, por si el móvil la mueve.
+  if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta) scrollTo(0, 0); }); }
 }
 const capAtras = () => history.back();
 
