@@ -239,6 +239,7 @@ describe('Segurio: textos con trampa', () => {
     const orden = x => x.metodo === 'DELETE' ? 3 : /gracias$/.test(x.modelo) ? 2 : /rezado$/.test(x.modelo) ? 1 : 0;
     const rutas = todas.filter(t => t.metodo !== 'GET' && !['/api/yo', '/api/salir', '/api/salir-todos'].includes(t.ruta)).sort((a, b) => orden(a) - orden(b));
     for (const x of rutas) for (const body of raros) {
+      await env.DB.prepare('DELETE FROM topes').run();   // con el tope gastado, el cuerpo no llega a leerse
       if (x.clase === 'admin') { if (x.metodo !== 'DELETE') await mandar(admin, x, direccion(x, id.espera), body); continue; }
       const suyos = x.modelo.includes(':clave') ? [direccion(x, 1, id.novena)] : x.modelo.includes(':id') ? cual(x.ruta).map(n => direccion(x, n)) : [x.ruta];
       for (const ruta of suyos) for (const quien of [ana, blas]) await mandar(quien, x, ruta, body);
