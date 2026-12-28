@@ -1,9 +1,9 @@
 // Vigilio: abre la app publicada como lo haría un móvil y comprueba que nadie se la encuentre vacía.
 // Ficha aprobada por Juan el 28 dic 2026 (A68). Lo lanza .github/workflows/vigilio.yml. A mano: node scripts/vigilio.mjs
 // No entra en La capilla, no lee nada de la familia, no cuenta como visita y no publica nada.
-// Grave → termina con error, y GitHub avisa por correo. Lo demás son avisos: se leen en el informe.
+// Grave → termina con error, y el proceso abre una nota que llega por correo. Lo demás son avisos: se leen en el informe.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const WEB = 'https://lapalabradehoy.org/';
@@ -72,10 +72,11 @@ const llano = t => t.replace(/\s+/g, '');
 // del día. Contar letras de la pantalla no basta: los títulos y los botones ya son muchas (lo vio Versiono, 28 dic 2026).
 function leidas(dia) {
   const texto = s => (s ? s.body.flat(3).join(' ') : ''), de = (misa, nombre) => texto(misa.sections.find(s => nombre.test(s.name)));
-  const entera = misa => de(misa, /^primera lectura/i).length > 80 && de(misa, /^salmo/i).length > 30 && de(misa, /^evangelio/i).length > 80;
+  const entera = misa => de(misa, /^primera lectura/i).length > 80 && de(misa, /^salmo/i).length > 30 && de(misa, /^(evangelio|pasión)/i).length > 80;
+  // Basta una misa entera: en Ramos, por ejemplo, la procesión puede traer solo su Evangelio
   const todos = Object.values(state.months).flatMap(m => m.days);
   const misa = (todos.find(x => x.date === dia) || { masses: [] }).masses[0];
-  return { completos: todos.filter(x => x.masses.length && x.masses.every(entera)).map(x => x.date), evangelio: misa ? de(misa, /^evangelio/i).slice(0, 60) : '' };
+  return { completos: todos.filter(x => x.masses.some(entera)).map(x => x.date), evangelio: misa ? de(misa, /^(evangelio|pasión)/i).slice(0, 60) : '' };
 }
 
 // «web», «antes» y «espera» son para las pruebas: otra dirección, preparar el fallo que se quiere ver y no esperar tanto.
@@ -91,7 +92,7 @@ export async function abrir(navegador, dia, cuando, { web = WEB, antes = null, e
     let lecturas = false, dias = [];
     try {
       await p.waitForFunction(d => state.months[d.slice(0, 7)], dia, { timeout: espera });
-      await p.evaluate(() => autoMonths());   // termina cuando también ha mirado el mes que viene
+      await Promise.race([p.evaluate(() => autoMonths()), new Promise(r => setTimeout(r, espera))]);   // termina cuando también ha mirado el mes que viene
       const { completos, evangelio } = await p.evaluate(leidas, dia);
       dias = completos;
       if (completos.includes(dia)) {
@@ -140,6 +141,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.env.ENSAYO === 'true') j.graves.push('Es un ensayo, para comprobar que el correo llega. La app está bien.');
   const texto = informe(d, j);
   console.log(texto);
+  if (process.env.INFORME) writeFileSync(process.env.INFORME, texto);   // para la nota que llega por correo
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto);
   for (const x of j.graves) console.log(`::error::${x}`);
   for (const x of j.avisos) console.log(`::warning::${x}`);

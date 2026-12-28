@@ -1,5 +1,7 @@
 # Vigilio: tres veces al día, y después de cada publicación, abre la app como un móvil y comprueba que está todo.
-# Qué mira y qué hace: scripts/vigilio.mjs. Si hay algo grave, falla, y GitHub avisa por correo.
+# Qué mira y qué hace: scripts/vigilio.mjs. Si hay algo grave, abre una nota (issue) asignada al dueño del repositorio, y GitHub
+# le escribe un correo. No basta con el correo de «ha fallado»: ese le llega a quien cambió el horario por última vez.
+# Cuando vuelve a estar bien, la cierra.
 # No publica nada y no entra en La capilla. Las horas son UTC: en Madrid, una más en invierno y dos en verano.
 name: Vigilio
 
@@ -21,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  issues: write             # la nota del aviso
   actions: read             # para saber cuál fue la última publicación que salió bien
 
 jobs:
@@ -41,7 +44,28 @@ jobs:
       - run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
       - run: npx playwright install --with-deps --only-shell chromium
       - name: Abrir la app y mirar
+        timeout-minutes: 10       # si se queda colgado, cuenta como fallo y avisa
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ENSAYO: ${{ inputs.ensayo }}
+          INFORME: ${{ runner.temp }}/informe.md
         run: node scripts/vigilio.mjs
+      - name: Avisar, o cerrar el aviso si ya está bien
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULTADO: ${{ job.status }}
+          INFORME: ${{ runner.temp }}/informe.md
+          RONDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITULO='Vigilio: hay algo que mirar en la app'
+          NOTA=$(gh issue list --state open --author 'app/github-actions' --json number,title --jq "[.[] | select(.title == \"$TITULO\")][0].number // empty")
+          if [ "$RESULTADO" = success ]; then
+            if [ -n "$NOTA" ]; then gh issue close "$NOTA" --comment 'Ya está todo bien.'; fi
+          elif [ "$RESULTADO" = failure ]; then
+            [ -s "$INFORME" ] || echo 'Vigilio no ha podido mirar: ha fallado el propio programa, no necesariamente la app.' > "$INFORME"
+            printf '\n[Ver la ronda](%s)\n' "$RONDA" >> "$INFORME"
+            if [ -n "$NOTA" ]; then gh issue comment "$NOTA" --body-file "$INFORME"
+            else gh issue create --title "$TITULO" --body-file "$INFORME" --assignee "$GITHUB_REPOSITORY_OWNER"; fi
+          fi

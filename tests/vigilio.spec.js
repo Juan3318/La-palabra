@@ -48,6 +48,16 @@ test('Vigilio: se entera si faltan las lecturas, si falta el santo y si la app d
   expect(sin).toMatchObject({ lecturas: false, santo: false }); expect(roto.errores[0]).toContain('roto a propósito');
 });
 
+test('Vigilio: con dos misas, basta que una esté entera (Domingo de Ramos)', async ({ browser }) => {
+  const { abrir } = await vigilio();
+  const r = await abrir(browser, DIA, 'Hoy', { web: LOCAL, antes: c => c.route(/js\/datos\.js/, async ruta => {
+    const res = await ruta.fetch(), js = await res.text(), a = 'const days = await parseBuffer(await res.arrayBuffer());';
+    if (!js.includes(a)) throw new Error('ha cambiado js/datos.js');
+    await ruta.fulfill({ response: res, body: js.replace(a, `${a}\nfor (const d of days) d.masses.push({ ...d.masses[0], sections: d.masses[0].sections.filter(s => s.name === 'Evangelio') });`) });
+  }) });
+  expect(r).toMatchObject({ lecturas: true, errores: [] });
+});
+
 // Versiono, 28 dic 2026: con los títulos y los botones bastaba para dar las lecturas por buenas.
 for (const [que, estropear] of [
   ['llegan sin texto', "for (const s of m.sections) s.body = [];"],
