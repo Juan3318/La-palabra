@@ -174,7 +174,7 @@ test('«Rezar juntos»: si la lista falla se dice, y se puede reintentar', async
 test('ya rezado: al volver no se ofrece otra vez; y solo se dice «juntos» si alguien rezaba a la vez', async ({ page }) => {
   await preparar(page, { 'GET /api/horas': [200, [FILA({ fase: 'ahora', empieza_en: EN(-5), unido: true })]], 'GET /api/horas/4': [200, YA({ rezan: { nombres: [], mas: 0 }, rezaron: 1 })],
     'POST /api/horas/4/presente': [200, { rezan: { nombres: [], mas: 0 }, rezaron: 2 }] });
-  await page.click('#horaEntrar'); await page.evaluate(() => terminarRosario());
+  await page.click('#horaEntrar'); await page.waitForFunction(() => typeof orar !== 'undefined' && orar && orar.rosario && orar.rosario.hora); await page.evaluate(() => terminarRosario());
   await expect(page.locator('#ovC')).toContainText('Tu Rosario está rezado');   // otro entró y se fue antes: no se dice que han rezado juntos
   await page.goBack(); await expect(cap(page)).toContainText('Ya lo has rezado. Quédate en paz.'); await expect(page.locator('#horaEntrar')).toHaveCount(0);
   await expect(cap(page)).not.toContainText('Si no puedes a esa hora');

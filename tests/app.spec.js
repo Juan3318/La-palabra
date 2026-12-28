@@ -6642,6 +6642,7 @@ test.describe('La capilla · Rosario viviente', () => {
       'GET /api/familia': { estado: 200, datos: [] },
       'GET /api/grupos': { estado: 200, datos: [] },
       'GET /api/rosarios': { estado: 200, datos: [] },
+      'GET /api/horas': { estado: 200, datos: [] },
       'GET /api/rosarios/7': { estado: 200, datos: VISTA() },
       ...extra,
     };
