@@ -4,6 +4,7 @@
 import { borrarAnotando } from './borrados.js';
 import { sumar } from './resumen.js';
 import { cerrarRosario } from './rosarios.js';
+import { alQuitar } from './horas.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
@@ -22,6 +23,7 @@ export const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Eur
 // Con un Rosario abierto, el plazo no corre ('9999'); con una novena en marcha, tampoco (acaba en el futuro).
 const PLAZO_DESDE = `MAX(COALESCE(p.renovada_en, p.creada_en),
   COALESCE((SELECT COALESCE(r.cerrado_en, '9999') FROM rosarios r WHERE r.peticion_id = p.id), ''),
+  COALESCE((SELECT h.empieza_en FROM rosarios_hora h WHERE h.peticion_id = p.id), ''),
   COALESCE((SELECT n.hasta || 'T23:59:59.999Z' FROM novenas n WHERE n.peticion_id = p.id), ''))`;
 const PREGUNTA_DIAS = 14, REPOSO_DIAS = 21;   // se pregunta a los 14; sin respuesta en 7 más, reposa
 const vencida = dias => `(p.estado = 'pide' AND ${PLAZO_DESDE} <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-${dias} days'))`;
@@ -41,6 +43,7 @@ const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
   (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en,
   (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id,
+  (SELECT h.id FROM rosarios_hora h WHERE h.peticion_id = p.id) AS hora_id,
   (SELECT n.clave FROM novenas n WHERE n.peticion_id = p.id) AS novena_clave,
   ${POR_RESPONDER} AS pregunta, ${EN_REPOSO} AS reposo
   FROM peticiones p JOIN usuarios u ON u.id = p.autor_id`;
@@ -65,7 +68,7 @@ async function ficha(env, f, yo) {
     respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
     mia, para, velas: f.n_velas, vela_hoy: f.mi_vela === hoyMadrid(), ya_cuento: !!f.mi_vela,   // ya_cuento: otra vela mía no suma, se cuentan personas
-    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null, novena: f.novena_clave || null,
+    creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null, hora_id: f.hora_id || null, novena: f.novena_clave || null,
     ...(mia ? { pregunta: !!f.pregunta, reposo: !!f.reposo } : {}),   // solo su autor lo sabe
   };
 }
@@ -232,15 +235,18 @@ export async function seguir(request, env, _jwks, [id]) {
 }
 
 // DELETE /api/peticiones/:id
-export async function retirar(request, env, _jwks, [id]) {
+export async function retirar(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const ros = await env.DB.prepare('SELECT r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
+  const hora = await env.DB.prepare('SELECT h.* FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
+  const decirHora = hora && await alQuitar(env, hora, usuario.id, 'capilla');   // quien iba a rezar a esa hora se entera
   const [{ meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
   if (!meta.changes) return error('no-existe', 404);
   // Los avisos de esta petición (y de su Rosario o su novena) que esperaban a las 8:00 ya no tienen adónde llevar.
   await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?, ?)')
     .bind(`detalle:${Number(id)}`, ros ? `rosario:${ros.id}` : '', `novena:int-${Number(id)}`).run();
+  if (decirHora) await despues(ctx, decirHora());
   await sumar(env, 'retiradas');
   return json(null, 204);
 }

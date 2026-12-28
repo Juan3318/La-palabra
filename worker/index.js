@@ -11,6 +11,7 @@ import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas, ofrecido } from './rato.js';
 import { avisarVisperas, listar as listarNovenas, ponerIntencion as ponerIntencionNovena, proponer as proponerNovena, quitarIntencion as quitarIntencionNovena, unirme as unirmeNovena } from './novenas.js';
 import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, plazoPrevisto, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
+import * as horas from './horas.js';
 import { limpiarTopes } from './topes.js';
 import { borrarGrupo, cambiarGrupo, crearGrupo, misGrupos } from './grupos.js';
 import { JWKS_GOOGLE } from './google.js';
@@ -69,6 +70,15 @@ const RUTAS = [
   ['DELETE', /^\/api\/rosarios\/(\d+)\/intencion$/, quitarIntencion],
   ['POST', /^\/api\/rosarios\/(\d+)\/ayuda$/, pedirAyuda],
   ['POST', /^\/api\/rosarios\/(\d+)\/alargar$/, alargar],
+  ['GET', /^\/api\/horas$/, horas.listar],
+  ['POST', /^\/api\/horas$/, horas.convocar],
+  ['GET', /^\/api\/horas\/(\d+)$/, horas.ver],
+  ['DELETE', /^\/api\/horas\/(\d+)$/, horas.quitar],
+  ['POST', /^\/api\/horas\/(\d+)\/unirse$/, horas.unirse],
+  ['DELETE', /^\/api\/horas\/(\d+)\/unirse$/, horas.unirse],
+  ['POST', /^\/api\/horas\/(\d+)\/presente$/, horas.presente],
+  ['PUT', /^\/api\/horas\/(\d+)\/intencion$/, horas.intencion],
+  ['DELETE', /^\/api\/horas\/(\d+)\/intencion$/, horas.intencion],
   ['GET', /^\/api\/rato$/, rato],
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['GET', /^\/api\/novenas$/, listarNovenas],
@@ -104,7 +114,8 @@ export function crearApp({ jwks }) {
     async scheduled(evento, env, ctx) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
       else if (evento.cron === '47-50 3 * * *') ctx.waitUntil(pasoCopia(env));
-      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), avisarVisperas(env)]));
+      else if (evento.cron === '20,50 6-20 * * *') ctx.waitUntil(horas.avisarPronto(env));
+      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env)]));
     },
   };
 }

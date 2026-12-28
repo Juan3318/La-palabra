@@ -110,13 +110,13 @@ function horaMadrid(env) {
 const deNoche = env => { const h = horaMadrid(env); return h >= 22 || h < 8; };
 
 // Envía un aviso a todos los móviles de una persona. Los que ya no existen (404/410) se borran.
-async function enviarA(env, usuarioId, { cuerpo, destino }) {
+async function enviarA(env, usuarioId, { cuerpo, destino, ttl = 24 * 3600 }) {
   const c = claves(env);
   if (!c) return;
   const { results } = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM suscripciones WHERE usuario_id = ?').bind(usuarioId).all();
   await Promise.all(results.map(async s => {
     try {
-      const carga = await buildPushPayload({ data: JSON.stringify({ titulo: TITULO, cuerpo, destino }), options: { ttl: 24 * 3600, urgency: 'normal' } },
+      const carga = await buildPushPayload({ data: JSON.stringify({ titulo: TITULO, cuerpo, destino }), options: { ttl, urgency: 'normal' } },
         { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } }, c);
       const r = await fetch(s.endpoint, carga);
       if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM suscripciones WHERE endpoint = ?').bind(s.endpoint).run();
@@ -245,6 +245,12 @@ export async function avisarInvitacion(env, x) {
   return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino, de })));
 }
 
+// La invitación a un Rosario a una hora: { id, cuando, anonima, autor, autor_id, todos, ids }.
+export async function avisarHora(env, x) {
+  const quien = quienEs(x), destino = `hora:${x.id}`;
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar el Rosario ${x.cuando} 📿`, destino })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar el Rosario ${x.cuando} 📿`, destino })));
+}
 // La invitación a una novena por una intención: { clave, anonima, autor, autor_id, todos, ids }.
 export async function avisarNovena(env, x) {
   // x.a: a quién se reza, «» o « a San José»; nunca el texto de la intención.
