@@ -56,7 +56,7 @@ const versionDe = texto => (/const VERSION = 'v(\d+)'/.exec(texto) || [])[1] || 
 const LO_PUBLICADO = ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'icons', 'img', 'vendor', 'data', 'privacidad'];
 async function ficheros(sha) {
   const web = await pedir('sw.js').then(r => (r.ok ? r.text() : ''), () => '');
-  if (!sha) return { version: versionDe(web), toca: null, distintos: [] };
+  if (!web || !sha) return { version: versionDe(web), toca: null, distintos: [] };
   const lista = git('ls-tree', '-r', '-z', '--name-only', sha, ...LO_PUBLICADO).toString().split('\0').filter(f => f && !f.endsWith('.md'));
   const distintos = [];
   const uno = async f => {
@@ -95,7 +95,7 @@ export async function abrir(navegador, dia, cuando, { web = WEB, antes = null, e
       await Promise.race([p.evaluate(() => autoMonths()), new Promise(r => setTimeout(r, espera))]);   // termina cuando también ha mirado el mes que viene
       const { completos, evangelio } = await p.evaluate(leidas, dia);
       dias = completos;
-      if (completos.includes(dia)) {
+      if (completos.includes(dia) && evangelio) {   // la app enseña primero la primera misa: esa tiene que traer su Evangelio
         await p.locator('#leerBtn').click();
         await p.locator('#lector').waitFor({ timeout: 10_000 });
         lecturas = llano(await p.locator('#lector').textContent()).includes(llano(evangelio));   // y que se ve en la pantalla
@@ -133,7 +133,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { ultimaPublicada } = await import('./revisar-origen.mjs');
   const cual = async () => process.env.SHA || (process.env.GITHUB_TOKEN ? ultimaPublicada(process.env.GITHUB_REPOSITORY, process.env.GITHUB_TOKEN).catch(() => null) : null);
   let d = await mirar(await cual()), j = juzgar(d);
+  const apuntar = texto => { if (process.env.INFORME) writeFileSync(process.env.INFORME, texto); };   // para la nota que llega por correo
   if (j.graves.length) {
+    apuntar(informe(d, j));   // por si la segunda mirada no llega a terminar
     console.log(`Repito en ${ESPERA / 60_000} minutos:\n${j.graves.join('\n')}`);
     await new Promise(r => setTimeout(r, process.env.SIN_ESPERA ? 0 : ESPERA));
     d = await mirar(await cual()); j = juzgar(d);
@@ -141,7 +143,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.env.ENSAYO === 'true') j.graves.push('Es un ensayo, para comprobar que el correo llega. La app está bien.');
   const texto = informe(d, j);
   console.log(texto);
-  if (process.env.INFORME) writeFileSync(process.env.INFORME, texto);   // para la nota que llega por correo
+  apuntar(texto);
+  if (process.env.GITHUB_OUTPUT && d.toca) appendFileSync(process.env.GITHUB_OUTPUT, 'comparado=si\n');   // sin comparar no se cierra un aviso
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto);
   for (const x of j.graves) console.log(`::error::${x}`);
   for (const x of j.avisos) console.log(`::warning::${x}`);

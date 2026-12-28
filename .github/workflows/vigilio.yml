@@ -30,7 +30,7 @@ jobs:
   mirar:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20       # más que la suma de los pasos: si se agotara este, no habría aviso
     concurrency:            # dentro del trabajo: así una publicación fallida no corta una ronda en marcha
       group: vigilio
     steps:
@@ -41,9 +41,12 @@ jobs:
         with:
           node-version: 22
       # Solo el navegador: ni las pruebas ni el servidor hacen falta aquí
-      - run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
-      - run: npx playwright install --with-deps --only-shell chromium
+      - timeout-minutes: 3
+        run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
+      - timeout-minutes: 4
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Abrir la app y mirar
+        id: mirar
         timeout-minutes: 10       # si se queda colgado, cuenta como fallo y avisa
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -56,13 +59,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RESULTADO: ${{ job.status }}
+          COMPARADO: ${{ steps.mirar.outputs.comparado }}
           INFORME: ${{ runner.temp }}/informe.md
           RONDA: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           TITULO='Vigilio: hay algo que mirar en la app'
-          NOTA=$(gh issue list --state open --author 'app/github-actions' --json number,title --jq "[.[] | select(.title == \"$TITULO\")][0].number // empty")
+          NOTA=$(gh issue list --state open --author 'app/github-actions' --json number,title --jq "[.[] | select(.title == \"$TITULO\")][0].number // empty") || NOTA=''   # mejor una nota repetida que ninguna
           if [ "$RESULTADO" = success ]; then
-            if [ -n "$NOTA" ]; then gh issue close "$NOTA" --comment 'Ya está todo bien.'; fi
+            if [ -n "$NOTA" ] && [ "$COMPARADO" = si ]; then gh issue close "$NOTA" --comment 'Ya no hay nada grave.'; fi
           elif [ "$RESULTADO" = failure ]; then
             [ -s "$INFORME" ] || echo 'Vigilio no ha podido mirar: ha fallado el propio programa, no necesariamente la app.' > "$INFORME"
             printf '\n[Ver la ronda](%s)\n' "$RONDA" >> "$INFORME"

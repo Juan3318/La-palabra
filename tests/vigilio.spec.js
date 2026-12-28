@@ -48,14 +48,17 @@ test('Vigilio: se entera si faltan las lecturas, si falta el santo y si la app d
   expect(sin).toMatchObject({ lecturas: false, santo: false }); expect(roto.errores[0]).toContain('roto a propósito');
 });
 
-test('Vigilio: con dos misas, basta que una esté entera (Domingo de Ramos)', async ({ browser }) => {
+for (const [que, primera, bien] of [
+  ['basta que una esté entera (Domingo de Ramos)', "d.masses[0].sections.filter(s => s.name === 'Evangelio')", true],
+  ['se entera si la primera, que es la que se ve, llega vacía', '[]', false]])
+test(`Vigilio: con dos misas, ${que}`, async ({ browser }) => {
   const { abrir } = await vigilio();
-  const r = await abrir(browser, DIA, 'Hoy', { web: LOCAL, antes: c => c.route(/js\/datos\.js/, async ruta => {
+  const r = await abrir(browser, DIA, 'Hoy', { web: LOCAL, espera: 10_000, antes: c => c.route(/js\/datos\.js/, async ruta => {
     const res = await ruta.fetch(), js = await res.text(), a = 'const days = await parseBuffer(await res.arrayBuffer());';
     if (!js.includes(a)) throw new Error('ha cambiado js/datos.js');
-    await ruta.fulfill({ response: res, body: js.replace(a, `${a}\nfor (const d of days) d.masses.push({ ...d.masses[0], sections: d.masses[0].sections.filter(s => s.name === 'Evangelio') });`) });
+    await ruta.fulfill({ response: res, body: js.replace(a, `${a}\nfor (const d of days) d.masses.unshift({ ...d.masses[0], sections: ${primera} });`) });
   }) });
-  expect(r).toMatchObject({ lecturas: true, errores: [] });
+  expect(r).toMatchObject({ lecturas: bien, errores: [] });
 });
 
 // Versiono, 28 dic 2026: con los títulos y los botones bastaba para dar las lecturas por buenas.
