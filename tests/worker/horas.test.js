@@ -2,6 +2,7 @@
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { llamar, miembro } from './ayuda.js';
+import { borrarColaDeAutor } from '../../worker/avisos.js';
 import { avisarPronto, cerrarHoras, cuandoTxt, empiezaDe } from '../../worker/horas.js';
 
 const noche = { ...env, AVISOS_HORA: '23' };
@@ -153,5 +154,20 @@ describe('Rosario a una hora', () => {
     expect((await avisos(b))[0].cuerpo).toMatch(/^Alguien de la familia invita/);
     const v = await ver(b, id); await mover(id, -1); await pedir(`/api/horas/${id}/presente`, a, 'POST', {});
     expect(JSON.stringify([v, await ver(b, id), (await pedir('/api/horas', b)).datos.filter(x => x.id === id)])).not.toContain('Ana');
+  });
+
+  it('al darse de baja, su invitación en espera se borra', async () => {
+    const a = await miembro('ho-a20', 'Ana'), b = await miembro('ho-b20', 'Luis');
+    await convocar(a, { para: { personas: [b.id] } }); expect(await avisos(b)).toHaveLength(1);
+    await borrarColaDeAutor(env, a.id).run(); expect(await avisos(b)).toEqual([]);
+  });
+
+  it('pasada la hora de entrar, solo sigue en la lista de quien entró', async () => {
+    const a = await miembro('ho-a21', 'Ana'), b = await miembro('ho-b21', 'Luis'), { id } = (await convocar(a, { para: { personas: [b.id] } })).datos;
+    await mover(id, -1); await pedir(`/api/horas/${id}/presente`, b, 'POST', {}); await mover(id, -70);
+    const este = async m => (await pedir('/api/horas', m)).datos.filter(x => x.id === id);   // hay otros, de otras pruebas
+    expect(await este(b)).toMatchObject([{ fase: 'despues' }]);
+    expect(await este(a)).toEqual([]);
+    await mover(id, -95); expect(await este(b)).toEqual([]);
   });
 });

@@ -145,3 +145,54 @@ test('ya no está, y sin conexión: se explica y hay salida', async ({ page }) =
   await expect(cap(page)).toContainText('Sin conexión'); r = [404, { error: 'no-existe' }];
   await page.getByRole('button', { name: 'Reintentar' }).click(); await expect(cap(page)).toContainText('ya no está en La capilla');
 });
+
+test('lo escrito en la intención no se pierde al unirse ni al reabrir el Rosario', async ({ page }) => {
+  await preparar(page, { 'POST /api/horas/4/unirse': [200, V({ unido: true })], 'DELETE /api/horas/4/unirse': [200, V()] });
+  const area = cap(page).locator('textarea');
+  await page.getByRole('button', { name: 'Añadir mi intención' }).click(); await area.fill('Por mi hijo'); await cap(page).getByText('Sin mi nombre', { exact: true }).click();
+  await page.click('#horaMeUno'); await expect(cap(page)).toContainText('Te has unido'); await expect(area).toHaveValue('Por mi hijo'); await expect(cap(page).locator('#rosSinNombre')).toBeChecked();
+  await page.click('#horaNoPuedo'); await expect(page.locator('#horaMeUno')).toBeVisible(); await expect(area).toHaveValue('Por mi hijo');
+  await page.evaluate(() => irAlAviso('hora:4')); await expect(area).toHaveValue('Por mi hijo');
+  await page.getByRole('button', { name: 'Cancelar' }).click(); await page.click('#horaMeUno'); await expect(cap(page)).toContainText('Te has unido'); await expect(area).toHaveCount(0);
+});
+
+test('no se promete un aviso que no llegará', async ({ page }) => {
+  await preparar(page, { 'GET /api/avisos/preferencia': [200, { avisos: 'nada' }], 'GET /api/horas/4': [200, V({ faltan: 9 * 6e4 })] });
+  await expect(cap(page)).toContainText('Empieza en unos minutos.');
+  await page.evaluate(() => { avisosEstado = async () => 'activado'; document.querySelector('#capIn').append(horaAviso({ faltan: 9e6 })); });
+  await expect(cap(page)).toContainText('Has elegido no recibir avisos: apúntate la hora.'); await expect(cap(page)).not.toContainText('Te avisaremos');
+});
+
+test('«Rezar juntos»: si la lista falla se dice, y se puede reintentar', async ({ page }) => {
+  let r = [500, {}];
+  await preparar(page, { 'GET /api/horas': () => r }, '/');
+  await page.click('#navCapilla'); await page.locator('#capJuntos').click();
+  await expect(cap(page)).toContainText('No se ha podido ver si hay un Rosario a una hora.'); r = [200, [FILA()]];
+  await page.getByRole('button', { name: 'Reintentar' }).click(); await expect(page.locator('.hora-fila')).toHaveCount(1);
+});
+
+test('ya rezado: al volver no se ofrece otra vez; y solo se dice «juntos» si alguien rezaba a la vez', async ({ page }) => {
+  await preparar(page, { 'GET /api/horas': [200, [FILA({ fase: 'ahora', empieza_en: EN(-5), unido: true })]], 'GET /api/horas/4': [200, YA({ rezan: { nombres: [], mas: 0 }, rezaron: 1 })],
+    'POST /api/horas/4/presente': [200, { rezan: { nombres: [], mas: 0 }, rezaron: 2 }] });
+  await page.click('#horaEntrar'); await page.evaluate(() => terminarRosario());
+  await expect(page.locator('#ovC')).toContainText('Tu Rosario está rezado');   // otro entró y se fue antes: no se dice que han rezado juntos
+  await page.goBack(); await expect(cap(page)).toContainText('Ya lo has rezado. Quédate en paz.'); await expect(page.locator('#horaEntrar')).toHaveCount(0);
+  await page.click('#navToday'); await page.waitForTimeout(300); await expect(page.locator('.hora-hoy')).toHaveCount(0);
+});
+
+test('mientras se reza, se avisa cada 25 segundos y se deja de avisar al salir', async ({ page }) => {
+  const rec = await preparar(page, { 'GET /api/horas/4': [200, YA()], 'POST /api/horas/4/presente': [200, { rezan: { nombres: ['Luis'], mas: 0 }, rezaron: 2 }] });
+  await page.evaluate(() => { const s = setInterval; window.setInterval = (f, ms) => { if (ms === 25e3) window.__cada = f; return s(f, ms); }; });
+  await page.click('#horaEntrar'); await expect(page.locator('.hora-con')).toBeVisible();
+  const n = () => rec.filter(x => x.clave === 'POST /api/horas/4/presente').length, antes = n();
+  await page.evaluate(() => window.__cada()); await expect.poll(n).toBe(antes + 1);
+  await page.click('#ovX'); await expect.poll(n).toBe(antes + 2); await page.evaluate(() => window.__cada()); await page.waitForTimeout(200); expect(n()).toBe(antes + 2);
+});
+
+test('si se acaban las horas de hoy al convocar, se explica y se pone mañana', async ({ page }) => {
+  await preparar(page, {}, '/');
+  await page.click('#navCapilla'); await expect(page.locator('#capJuntos')).toBeVisible();
+  await page.evaluate(() => { capBorradorDe('hora').texto = 'Por mi madre'; capIr('pedir', { estado: 'hora', paso: 3 }); });
+  await expect(page.locator('#horaHora')).toHaveValue('21:30'); await page.clock.setFixedTime(new Date('2026-12-14T21:50:00+01:00'));
+  await page.click('#horaConvocar'); await expect(page.locator('#capMsg')).toContainText('He puesto mañana'); await expect(page.getByRole('radio', { name: 'Mañana' })).toBeChecked();
+});

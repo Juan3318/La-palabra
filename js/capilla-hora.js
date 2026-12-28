@@ -25,6 +25,7 @@ const HORA_NUM = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 
 const horaPersonas = n => `${HORA_NUM[n] || n} ${n === 1 ? 'persona' : 'personas'}`;
 
 /* ---------- la pantalla del Rosario ---------- */
+const horaBorradores = {};   // la intención a medio escribir, por Rosario: solo mientras la app está abierta
 let horaEspera = null;   // para pasar sola de «antes» a «ahora»
 CAP_PANTALLAS.hora = d => {
   const cab = capSubCab('Rosario a una hora');
@@ -72,7 +73,7 @@ function horaPintar(v, cab, hueco) {
         capEl('p', { clase: 'hora-txt', texto: `No pasa nada. Puedes entrar cuando quieras hasta las ${horaHasta(v.empieza_en)}, o añadir tu intención y la llevarán ellos.` }));
     }
     nodos.push(rosMiIntencion({ ...v, abierto: true, unido: true }, cab, hueco, false,
-      { base: `/api/horas/${v.id}`, pintar: x => horaPintar(x, cab, hueco), guardada: 'Tu intención ya va en este Rosario.' }));
+      { base: `/api/horas/${v.id}`, pintar: x => horaPintar(x, cab, hueco), guardada: 'Tu intención ya va en este Rosario.', borrador: (horaBorradores[v.id] ||= {}) }));
     if (v.intenciones.length > 1) nodos.push(rosPorQue(v.intenciones));
   }
   hueco.replaceChildren(...nodos.filter(Boolean));
@@ -97,10 +98,10 @@ function horaAntes(v, cab, hueco) {
   const nodos = [rosRezanContigo({ unidos: v.unidos }, 'Se han unido')];
   if (!v.unido) {
     const uno = capBoton('Me uno', () => pedir(uno, 'POST', '/unirse', x => { horaPintar(x, cab, hueco); capDecir('Te has unido.'); }), true, 'horaMeUno');
-    nodos.push(capEl('div', { clase: 'cap-acciones' }, uno), horaAviso());
+    nodos.push(capEl('div', { clase: 'cap-acciones' }, uno), horaAviso(v));
     return nodos;
   }
-  nodos.push(capEl('p', { clase: 'ros-mio-estado hora-unido', texto: v.mio ? 'Está convocado. Vuelve aquí a esa hora.' : 'Te has unido. Vuelve aquí a esa hora.' }), horaAviso());
+  nodos.push(capEl('p', { clase: 'ros-mio-estado hora-unido', texto: v.mio ? 'Está convocado. Vuelve aquí a esa hora.' : 'Te has unido. Vuelve aquí a esa hora.' }), horaAviso(v));
   if (v.mio) {
     const quitar = capEl('button', { type: 'button', clase: 'btn link', id: 'horaQuitar', texto: 'Quitar este Rosario', on: async () => {
       if (!await capConfirmar('¿Quitar este Rosario?', 'Se avisará a quienes se han unido. Tu petición seguirá en La capilla.', 'Quitarlo')) return;
@@ -115,10 +116,14 @@ function horaAntes(v, cab, hueco) {
   return nodos;
 }
 // «Te avisaremos» solo si es verdad en este móvil.
-function horaAviso() {
+function horaAviso(v) {
   const caja = capEl('div', { clase: 'hora-aviso', 'aria-live': 'polite' });
-  const pintar = e => {
-    if (e === 'activado') { caja.replaceChildren(capEl('p', { texto: 'Te avisaremos 10 minutos antes.' })); return; }
+  if (v.faltan <= 10 * 6e4) { caja.append(capEl('p', { texto: 'Empieza en unos minutos.' })); return caja; }   // ese aviso ya ha salido
+  const pintar = async e => {
+    if (e === 'activado') {
+      let que = null; try { const r = await api('/api/avisos/preferencia'); if (r.estado === 200 && r.datos) que = r.datos.avisos; } catch {}
+      caja.replaceChildren(capEl('p', { texto: que === 'nada' ? 'Has elegido no recibir avisos: apúntate la hora.' : 'Te avisaremos 10 minutos antes.' })); return;
+    }
     if (e !== 'apagado') { caja.replaceChildren(capEl('p', { texto: 'Este móvil no recibe avisos: apúntate la hora.' })); return; }
     const b = capBoton('Activar los avisos', async () => {
       b.disabled = true;
@@ -133,6 +138,7 @@ function horaAviso() {
 }
 const horaMedias = id => { const m = aMedias('hora'); return m && m.id === id && Number.isInteger(m.m) && m.m >= 0 && m.m <= 4 && Array.isArray(m.cuenta) && m.cuenta.length === 5
   && m.cuenta.every(n => Number.isInteger(n) && n >= 0 && n <= 12) ? m : null; };
+const horaHecha = id => { const h = aMedias('horaHecha'); return !!h && h.id === id; };
 function horaBotonEntrar(v, texto) {
   const b = capBoton(texto, async () => {
     if (b.disabled) return;
@@ -149,6 +155,8 @@ function horaBotonEntrar(v, texto) {
   return capEl('div', { clase: 'cap-acciones' }, b);
 }
 function horaAhora(v) {
+  if (horaHecha(v.id)) return [capEl('p', { clase: 'ros-mio-estado hora-unido', texto: 'Ya lo has rezado. Quédate en paz.' }),
+    v.rezan.nombres.length ? capEl('p', { clase: 'ros-contigo hora-rezan', texto: `Rezan ahora: ${capNombres(v.rezan)}` }) : null];
   return [v.rezan.nombres.length ? capEl('p', { clase: 'ros-contigo hora-rezan', texto: `Rezan ahora: ${capNombres(v.rezan)}` }) : null,
     horaBotonEntrar(v, horaMedias(v.id) ? 'Seguir rezando' : 'Entrar a rezar'),
     capEl('p', { clase: 'hora-aviso', texto: `Son los misterios ${v.serie}. Cada uno los reza a su ritmo, en unos 20 minutos.` })];
@@ -165,7 +173,7 @@ function horaDespues(v) {
    La capa del Rosario de siempre: cuentas, deshacer, letra, luz y «Aquí sigue tu Rosario». Aquí, solo lo que se añade.
    R.hora = { id, v, rezan, rezaron, red }. Cada 25 s se dice al servidor que se sigue rezando. */
 function horaRezar(v, presentes) {
-  const H = { id: v.id, v, ...presentes, red: true };
+  const H = { id: v.id, v, ...presentes, red: true, conOtros: presentes.rezan.nombres.length > 0 };
   Object.assign(orar, { min: 20, noche: false, novena: null, iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO(),
     rosario: { tipo: v.serie, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined, hora: H } });
   ponerConclusion(finalElegido());
@@ -175,7 +183,7 @@ function horaRezar(v, presentes) {
   pedirLuz();
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   H.reloj = setInterval(() => horaLatido(H), 25e3);
-  orar.alCerrar = () => { clearInterval(H.reloj); if (!H.fin) horaLatido(H, true); };   // al salir deja de verse que reza
+  orar.alCerrar = () => { clearInterval(H.reloj); if (!H.fin) horaLatido(H, true); const h = document.querySelector('#capIn .ros'); if (h && h.horaCargar && !horaEscribiendo(h)) h.horaCargar(); };   // al salir deja de verse que reza
   if (!m) { empezar(); return; }
   preguntaSeguir('Aquí sigue tu Rosario.', `Lo dejaste en el ${ORDINAL[m.m].toLowerCase()} misterio.`, () => {
     orar.rosario.cuenta = m.cuenta; orar.t0 = reanudarVela(m.seg); paso(1 + m.m);
@@ -186,7 +194,7 @@ async function horaLatido(H, fin = false) {
   if (fin) { H.fin = true; clearInterval(H.reloj); }
   let r = null;
   try { r = await api(`/api/horas/${H.id}/presente`, { metodo: 'POST', cuerpo: fin ? { fin: true } : {} }); } catch {}
-  if (r && r.estado === 200) { H.rezan = r.datos.rezan; H.rezaron = r.datos.rezaron; H.red = true; }
+  if (r && r.estado === 200) { H.rezan = r.datos.rezan; H.rezaron = r.datos.rezaron; H.red = true; H.conOtros ||= H.rezan.nombres.length > 0; }
   else if (!r) H.red = false;
   else if ([401, 404, 409].includes(r.estado)) { clearInterval(H.reloj); H.sinSaber = true; }   // se ha cerrado: se sigue rezando igual
   if (!orar.rosario || orar.rosario.hora !== H) return;
@@ -238,7 +246,8 @@ function horaDejar(m) {
 }
 function horaFin(t, sig) {
   const H = orar.rosario.hora, f = t('div', 'rs-fin');
-  f.append(elx('div', 'rs-fin-i', '🕯️')); f.firstChild.setAttribute('aria-hidden', 'true');
+  dejarAMedias('hora'); dejarAMedias('horaHecha', { id: H.id });
+  const cuentas = rosFilaCuentas(5, 5); cuentas.append(capEl('span', { clase: 'ros-cruz' })); f.append(cuentas);
   const que = elx('div'); que.id = 'horaFin'; f.append(que); horaPintarFin(H, que);
   f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
   const bs = t('div', 'ov-btns'), a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.type = 'button';
@@ -246,10 +255,10 @@ function horaFin(t, sig) {
   sig.hidden = true;
   horaLatido(H, true);
 }
-// Solo se dice que ha rezado con otros si es verdad.
+// Solo se dice que ha rezado con otros si es verdad: si alguien estaba rezando mientras él rezaba.
 function horaPintarFin(H, e) {
   const l = H.v.intenciones, por = l.length > 1 ? 'por vuestras intenciones' : H.v.mio ? 'por lo que pides' : `por lo que pide ${H.v.autor || 'alguien de la familia'}`;
-  const m = horaMomento(H.v.empieza_en), juntos = H.rezaron > 1;
+  const m = horaMomento(H.v.empieza_en), juntos = H.conOtros && H.rezaron > 1;
   e.replaceChildren(elx('h2', null, juntos ? `${mayus(m)} no has rezado solo` : 'Tu Rosario está rezado'),
     elx('p', 'hora-fin-t', juntos ? `Habéis rezado juntos ${horaPersonas(H.rezaron)}, ${por}.` : `Lo has ofrecido ${l.length > 1 ? 'por las intenciones de la familia' : por}.`));
 }
@@ -288,7 +297,8 @@ function horaConvocarPaso3(b) {
   const op = (v, texto) => capOpcion('radio', 'horaDia', `horaD-${v}`, texto, b.cuando === v, () => { b.cuando = v; actualizar(); if (v === 'otro') fecha.focus(); });
   const enviar = capBoton('Convocar', async () => {
     const dia = diaDe();
-    if (!dia || !horasDe(dia).length || dia < hoy || dia > horaMas(hoy, 29)) { capDecir('Elige un día de este mes.', true); fecha.focus(); return; }
+    if (b.cuando === 'hoy' && !horasDe(dia).length) { b.cuando = 'manana'; $('#horaD-manana').checked = true; actualizar(); capDecir('Hoy ya no quedan horas. He puesto mañana: compruébalo.', true); return; }
+    if (!dia || dia < hoy || dia > horaMas(hoy, 29)) { capDecir(dia ? 'Elige un día de aquí a un mes.' : 'Elige el día en el calendario.', true); fecha.focus(); return; }
     if (!horasDe(dia).includes(b.hora)) { actualizar(); capDecir('Esa hora ya está muy cerca. He puesto otra: compruébala.', true); hora.focus(); return; }
     if (enviar.disabled) return;
     enviar.disabled = true;
@@ -320,10 +330,16 @@ function horaConvocarPaso3(b) {
 }
 
 /* ---------- en «Rezar juntos», en la memoria y en Hoy ---------- */
+// null: no se ha podido saber. Los pasados de hora, solo si los dejé a medias.
 async function horasLista(memoria = false) {
-  try { const r = await api('/api/horas' + (memoria ? '?cerrados=1' : '')); return r.estado === 200 && Array.isArray(r.datos) ? r.datos : []; } catch { return []; }
+  try {
+    const r = await api('/api/horas' + (memoria ? '?cerrados=1' : ''));
+    return r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => memoria || x.fase !== 'despues' || horaMedias(x.id)) : null;
+  } catch { return null; }
 }
-const horaEstado = x => (x.fase === 'ahora' ? `Ha empezado. Puedes entrar hasta las ${horaHasta(x.empieza_en)}` : `${mayus(horaCuando(x.empieza_en))}, a las ${horaTxt(x.empieza_en)}`);
+const horaNoSeSabe = () => capEl('div', { clase: 'hora-nose' }, capEl('p', { clase: 'cap-estado', texto: 'No se ha podido ver si hay un Rosario a una hora.' }),
+  capBoton('Reintentar', () => pintarCapilla(), false));
+const horaEstado = x => (x.fase === 'despues' ? 'Lo dejaste a medias. Puedes terminarlo' : x.fase === 'ahora' ? `Ha empezado. Puedes entrar hasta las ${horaHasta(x.empieza_en)}` : `${mayus(horaCuando(x.empieza_en))}, a las ${horaTxt(x.empieza_en)}`);
 function horaFila(x) {
   const quien = x.mio ? 'lo propones tú' : x.autor ? `lo propone ${x.autor}` : 'lo propone alguien de la familia';
   return capEl('button', { type: 'button', clase: 'ros-fila hora-fila', on: () => capIr('hora', { id: x.id }) },
@@ -341,9 +357,10 @@ function horaMem(x) {
 }
 // Una línea en Hoy: el que ya ha empezado, o el de hoy al que te has unido. Sin red no se dice nada.
 function horaLineaHoy(box) {
-  if (capLeer('pl-capilla-estado') !== 'miembro') return;
-  horasLista().then(l => {
-    const hoy = horaDia(Date.now()), x = l.find(h => h.fase === 'ahora') || l.find(h => h.unido && horaDia(h.empieza_en) === hoy);
+  const d = diaVisto();
+  if (capLeer('pl-capilla-estado') !== 'miembro' || (d && d.date !== todayISO())) return;
+  horasLista().then(todas => {
+    const l = (todas || []).filter(h => !horaHecha(h.id)), hoy = horaDia(Date.now()), x = l.find(h => h.fase !== 'antes') || l.find(h => h.unido && horaDia(h.empieza_en) === hoy);
     if (!x || !box.isConnected || box.querySelector('.hora-hoy')) return;   // Hoy puede dibujarse dos veces
     const b = filaAncha('🕯️', 'Rosario a una hora', horaEstado(x), async () => {
       await abrirCapilla();

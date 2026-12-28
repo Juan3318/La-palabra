@@ -76,7 +76,7 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 - Las personas que eliges cada vez: toda la familia, un grupo tuyo o personas concretas.
 - Si eliges «sin mi nombre», los demás no ven que es tuyo. La app sí lo registra, para que puedas gestionarlo y borrarlo.
 - Los nombres de quienes encienden una vela por tu petición solo los ves tú.
-- En un Rosario en común, quienes pueden verlo ven también el nombre de quienes se unen. Si añades una intención a un Rosario o a una novena, la ven todos los que pueden ver ese Rosario o esa novena; en las novenas del calendario, toda la familia. Puedes ponerla sin tu nombre, aunque, si sois pocos, alguien podría imaginar que es tuya.
+- En un Rosario en común, quienes pueden verlo ven también el nombre de quienes se unen. En un Rosario a una hora ven además quién está rezando en ese momento; al cerrarse solo queda cuántos habéis sido. Si añades una intención a un Rosario o a una novena, la ven todos los que pueden ver ese Rosario o esa novena; en las novenas del calendario, toda la familia. Puedes ponerla sin tu nombre, aunque, si sois pocos, alguien podría imaginar que es tuya.
 
 **Proveedores que intervienen.**
 

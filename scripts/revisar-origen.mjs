@@ -8,8 +8,13 @@ import { pathToFileURL } from 'node:url';
 const DE_CADA_MES = [/^data\/pdf\/[A-Za-zñÑ]+_\d{4}\.pdf$/];
 export const soloDeCadaMes = ficheros => ficheros.length > 0 && ficheros.every(f => DE_CADA_MES.some(r => r.test(f)));
 
-// cambios: [{ sha, titulo, ficheros, revisado }]. Devuelve los que no deberían publicarse.
-export const sinRevisar = cambios => cambios.filter(c => !c.revisado && !soloDeCadaMes(c.ficheros));
+// cambios: [{ sha, titulo, ficheros, revisado }], del más nuevo al más antiguo. Devuelve los que no deberían publicarse.
+// Un fichero que entró sin revisar deja de estorbar cuando una pull request posterior lo quita o lo corrige.
+export const sinRevisar = cambios => cambios.filter((c, i) => {
+  if (c.revisado || soloDeCadaMes(c.ficheros)) return false;
+  const despues = new Set(cambios.slice(0, i).filter(x => x.revisado).flatMap(x => x.ficheros)), quedan = c.ficheros.filter(f => !despues.has(f));
+  return !c.ficheros.length || (quedan.length > 0 && !soloDeCadaMes(quedan));
+});
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
 async function vieneDePR(repo, sha, token) {
@@ -18,15 +23,22 @@ async function vieneDePR(repo, sha, token) {
   return (await r.json()).some(p => p.merged_at && p.base.ref === 'main');
 }
 
+// Desde qué cambio se mira: la última publicación que salió bien. Si se mirara solo la subida anterior, algo que se quedó
+// bloqueado saldría con la siguiente (lo vio Versiono, 28 dic 2026).
+export async function ultimaPublicada(repo, token, pedir = fetch) {
+  const r = await pedir(`https://api.github.com/repos/${repo}/actions/workflows/publicar.yml/runs?branch=main&status=success&per_page=1`, { headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error(`GitHub no responde (${r.status}); no se publica sin comprobarlo.`);
+  const [x] = (await r.json()).workflow_runs || [];
+  if (!x || !/^[0-9a-f]{40}$/.test(x.head_sha)) throw new Error('No se encuentra la última publicación. No se publica sin comprobarlo.');
+  return x.head_sha;
+}
+
 async function principal() {
-  const { ANTES = '', GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
-  let rango = [GITHUB_SHA, '-1'];   // lanzado a mano: solo el último cambio
-  if (/^[0-9a-f]{40}$/.test(ANTES) && !/^0+$/.test(ANTES)) {
-    try { git('merge-base', '--is-ancestor', ANTES, GITHUB_SHA); } catch { throw new Error('La historia de main se ha reescrito. No se publica.'); }
-    rango = [`${ANTES}..${GITHUB_SHA}`];
-  }
+  const { GITHUB_SHA, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
+  const desde = await ultimaPublicada(GITHUB_REPOSITORY, GITHUB_TOKEN);
+  try { git('merge-base', '--is-ancestor', desde, GITHUB_SHA); } catch { throw new Error('La historia de main se ha reescrito. No se publica.'); }
   const cambios = [];
-  for (const sha of git('rev-list', '--first-parent', ...rango).split('\n').filter(Boolean)) {
+  for (const sha of git('rev-list', '--first-parent', `${desde}..${GITHUB_SHA}`).split('\n').filter(Boolean)) {
     cambios.push({ sha, titulo: git('log', '-1', '--format=%s', sha), ficheros: git('-c', 'core.quotePath=false', 'diff', '--no-renames', '--name-only', `${sha}^1`, sha).split('\n').filter(Boolean),
       revisado: await vieneDePR(GITHUB_REPOSITORY, sha, GITHUB_TOKEN) });
   }

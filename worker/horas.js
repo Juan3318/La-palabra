@@ -103,7 +103,7 @@ export async function convocar(request, env, _jwks, _p, ctx) {
   return json({ id, peticion_id: p.id }, 201);
 }
 
-// GET /api/horas: los que vienen o están en marcha. ?cerrados=1: la memoria.
+// GET /api/horas: los que vienen o están en marcha, y los pasados de hora a quien entró, para que pueda terminar. ?cerrados=1: la memoria.
 export async function listar(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
@@ -111,8 +111,9 @@ export async function listar(request, env) {
   const { results } = await env.DB.prepare(`SELECT h.*, p.texto, p.anonima, p.autor_id, u.nombre AS autor_nombre,
       EXISTS (SELECT 1 FROM rosario_hora_gente g WHERE g.rosario_id = h.id AND g.usuario_id = ? AND g.unido_en IS NOT NULL) AS unido
     FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id JOIN usuarios u ON u.id = p.autor_id
-    WHERE ${ALCANZA} AND ${memoria ? 'h.cerrado_en IS NOT NULL' : 'h.cerrado_en IS NULL AND h.empieza_en > ?'}
-    ORDER BY h.empieza_en ${memoria ? 'DESC' : ''}, h.id LIMIT 50`).bind(yo, yo, yo, ...(memoria ? [] : [iso(ahora - ENTRADA)])).all();
+    WHERE ${ALCANZA} AND ${memoria ? 'h.cerrado_en IS NOT NULL' : `h.cerrado_en IS NULL AND (h.empieza_en > ? OR (h.empieza_en > ?
+      AND EXISTS (SELECT 1 FROM rosario_hora_gente g WHERE g.rosario_id = h.id AND g.usuario_id = ? AND g.entro_en IS NOT NULL)))`}
+    ORDER BY h.empieza_en ${memoria ? 'DESC' : ''}, h.id LIMIT 50`).bind(yo, yo, yo, ...(memoria ? [] : [iso(ahora - ENTRADA), iso(ahora - CIERRE), yo])).all();
   return json(await Promise.all(results.map(async h => ({ id: h.id, peticion_id: h.peticion_id, texto: await leerTexto(env, h.texto, h.peticion_id),
     autor: h.anonima ? null : h.autor_nombre, mio: h.autor_id === yo, serie: h.serie, empieza_en: h.empieza_en, fase: faseDe(h, ahora),
     ...(memoria ? { rezaron: h.n_rezaron } : { unido: !!h.unido }) }))));

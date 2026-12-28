@@ -18,9 +18,9 @@ Eres un diseñador UX/UI sénior y desarrollador que conoce esta app a fondo. Tu
 1. **A− y A+ siempre visibles** en cualquier pantalla con texto (también dentro de Orar y del Rosario).
 2. **Lo personal se queda en el móvil** (localStorage): lo que lleva en el corazón, la lista «Rezo por», días rezados. Nada sale a servidores.
 3. No llamar «cura» a la IA. Las meditaciones dicen «Preparado con ayuda de IA a partir del Evangelio del día».
-4. Las meditaciones se publican sin revisión humana: cualquier cambio de formato debe mantener la prueba de seguridad (`tests/app.spec.js`, «meditaciones de AAAA-MM.json»).
+4. Las meditaciones las prepara la IA y no se publican hasta que Juan las aprueba (28 dic 2026): cualquier cambio de formato debe mantener la prueba de seguridad (`tests/app.spec.js`, «meditaciones de AAAA-MM.json»).
 5. Datos públicos sin apellidos ni datos personales.
-6. **Enseñar antes de publicar**: capturas o vista previa, y preguntar. Publicar = push a `main` (despliega GitHub Pages). No crear PR salvo que lo pida.
+6. **Enseñar antes de publicar**: capturas o vista previa, y pedir permiso en el panel. Nunca se sube nada directamente a `main`: ver «Publicar de una en una» en `CLAUDE.md`.
 7. Textos religiosos (oraciones, citas bíblicas, letanías): fieles al texto oficial español; si citas de memoria, dilo y recomienda cotejarlo.
 
 ## 3. Cómo está hecha (mapa rápido)

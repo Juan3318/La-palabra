@@ -1110,9 +1110,20 @@ test.describe('Publicación', () => {
     for (const f of ['js/orar.js', 'index.html', '.github/workflows/publicar.yml', 'data/santoral/03.json', 'data/pdf/x.js', 'data/pdf/../../js/a_2027.pdf', 'data/meditaciones/2027-02.json', 'data/meditaciones/2027-02.json.js']) expect(mal(c(false, f)), f).toBe(1);
     expect(mal(c(false, 'data/pdf/Febrero_2027.pdf', 'js/orar.js'))).toBe(1);   // mezclado, tampoco
     expect(mal(c(false))).toBe(1);
+    // Lo que se quedó bloqueado sigue bloqueando la publicación siguiente, hasta que una pull request lo quita o lo corrige
+    const colada = c(false, 'data/meditaciones/2027-02.json');
+    expect(sinRevisar([c(true, 'js/orar.js'), colada])).toEqual([colada]);
+    expect(sinRevisar([c(true, 'data/meditaciones/2027-02.json'), colada])).toEqual([]);
+    expect(sinRevisar([colada, c(true, 'data/meditaciones/2027-02.json')])).toEqual([colada]);   // la revisión de antes no vale
+    const { ultimaPublicada } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'revisar-origen.mjs')).href);
+    const responde = runs => async url => { expect(url).toContain('branch=main&status=success'); return { ok: true, json: async () => ({ workflow_runs: runs }) }; };
+    expect(await ultimaPublicada('a/b', 't', responde([{ head_sha: 'a'.repeat(40) }]))).toBe('a'.repeat(40));
+    await expect(ultimaPublicada('a/b', 't', responde([]))).rejects.toThrow(/no se publica/i);
+    await expect(ultimaPublicada('a/b', 't', async () => ({ ok: false, status: 500 }))).rejects.toThrow(/no se publica/i);
     for (const f of fs.readdirSync(path.join(RAIZ, 'data', 'pdf')).filter(f => f.endsWith('.pdf'))) expect(mal(c(false, 'data/pdf/' + f)), f).toBe(0);
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
     expect(yml).toContain('parte: [1, 2]'); expect(yml).toContain('--shard=${{ matrix.parte }}/2');   // las dos mitades: ninguna prueba se queda sin pasar
+    expect(yml).toContain('actions: read');
     expect(yml).toContain('node scripts/revisar-origen.mjs'); expect(yml).toContain('needs: [origen, pruebas]');
   });
 

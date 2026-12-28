@@ -15,6 +15,7 @@ on:
 permissions:
   contents: read
   pull-requests: read       # para saber si un cambio viene de una pull request
+  actions: read             # para saber cuál fue la última publicación que salió bien
 
 concurrency:
   group: pages
@@ -31,7 +32,6 @@ jobs:
       - name: Comprobar que nada ha entrado sin revisión
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          ANTES: ${{ github.event.before }}
         run: node scripts/revisar-origen.mjs
 
   # Las mismas pruebas, repartidas en dos mitades a la vez: juntas tardaban casi 15 minutos, que era el límite.
