@@ -46,3 +46,4 @@ No cambias el código, no publicas y no sustituyes la auditoría de un profesion
 Cada ataque que funcione una vez se añade aquí como comprobación fija:
 
 - 28 dic 2026: `http://lapalabradehoy.org` respondía sin pasar a `https://`. Se arregla en Cloudflare, no en el código, así que se mira en cada ronda.
+- 29 dic 2026, de Versiono: que falle una prueba al estropear lo evidente no basta. Prueba también direcciones de otra web que se parecen a la nuestra, números ajenos dentro del cuerpo, y que «no es tuyo» y «no existe» respondan igual.
