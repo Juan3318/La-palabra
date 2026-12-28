@@ -97,9 +97,9 @@ async function parseBuffer(buf) {
    la barra sigue a la vista y se vuelve con «‹», con el «atrás» del móvil o con Escape. */
 // Mientras están abiertas, lo que queda debajo es inerte: ni el foco ni el lector de pantalla llegan a ello.
 function inertesMas() {
-  const m = $('#more'), a = $('#ajustes'), p = $('#perfil'), alguna = m.open || a.open || p.open;
+  const m = $('#more'), a = $('#ajustes'), p = $('#perfil'), bi = $('#biblia'), alguna = m.open || a.open || p.open || bi.open;
   ['#hero', '#home', '#lector', '#capilla', 'footer'].forEach(s => { const e = $(s); if (e) e.inert = alguna; });
-  m.inert = a.open || p.open;
+  m.inert = a.open || p.open || bi.open;
 }
 function abrirPantallaMas(d) {
   if (!d.dataset.inerte) { d.dataset.inerte = '1'; d.addEventListener('close', () => {
@@ -107,6 +107,7 @@ function abrirPantallaMas(d) {
     // Al cerrar los Ajustes o el perfil, el foco vuelve al botón que los abrió.
     if (d.id === 'ajustes' && $('#more').open) $('#ajustesBtn').focus({ preventScroll: true });
     if (d.id === 'perfil' && $('#more').open) $('#perfilBtn').focus({ preventScroll: true });
+    if (d.id === 'biblia' && $('#more').open) $('#verBiblia').focus({ preventScroll: true });
   }); }
   if (!d.open) d.show();
   inertesMas();
@@ -117,7 +118,7 @@ function abrirPantallaMas(d) {
 // abra después (La capilla, una hoja) no se lo lleve el «atrás» pendiente.
 async function cerrarPantallasMas() {
   // De una en una: cada cierre deshace su propio paso, y el siguiente espera a que termine.
-  for (const id of ['ajustes', 'perfil', 'more']) {
+  for (const id of ['ajustes', 'perfil', 'biblia', 'more']) {
     const d = $('#' + id); if (!d || !d.open) continue;
     d.close();
     for (let i = 0; i < 30 && history.state && history.state.hoja === id; i++) await new Promise(r => setTimeout(r, 16));
@@ -125,6 +126,6 @@ async function cerrarPantallasMas() {
 }
 addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  const d = ['#ajustes', '#perfil', '#more'].map(s => $(s)).find(x => x && x.open);
+  const d = ['#ajustes', '#perfil', '#biblia', '#more'].map(s => $(s)).find(x => x && x.open);
   if (d && !document.querySelector('dialog[open]:modal')) { e.preventDefault(); d.close(); }
 });

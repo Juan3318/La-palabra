@@ -73,7 +73,8 @@ function renderReader(day, mass) {
     const av = k === 0 && avisoLecturas(day.date); if (av) b.append(elx('p', 'aviso-lect', av));   // fiesta grande diocesana
     const comp = elx('button', 'rcompartir'); comp.type = 'button'; comp.innerHTML = ICONO_COMPARTIR; comp.append('Compartir esta lectura');
     comp.addEventListener('click', () => compartirLectura(day.date, s));
-    b.append(buildSection(s, k), comp, nav(k)); c.append(b); track.append(c);
+    const bib = botonBiblia(s.ref);
+    b.append(buildSection(s, k), ...(bib ? [bib] : []), comp, nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final
   if (santo) { const oir = 'speechSynthesis' in window ? elx('div', 'rband-acc') : null; if (oir) oir.append(secPlayBtn('santo', santo.nombre));

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=136">
+<link rel="stylesheet" href="css/app.css?v=137">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -156,6 +156,12 @@
     <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button><button class="btn" id="evRecibidos">Añadir los eventos recibidos</button></div>
   </section>
   <button class="fila-guard" id="verGuardadas"><span><b>Guardadas</b><small></small></span><span aria-hidden="true">›</span></button>
+  <button class="fila-guard" id="verBiblia"><span><b>La Biblia</b><small>El texto oficial, libro a libro</small></span><span aria-hidden="true">›</span></button>
+</div></dialog>
+<dialog class="sheet pantalla-mas" id="biblia" aria-labelledby="bibliaT"><div class="sh-in">
+  <div class="sh-head aj-head"><button class="aj-volver" id="bibliaX" aria-label="Volver al calendario">‹</button><h2 id="bibliaT" tabindex="-1">La Biblia</h2></div>
+  <p class="note">El texto oficial de la Conferencia Episcopal, en su página web. Hace falta internet.</p>
+  <div id="bibliaListas"></div>
 </div></dialog>
 <dialog class="sheet pantalla-mas" id="ajustes" aria-labelledby="ajustesT"><div class="sh-in">
   <div class="sh-head aj-head"><button class="aj-volver" id="ajustesX" aria-label="Volver al calendario">‹</button><h2 id="ajustesT" tabindex="-1">Ajustes</h2></div>
@@ -402,44 +408,45 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=136"></script>
-<script defer src="js/base.js?v=136"></script>
-<script defer src="js/uso.js?v=136"></script>
-<script defer src="js/datos.js?v=136"></script>
-<script defer src="js/pantalla.js?v=136"></script>
-<script defer src="js/camino.js?v=136"></script>
-<script defer src="js/fiestas.js?v=136"></script>
-<script defer src="js/novenas-fechas.js?v=136"></script>
-<script defer src="js/voz.js?v=136"></script>
-<script defer src="js/meses.js?v=136"></script>
-<script defer src="js/ilustraciones.js?v=136"></script>
-<script defer src="js/tarjetas-imagen.js?v=136"></script>
-<script defer src="js/compartir.js?v=136"></script>
-<script defer src="js/santoral.js?v=136"></script>
-<script defer src="js/recuerdos.js?v=136"></script>
-<script defer src="js/eventos.js?v=136"></script>
-<script defer src="js/tarjetas-lectura.js?v=136"></script>
-<script defer src="js/orar.js?v=136"></script>
-<script defer src="js/intenciones.js?v=136"></script>
-<script defer src="js/intenciones-ui.js?v=136"></script>
-<script defer src="js/rosario.js?v=136"></script>
-<script defer src="js/novenas.js?v=136"></script>
-<script defer src="js/copia.js?v=136"></script>
-<script defer src="js/hoja-compartir.js?v=136"></script>
-<script defer src="js/mas.js?v=136"></script>
-<script defer src="js/eventos-ui.js?v=136"></script>
-<script defer src="js/guardadas.js?v=136"></script>
-<script defer src="js/capilla.js?v=136"></script>
-<script defer src="js/capilla-peticiones.js?v=136"></script>
-<script defer src="js/capilla-novedades.js?v=136"></script>
-<script defer src="js/capilla-reposo.js?v=136"></script>
-<script defer src="js/capilla-compartir.js?v=136"></script>
-<script defer src="js/capilla-panel.js?v=136"></script>
-<script defer src="js/capilla-avisos.js?v=136"></script>
-<script defer src="js/capilla-entrada.js?v=136"></script>
-<script defer src="js/capilla-rosario.js?v=136"></script>
-<script defer src="js/capilla-novenas.js?v=136"></script>
-<script defer src="js/a-solas.js?v=136"></script>
-<script defer src="js/app.js?v=136"></script>
+<script defer src="js/lector-pdf.js?v=137"></script>
+<script defer src="js/base.js?v=137"></script>
+<script defer src="js/uso.js?v=137"></script>
+<script defer src="js/datos.js?v=137"></script>
+<script defer src="js/pantalla.js?v=137"></script>
+<script defer src="js/camino.js?v=137"></script>
+<script defer src="js/fiestas.js?v=137"></script>
+<script defer src="js/novenas-fechas.js?v=137"></script>
+<script defer src="js/voz.js?v=137"></script>
+<script defer src="js/meses.js?v=137"></script>
+<script defer src="js/ilustraciones.js?v=137"></script>
+<script defer src="js/tarjetas-imagen.js?v=137"></script>
+<script defer src="js/compartir.js?v=137"></script>
+<script defer src="js/santoral.js?v=137"></script>
+<script defer src="js/recuerdos.js?v=137"></script>
+<script defer src="js/eventos.js?v=137"></script>
+<script defer src="js/biblia.js?v=137"></script>
+<script defer src="js/tarjetas-lectura.js?v=137"></script>
+<script defer src="js/orar.js?v=137"></script>
+<script defer src="js/intenciones.js?v=137"></script>
+<script defer src="js/intenciones-ui.js?v=137"></script>
+<script defer src="js/rosario.js?v=137"></script>
+<script defer src="js/novenas.js?v=137"></script>
+<script defer src="js/copia.js?v=137"></script>
+<script defer src="js/hoja-compartir.js?v=137"></script>
+<script defer src="js/mas.js?v=137"></script>
+<script defer src="js/eventos-ui.js?v=137"></script>
+<script defer src="js/guardadas.js?v=137"></script>
+<script defer src="js/capilla.js?v=137"></script>
+<script defer src="js/capilla-peticiones.js?v=137"></script>
+<script defer src="js/capilla-novedades.js?v=137"></script>
+<script defer src="js/capilla-reposo.js?v=137"></script>
+<script defer src="js/capilla-compartir.js?v=137"></script>
+<script defer src="js/capilla-panel.js?v=137"></script>
+<script defer src="js/capilla-avisos.js?v=137"></script>
+<script defer src="js/capilla-entrada.js?v=137"></script>
+<script defer src="js/capilla-rosario.js?v=137"></script>
+<script defer src="js/capilla-novenas.js?v=137"></script>
+<script defer src="js/a-solas.js?v=137"></script>
+<script defer src="js/app.js?v=137"></script>
 </body>
 </html>
