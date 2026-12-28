@@ -50,7 +50,7 @@ Criterios de aceptación:
 *Como persona que convoca, quiero pedir ayuda para terminar el Rosario cuando se atasca, para que se complete pronto sin señalar a nadie.*
 
 Criterios de aceptación:
-- Veo cuántos misterios quedan por rezar, nunca de quién son.
+- Veo cuántos misterios quedan por rezar, nunca de quién son. (Juan lo revisó y lo confirmó el 28 dic 2026, A75.)
 - Con un botón, «Pedir ayuda para terminarlo», ofrezco a la vez todos los pendientes a los invitados, sin esperar a la mitad del plazo.
 - Quienes tenían esos misterios los conservan y pueden rezarlos.
 - Los invitados reciben una invitación en positivo, nunca una que diga quién falta: «Ana pide ayuda para terminar el Rosario por su madre. ¿Rezas un misterio más?».
@@ -119,10 +119,12 @@ Criterios de aceptación (se respetan siempre la elección de avisos de cada uno
 | Momento | Aviso al móvil | Texto |
 |---|---|---|
 | Me invitan a un Rosario | Sí | «Ana te invita a rezar un Rosario por su madre 📿» |
+| Alguien ofrece un Rosario por mi petición | Sí, también con «Solo lo que me piden a mí» | «Ana ofrece un Rosario por lo que pides 📿» (28 dic 2026, A76) |
 | Alguien se une a mi Rosario (a quien convoca) | Sí, agrupado: como mucho uno cada 3 horas | «Ana se ha unido a tu Rosario»; «Ana, Luis y 2 personas más se han unido a tu Rosario» (con nombres desde el 28 dic 2026, A60) |
 | Mi misterio sigue sin rezar | **Nunca** | — |
 | «Pedir ayuda para terminarlo» | Sí, como mucho una vez al día | «Ana pide ayuda para terminar el Rosario por su madre. ¿Rezas un misterio más?» |
 | El Rosario se cierra o se completa | Sí, uno solo, a todos los que se unieron | «Entre todos habéis rezado 17 misterios por la madre de Ana» |
+| Termina un Rosario que otra persona ofreció por mi petición | Sí, aunque no me haya unido; con 0 misterios, no | «Entre todos hemos rezado 5 misterios por ti 📿» (28 dic 2026, A76) |
 | Alguien añade o cambia su intención | No | — |
 
 - Nunca se dice quién falta.
