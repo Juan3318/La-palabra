@@ -318,8 +318,8 @@ function pintarMasCapilla() {
   $('#perfilUnirme').textContent = cual.boton;
   $('#perfilInvitaNota').textContent = cual.nota; $('#perfilInvitaNota').hidden = !cual.nota;
   if (typeof pintarResumenAvisos === 'function') pintarResumenAvisos();
-  if (admin) { pintarResumen(); if ($('#perfil').open) pintarPublicado(); }
-  else $('#publicado').replaceChildren();
+  if (admin) { pintarResumen(); if ($('#perfil').open) { pintarPublicado(); pintarVersion(); pintarUltimaCopia(); } }
+  else { $('#publicado').replaceChildren(); $('#appVersion').replaceChildren(); $('#appCopia').replaceChildren(); }
 }
 
 /* Lo publicado (Juan, 26 dic): qué lecturas y meditaciones hay en la web de este mes y del siguiente.
@@ -367,6 +367,38 @@ async function pintarPublicado() {
   const lineas = await Promise.all(meses.map(([y, m]) => lineaPublicado(y, m)));
   if (turno !== turnoPublicado || !(cap.persona && cap.persona.es_admin)) return;   // otra comprobación más reciente, o ya ha salido
   ul.replaceChildren(...lineas.map(l => capEl('li', {}, ...l)));
+}
+/* La versión de la app y la última copia, en «Mi perfil» (Juan, 28 dic). La versión publicada se pregunta a la web;
+   la de este móvil es la de la página abierta (VERSION_APP, en base.js). */
+async function versionPublicada() {
+  const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout(ESPERA_PUBLICADO) });
+  const m = r.ok && /VERSION = 'v(\d+)'/.exec(await r.text());
+  if (!m) throw new Error('sin versión');
+  return Number(m[1]);
+}
+const lineaApp = (li, nombre, ...t) => li.replaceChildren(capEl('b', { texto: nombre }), '\u00a0· ', ...t);
+let turnoVersion = 0;
+async function pintarVersion() {
+  const turno = ++turnoVersion, li = $('#appVersion');
+  if (!li.childNodes.length) lineaApp(li, 'App', `versión ${VERSION_APP}`);
+  let texto;
+  try {
+    const web = await versionPublicada();
+    texto = web > VERSION_APP ? `versión ${web}. En este móvil, la ${VERSION_APP}: cierra la app y vuelve a abrirla` : `versión ${VERSION_APP}`;
+  } catch { texto = `en este móvil, la versión ${VERSION_APP}. No se puede comprobar ahora si hay otra`; }
+  if (turno !== turnoVersion || !(cap.persona && cap.persona.es_admin)) return;
+  lineaApp(li, 'App', texto);
+}
+// El servidor contesta null si la copia no está puesta en marcha: entonces no sale la línea.
+async function pintarUltimaCopia() {
+  const li = $('#appCopia'), nombre = 'Copia de seguridad';
+  let c; try { const r = await api('/api/admin/copia'); if (r.estado === 200) c = r.datos; } catch {}
+  if (!(cap.persona && cap.persona.es_admin)) return;
+  if (c === null) return li.replaceChildren();
+  if (!c) return lineaApp(li, nombre, 'no se puede comprobar ahora');
+  if (!c.bien) return lineaApp(li, nombre, 'no se está guardando: avisa a Claude');
+  if (!c.ultima) return lineaApp(li, nombre, 'la primera, esta madrugada');
+  lineaApp(li, nombre, capEl('span', { clase: 'pub-dato' }, cuandoCopia(c.ultima) + ' ', capEl('span', { 'aria-hidden': 'true', texto: '✓' }), capEl('span', { clase: 'sr', texto: 'bien' })));
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
 async function pintarResumen() {

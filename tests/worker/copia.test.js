@@ -255,3 +255,16 @@ describe('lo que protege la copia de un olvido', () => {
     expect((await ir(`?copia=${id}&hacer=si`, 'POST', clave)).status).toBe(200); expect(await foto()).toEqual(antes);
   });
 });
+
+describe('la última copia, en «Mi perfil»', () => {
+  it('solo la ve el administrador; sin la base de copias, null', async () => {
+    const j = await miembro('g-jefe-copia'), m = await miembro('g-otro-copia');
+    await env.DB.prepare("UPDATE usuarios SET es_admin = 1 WHERE google_sub = 'g-jefe-copia'").run();
+    expect((await pedir(m.cookie, '/api/admin/copia')).estado).toBe(403);
+    expect((await llamar('/api/admin/copia')).estado).toBe(401);
+    await hacerCopia(env, new Date());
+    const r = await pedir(j.cookie, '/api/admin/copia');
+    expect(Object.keys(r.datos).sort()).toEqual(['bien', 'ultima']); expect(r.datos.bien).toBe(true); expect(Date.now() - Date.parse(r.datos.ultima)).toBeLessThan(60_000);
+    expect((await pedir(j.cookie, '/api/admin/copia', 'GET', undefined, { ...env, COPIAS: undefined })).datos).toBe(null);
+  });
+});

@@ -1,6 +1,6 @@
 // Servidor de la comunidad. Cloudflare solo llama a este código para /api/* (ver run_worker_first
 // en wrangler.jsonc); cualquier otra dirección la sirven directamente los ficheros de la app.
-import { bajas, bajasVistas, cambiarNombre, panel, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes, limpiarAvisosAdmin } from './admin.js';
+import { bajas, bajasVistas, cambiarNombre, copia, panel, cerrarSesionesDe, darDeBaja, decidir, miembros, resumen, solicitudes, limpiarAvisosAdmin } from './admin.js';
 import { darmeDeBaja } from './baja.js';
 import { entrar, salir, salirTodos, yo } from './entrar.js';
 import { familia } from './familia.js';
@@ -34,6 +34,7 @@ const RUTAS = [
   ['PATCH', /^\/api\/admin\/miembros\/(\d+)$/, cambiarNombre],
   ['POST', /^\/api\/admin\/miembros\/(\d+)\/cerrar-sesiones$/, cerrarSesionesDe],
   ['GET', /^\/api\/admin\/resumen$/, resumen],
+  ['GET', /^\/api\/admin\/copia$/, copia],
   ['GET', /^\/api\/admin\/panel$/, panel],
   ['GET', /^\/api\/admin\/bajas$/, bajas],
   ['POST', /^\/api\/admin\/bajas\/vistas$/, bajasVistas],

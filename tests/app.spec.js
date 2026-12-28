@@ -3535,6 +3535,41 @@ test.describe('La capilla', () => {
     });
   });
 
+  // La versión y la última copia, en «Mi perfil» (Juan, 28 dic)
+  const conWeb = (page, version) => page.route('**/sw.js', r => version ? r.fulfill({ contentType: 'text/javascript', body: `const VERSION = 'v${version}';` }) : r.fulfill({ status: 503, body: '' }));
+  const mia = page => page.evaluate(() => VERSION_APP);
+  const texto = (page, id) => page.locator(id).evaluate(e => e.textContent.replace(/\s+/g, ' ').trim());
+
+  test('el administrador ve la versión y la última copia; si su móvil va por detrás, se le dice qué hacer', async ({ page }) => {
+    await servidor(page, conAdmin({ 'GET /api/admin/copia': { estado: 200, datos: { ultima: '2026-12-02T03:47:00.000Z', bien: true } } }));
+    await abrirMas(page);
+    const v = await mia(page); expect(v).toBeGreaterThan(130);
+    await expect.poll(() => texto(page, '#appVersion')).toBe(`App · versión ${v}`);
+    await expect.poll(() => texto(page, '#appCopia')).toBe('Copia de seguridad · hoy, 4:47 ✓bien');
+    const reabrir = async () => { await page.click('#perfilX'); await page.click('#perfilBtn'); };
+    await conWeb(page, v + 1); await reabrir();
+    await expect.poll(() => texto(page, '#appVersion')).toBe(`App · versión ${v + 1}. En este móvil, la ${v}: cierra la app y vuelve a abrirla`);
+    await page.unroute('**/sw.js'); await conWeb(page, 0); await reabrir();
+    await expect.poll(() => texto(page, '#appVersion')).toBe(`App · en este móvil, la versión ${v}. No se puede comprobar ahora si hay otra`);
+  });
+
+  for (const [caso, datos, sale] of [['falla', { ultima: '2026-11-29T03:47:00.000Z', bien: false }, 'Copia de seguridad · no se está guardando: avisa a Claude'],
+    ['aún no hay ninguna', { ultima: null, bien: true }, 'Copia de seguridad · la primera, esta madrugada'], ['no está puesta en marcha', null, ''], ['el servidor no contesta', undefined, 'Copia de seguridad · no se puede comprobar ahora']])
+    test(`la copia en el perfil, cuando ${caso}`, async ({ page }) => {
+      await servidor(page, conAdmin({ 'GET /api/admin/copia': datos === undefined ? { estado: 500, datos: { error: 'x' } } : { estado: 200, datos } }));
+      await abrirMas(page);
+      await expect.poll(() => texto(page, '#appVersion')).toContain('versión');
+      await expect.poll(() => texto(page, '#appCopia')).toBe(sale);
+    });
+
+  test('la versión, al final de «Mi perfil», la ve cualquiera; lo del administrador, no', async ({ page }) => {
+    await abrir(page);
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
+    await expect(page.locator('#perfilVersion')).toHaveText(`Versión ${await mia(page)} de la app`);
+    await expect(page.locator('#perfilVersion')).toBeVisible();
+    await expect(page.locator('#appVersion')).toBeHidden(); await expect(page.locator('#appVersion')).toBeEmpty();
+  });
+
   test('un miembro normal no ve lo publicado ni se comprueba en su móvil', async ({ page }) => {
     await servidor(page, { 'GET /api/yo': { estado: 200, datos: ANA } });
     const pedidos = []; page.on('request', r => { if (r.method() === 'HEAD') pedidos.push(r.url()); });
