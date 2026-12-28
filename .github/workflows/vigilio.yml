@@ -1,0 +1,49 @@
+# Vigilio: tres veces al día, y después de cada publicación, abre la app como un móvil y comprueba que está todo.
+# Qué mira y qué hace: scripts/vigilio.mjs. Si hay algo grave, falla, y GitHub avisa por correo.
+# No publica nada y no entra en La capilla. Las horas son UTC: en Madrid, una más en invierno y dos en verano.
+name: Vigilio
+
+on:
+  schedule:
+    - cron: '23 5 * * *'     # antes de que la familia abra la app
+    - cron: '41 11 * * *'
+    - cron: '37 18 * * *'    # con tiempo para arreglar lo de mañana
+  workflow_run:
+    workflows: [Probar y publicar]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ensayo:
+        description: Fallar a propósito, para comprobar que llega el correo
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read             # para saber cuál fue la última publicación que salió bien
+
+concurrency:
+  group: vigilio
+  cancel-in-progress: true
+
+jobs:
+  mirar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Solo el navegador: ni las pruebas ni el servidor hacen falta aquí
+      - run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Abrir la app y mirar
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ENSAYO: ${{ inputs.ensayo }}
+        run: node scripts/vigilio.mjs
