@@ -57,7 +57,7 @@ export async function vistaDe(env, r, p, yo) {
   const v = {
     id: r.id, peticion_id: r.peticion_id, autor: p.anonima ? null : p.autor_nombre, mio, propia,
     misterios: r.n_misterios, serie: r.serie, cierre_en: r.cierre_en, abierto, completo: rezados.length === r.n_misterios,
-    rezados, unidos: { nombres: otros.slice(0, 3), mas: Math.max(0, otros.length - 3) }, unido: us.some(u => u.usuario_id === yo),
+    rezados, unidos: { nombres: otros.slice(0, 3), mas: Math.max(0, otros.length - 3), ...(otros.length > 3 ? { todos: otros } : {}) }, unido: us.some(u => u.usuario_id === yo),
     mis, intenciones,
   };
   if (r.de_otro) Object.assign(v, { de_otro: true, ofrece: (r.ofrece_id && (await env.DB.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(r.ofrece_id).first())?.nombre) || null });
@@ -231,17 +231,29 @@ export async function otro(request, env, _jwks, [id]) {
   return responderVista(env, r.id, usuario.id);
 }
 
-// «N personas se han unido a tu Rosario», a quien convoca: como mucho uno cada 3 horas.
+// Quiénes se han unido desde el último aviso: hasta tres nombres; si son más, dos y «N personas más» (Juan, 28 dic).
+async function quienesSeUnen(env, r) {
+  const { results } = await env.DB.prepare(`SELECT ru.usuario_id, u.nombre FROM rosario_unidos ru JOIN usuarios u ON u.id = ru.usuario_id
+    WHERE ru.rosario_id = ? AND ru.usuario_id <> ? ORDER BY ru.unido_en DESC, ru.usuario_id DESC LIMIT ?`).bind(r.id, r.convoca_id, r.n).all();
+  const l = results.reverse().map(u => (u.usuario_id === r.autor_id && r.anonima ? ANONIMO : u.nombre));   // quien pidió sin nombre, tampoco sale aquí
+  if (!l.length) return null;   // se han dado de baja entretanto
+  const partes = l.length > 3 ? [...l.slice(0, 2), `${l.length - 2} personas más`] : l;
+  return { nombres: partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0], varios: l.length > 1 };
+}
+
+// «Ana se ha unido a tu Rosario», a quien convoca: como mucho un aviso cada 3 horas.
 async function avisarUnionesDe(env, rosarioId) {
   const desde = new Date(Date.now() - ESPERA_UNIONES).toISOString();
-  const r = await env.DB.prepare(`SELECT r.id, r.unidos_sin_avisar AS n, CASE WHEN r.de_otro THEN r.ofrece_id ELSE p.autor_id END AS convoca_id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
+  const r = await env.DB.prepare(`SELECT r.id, r.unidos_sin_avisar AS n, p.autor_id, p.anonima, CASE WHEN r.de_otro THEN r.ofrece_id ELSE p.autor_id END AS convoca_id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
     WHERE r.id = ? AND r.cerrado_en IS NULL AND r.unidos_sin_avisar > 0 AND (r.union_avisada_en IS NULL OR r.union_avisada_en < ?)`).bind(rosarioId, desde).first();
   if (!r) return;
   // Solo avisa quien consigue poner el contador a 0 con el número que leyó: dos llamadas a la vez no avisan dos veces.
   const { meta } = await env.DB.prepare('UPDATE rosarios SET unidos_sin_avisar = 0, union_avisada_en = ? WHERE id = ? AND unidos_sin_avisar = ?')
     .bind(new Date().toISOString(), r.id, r.n).run();
   if (!meta.changes) return;
-  const cuerpo = r.n === 1 ? '1 persona se ha unido a tu Rosario 📿' : `${r.n} personas se han unido a tu Rosario 📿`;
+  const q = await quienesSeUnen(env, r);
+  if (!q) return;
+  const cuerpo = `${q.nombres} ${q.varios ? 'se han' : 'se ha'} unido a tu Rosario 📿`;
   return avisar(env, [{ a: r.convoca_id, nivel: 'mio', cuerpo, destino: `rosario:${r.id}` }]);
 }
 

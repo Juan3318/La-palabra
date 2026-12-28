@@ -163,16 +163,29 @@ describe('unirse y repartir los misterios', () => {
     const a = await miembro('ru-a6', 'Ana'), [b, c, d] = await gente('ru6', 3);
     const { id } = (await convocar(a)).datos;
     await unirse(b, id);
-    expect(await avisos(a)).toEqual([{ cuerpo: '1 persona se ha unido a tu Rosario 📿', destino: `rosario:${id}` }]);
+    expect(await avisos(a)).toEqual([{ cuerpo: `${b.nombre} se ha unido a tu Rosario 📿`, destino: `rosario:${id}` }]);
     await unirse(c, id); await unirse(d, id);
     expect(await avisos(a)).toHaveLength(1);
     await avisarUniones(noche);
     expect(await avisos(a)).toHaveLength(1);   // aún no han pasado 3 horas
     await poner(id, 'union_avisada_en = ?', new Date(Date.now() - 4 * 36e5).toISOString());
     await avisarUniones(noche);
-    expect((await avisos(a)).at(-1).cuerpo).toBe('2 personas se han unido a tu Rosario 📿');
+    expect((await avisos(a)).at(-1).cuerpo).toBe(`${c.nombre} y ${d.nombre} se han unido a tu Rosario 📿`);
     await avisarUniones(noche);
     expect(await avisos(a)).toHaveLength(2);
+  });
+
+  it('el aviso dice quién se une: tres nombres; si son más, dos y el resto en número. La vista los da todos, por orden', async () => {
+    const a = await miembro('ru-n6', 'Ana'), g = await gente('rn6', 8);
+    const { id } = (await convocar(a)).datos;
+    const tanda = async l => { await poner(id, 'union_avisada_en = ?', new Date().toISOString()); for (const x of l) await unirse(x, id);
+      await poner(id, 'union_avisada_en = ?', new Date(Date.now() - 4 * 36e5).toISOString()); await avisarUniones(noche); return (await avisos(a)).at(-1).cuerpo; };
+    expect(await tanda(g.slice(0, 3))).toBe('rn60, rn61 y rn62 se han unido a tu Rosario 📿');
+    expect((await ver(a, id)).datos.unidos).toEqual({ nombres: ['rn60', 'rn61', 'rn62'], mas: 0 });
+    expect(await tanda(g.slice(3, 7))).toBe('rn63, rn64 y 2 personas más se han unido a tu Rosario 📿');
+    expect((await ver(a, id)).datos.unidos).toEqual({ nombres: ['rn60', 'rn61', 'rn62'], mas: 4, todos: g.slice(0, 7).map(x => x.nombre) });
+    // Solo le llega a quien convoca, y la lista no dice quién ha rezado
+    for (const x of g.slice(0, 7)) expect((await avisos(x)).filter(v => v.cuerpo.includes('unido'))).toEqual([]);
   });
 
   it('con el Rosario cerrado no se une nadie ni se cambia; quien no lo ve, 404', async () => {
@@ -509,7 +522,7 @@ describe('ofrecer un Rosario por la petición de otro (A44)', () => {
     expect((await pedir(`/api/rosarios/${r.datos.id}/ayuda`, b, 'POST', {})).estado).toBe(200);
     expect((await avisos(a)).at(-1).cuerpo).toContain('Bea pide ayuda'); expect(await avisos(b)).toEqual([]);
     await pedir(`/api/rosarios/${r.datos.id}/unirse`, a, 'POST', {});
-    expect((await avisos(b)).at(-1).cuerpo).toBe('1 persona se ha unido a tu Rosario 📿');
+    expect((await avisos(b)).at(-1).cuerpo).toBe('Alguien de la familia se ha unido a tu Rosario 📿');   // pidió sin nombre: tampoco sale en el aviso
     expect((await pedir(`/api/rosarios/${r.datos.id}/intencion`, a, 'PUT', { texto: 'Otra' })).datos.error).toBe('propia');
     expect((await pedir(`/api/rosarios/${r.datos.id}/intencion`, b, 'PUT', { texto: 'Por mi trabajo' })).estado).toBe(200);
     expect((await pedir(`/api/peticiones/${p}`, c)).datos).toMatchObject({ rosario_id: r.datos.id, novena: null });

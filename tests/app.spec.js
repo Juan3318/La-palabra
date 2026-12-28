@@ -6694,6 +6694,31 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'unida noche');
   });
 
+  test('quién se ha unido: con más de tres, «Ver a todos» abre la lista y «Cerrar» la recoge', async ({ page }) => {
+    const todos = ['Ana', 'Luis', 'Pedro', 'Carmen', 'Teresa'];
+    const v = UNIDA({ unidos: { nombres: todos.slice(0, 3), mas: 2, todos } });
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: v } });
+    await abrirRosarioViviente(page);
+    const linea = cap(page).locator('.ros-contigo'), lista = cap(page).locator('#rosTodos');
+    await expect(linea).toHaveText('Rezan contigo: Ana, Luis, Pedro y 2 personas más'); await expect(lista).toBeHidden();
+    const b = page.getByRole('button', { name: 'Ver a todos' });
+    await expect(b).toHaveAttribute('aria-expanded', 'false'); expect(await b.evaluate(e => e.offsetHeight)).toBeGreaterThanOrEqual(44);
+    await b.click(); await expect(lista.locator('li')).toHaveText(todos); await expect(linea).toHaveText('Rezan contigo');
+    const c = page.getByRole('button', { name: 'Cerrar', exact: true }); await expect(c).toBeFocused(); await expect(c).toHaveAttribute('aria-expanded', 'true');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await auditar(page, 'todos los unidos'); await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'todos los unidos, noche');
+    await c.click(); await expect(lista).toBeHidden(); await expect(linea).toContainText('y 2 personas más');
+  });
+
+  test('quién se ha unido: con tres o menos, sin botón', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ unidos: { nombres: ['Ana', 'Luis', 'Pedro'], mas: 0 } }) } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page).locator('.ros-contigo')).toHaveText('Rezan contigo: Ana, Luis y Pedro');
+    await expect(page.getByRole('button', { name: 'Ver a todos' })).toHaveCount(0);
+  });
+
   test('sin nombre: no aparece quien convoca', async ({ page }) => {
     const sin = VISTA({ autor: null, unidos: { nombres: ['Alguien de la familia'], mas: 0 }, intenciones: [{ texto: 'Por mi madre', autor: null, mia: false }] });
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: sin }, 'POST /api/rosarios/7/unirse': { estado: 200, datos: { ...sin, unido: true, mis: [{ numero: 2, rezado: false, con: [], ya_rezado_por: null }] } } });

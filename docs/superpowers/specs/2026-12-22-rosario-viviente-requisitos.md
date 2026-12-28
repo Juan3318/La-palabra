@@ -75,7 +75,7 @@ Criterios de aceptación:
 *Como persona que reza en un Rosario viviente, quiero ver que otros rezan conmigo, para sentirme acompañada sin que nadie quede señalado.*
 
 Criterios de aceptación:
-- Veo quién se ha unido: «Rezan contigo: Ana, Luis, María y 6 más». Unirse no es lo mismo que haber rezado.
+- Veo quién se ha unido: «Rezan contigo: Ana, Luis, María y 6 más». Unirse no es lo mismo que haber rezado. Con más de tres, «Ver a todos» abre la lista por orden de llegada (28 dic 2026, A60).
 - **Un Rosario que crece**: solo se dibujan las cuentas de los misterios ya rezados, que se van encendiendo. Las que faltan no se dibujan (Juan eligió este término medio frente a las cuentas apagadas, que señalarían lo que falta).
 - Veo mi propio misterio y su estado («Rezado» o «Cuando puedas»). Solo lo veo yo.
 - Nunca veo quién ha rezado o no su misterio, ni cuántos faltan. Quien convoca ve solo el número de los que quedan (RU-04b).
@@ -119,7 +119,7 @@ Criterios de aceptación (se respetan siempre la elección de avisos de cada uno
 | Momento | Aviso al móvil | Texto |
 |---|---|---|
 | Me invitan a un Rosario | Sí | «Ana te invita a rezar un Rosario por su madre 📿» |
-| Alguien se une a mi Rosario (a quien convoca) | Sí, agrupado: como mucho uno cada 3 horas | «3 personas se han unido a tu Rosario» |
+| Alguien se une a mi Rosario (a quien convoca) | Sí, agrupado: como mucho uno cada 3 horas | «Ana se ha unido a tu Rosario»; «Ana, Luis y 2 personas más se han unido a tu Rosario» (con nombres desde el 28 dic 2026, A60) |
 | Mi misterio sigue sin rezar | **Nunca** | — |
 | «Pedir ayuda para terminarlo» | Sí, como mucho una vez al día | «Ana pide ayuda para terminar el Rosario por su madre. ¿Rezas un misterio más?» |
 | El Rosario se cierra o se completa | Sí, uno solo, a todos los que se unieron | «Entre todos habéis rezado 17 misterios por la madre de Ana» |
