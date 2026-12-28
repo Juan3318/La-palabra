@@ -109,14 +109,16 @@ addEventListener('popstate', async e => {
   if (cap.volviendo) { const listo = cap.volviendo; cap.volviendo = null; e.stopImmediatePropagation(); listo(); return; }   // el regreso al formulario
   const g = cap.guardia, s = history.state;
   if (!g || !g.hayCambios() || (s && s.hoja)) return;
-  const pasos = capNav.n - (s && s.capilla ? s.n || 0 : -1), aHoy = capSaliendoAHoy;
-  if (pasos < 1) return;   // no se sale: solo se ha cerrado una hoja
-  e.stopImmediatePropagation(); capSaliendoAHoy = false;
+  const pasos = capNav.n - (s && s.capilla ? s.n || 0 : -1), aHoy = capSaliendoAHoy, aEntrada = capNav.aEntrada;
+  if (!pasos) { e.stopImmediatePropagation(); return; }   // no se sale, solo se ha cerrado una hoja: no se redibuja, que se perdería lo cambiado
+  if (pasos < 0) return;
+  // El destino se olvida mientras se pregunta: un «atrás» en ese momento no puede llevar a la entrada sin contestar
+  e.stopImmediatePropagation(); capSaliendoAHoy = false; capNav.aEntrada = false;
   await new Promise(ok => { cap.volviendo = ok; history.go(pasos); });
   const que = await capPreguntarGuardar(g);
-  if (!que) { capNav.aEntrada = false; return; }   // cerrada sin elegir: se sigue en el formulario
+  if (!que) return;   // cerrada sin elegir: se sigue en el formulario
   await capSinHoja();
-  const salir = () => { cap.guardia = null; capSaliendoAHoy = aHoy; history.go(-pasos); };
+  const salir = () => { cap.guardia = null; capSaliendoAHoy = aHoy; capNav.aEntrada = aEntrada; history.go(-pasos); };
   if (que === 'si') g.guardar(salir); else salir();
 }, true);
 addEventListener('popstate', () => {

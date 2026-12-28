@@ -5193,12 +5193,29 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
     await page.click('#navCapilla'); await expect(hoja).toContainText('aún no se ha guardado');
     await page.keyboard.press('Escape'); await expect(hoja).toBeHidden(); await expect(page.getByLabel('Pedro')).toBeChecked();
+    await page.waitForFunction(() => !(history.state && history.state.hoja));   // la hoja cerrada ya ha deshecho su paso
     await page.goBack(); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();   // «atrás» sigue yendo a la anterior, no a la entrada
     await expect(page.locator('#capT')).toHaveText('Mis grupos');
     await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
     await page.click('#navCapilla'); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();
     await expect(page.locator('#capMisGrupos')).toBeVisible();
     await page.locator('#capMisGrupos').click(); await page.click('#navCapilla'); await expect(page.locator('#capMisGrupos')).toBeVisible();
+  });
+
+  test('un «atrás» en el mismo instante en que se cierra la pregunta del grupo no se lleva los cambios', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page); await page.click('#navToday');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
+    await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
+    await page.click('#navCapilla'); await expect(page.locator('#capConfirma')).toContainText('aún no se ha guardado');
+    // Lo que veía la app: la hoja ya no está abierta, su aviso de cierre aún no ha llegado y entra un «atrás»
+    await page.evaluate(() => {
+      const d = document.querySelector('#capConfirma'); d.close();
+      history.replaceState({ capilla: 1, pantalla: 'grupo', datos: { id: 2 }, n: 1 }, '');
+      dispatchEvent(new PopStateEvent('popstate', { state: { capilla: 1, pantalla: 'grupo', datos: { id: 2 }, n: 1 } }));
+    });
+    await expect(page.locator('#capT')).toHaveText('Hermanos');
+    await expect(page.getByLabel('Pedro')).toBeVisible(); await expect(page.getByLabel('Pedro')).toBeChecked();
   });
 
   test('grupos: «Cambiar» desde «Pedir» y al guardar se vuelve con lo escrito y el grupo elegido', async ({ page }) => {
