@@ -43,8 +43,9 @@ jobs:
       # Solo el navegador: ni las pruebas ni el servidor hacen falta aquí
       - timeout-minutes: 3
         run: npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && ln -s "$RUNNER_TEMP/pw/node_modules" node_modules
+      # Sin --with-deps: solo añadiría letras de otros idiomas, y el 29 dic 2026 esa descarga se atascó y dejó a Vigilio sin mirar
       - timeout-minutes: 4
-        run: npx playwright install --with-deps --only-shell chromium
+        run: timeout 100 npx playwright install --only-shell chromium || timeout 100 npx playwright install --only-shell chromium
       - name: Abrir la app y mirar
         id: mirar
         timeout-minutes: 10       # si se queda colgado, cuenta como fallo y avisa
@@ -65,6 +66,7 @@ jobs:
         run: |
           TITULO='Vigilio: hay un problema en la app'
           if head -1 "$INFORME" 2>/dev/null | grep -q 'Esto es una prueba'; then TITULO='Vigilio: prueba del correo, la app está bien'; fi
+          if ! [ -s "$INFORME" ]; then TITULO='Vigilio: no ha podido mirar la app'; fi   # ha fallado él: la app puede estar bien
           # Se pregunta a la API: «gh issue list» no encuentra las notas que crea el propio Vigilio
           ABIERTAS=$(gh api "repos/$GH_REPO/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq '.[] | select(.title | startswith("Vigilio:")) | "\(.number) \(.title)"') || { ABIERTAS=''; echo '::warning::No se han podido mirar las notas abiertas.'; }   # mejor una nota repetida que ninguna
           NOTA=$(printf '%s\n' "$ABIERTAS" | grep -F " $TITULO" | head -1 | cut -d' ' -f1) || NOTA=''   # una prueba y un problema de verdad no comparten nota
