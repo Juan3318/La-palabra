@@ -41,10 +41,47 @@ export function juzgar(d) {
 }
 
 export function informe(d, { graves, avisos }) {
-  const lista = xs => xs.map(x => `- ${x}`).join('\n');
   return [`# ${graves.length ? 'Hay algo que mirar ya' : avisos.length ? 'La app funciona, con avisos' : 'Todo bien'}`,
     `Versión ${d.version || 'desconocida'}. ${Object.entries(d.quedan).map(([k, n]) => `${k}: ${n >= 40 ? 'más de 40' : n} días`).join('. ')}.`,
     graves.length && `## Grave\n${lista(graves)}`, avisos.length && `## Avisos\n${lista(avisos)}`].filter(Boolean).join('\n\n') + '\n';
+}
+
+// ---- El correo (Juan, 28 dic 2026: con detalle del problema y con instrucciones) ----
+// Cada fallo grave de juzgar(): qué nota la familia y qué mirar antes de pedir el arreglo. Se usa la primera que coincide.
+const CAUSAS = [
+  [/^La web no abre/, 'Quien abra la app puede encontrarse con que no carga. Quien ya la usaba quizá vea lo que tiene guardado en el móvil.',
+    'Mira si Cloudflare, que es quien sirve la app, tiene una avería: https://www.cloudflarestatus.com. Si la tiene, solo queda esperar.'],
+  [/^La web sirve la versión/, 'La app funciona, pero con una versión distinta de la última publicada. No corre prisa.',
+    'Mira si hay una publicación a medias: https://github.com/Juan3318/La-palabra/actions. Si la hay, espera a que termine.'],
+  [/^No coinciden con lo publicado/, 'Puede que alguna pantalla falle o se vea mal, porque hay piezas de la app que no son las publicadas.'],
+  [/faltan las lecturas/, 'Ese día la app no enseña las lecturas. La portada lo explica y se puede seguir rezando.',
+    'Mira si está publicado el PDF del mes en la web de archimadrid: https://oracionyliturgia.archimadrid.org. Sin él, no hay de dónde sacarlas.'],
+  [/no ha podido abrirse/, 'La app contesta, pero no termina de abrirse. Puede que la familia vea la pantalla en blanco o a medias.'],
+  [/error en la app/, 'La app abre, pero algo falla por dentro. Puede que un botón o una pantalla no respondan.'],
+  [/^La capilla no responde/, 'No se puede entrar en La capilla: ni pedir oración, ni encender velas, ni rezar juntos. Las lecturas y Orar siguen funcionando.',
+    'No cambies ninguna clave en Cloudflare: con otra clave no se puede leer lo que ya está guardado.'],
+];
+const causa = g => CAUSAS.find(([r]) => r.test(g)) || [null, 'No lo sé: es un fallo que no tengo descrito.'];
+const lista = xs => xs.map(x => `- ${x}`).join('\n');
+const unicos = xs => [...new Set(xs.filter(Boolean))];
+
+export function carta(d, { graves, avisos }, { ahora = new Date(), ensayo = false, repetido = true } = {}) {
+  if (!graves.length && ensayo) {
+    const malo = { ...d, dias: d.dias.map((x, i) => (i ? { ...x, lecturas: false } : x)) };
+    const ejemplo = carta(malo, { graves: ['Mañana: faltan las lecturas.'], avisos }, { ahora }).replace(/^# .*\n+/, '').replace(/^## /gm, '### ');
+    return `# Esto es una prueba: la app está bien\n\nNo tienes que hacer nada. Sirve para comprobar que el correo te llega.\n\n## Ejemplo\n\nSi un día faltaran las lecturas, te llegaría esto:\n\n${ejemplo}`;
+  }
+  const cuando = ahora.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+  const pasos = ['Abre la app en tu móvil y mira si a ti también te pasa.', ...unicos(graves.map(g => causa(g)[2])),
+    'Abre Claude Code en el proyecto y pega el texto de abajo. Buscará la causa y preparará el arreglo.', 'Cuando te pida permiso para publicarlo, contéstale en el panel. Esta nota se cierra sola cuando todo vuelva a estar bien.'];
+  const hoy = d.dias.find(x => x.cuando === 'Hoy');
+  const bien = [d.version && 'La web abre.', hoy && hoy.lecturas && 'Hay lecturas para hoy.', d.capilla && 'La capilla responde.', d.capilla && d.capilla.copia === true && 'La copia de esta noche está hecha.'].filter(Boolean);
+  const pegar = ['Vigilio ha encontrado esto en la app publicada:', ...graves.map(g => `- ${g}`), `Lo vio el ${cuando} (hora de Madrid), con la versión ${d.version || 'desconocida'}.`,
+    'Busca la causa, explícamela en palabras sencillas y prepara el arreglo. No publiques nada sin mi permiso.'].join('\n').replace(/`/g, "'");
+  return [`# Hay un problema en la app`, `Visto el ${cuando} (hora de Madrid)${repetido ? ', dos veces con unos minutos de diferencia' : '. No he podido volver a mirar'}.`,
+    `## Qué pasa\n${lista(graves)}`, `## Qué nota la familia\n${lista(unicos(graves.map(g => causa(g)[1])))}`,
+    `## Qué hacer\n${pasos.map((x, i) => `${i + 1}. ${x}`).join('\n')}`, `Texto para pegar en Claude Code:\n\n\`\`\`\n${pegar}\n\`\`\``,
+    bien.length + avisos.length && `## Lo demás\n${[bien.length && `Funciona:\n${lista(bien)}`, avisos.length && `Sin prisa, pero conviene mirarlo:\n${lista(avisos)}`].filter(Boolean).join('\n\n')}`].filter(Boolean).join('\n\n') + '\n';
 }
 
 // ---- Mirar ----
@@ -135,15 +172,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let d = await mirar(await cual()), j = juzgar(d);
   const apuntar = texto => { if (process.env.INFORME) writeFileSync(process.env.INFORME, texto); };   // para la nota que llega por correo
   if (j.graves.length) {
-    apuntar(informe(d, j));   // por si la segunda mirada no llega a terminar
+    apuntar(carta(d, j, { repetido: false }));   // por si la segunda mirada no llega a terminar
     console.log(`Repito en ${ESPERA / 60_000} minutos:\n${j.graves.join('\n')}`);
     await new Promise(r => setTimeout(r, process.env.SIN_ESPERA ? 0 : ESPERA));
     d = await mirar(await cual()); j = juzgar(d);
   }
-  if (process.env.ENSAYO === 'true') j.graves.push('Es un ensayo, para comprobar que el correo llega. La app está bien.');
+  const ensayo = process.env.ENSAYO === 'true';
+  apuntar(carta(d, j, { ensayo }));
+  if (ensayo) j.graves.push('Es un ensayo, para comprobar que el correo llega.');
   const texto = informe(d, j);
   console.log(texto);
-  apuntar(texto);
   if (process.env.GITHUB_OUTPUT && d.toca) appendFileSync(process.env.GITHUB_OUTPUT, 'comparado=si\n');   // sin comparar no se cierra un aviso
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, texto);
   for (const x of j.graves) console.log(`::error::${x}`);

@@ -27,6 +27,32 @@ test('Vigilio: lo que deja a la familia sin app es grave; lo que se acaba, un av
   expect(avisos({ toca: null })).toEqual(['No se ha podido comparar con lo publicado.']);
 });
 
+// Juan, 28 dic 2026: «Envía el correo con detalle del problema y con instrucciones».
+test('Vigilio: el correo dice qué pasa, qué nota la familia y qué hacer', async () => {
+  const { juzgar, carta } = await vigilio(), ahora = new Date('2027-01-04T05:23:00Z');
+  const de = (d, mas = {}) => carta({ ...bien, ...d }, juzgar({ ...bien, ...d }), { ahora, ...mas });
+  const sin = de({ dias: [{ cuando: 'Mañana', lecturas: false, santo: true, errores: [] }], capilla: { bien: true, copia: false } });
+  for (const x of ['## Qué pasa', 'Mañana: faltan las lecturas.', '## Qué nota la familia', '## Qué hacer', '## Lo demás', 'La capilla responde', 'La copia de seguridad no está al día.', '4 de enero a las 6:23', 'dos veces']) expect(sin).toContain(x);
+  expect(sin).toMatch(/^1\. /m);
+  expect(sin).toMatch(/```\n[^`]*Mañana: faltan las lecturas\.[^`]*No publiques nada sin mi permiso[^`]*\n```/);   // el texto para pegar en Claude Code
+  expect(de({ capilla: null }, { repetido: false })).not.toContain('dos veces');
+  expect(de({ capilla: null })).not.toContain('La capilla responde');
+  expect(de({ version: null, dias: [{ cuando: 'Hoy', fallo: 'no carga', errores: [] }] })).not.toContain('La web abre');
+  // Cada fallo grave tiene su explicación y su paso, no una frase para todo
+  const todos = [{ version: null }, { version: '143' }, { distintos: ['js/orar.js'] }, { capilla: null }, ...[{ fallo: 'no carga' }, { lecturas: false }, { errores: ['x'] }].map(x => ({ dias: [{ cuando: 'Hoy', lecturas: true, santo: true, errores: [], ...x }] }))];
+  const familia = todos.map(d => de(d).split('## Qué nota la familia')[1].split('##')[0].trim());
+  expect(familia.every(x => x.length > 30)).toBe(true); expect(new Set(familia).size).toBe(todos.length);
+});
+
+test('Vigilio: el correo de una prueba lo dice lo primero, y enseña un ejemplo', async () => {
+  const { juzgar, carta } = await vigilio(), t = carta(bien, juzgar(bien), { ensayo: true });
+  expect(t.split('\n')[0]).toBe('# Esto es una prueba: la app está bien');
+  expect(t).toContain('No tienes que hacer nada'); expect(t).toContain('## Ejemplo'); expect(t).toContain('### Qué hacer');
+  expect(t).not.toContain('# Hay un problema');
+  const roto = { ...bien, capilla: null };   // si durante la prueba hay un fallo de verdad, manda el fallo
+  expect(carta(roto, juzgar(roto), { ensayo: true })).toContain('# Hay un problema en la app');
+});
+
 test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async () => {
   const { hoyEnMadrid, mas, diasQueQuedan } = await vigilio();
   expect(hoyEnMadrid(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
