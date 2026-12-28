@@ -45,6 +45,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `recuerdos.js` | Tarjetas de cada evento en la portada (aniversario, cumpleaños, santo, boda, otra celebración), sus iconos y los avisos unos días antes. |
 | `eventos.js` | «Mis eventos»: datos (solo en el móvil) y enlaces para compartirlos. |
 | `santoral.js` | Santo del día (con el propio de la diócesis de Getafe por delante): fila en la portada, tarjeta propia y sección en «Texto seguido». |
+| `biblia.js` | Enlaces al texto oficial de la Biblia: del final de cada lectura y de la pantalla «La Biblia». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
 | `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
