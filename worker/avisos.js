@@ -238,11 +238,14 @@ export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env))
 export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', de: admin.id, cuerpo: `${admin.nombre} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
 
 /* ---------- Rosario viviente (nunca con el texto de la petición) ---------- */
-// La invitación: { rosario, anonima, autor, autor_id, todos, ids }.
-export async function avisarInvitacion(env, x) {
-  const quien = quienEs(x), destino = `rosario:${x.rosario}`, de = x.deOtro ? x.autor_id : null;   // si se va, su aviso en espera se va con él
-  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar un Rosario 📿`, destino, de })));
-  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar un Rosario 📿`, destino, de })));
+// Reparte la invitación a rezar juntos. Si se ofrece por la petición de otra persona (x.deOtro), a quien pidió (x.pide)
+// se le dice que es por lo suyo, y le llega también con «Solo lo que me piden a mí» (Juan, 28 dic, A76).
+async function invitar(env, x, { todos, tuya, ofrece, destino }) {
+  const de = x.deOtro ? x.autor_id : null;   // si quien ofrece se va, su aviso en espera se va con él
+  const ids = (x.todos ? await miembrosMenos(env, x.autor_id) : x.ids).filter(a => a !== x.autor_id && !(x.deOtro && a === x.pide));
+  const lista = ids.map(a => ({ a, nivel: x.todos ? 'todo' : 'mio', cuerpo: x.todos ? todos : tuya, destino, de }));
+  if (x.deOtro) lista.push({ a: x.pide, nivel: 'mio', cuerpo: ofrece, destino, de });
+  return avisar(env, lista);
 }
 
 // La invitación a un Rosario a una hora: { id, cuando, anonima, autor, autor_id, todos, ids }.
@@ -251,12 +254,20 @@ export async function avisarHora(env, x) {
   if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar el Rosario ${x.cuando} 📿`, destino })));
   return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar el Rosario ${x.cuando} 📿`, destino })));
 }
-// La invitación a una novena por una intención: { clave, anonima, autor, autor_id, todos, ids }.
-export async function avisarNovena(env, x) {
+
+// La invitación: { rosario, anonima, autor, autor_id, todos, ids, deOtro, pide }.
+export function avisarInvitacion(env, x) {
+  const quien = quienEs(x);
+  return invitar(env, x, { todos: `${quien} invita a rezar un Rosario 📿`, tuya: `${quien} te invita a rezar un Rosario 📿`,
+    ofrece: `${quien} ofrece un Rosario por lo que pides 📿`, destino: `rosario:${x.rosario}` });
+}
+
+// La invitación a una novena por una intención: { clave, a, anonima, autor, autor_id, todos, ids, deOtro, pide }.
+export function avisarNovena(env, x) {
   // x.a: a quién se reza, «» o « a San José»; nunca el texto de la intención.
-  const quien = quienEs(x), destino = `novena:${x.clave}`, a_quien = x.a || '', de = x.deOtro ? x.autor_id : null;
-  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a una novena${a_quien} 🙏`, destino, de })));
-  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a una novena${a_quien} 🙏`, destino, de })));
+  const quien = quienEs(x), a_quien = x.a || '';
+  return invitar(env, x, { todos: `${quien} invita a una novena${a_quien} 🙏`, tuya: `${quien} te invita a una novena${a_quien} 🙏`,
+    ofrece: `${quien} ofrece una novena por lo que pides 🙏`, destino: `novena:${x.clave}` });
 }
 
 // «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien convoca. { rosario, peticion, ofrece }:

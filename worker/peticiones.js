@@ -86,7 +86,7 @@ export async function peticionDada(env, usuario, id) {
   if (p.estado !== 'pide' || p.reposo) return { respuesta: error('no-pide', 409) };
   const { results } = p.para_todos ? { results: [] } : await env.DB.prepare('SELECT usuario_id AS id FROM destinatarios WHERE peticion_id = ?').bind(p.id).all();
   const deOtro = p.autor_id !== usuario.id;
-  return { id: p.id, todos: !!p.para_todos, ids: [p.autor_id, ...results.map(x => x.id)].filter(x => x !== usuario.id), deOtro, anonima: !deOtro && p.anonima === 1 };
+  return { id: p.id, todos: !!p.para_todos, ids: [p.autor_id, ...results.map(x => x.id)].filter(x => x !== usuario.id), deOtro, pide: p.autor_id, anonima: !deOtro && p.anonima === 1 };
 }
 
 // Destinatarios según «para»: { todos: true } | { grupo: id } | { personas: [id] }.

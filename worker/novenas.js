@@ -202,7 +202,7 @@ export async function proponer(request, env, _jwks, _p, ctx) {
     throw err;
   }
   await sumar(env, 'novenas');
-  await despues(ctx, avisarNovena(env, { clave, a: A_QUIEN[textos], anonima: dada ? hecha.anonima : c.anonima === true, deOtro: hecha.deOtro, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
+  await despues(ctx, avisarNovena(env, { clave, a: A_QUIEN[textos], anonima: dada ? hecha.anonima : c.anonima === true, deOtro: hecha.deOtro, pide: hecha.pide, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ clave, peticion_id: hecha.id }, 201);
 }
 

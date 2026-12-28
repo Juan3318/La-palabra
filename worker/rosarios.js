@@ -106,7 +106,7 @@ export async function convocar(request, env, _jwks, _p, ctx) {
     throw e;
   }
   await sumar(env, 'rosarios');
-  await despues(ctx, avisarInvitacion(env, { rosario: id, anonima: dada ? hecha.anonima : c.anonima === true, deOtro: hecha.deOtro, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
+  await despues(ctx, avisarInvitacion(env, { rosario: id, anonima: dada ? hecha.anonima : c.anonima === true, deOtro: hecha.deOtro, pide: hecha.pide, autor: usuario.nombre, autor_id: usuario.id, todos: hecha.todos, ids: hecha.ids }));
   return json({ id, peticion_id: hecha.id }, 201);
 }
 
@@ -287,8 +287,9 @@ export async function rezado(request, env, _jwks, [id], ctx) {
 }
 
 // Cierra el Rosario una sola vez y avisa a todos los unidos de lo rezado (nunca de lo que falta; con 0, sin aviso).
+// Si lo ofreció otra persona, quien pidió también lo sabe, aunque no se haya unido, con sus propias palabras (Juan, 28 dic, A76).
 export async function cerrarRosario(env, rosarioId, ctx) {
-  const r = await env.DB.prepare('UPDATE rosarios SET cerrado_en = ? WHERE id = ? AND cerrado_en IS NULL RETURNING id, n_misterios')
+  const r = await env.DB.prepare('UPDATE rosarios SET cerrado_en = ? WHERE id = ? AND cerrado_en IS NULL RETURNING id, n_misterios, de_otro, peticion_id')
     .bind(new Date().toISOString(), rosarioId).first();
   if (!r) return false;
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT numero) AS n FROM rosario_misterios WHERE rosario_id = ? AND rezado_en IS NOT NULL').bind(r.id).first();
@@ -296,7 +297,10 @@ export async function cerrarRosario(env, rosarioId, ctx) {
   const cuerpo = n === r.n_misterios ? `¡Rosario completo! Entre todos habéis rezado los ${n} misterios 📿`
     : n === 1 ? 'Entre todos habéis rezado 1 misterio 📿' : `Entre todos habéis rezado ${n} misterios 📿`;
   const { results } = await env.DB.prepare('SELECT usuario_id FROM rosario_unidos WHERE rosario_id = ?').bind(r.id).all();
-  await despues(ctx, avisar(env, results.map(u => ({ a: u.usuario_id, nivel: 'mio', cuerpo, destino: `rosario:${r.id}` }))));
+  const pide = r.de_otro ? (await env.DB.prepare('SELECT autor_id FROM peticiones WHERE id = ?').bind(r.peticion_id).first())?.autor_id : null;
+  const lista = results.filter(u => u.usuario_id !== pide).map(u => ({ a: u.usuario_id, cuerpo }));
+  if (pide) lista.push({ a: pide, cuerpo: `Entre todos hemos rezado ${n === 1 ? '1 misterio' : `${n} misterios`} por ti 📿` });
+  await despues(ctx, avisar(env, lista.map(x => ({ ...x, nivel: 'mio', destino: `rosario:${r.id}` }))));
   return true;
 }
 
