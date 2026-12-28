@@ -160,13 +160,13 @@ $('#goSunday').addEventListener('click', () => abrirDia(nextSunday()));
 // «Más» abre el calendario como pantalla; la rueda de arriba, los Ajustes (boceto del 22 dic).
 // Con «Más» se empieza en el mes del día que se está viendo; desde un «próximo evento» se respeta el día ya elegido.
 function abrirCalendario({ reiniciar = false } = {}) {
-  for (const id of ['#ajustes', '#perfil']) { const d = $(id); if (d.open) d.close(); }
+  for (const id of ['#ajustes', '#perfil', '#biblia']) { const d = $(id); if (d.open) d.close(); }
   if (!more.open) { if (reiniciar || !cal.key) { cal.key = (state.date || todayISO()).slice(0, 7); cal.sel = null; } renderCal(); }
   abrirPantallaMas(more);
   $('#moreBtn').setAttribute('aria-current', 'page');
 }
 $('#moreBtn').addEventListener('click', () => abrirCalendario({ reiniciar: true }));
-more.addEventListener('close', () => { $('#moreBtn').removeAttribute('aria-current'); for (const id of ['#ajustes', '#perfil']) { const d = $(id); if (d.open) d.close(); } });
+more.addEventListener('close', () => { $('#moreBtn').removeAttribute('aria-current'); for (const id of ['#ajustes', '#perfil', '#biblia']) { const d = $(id); if (d.open) d.close(); } });
 $('#ajustesBtn').addEventListener('click', () => abrirPantallaMas($('#ajustes')));
 $('#ajustesX').addEventListener('click', () => $('#ajustes').close());
 $('#perfilBtn').addEventListener('click', () => abrirPantallaMas($('#perfil')));
@@ -176,7 +176,7 @@ $('#perfilX').addEventListener('click', () => $('#perfil').close());
 let cerrando = null;
 $('.tabbar').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.id === 'moreBtn' || b.dataset.reenvio) return;
-  if (!more.open && !$('#ajustes').open && !$('#perfil').open && !cerrando) return;
+  if (!more.open && !$('#ajustes').open && !$('#perfil').open && !$('#biblia').open && !cerrando) return;
   e.stopImmediatePropagation(); e.preventDefault();
   if (cerrando) return;   // un segundo toque mientras se cierran no hace nada
   cerrando = cerrarPantallasMas().then(() => { b.dataset.reenvio = '1'; b.click(); delete b.dataset.reenvio; }).finally(() => { cerrando = null; });

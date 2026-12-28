@@ -259,6 +259,60 @@ test.describe('Lectura', () => {
     await expect(page.locator('#toast')).not.toContainText(/copiad|No se pudo/);
   });
 
+  test('la Biblia: cada cita lleva a su libro y capítulo; los salmos, con su numeración; lo que no se reconoce, a ninguno', async ({ page }) => {
+    await abrir(page);
+    const casos = {
+      'Lectura del libro de Isaías 11, 1-10': 'isaias/#cap11', 'Lectura del santo Evangelio según san Juan 1, 1-18': 'juan/#cap1',
+      'Lectura de la primera carta del apóstol san Juan 3, 7-10': 'juan-cartas-1-3/#cap3', 'Lectura de la segunda carta del apóstol san Juan 4-9': 'juan-cartas-1-3/',
+      'Lectura de la primera carta del apóstol san Pablo a los Corintios 7, 29-31': '1-corintios/#cap7', 'Lectura de la carta del apóstol san Pablo a los Gálatas 4, 4-7': 'galatas/#cap4',
+      'Lectura del segundo libro de Samuel 7, 1-5': '2-samuel/#cap7', 'Lectura del primer libro de los Reyes 19, 4-8': '1-reyes/#cap19', 'Lectura del libro de los Hechos de los Apóstoles 6, 8-10; 7, 54-59': 'hechos-de-los-apostoles/#cap6',
+      'Lectura del libro del Eclesiástico 3, 2-6': 'eclesiastico/#cap3', 'Lectura del libro del Eclesiastés 1, 2': 'eclesiastes/#cap1', 'Lectura de la carta del apóstol Santiago 5, 7-10': 'santiago/#cap5',
+      'Pasión de nuestro Señor Jesucristo según san Marcos 14, 1 — 15, 47': 'marcos/#cap14', 'Lectura de la carta del apóstol san Judas 17. 20b-25': 'judas/',
+      'Sal 8, 2a y 5': 'salmos/#cap8', 'Sal 22, 1b-3a': 'salmos/#cap23 (22)', 'Sal 113 A, 1-2': 'salmos/#cap114 (113a)', 'Sal 113 B, 1-2': 'salmos/#cap115 (113b)', 'Flm 7-20': 'filemon/', 'Sal 115, 10 y 15': 'salmos/#cap116 (114-115)', 'Sal 146, 1bc-2': 'salmos/#cap147 (146-147)', 'Sal 147, 12-13': 'salmos/#cap147 (146-147)', 'Sal 150, 1-2': 'salmos/#cap150',
+      '1 Sam 2, 1. 4-5': '1-samuel/#cap2', 'Lc 1, 46-48': 'lucas/#cap1', 'Aleluya Cf. Is 61, 1 (Lc 4, 18ac)': 'isaias/#cap61', 'Aleluya Cf. 1 Tes 2, 13': '1-tesalonicenses/#cap2',
+      'Aleluya': null, '': null, 'Secuencia 3': null,
+    };
+    const r = await page.evaluate(l => l.map(c => { const u = bibliaDeCita(c); return u && decodeURIComponent(u).replace('https://www.conferenciaepiscopal.es/biblia/', ''); }), Object.keys(casos));
+    expect(Object.fromEntries(Object.keys(casos).map((c, i) => [c, r[i]]))).toEqual(casos);
+    // Todas las lecturas cargadas tienen su sitio, salvo las aclamaciones sin cita
+    const sin = await page.evaluate(() => allDays().flatMap(d => d.masses.flatMap(m => visSecs(m).map(s => s.ref))).filter(c => c !== 'Aleluya' && !bibliaDeCita(c)));
+    expect(sin.filter(Boolean)).toEqual([]);
+  });
+
+  test('«Leer más en la Biblia» se abre fuera de la app; sin conexión, lo dice y no abre nada', async ({ page, context }) => {
+    await context.route('https://www.conferenciaepiscopal.es/**', r => r.fulfill({ body: 'biblia', contentType: 'text/html' }));
+    await abrir(page);
+    await page.locator('#rindex button').first().click();
+    const b = page.getByRole('link', { name: /^Leer más en la Biblia/ }).first();
+    const url = await page.evaluate(() => bibliaDeCita(visSecs(diaVisto().masses[0])[0].ref));
+    await expect(b).toHaveAttribute('href', url);
+    const [otra] = await Promise.all([context.waitForEvent('page'), b.click()]);
+    expect(otra.url()).toBe(url); await otra.close();
+    await expect(page.locator('#rtrack')).toBeVisible();
+    await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }));
+    await b.click();
+    await expect(page.locator('#toast')).toContainText('Para abrir la Biblia hace falta internet.');
+    expect(context.pages()).toHaveLength(1);
+  });
+
+  for (const [ancho, letra, noche] of [[360, '17', 'no'], [320, '26', 'si']]) test(`La Biblia, en «Más»: los 71 libros, y «atrás» vuelve (${ancho} px, letra ${letra}, noche ${noche})`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 760 });
+    await page.addInitScript(([l, n]) => { localStorage.setItem('pl-fs', l); localStorage.setItem('pl-noche', n); }, [letra, noche]);
+    await abrir(page);
+    await page.click('#moreBtn'); await page.click('#verBiblia');
+    const bib = page.locator('#biblia'); await expect(bib).toBeVisible(); await expect(page.locator('#bibliaT')).toBeFocused();
+    await expect(bib.getByRole('link', { name: /^(Marcos|Lucas|Salmos)/ })).toHaveCount(3);
+    await expect(bib.locator('.biblia-libros a')).toHaveCount(71);
+    for (const g of ['Los cuatro Evangelios', 'Hechos, cartas y Apocalipsis', 'Antiguo Testamento']) await bib.getByText(g, { exact: true }).click();
+    await expect(bib.getByRole('link', { name: 'Isaías' })).toHaveAttribute('href', 'https://www.conferenciaepiscopal.es/biblia/isaias/');
+    const m = await bib.evaluate(d => ({ ancho: d.scrollWidth <= d.clientWidth, alto: Math.min(...[...d.querySelectorAll('a,summary,button')].map(x => x.offsetHeight)) }));
+    expect(m.ancho).toBe(true); expect(m.alto).toBeGreaterThanOrEqual(44);
+    const { AxeBuilder } = require('@axe-core/playwright');
+    expect((await new AxeBuilder({ page }).include('#biblia').analyze()).violations).toEqual([]);
+    await page.goBack(); await expect(bib).toBeHidden(); await expect(page.locator('#more')).toBeVisible(); await expect(page.locator('#verBiblia')).toBeFocused();
+    await page.click('#verBiblia'); await page.click('#bibliaX'); await expect(bib).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
+  });
+
   test('«Compartir esta lectura»: sin menú de compartir, copia el texto y lo dice', async ({ page }) => {
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: undefined }); Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { window.__copiado = t; } } }); });
     await abrir(page);
