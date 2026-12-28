@@ -49,12 +49,7 @@ function solasEnVista(vista, nodos) {
 /* ---------- abrir y cerrar ---------- */
 const solas = { abierta: false, como: 'nose', reloj: 0, pintadoEn: 0, foco: false };
 /* La entrada desde Hoy (A38): lo de «A solas con Él» es personal y no pide estar en La capilla */
-function filaSolas() {
-  const b = elx('button', 'orar-solas'), ic = elx('span', 'orar-solas-i', '🕯️'), fl = elx('span', 'orar-solas-f', '›');
-  const tx = elx('span', 'orar-solas-t'); tx.append(elx('b', null, 'A solas con Él'), elx('small', null, 'Cuéntale a Dios lo que llevas dentro'));
-  ic.setAttribute('aria-hidden', 'true'); fl.setAttribute('aria-hidden', 'true');
-  b.append(ic, tx, fl); b.addEventListener('click', () => abrirSolas()); return b;
-}
+const filaSolas = () => filaAncha('🕯️', 'A solas con Él', 'Cuéntale a Dios lo que llevas dentro', () => abrirSolas());   // orar.js
 async function abrirSolas() {
   if (solas.abierta) return;
   contar('a-solas');   // solo que se ha abierto: nunca la opción, ni si se escribe, ni si se termina

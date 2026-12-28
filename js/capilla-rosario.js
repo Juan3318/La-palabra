@@ -615,10 +615,11 @@ function rosLineaHoy(box) {
   api('/api/rosarios').then(r => {
     if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !box.isConnected) return;
     const pendiente = r.datos.find(x => x.misterio_pendiente);
-    if (!pendiente || box.querySelector('.ros-hoy')) return;
-    box.append(capEl('button', { type: 'button', clase: 'ros-hoy', on: async () => {
+    if (!pendiente || box.querySelector('.ros-misterio')) return;   // Hoy puede dibujarse dos veces
+    const b = filaAncha('📿', 'Rosario viviente', 'Tienes un misterio en La capilla', async () => {
       await abrirCapilla();
       if (cap.vista === 'miembro') capIr('rosario', { id: pendiente.id });
-    } }, capEl('span', { 'aria-hidden': 'true', texto: '📿 ' }), 'Tienes un misterio en La capilla', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })));
+    });
+    b.classList.add('ros-hoy', 'ros-misterio'); box.append(b);
   }).catch(() => {});
 }

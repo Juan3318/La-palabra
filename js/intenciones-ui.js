@@ -11,7 +11,7 @@ const ICONO_INTENCIONES = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="non
 function filaIntenciones() {
   const b = elx('button', 'orar-intenciones');
   const ic = elx('span', 'orar-rosario-i'); ic.innerHTML = ICONO_INTENCIONES;
-  const tx = elx('span'); tx.append(elx('b', null, 'Mis intenciones'), elx('small', null, pidoPor().length || doyGracias().length ? `Pides por ${pidoPor().length} · Das gracias por ${doyGracias().length}` : 'Lo que pides y lo que agradeces'));
+  const tx = elx('span'); tx.append(elx('b', null, 'Mis intenciones'), elx('small', null, [pidoPor().length ? `Pides por ${pidoPor().length}` : '', doyGracias().length ? `Das gracias por ${doyGracias().length}` : ''].filter(Boolean).join(' · ') || 'Lo que pides y lo que agradeces'));
   b.append(ic, tx, elx('span', 'orar-rosario-flecha', '›'));
   b.firstChild.setAttribute('aria-hidden', 'true'); b.lastChild.setAttribute('aria-hidden', 'true');
   b.addEventListener('click', abrirIntenciones);

@@ -106,9 +106,16 @@ const nombreTema = k => (TODO_ORAR.find(x => x[0] === k) || [])[1] || k;
 const esNoche = () => new Date().getHours() >= 22 || new Date().getHours() < 4;   // de 22:00 a 4:00
 // De noche se puede seguir orando con la Palabra: la noche suma, no quita
 function filaMinutos(txt) {
-  const r = elx('div', 'orar-fila'); r.append(elx('span', null, txt));
-  [2, 5, 10].forEach(m => { const b = elx('button', 'orar-min-s', m + ' min'); b.setAttribute('aria-label', `Orar ${m} minutos`); b.addEventListener('click', () => abrirOrar(m)); r.append(b); });
+  const r = elx('div', 'orar-fila'), g = elx('div', 'orar-fila-min'); r.append(elx('span', null, txt), g);
+  [2, 5, 10].forEach(m => { const b = elx('button', 'orar-min-s', m + ' min'); b.setAttribute('aria-label', `Orar ${m} minutos`); b.addEventListener('click', () => abrirOrar(m)); g.append(b); });
   return r;
+}
+// Un botón a todo lo ancho: icono, título y una línea. Lo usan «A solas con Él» y lo que espera en La capilla
+function filaAncha(icono, titulo, texto, al) {
+  const b = elx('button', 'orar-solas'), ic = elx('span', 'orar-solas-i', icono), fl = elx('span', 'orar-solas-f', '›');
+  const tx = elx('span', 'orar-solas-t'); tx.append(elx('b', null, titulo), ' ', elx('small', null, texto));
+  b.type = 'button'; ic.setAttribute('aria-hidden', 'true'); fl.setAttribute('aria-hidden', 'true');
+  b.append(ic, tx, fl); b.addEventListener('click', al); return b;
 }
 
 /* ---------- bloque de la portada ---------- */
