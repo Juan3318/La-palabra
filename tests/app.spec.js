@@ -5155,6 +5155,40 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capilla')).toBeHidden(); await expect(page.locator('#rindex')).toBeVisible(); expect(guardados()).toBe(1);
   });
 
+  // Juan, 28 dic: tocar «La capilla» en la barra lleva a su entrada desde cualquier pantalla de dentro.
+  test('tocar «La capilla» vuelve a la entrada desde dentro; después, «atrás» sale a Hoy', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page);
+    const entrada = page.locator('#capMisGrupos'), titulo = page.locator('#capT');
+    await page.click('#capMisGrupos'); await page.getByRole('button', { name: /Hermanos/ }).click(); await expect(page.getByLabel('Luis')).toBeChecked();
+    await page.click('#navCapilla');                                  // dos pantallas adentro
+    await expect(entrada).toBeVisible(); await expect(titulo).not.toHaveText('Mis grupos');
+    await page.click('#navCapilla'); await expect(entrada).toBeVisible();   // en la entrada, se queda en ella
+    await empezarPedir(page, 'Por la operación de mi tía'); await page.click('#navCapilla');
+    await expect(entrada).toBeVisible();
+    await page.getByRole('button', { name: /Pedir oración/ }).first().click();
+    await expect(page.locator('#capTexto')).toHaveValue('Por la operación de mi tía');   // lo escrito no se pierde
+    await page.click('#navCapilla'); await expect(entrada).toBeVisible();
+    await page.goBack(); await expect(page.locator('#capilla')).toBeHidden(); await expect(page.locator('#rindex')).toBeVisible();
+  });
+
+  test('tocar «La capilla» con un grupo sin guardar pregunta antes; y desde «Mis grupos» de los Ajustes también lleva a la entrada', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page); await page.click('#navToday');
+    await page.click('#moreBtn'); await page.click('#perfilBtn'); await page.click('#misGrupos');
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    const hoja = page.locator('#capConfirma');
+    await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
+    await page.click('#navCapilla'); await expect(hoja).toContainText('aún no se ha guardado');
+    await page.keyboard.press('Escape'); await expect(hoja).toBeHidden(); await expect(page.getByLabel('Pedro')).toBeChecked();
+    await page.goBack(); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();   // «atrás» sigue yendo a la anterior, no a la entrada
+    await expect(page.locator('#capT')).toHaveText('Mis grupos');
+    await page.getByRole('button', { name: /Hermanos/ }).click(); await page.getByLabel('Pedro').check();
+    await page.click('#navCapilla'); await hoja.getByRole('button', { name: 'Salir sin guardar' }).click();
+    await expect(page.locator('#capMisGrupos')).toBeVisible();
+    await page.locator('#capMisGrupos').click(); await page.click('#navCapilla'); await expect(page.locator('#capMisGrupos')).toBeVisible();
+  });
+
   test('grupos: «Cambiar» desde «Pedir» y al guardar se vuelve con lo escrito y el grupo elegido', async ({ page }) => {
     const grupos = [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }, { id: 7, nombre: 'Primos', miembros: [4] }];
     const recibido = await servidor(page, {

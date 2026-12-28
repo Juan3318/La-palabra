@@ -79,9 +79,16 @@ function abrirCapilla() {
   scrollTo(0, 0);
   return comprobarCapilla();
 }
+// El botón de la barra: desde cualquier pantalla de dentro lleva a la entrada (Juan, 28 dic). Vuelve por el historial, como
+// «atrás»: así se pregunta por un grupo sin guardar y, desde la entrada, «atrás» sale a Hoy sin repetir pantallas.
+function tocarCapilla() {
+  if (!cap.abierta || cap.vista !== 'miembro' || capNav.pantalla === 'portada') return abrirCapilla();
+  if (!capNav.n) return capSustituir('portada');
+  capNav.aEntrada = true; history.go(-capNav.n);
+}
 function ocultarCapilla() {
   if (!cap.abierta) return;
-  capVelaEnviar(); cap.guardia = null;
+  capVelaEnviar(); cap.guardia = null; capNav.aEntrada = false;
   cap.abierta = false;
   if (typeof rosSoltarLuz === 'function') rosSoltarLuz();
   $('#capilla').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden');
@@ -104,7 +111,7 @@ addEventListener('popstate', async e => {
   e.stopImmediatePropagation(); capSaliendoAHoy = false;
   await new Promise(ok => { cap.volviendo = ok; history.go(pasos); });
   const que = await capPreguntarGuardar(g);
-  if (!que) return;   // cerrada sin elegir: se sigue en el formulario
+  if (!que) { capNav.aEntrada = false; return; }   // cerrada sin elegir: se sigue en el formulario
   await capSinHoja();
   const salir = () => { cap.guardia = null; capSaliendoAHoy = aHoy; history.go(-pasos); };
   if (que === 'si') g.guardar(salir); else salir();
@@ -609,7 +616,7 @@ async function salirTodos() {
   const eh = $('#escucharHoy'); eh.hidden = false;
   eh.disabled = $('#navListen').disabled;
   eh.addEventListener('click', () => $('#navListen').click());
-  $('#navCapilla').addEventListener('click', abrirCapilla);
+  $('#navCapilla').addEventListener('click', tocarCapilla);
   $('#navToday').addEventListener('click', cerrarCapilla);
   $('#privX').addEventListener('click', () => $('#privacidad').close());
   // El nombre del botón se ve al abrir el calendario; el perfil, al tocarlo.
