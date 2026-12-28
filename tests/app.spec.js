@@ -5172,6 +5172,18 @@ test.describe('La capilla · peticiones', () => {
     await page.goBack(); await expect(page.locator('#capilla')).toBeHidden(); await expect(page.locator('#rindex')).toBeVisible();
   });
 
+  test('dentro de La capilla la posición la pone la app, no el móvil; al salir, Hoy vuelve a donde estaba', async ({ page }) => {
+    await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
+    await entrarEnCapilla(page); await page.click('#navToday'); await expect(page.locator('#capilla')).toBeHidden();
+    const modo = () => page.evaluate(() => history.scrollRestoration), y = () => page.evaluate(() => Math.round(scrollY));
+    expect(await modo()).toBe('auto');
+    await page.evaluate(() => scrollTo(0, 300)); await expect.poll(y).toBe(300);
+    await page.click('#navCapilla'); await expect(page.locator('#capMisGrupos')).toBeVisible(); expect(await modo()).toBe('manual');
+    await page.click('#capMisGrupos'); await expect(page.locator('#capT')).toHaveText('Mis grupos'); expect(await modo()).toBe('manual');
+    await page.goBack(); await expect(page.locator('#capMisGrupos')).toBeVisible(); expect(await modo()).toBe('manual'); expect(await y()).toBe(0);
+    await page.goBack(); await expect(page.locator('#capilla')).toBeHidden(); expect(await modo()).toBe('auto'); await expect.poll(y).toBe(300);
+  });
+
   test('tocar «La capilla» con un grupo sin guardar pregunta antes; y desde «Mis grupos» de los Ajustes también lleva a la entrada', async ({ page }) => {
     await servidor(page, { 'GET /api/grupos': { estado: 200, datos: [{ id: 2, nombre: 'Hermanos', miembros: [2, 3] }] } });
     await entrarEnCapilla(page); await page.click('#navToday');

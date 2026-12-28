@@ -75,6 +75,9 @@ function abrirCapilla() {
     $('#navCapilla').setAttribute('aria-current', 'page');
     capNav.pantalla = 'portada'; capNav.datos = {}; capNav.n = 0;
     try { history.pushState({ capilla: 1, n: 0 }, ''); } catch {}
+    // Dentro, la posición la pone la app (siempre arriba). Si además la mueve el móvil al volver «atrás», en el iPhone de Juan
+    // quedó media pantalla sin pintar (28 dic). Vale para las pantallas que se abran desde aquí; Hoy conserva la suya.
+    try { history.scrollRestoration = 'manual'; } catch {}
   }
   scrollTo(0, 0);
   return comprobarCapilla();
