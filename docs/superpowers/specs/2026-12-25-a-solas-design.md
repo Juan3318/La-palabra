@@ -21,6 +21,12 @@ Un rato privado en La capilla para soltar lo que se lleva dentro, callar y recib
 - **Se explica en dos sitios**: la frase del botón y la de «¿Cómo llegas hoy?». Sin pantalla de bienvenida: sería un paso más para quien llega cargado.
 - Recuento anónimo: solo `a-solas`, al abrirlo.
 
+## «Llegar en paz» (Juan, 28 dic 2026, A48)
+- «En paz» y «Con gratitud» van primero; las demás siguen en su orden.
+- Al terminar, en esas dos, «Orar con el Evangelio de hoy» (cinco minutos) ocupa el sitio de «Quedarme un poco más», que vuelve si hoy no hay lecturas. En paz se ofrece «Rezar un rato por todos», solo si hay por quién; con gratitud, «Dar gracias con la familia».
+- Lo de la familia sale solo dentro de La capilla. Si hay por quién rezar lo dice la entrada (`cap.rato`): durante «A solas con Él» no se pide nada a la red.
+- Desde Hoy, «Volver a mi día» deshace un solo paso del historial. En la versión 133 deshacía dos y podía sacar de la app.
+
 ## Cómo se hace, y qué se descartó
 Usa la capa de «Orar» (`#orar`) con sus propias escenas. Se descartó añadir pasos a `paso()` de `js/orar.js` (guarda lo que llevas y pinta los puntos y la vela: habría que esquivarlo) y una pantalla nueva (repetiría el cierre, el foco y el tamaño de letra).
 
