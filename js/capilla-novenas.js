@@ -73,11 +73,11 @@ function nvLineaCapillaHoy(box) {
     r.datos.filter(v => v.tipo === 'intencion' && v.unido && !v.terminada && v.dia >= 1 && !(nvRezadas()[v.clave] || []).includes(v.dia))
       .forEach(v => {
         if ([...box.querySelectorAll('.nv-hoy')].some(e => e.dataset.clave === v.clave)) return;   // Hoy puede dibujarse dos veces
-        const b = capEl('button', { type: 'button', clase: 'ros-hoy nv-hoy', on: async () => {
+        const b = filaAncha('🕯️', 'Tu novena', `Hoy toca el día ${v.dia}, en La capilla`, async () => {
           await abrirCapilla();
           if (cap.vista === 'miembro') capIr('novena', { clave: v.clave });
-        } }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), `Hoy toca el día ${v.dia} de tu novena en La capilla`, capEl('span', { 'aria-hidden': 'true', texto: ' ›' }));
-        b.dataset.clave = v.clave;
+        });
+        b.classList.add('ros-hoy', 'nv-hoy'); b.dataset.clave = v.clave;
         box.append(b);
       });
   }).catch(() => {});

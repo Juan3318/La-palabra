@@ -2024,6 +2024,29 @@ test.describe('Mis intenciones y Santo Rosario en la portada', () => {
     }));
     expect(fuera).toEqual([]);
   });
+
+  // Visto por Juan en su móvil (28 dic 2026, A51): con la letra algo grande se apilaban y la tarjeta parecía una lista
+  for (const [ancho, letra, juntos] of [[360, '17', true], [360, '26', true], [393, '21', true], [393, '26', true], [320, '19', true], [320, '26', false]]) test(`${juntos ? 'van en pareja' : 'solo aquí se apilan'}: ${ancho} px, letra ${letra}`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 844 });
+    await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+    await abrir(page); await page.evaluate(() => document.fonts.ready);
+    // Los dos a la vez: la tarjeta se repinta al llegar las meditaciones, y entre dos medidas podría no estar
+    const [a, b] = await page.evaluate(() => ['.orar-intenciones', '.orar-rosario'].map(q => document.querySelector(q).getBoundingClientRect().toJSON()));
+    if (!juntos) { expect(b.y).toBeGreaterThan(a.y + a.height); return; }
+    expect(b.y).toBeCloseTo(a.y, 0); expect(b.height).toBeCloseTo(a.height, 0); expect(Math.abs(a.width - b.width)).toBeLessThan(2);
+  });
+
+  for (const [ancho, letra] of [[360, '17'], [393, '21'], [360, '26'], [320, '26']]) test(`de noche, «O un rato con la Palabra» no se rompe y los tres minutos van juntos: ${ancho} px, letra ${letra}`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 844 });
+    await page.addInitScript(l => localStorage.setItem('pl-fs', l), letra);
+    await page.addInitScript(() => localStorage.setItem('pl-orar-noche', '{"2026-12-02":1}'));
+    await abrir(page, { hoy: new Date('2026-12-02T23:00:00+01:00') }); await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('#orarHome')).toContainText('Buenas noches');
+    const r = await page.evaluate(() => { const t = document.querySelector('.orar-fila>span'), g = document.createRange(); g.selectNodeContents(t);
+      return { lineas: new Set([...g.getClientRects()].map(x => Math.round(x.top))).size, filas: new Set([...document.querySelectorAll('.orar-min-s')].map(b => Math.round(b.getBoundingClientRect().top))).size,
+        alto: Math.min(...[...document.querySelectorAll('.orar-min-s')].map(b => b.getBoundingClientRect().height)), fuera: [...document.querySelectorAll('.orar-min-s')].some(b => b.getBoundingClientRect().right > document.querySelector('.orar-fila').getBoundingClientRect().right + 1) }; });
+    expect(r).toMatchObject({ lineas: 1, filas: 1, fuera: false }); expect(r.alto).toBeGreaterThanOrEqual(44);
+  });
 });
 
 // Accesibilidad: auditoría automática (axe, normas WCAG 2.2 AA) de las pantallas principales, en claro y en noche
@@ -2579,7 +2602,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await conLista(page, [{ n: 'Luis', m: '' }]);
     await abrir(page);
     const fila = page.locator('#orarHome .orar-intenciones'), hoja = page.locator('#intenciones'), una = page.locator('#intencion');
-    await expect(fila).toContainText('Pides por 1 · Das gracias por 0');
+    await expect(fila).toContainText('Pides por 1'); await expect(fila).not.toContainText('Das gracias');   // solo lo que hay: un cero señala lo que falta (A51)
     await abrirLista(page);
     await page.fill('#inN', 'luis'); await hoja.getByRole('button', { name: 'Guardar' }).click();
     await expect(hoja.locator('.in-fallo')).toHaveText('Ya la tienes en la lista.');
@@ -7075,6 +7098,14 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
   });
 
+  test('con una novena y un misterio a la vez, Hoy recuerda los dos, responda antes quien responda', async ({ page }) => {
+    await servidor(page, { 'GET /api/novenas': { estado: 200, datos: [{ clave: 'i-3', tipo: 'intencion', unido: true, terminada: false, dia: 4 }] },
+      'GET /api/rosarios': async () => { await new Promise(x => setTimeout(x, 400)); return { estado: 200, datos: [{ id: 7, peticion_id: 5, abierto: true, misterio_pendiente: true }] }; } });
+    await comoMiembro(page); await abrir(page);
+    await expect(page.getByRole('button', { name: 'Tu novena Hoy toca el día 4, en La capilla' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Rosario viviente Tienes un misterio en La capilla' })).toHaveCount(1);
+  });
+
   test('sin misterio pendiente, sin ser miembro o sin red, Hoy no dice nada', async ({ page }) => {
     const recibido = await servidor(page, { 'GET /api/rosarios': { estado: 200, datos: [{ id: 7, peticion_id: 5, abierto: true, misterio_pendiente: false }] } });
     await comoMiembro(page);
@@ -7660,7 +7691,7 @@ test.describe('La capilla · Novenas', () => {
     await abrir(page, { hoy: HOY_NOV });
     const linea = page.locator('.nv-hoy');
     await expect(linea).toHaveCount(1);   // solo la novena a la que te has unido
-    await expect(linea).toHaveText(/Hoy toca el día 2 de tu novena en La capilla/);
+    await expect(linea).toContainText('Tu novena Hoy toca el día 2, en La capilla');
     await linea.click();
     await expect(page.locator('#capT')).toHaveText('Por mi padre, que lo operan');
   });
