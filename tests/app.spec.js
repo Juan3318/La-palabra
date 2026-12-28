@@ -7096,8 +7096,8 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(fila.locator('.ros-cuenta.apagada')).toHaveCount(2);
     await expect(cap(page)).not.toContainText(/faltan|quedan|Ya cerrado/i);
     await expect(cap(page)).toContainText('Rosario a una hora');
-    await expect(cap(page)).toContainText('próximamente');
-    await expect(page.getByRole('button', { name: /Rosario a una hora/ })).toHaveCount(0);
+    await expect(cap(page)).not.toContainText('próximamente');   // desde la 142 ya se puede (A64)
+    await expect(page.getByRole('button', { name: /Rosario a una hora/ })).toHaveCount(1);
     await auditar(page, 'rezar juntos');
     await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'rezar juntos noche');
     await fila.click();

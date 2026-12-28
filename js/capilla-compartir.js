@@ -46,17 +46,19 @@ const capCampo = (id, etiqueta, control, ayuda) => capEl('div', { clase: 'campo'
 /* ---------- pedir oración / dar gracias ---------- */
 CAP_PANTALLAS.pedir = d => {
   // «rosario»: convocar un Rosario viviente; los pasos 1 y 2 son los de pedir oración y hay un paso 3 (capilla-rosario.js).
+  // «hora»: un Rosario todos a la vez; su paso 3 (día y hora) está en capilla-hora.js.
   // «novena»: proponer una novena por una intención; sus pasos 3 (a quién se reza) y 4 (cuándo) están en capilla-novenas.js.
-  const estado = ['gracias', 'rosario', 'novena'].includes(d.estado) ? d.estado : 'pide';
+  const estado = ['gracias', 'rosario', 'novena', 'hora'].includes(d.estado) ? d.estado : 'pide';
   capBorrador = capBorradorDe(estado);
   if (!capBorrador.texto) return capPedirPaso1(estado);   // sin texto no hay paso 2: por ejemplo, «adelante» después de enviarlo
   if (estado === 'rosario' && d.paso === 3) return rosConvocarPaso3(capBorrador);
+  if (estado === 'hora' && d.paso === 3) return horaConvocarPaso3(capBorrador);
   if (estado === 'novena' && d.paso === 3) return nvProponerAQuien(capBorrador);
   if (estado === 'novena' && d.paso === 4) return nvProponerPaso4(capBorrador);
   return d.paso === 2 ? capPedirPaso2(estado) : capPedirPaso1(estado);
 };
-const capTituloPedir = estado => ({ gracias: 'Dar gracias', rosario: 'Rezar un Rosario juntos', novena: 'Rezar una novena juntos' })[estado] || 'Pedir oración';
-const capPasos = estado => estado === 'novena' ? 4 : estado === 'rosario' ? 3 : 2;
+const capTituloPedir = estado => ({ gracias: 'Dar gracias', rosario: 'Rezar un Rosario juntos', hora: 'Rosario a una hora', novena: 'Rezar una novena juntos' })[estado] || 'Pedir oración';
+const capPasos = estado => estado === 'novena' ? 4 : estado === 'rosario' || estado === 'hora' ? 3 : 2;
 // Cada paso apila su entrada: el «atrás» del móvil y «‹» vuelven al paso anterior (Juan, A9).
 function capPaso(paso) {
   const ahora = capNav.datos.paso || 1;
@@ -95,6 +97,7 @@ function capJuntosPor(p) {
   const ofrecer = p.estado === 'pide' && !p.reposo && !(p.rosario_id && p.novena);
   return [
     p.rosario_id ? enlace('📿', 'Rosario de la familia', () => capIr('rosario', { id: p.rosario_id })) : null,
+    p.hora_id ? enlace('🕯️', 'Rosario a una hora', () => capIr('hora', { id: p.hora_id })) : null,
     p.novena ? enlace('🙏', 'Novena de la familia', () => capIr('novena', { clave: p.novena })) : null,
     ofrecer ? enlace('📿', 'Rezar juntos por esto', () => capElegirJuntos(p)) : null,
   ];
@@ -167,7 +170,7 @@ function capPedirPaso2(estado) {
   const b = capBorrador;
   let grupos = [], familia = [];
   const resumen = capEl('p', { clase: 'cap-resumen', id: 'capResumen', 'aria-live': 'polite' });
-  const enviar = estado === 'novena' ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) capPaso(3); }, true, 'capEnviar')
+  const enviar = estado === 'novena' || estado === 'hora' ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) capPaso(3); }, true, 'capEnviar')
     : estado === 'rosario'
     ? capBoton('Siguiente', () => { if (capParaValido(b, grupos)) { const n = capInvitados(b, grupos, familia); if (n !== b.invitados) b.misterios = null; b.invitados = n; capPaso(3); } }, true, 'capEnviar')
     : capBoton('Enviar', () => capEnviar(estado, grupos, familia, enviar), true, 'capEnviar');

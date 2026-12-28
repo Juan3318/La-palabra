@@ -168,6 +168,7 @@ function pintarOrarHome(day, mass) {
   if (typeof filaSolas === 'function') par.append(filaSolas());
   box.append(par);
   if (hoy && typeof nvLineaHoy === 'function') nvLineaHoy(box);   // la novena del calendario, desde la víspera
+  if (typeof horaLineaHoy === 'function') horaLineaHoy(box);   // el Rosario a una hora de hoy
   if (typeof rosLineaHoy === 'function') rosLineaHoy(box);   // «Tienes un misterio en La capilla», si es verdad
   if (typeof nvLineaCapillaHoy === 'function') nvLineaCapillaHoy(box);   // «Hoy toca el día 3 de tu novena en La capilla»
   // Antes de orar, la invitación va arriba; después, manda «Tu palabra de hoy»
