@@ -198,7 +198,7 @@ Un santo admite una fiesta que cambia cada año: `movil: "trinidad"` en lugar de
 
 ## Pruebas automáticas
 
-Cada vez que se sube un cambio, GitHub ejecuta las pruebas de `tests/app.spec.js` en un móvil simulado y **solo publica si todas pasan**. Antes comprueba que el cambio llegó por una pull request; la única excepción es el PDF y las meditaciones de cada mes (`scripts/revisar-origen.mjs`). Si alguna falla, la app sigue con la versión anterior y GitHub avisa por correo. El detalle está en la pestaña **Actions** del repositorio.
+Cada vez que se sube un cambio, GitHub ejecuta las pruebas de `tests/app.spec.js` en un móvil simulado y **solo publica si todas pasan**. Antes comprueba que el cambio llegó por una pull request; la única excepción es el PDF de cada mes (`scripts/revisar-origen.mjs`). Las meditaciones no se publican hasta que Juan las lee y las aprueba. Si alguna falla, la app sigue con la versión anterior y GitHub avisa por correo. El detalle está en la pestaña **Actions** del repositorio.
 
 Qué se comprueba:
 

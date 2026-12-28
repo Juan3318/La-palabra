@@ -1,7 +1,7 @@
 # Cómo escribir las meditaciones de «Orar»
 
 Instrucciones para el agente que prepara cada mes `data/meditaciones/AAAA-MM.json`.
-Las meditaciones **se publican sin revisión humana**, así que estas reglas son la única garantía de calidad.
+Las meditaciones **no se publican hasta que Juan las lee y las aprueba** en el panel (28 dic 2026). La IA prepara; una persona responde de lo que se reza.
 
 ## De dónde salen
 

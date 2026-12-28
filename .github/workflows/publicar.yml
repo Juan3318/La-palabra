@@ -1,5 +1,5 @@
 # Cada vez que se sube un cambio a main, GitHub:
-#   0. Comprueba que lo que entra pasó por una pull request (o es el PDF y las meditaciones de cada mes).
+#   0. Comprueba que lo que entra pasó por una pull request (o es el PDF de cada mes).
 #   1. Ejecuta las pruebas automáticas (tests/app.spec.js) en un móvil simulado.
 #   2. Solo si todo pasa, publica la app en Cloudflare (lapalabradehoy.org).
 # La dirección antigua (juan3318.github.io/La-palabra) ya no se actualiza: quedó congelada con el aviso de mudanza.

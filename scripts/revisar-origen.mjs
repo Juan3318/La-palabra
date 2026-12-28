@@ -1,10 +1,11 @@
 // Antes de publicar, comprueba que todo lo que ha entrado en main pasó por una pull request (norma de Juan, 25 dic 2026).
-// Única excepción: la tarea de cada mes, que sube sola el PDF de las lecturas y las meditaciones (Juan, 27 dic 2026).
+// Única excepción: la tarea de cada mes, que sube sola el PDF de las lecturas.
+// Las meditaciones ya no: Juan las lee y las aprueba antes (Juan, 28 dic 2026, A67).
 // Si algo no cumple, falla: no se publica y la app sigue con la versión anterior. Lo usa .github/workflows/publicar.yml.
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-const DE_CADA_MES = [/^data\/pdf\/[A-Za-zñÑ]+_\d{4}\.pdf$/, /^data\/meditaciones\/\d{4}-\d{2}\.json$/];
+const DE_CADA_MES = [/^data\/pdf\/[A-Za-zñÑ]+_\d{4}\.pdf$/];
 export const soloDeCadaMes = ficheros => ficheros.length > 0 && ficheros.every(f => DE_CADA_MES.some(r => r.test(f)));
 
 // cambios: [{ sha, titulo, ficheros, revisado }]. Devuelve los que no deberían publicarse.
