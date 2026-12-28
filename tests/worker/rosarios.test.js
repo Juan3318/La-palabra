@@ -511,7 +511,7 @@ describe('ofrecer un Rosario por la petición de otro (A44)', () => {
     const r = await ofrecer(b, p);
     expect(r).toMatchObject({ estado: 201, datos: { peticion_id: p } });
     const texto = 'Bea te invita a rezar un Rosario 📿', destino = `rosario:${r.datos.id}`;
-    expect(await avisos(a)).toEqual([{ cuerpo: texto, destino }]); expect(await avisos(c)).toEqual([{ cuerpo: texto, destino }]); expect(await avisos(b)).toEqual([]);
+    expect(await avisos(a)).toEqual([{ cuerpo: 'Bea ofrece un Rosario por lo que pides 📿', destino }]); expect(await avisos(c)).toEqual([{ cuerpo: texto, destino }]); expect(await avisos(b)).toEqual([]);
     const vb = (await ver(b, r.datos.id)).datos;
     expect(vb).toMatchObject({ mio: true, propia: false, de_otro: true, ofrece: 'Bea', autor: null, unido: true, convoca: { quedan: 5 } });
     expect(vb.intenciones).toEqual([{ texto: 'Por mi hermano', autor: null, mia: false }]);
@@ -526,6 +526,48 @@ describe('ofrecer un Rosario por la petición de otro (A44)', () => {
     expect((await pedir(`/api/rosarios/${r.datos.id}/intencion`, a, 'PUT', { texto: 'Otra' })).datos.error).toBe('propia');
     expect((await pedir(`/api/rosarios/${r.datos.id}/intencion`, b, 'PUT', { texto: 'Por mi trabajo' })).estado).toBe(200);
     expect((await pedir(`/api/peticiones/${p}`, c)).datos).toMatchObject({ rosario_id: r.datos.id, novena: null });
+  });
+
+  it('quien pidió sabe que es por lo suyo, también con «Solo lo que me piden a mí»; con «Nada», no', async () => {
+    const a = await miembro('of-a5', 'Ana'), b = await miembro('of-b5', 'Bea'), c = await miembro('of-c5', 'Carlos'), n = await miembro('of-n5', 'Nuria');
+    const deA = await pide(a), deN = await pide(n);
+    await env.DB.prepare("UPDATE usuarios SET avisos = 'mio' WHERE id = ?").bind(a.id).run();
+    await env.DB.prepare("UPDATE usuarios SET avisos = 'nada' WHERE id = ?").bind(n.id).run();
+    await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+    const { id } = (await ofrecer(b, deA)).datos;
+    expect(await avisos(a)).toEqual([{ cuerpo: 'Bea ofrece un Rosario por lo que pides 📿', destino: `rosario:${id}` }]);
+    expect(await avisos(c)).toEqual([{ cuerpo: 'Bea invita a rezar un Rosario 📿', destino: `rosario:${id}` }]);
+    await ofrecer(b, deN);
+    expect(await avisos(n)).toEqual([]);
+  });
+
+  // Un Rosario de b por la petición de a, con los misterios que se digan ya rezados, que llega a su plazo.
+  const terminar = async (a, b, rezados, antes = async () => {}) => {
+    const { id } = (await ofrecer(b, await pide(a))).datos;
+    await antes(id);
+    const ya = new Date().toISOString();
+    for (let i = 1; i <= rezados; i++) await env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en, rezado_en) VALUES (?1, ?2, ?3, ?4, ?4) ON CONFLICT DO UPDATE SET rezado_en = ?4').bind(id, i, b.id, ya).run();
+    await env.DB.prepare('DELETE FROM avisos_pendientes').run();
+    await env.DB.prepare('UPDATE rosarios SET cierre_en = ? WHERE id = ?').bind('2020-01-01T10:00:00.000Z', id).run();
+    await cerrarVencidos(noche);
+    return id;
+  };
+
+  it('al terminar, quien pidió sabe cuánto se ha rezado por él, aunque no se haya unido', async () => {
+    const a = await miembro('of-a6', 'Ana'), b = await miembro('of-b6', 'Bea');
+    const id = await terminar(a, b, 5);
+    expect(await avisos(a)).toEqual([{ cuerpo: 'Entre todos hemos rezado 5 misterios por ti 📿', destino: `rosario:${id}` }]);
+    expect((await avisos(b)).map(x => x.cuerpo)).toEqual(['¡Rosario completo! Entre todos habéis rezado los 5 misterios 📿']);
+    await terminar(a, b, 1);
+    expect((await avisos(a)).map(x => x.cuerpo)).toEqual(['Entre todos hemos rezado 1 misterio por ti 📿']);
+  });
+
+  it('al terminar, si quien pidió se había unido recibe un solo aviso; si no se ha rezado nada, ninguno', async () => {
+    const a = await miembro('of-a7', 'Ana'), b = await miembro('of-b7', 'Bea');
+    await terminar(a, b, 2, id => pedir(`/api/rosarios/${id}/unirse`, a, 'POST', {}));
+    expect((await avisos(a)).map(x => x.cuerpo)).toEqual(['Entre todos hemos rezado 2 misterios por ti 📿']);
+    await terminar(a, b, 0);
+    expect(await avisos(a)).toEqual([]);
   });
 
   it('una petición, un Rosario: el segundo lleva al que hay y nada se borra', async () => {

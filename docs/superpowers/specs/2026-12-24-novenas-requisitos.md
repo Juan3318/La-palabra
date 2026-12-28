@@ -66,7 +66,7 @@ Nota: la Virgen de Medjugorje no tiene fiesta en el calendario litúrgico. La Sa
 - En «Rezar juntos», en «Empezar uno», hay una tercera opción, «Novena por una intención», junto al Rosario viviente.
 - Se convoca igual que un Rosario viviente: la intención, para quién (toda la familia, un grupo o personas elegidas), con mi nombre o sin él, y **el día en que empieza** (hoy o un día elegido).
 - [propuesta] Los textos son los de una novena general «por una intención». Cada día lleva una cita y una línea sobre confiar en Dios.
-- A los invitados les llega un aviso: «Ana te invita a una novena 🙏», sin el texto de la intención, como todos los avisos de La capilla.
+- A los invitados les llega un aviso: «Ana te invita a una novena 🙏», sin el texto de la intención, como todos los avisos de La capilla. Si se ofrece por la petición de otra persona, a quien pidió le llega «Ana ofrece una novena por lo que pides 🙏», también con «Solo lo que me piden a mí» (28 dic 2026, A76).
 - Lo demás, como en RU-N03: se unen cuando quieran, suman su intención y se ve cuántos la rezan. Quien la convoca da gracias al terminar, o antes.
 
 ## RU-N05. Textos revisados
