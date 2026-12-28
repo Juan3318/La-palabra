@@ -159,7 +159,19 @@ function rosOtroBoton(v) {
 // Cambia la pantalla actual por otra sin apilar: «atrás» vuelve a donde se estaba antes.
 const rosSustituir = (pantalla, datos, aviso = '') => capSustituir(pantalla, datos, aviso);
 
-const rosRezanContigo = v => v.unidos.nombres.length ? capEl('p', { clase: 'ros-contigo', texto: `Rezan contigo: ${capNombres(v.unidos)}` }) : null;
+// Con más de tres, «Ver a todos» abre la lista por orden de llegada (Juan, 28 dic). Solo quién se ha unido; nunca quién ha rezado.
+function rosRezanContigo(v) {
+  if (!v.unidos.nombres.length) return null;
+  const linea = capEl('p', { clase: 'ros-contigo', texto: `Rezan contigo: ${capNombres(v.unidos)}` });
+  if (!v.unidos.todos) return linea;
+  const lista = capEl('ul', { clase: 'ros-todos', id: 'rosTodos', hidden: '' }, ...v.unidos.todos.map(n => capEl('li', { texto: n })));
+  const b = capEl('button', { type: 'button', clase: 'ros-ver', 'aria-expanded': 'false', 'aria-controls': 'rosTodos', texto: 'Ver a todos', on: () => {
+    lista.hidden = !lista.hidden; b.setAttribute('aria-expanded', String(!lista.hidden));
+    b.textContent = lista.hidden ? 'Ver a todos' : 'Cerrar';
+    linea.textContent = lista.hidden ? `Rezan contigo: ${capNombres(v.unidos)}` : 'Rezan contigo';
+  } });
+  return capEl('div', { clase: 'ros-quienes' }, linea, lista, b);
+}
 
 // Mi misterio, solo para mí: su nombre, con quién lo comparto y su estado.
 function rosMiMisterio(v, m) {
