@@ -270,3 +270,15 @@ describe('la última copia, en «Mi perfil»', () => {
     expect((await pedir(j.cookie, '/api/admin/copia', 'GET', undefined, { ...env, COPIAS: undefined })).datos).toBe(null);
   });
 });
+
+describe('GET /api/salud, para Vigilio', () => {
+  it('la contesta sin sesión y solo dice sí o no', async () => {
+    await capilla(); await hacerCopia(env, new Date());
+    const r = await llamar('/api/salud');
+    expect(r.estado).toBe(200); expect(r.datos).toEqual({ bien: true, copia: true });
+  });
+  it('si la de anoche no se ha hecho, lo dice por la mañana', async () => {
+    await env.DB.prepare("INSERT INTO copia_estado (clave, valor) VALUES ('ultima', ?1) ON CONFLICT (clave) DO UPDATE SET valor = ?1").bind(new Date(Date.now() - 25.6 * 36e5).toISOString()).run();
+    expect((await llamar('/api/salud')).datos).toEqual({ bien: true, copia: false });
+  });
+});

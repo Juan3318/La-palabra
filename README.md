@@ -19,6 +19,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
 | `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en Cloudflare (lapalabradehoy.org). |
+| `.github/workflows/vigilio.yml` y `scripts/vigilio.mjs` | **Vigilio**: tres veces al día, y después de cada publicación, abre la app publicada como un móvil y comprueba la versión, las lecturas y el santo de hoy y de mañana, que La capilla responde (`/api/salud`) y cuántos días quedan de cada cosa. Si hay algo grave, abre una nota (issue) asignada a Juan, que le llega por correo, y la cierra cuando se arregla. No cuenta como visita, no entra en La capilla y no publica. |
 | `wrangler.jsonc` | Configuración de la copia en Cloudflare (`lapalabradehoy.org`). Ver «Dónde se publica». |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
 | `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF que falta (primero el del mes en curso, por si llegó tarde; si no, el del mes siguiente) y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
