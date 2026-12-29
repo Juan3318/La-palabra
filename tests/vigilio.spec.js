@@ -128,7 +128,7 @@ test('Vigilio: las horas valen en invierno, en verano y el día que cambia la ho
 
 test('Vigilio: si no puede preguntar a GitHub, mira; mejor dos veces que ninguna', async () => {
   const { rondaHecha } = await vigilio(), ahora = new Date('2027-01-04T01:07:00Z');
-  const github = (rondas, publicaciones, ok = true) => async u => ({ ok, status: ok ? 200 : 500, json: async () => ({ workflow_runs: u.includes('vigilio.yml') ? rondas : publicaciones }) });
+  const github = (rondas, publicaciones, ok = true) => async u => ({ ok, status: ok ? 200 : 500, json: async () => ({ workflow_runs: !u.includes('branch=main') ? [] : u.includes('vigilio.yml') ? rondas : publicaciones }) });
   const buena = [{ created_at: '2027-01-03T23:09:00Z', conclusion: 'success' }], salio = [{ updated_at: '2027-01-03T10:00:00Z' }];
   expect(await rondaHecha('a/b', 'x', ahora, github(buena, salio))).toBe(true);
   expect(await rondaHecha('a/b', 'x', ahora, github(buena, []))).toBe(false);
@@ -139,6 +139,18 @@ test('Vigilio: si no puede preguntar a GitHub, mira; mejor dos veces que ninguna
   expect(yml.match(/if: steps\.ronda\.outputs\.hecha != 'si'/g)).toHaveLength(4);
   expect(yml.split('id: ronda')[1].split('- uses')[0]).toContain('continue-on-error: true');
   expect(yml.split('id: ronda')[1].split('\n')[1]).toContain("github.event_name == 'schedule'");   // tras publicar o a mano, se mira siempre
+});
+
+test('Vigilio: le dice al proceso «si» solo cuando la ronda está hecha', async ({}, info) => {
+  const fs = require('fs'), { execFileSync } = require('child_process'), salida = info.outputPath('salida'), falso = info.outputPath('github.mjs');
+  const decir = conclusion => {   // un GitHub de mentira: la última ronda es de ahora mismo y la publicación, de hace un día
+    fs.writeFileSync(salida, '');
+    fs.writeFileSync(falso, `globalThis.fetch = async u => ({ ok: true, json: async () => ({ workflow_runs: u.includes('vigilio.yml') ? [{ created_at: new Date().toISOString(), conclusion: '${conclusion}' }] : [{ updated_at: new Date(Date.now() - 864e5).toISOString() }] }) });`);
+    execFileSync(process.execPath, ['--import', url.pathToFileURL(falso).href, path.join(__dirname, '..', 'scripts', 'vigilio.mjs'), 'hecha'], { env: { ...process.env, GITHUB_OUTPUT: salida, GITHUB_REPOSITORY: 'a/b', GITHUB_TOKEN: 'x' } });
+    return fs.readFileSync(salida, 'utf8');
+  };
+  expect(decir('success')).toBe('hecha=si\n');
+  expect(decir('failure')).toBe('hecha=no\n');
 });
 
 test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async () => {
