@@ -23,7 +23,7 @@ import { comprobarOrigen } from './sesion.js';
 import { salud } from './salud.js';
 
 // Cada ruta: método y dirección → función (request, env, jwks, parámetros, ctx).
-const RUTAS = [
+export const RUTAS = [
   ['POST', /^\/api\/entrar$/, (req, env, jwks, _p, ctx) => entrar(req, env, jwks, ctx)],
   ['GET', /^\/api\/salud$/, salud],
   ['GET', /^\/api\/yo$/, yo],

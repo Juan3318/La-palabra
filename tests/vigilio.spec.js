@@ -73,6 +73,19 @@ elif [ "$2" != list ]; then echo "$2 $3 $4"; fi\n`, { mode: 0o755 });
   expect(correr('failure', prueba, mal)).toBe('create --title Vigilio: hay un problema en la app');   // un problema de verdad no se esconde en la nota de una prueba
   expect(correr('success', prueba + problema, '# Todo bien\n')).toBe('close 7 --comment\nclose 8 --comment');
   expect(correr('success', '', '# Todo bien\n')).toBe('');
+  // 29 dic 2026: falló su propio programa y el asunto decía que el problema era de la app
+  const ciego = '9 Vigilio: no ha podido mirar la app\n';
+  expect(correr('failure', '', '')).toBe('create --title Vigilio: no ha podido mirar la app');
+  expect(correr('failure', ciego, '')).toBe('comment 9 --body-file');
+  expect(correr('failure', ciego, mal)).toBe('create --title Vigilio: hay un problema en la app');
+  expect(correr('success', ciego, '# Todo bien\n')).toBe('close 9 --comment');
+});
+
+test('Vigilio: para mirar no depende de descargar nada de Ubuntu, y si el navegador no baja lo intenta otra vez', async () => {
+  const fs = require('fs'), path = require('path');
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'vigilio.yml'), 'utf8');
+  expect(yml).not.toMatch(/run:.*(--with-deps|apt-get)/);
+  expect(yml.match(/playwright install/g)).toHaveLength(2);
 });
 
 test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async () => {
