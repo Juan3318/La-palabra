@@ -126,6 +126,16 @@ describe('lo que llega mientras la tarjeta espera a ser vista (A98)', () => {
   });
 });
 
+describe('el número de quienes te tienen presente', () => {
+  it('cuenta personas, como la tarjeta, aunque una lo haya dicho varios días', async () => {
+    const a = await miembro('ca-np', 'Ana'), b = await miembro('ca-nq', 'Bea');
+    for (const dias of [2, 1, 0]) await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(b.id, a.id, new Date(Date.now() - dias * 864e5).toISOString()).run();
+    const r = await capilla(a);
+    expect(r.presentes.nombres).toEqual(['Bea']);
+    expect(r.numeros.presentes).toBe(1);
+  });
+});
+
 describe('la fecha que manda el móvil al ver la entrada', () => {
   it('si no es una fecha exacta no se guarda: lo que queda mide siempre 24 letras', async () => {
     const a = await miembro('ca-lg', 'Ana'), visto = async () => (await env.DB.prepare('SELECT visto_en FROM usuarios WHERE id = ?').bind(a.id).first()).visto_en;

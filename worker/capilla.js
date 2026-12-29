@@ -46,7 +46,7 @@ export async function entrada(request, env) {
     if (texto !== null) { pregunta = { id: f.id, texto, velas: f.velas, creada_en: f.creada_en }; break; }
   }
   const avisos = await avisosDe(env, usuario, visibles.map(f => f.id));
-  const numeros = { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: presentes.length };
+  const numeros = { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: nombres.length };
   for (const f of visibles) {
     const a = avisos.get(f.id);
     const n = a ? (a.nueva ? 1 : a.nuevas) : 0;
