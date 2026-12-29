@@ -101,7 +101,7 @@ function capNovedades(p) {
 // Corregir lo contado: no vuelve a avisar a nadie.
 function capFormCambiarNovedad(n, art, volver) {
   const id = `capNovEd${n.id}`;
-  const area = capEl('textarea', { id, rows: '4' }); area.value = n.texto;
+  const area = capEl('textarea', { id, rows: '4' }), medias = capMediasEn(`contado:${n.id}`, area, n.texto);
   const ok = capBoton('Guardar', async () => {
     const t = area.value.trim(), largo = [...t].length;
     if (!largo) { capDecir('El texto no puede quedar vacío.', true); area.focus(); return; }
@@ -110,35 +110,38 @@ function capFormCambiarNovedad(n, art, volver) {
     let r = null;
     try { r = await api(`/api/novedades/${n.id}`, { metodo: 'PATCH', cuerpo: { texto: t } }); } catch {}
     ok.disabled = false;
-    if (r && r.estado === 200) { capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
+    if (r && r.estado === 200) { medias.olvidar(); capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir(r && r.estado === 429 ? 'Hoy ya has cambiado muchos textos. Mañana podrás seguir.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
+    capDecir(r && r.estado === 429 ? 'Hoy ya has cambiado muchos textos. Mañana podrás seguir.' : CAP_FALLO_GUARDAR, true);
   }, true);
-  art.replaceChildren(capCampo(id, 'Lo que contaste', area, 'Se corrige sin avisar otra vez a nadie.'),
-    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
+  art.replaceChildren(...[medias.nota, capCampo(id, 'Lo que contaste', area, 'Se corrige sin avisar otra vez a nadie.'),
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
 
 // «Contar cómo va»: unas líneas que se añaden debajo de la petición y avisan a quienes la ven.
+const capContando = new Set();   // peticiones con un envío en camino: aunque se salga y se vuelva, no se cuenta dos veces
 function capFormNovedad(p, hueco, volver) {
-  const area = capEl('textarea', { id: 'capNovedad', rows: '4' });
+  const area = capEl('textarea', { id: 'capNovedad', rows: '4' }), medias = capMediasEn(`contar:${p.id}`, area);
   const ok = capBoton('Contar', async () => {
     const t = area.value.trim(), n = [...t].length;
     if (!n) { capDecir('Escribe cómo va antes de contarlo.', true); area.focus(); return; }
     if (n > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); area.focus(); return; }
-    ok.disabled = true;
+    if (capContando.has(p.id)) { capDecir('Se está enviando. Un momento…'); return; }
+    ok.disabled = true; capContando.add(p.id);
     let r = null;
     try { r = await api(`/api/peticiones/${p.id}/novedades`, { metodo: 'POST', cuerpo: { texto: t } }); } catch {}
-    ok.disabled = false;
+    ok.disabled = false; capContando.delete(p.id);
     if (r && r.estado === 201) {
+      medias.olvidar();
       contar('capilla-novedad');
       capCierre('contar', '');
       return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir(r && r.estado === 429 ? 'Hoy ya has contado muchas veces. Mañana podrás seguir.' : 'No se ha podido enviar. Inténtalo de nuevo.', true);
+    capDecir(r && r.estado === 429 ? 'Hoy ya has contado muchas veces. Mañana podrás seguir.' : CAP_FALLO_ENVIAR, true);
   }, true, 'capNovedadOk');
-  hueco.replaceChildren(capCampo('capNovedad', '¿Cómo va?', area, 'Lo verán las mismas personas que tu petición, y les llegará un aviso.'),
-    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
+  hueco.replaceChildren(...[medias.nota, capCampo('capNovedad', '¿Cómo va?', area, 'Lo verán las mismas personas que tu petición, y les llegará un aviso.'),
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }

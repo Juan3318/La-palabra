@@ -29,10 +29,35 @@ function capBorradorDe(estado) {
   } else if (g) capGuardarBorrador(b);   // caducado o ilegible: se quita del móvil
   return (capBorradores[estado] = b);
 }
+/* Los formularios de una sola caja (contar cómo va, dar gracias en una petición, corregir un texto, la intención de un
+   Rosario o una novena) guardan también lo escrito, cada uno con su clave: «contar:8» (Juan, 29 dic 2026).
+   Al volver, el texto está en su caja y se dice; «Cancelar» o enviarlo lo quita. */
+const CAP_SIGUE = 'Aquí sigue lo que estabas escribiendo.', CAP_FALLO_ENVIAR = 'No se ha podido enviar. Lo que has escrito sigue aquí: inténtalo de nuevo.',
+  CAP_FALLO_GUARDAR = 'No se ha podido guardar. Lo que has escrito sigue aquí: inténtalo de nuevo.';
+function capMedias(clave) {
+  const poner = x => capGuardar(CAP_BORRADORES, Object.keys(x).length ? JSON.stringify(x) : null);
+  const x = capBorradoresGuardados(), n = Object.keys(x).length;
+  for (const k of Object.keys(x)) if (!x[k] || typeof x[k].texto !== 'string' || !(Date.now() - x[k].cuando < CAP_BORRADOR_DIAS * 864e5)) delete x[k];
+  if (Object.keys(x).length < n) poner(x);
+  return {
+    texto: x[clave] ? x[clave].texto : '', anonima: x[clave] ? x[clave].anonima : undefined,
+    guardar(texto, anonima) { const y = capBorradoresGuardados(); if (texto.trim()) y[clave] = { texto, anonima, cuando: Date.now() }; else delete y[clave]; poner(y); },
+    olvidar() { const y = capBorradoresGuardados(); delete y[clave]; poner(y); },
+  };
+}
+// La une a una caja de texto: pone lo que quedó a medias y apunta lo que se escriba. «nota» va encima de la caja.
+// «sinNombre» es la elección guardada, si el formulario la tiene; si se cambia, se avisa con «nombre(true o false)».
+function capMediasEn(clave, area, antes = '', sinNombre) {
+  const m = capMedias(clave); area.value = m.texto || antes;
+  let anonima = m.anonima ?? sinNombre;
+  const apuntar = () => { if (area.value.trim() === antes.trim()) m.olvidar(); else m.guardar(area.value, anonima); };
+  area.addEventListener('input', apuntar);
+  return { olvidar: m.olvidar, nota: m.texto ? capNotaSigue() : null, anonima, nombre: s => { anonima = s; apuntar(); } };
+}
+const capNotaSigue = () => capEl('p', { clase: 'cap-opc-sub cap-sigue-aqui', texto: CAP_SIGUE });
 function capOlvidarBorrador(estado) { capGuardarBorrador({ estado, texto: '' }); delete capBorradores[estado]; }
 // Al darse de baja o cerrar la sesión: en el móvil no queda nada de lo que se estaba escribiendo.
-function capOlvidarBorradores() { capGuardar(CAP_BORRADORES, null); Object.keys(capBorradores).forEach(k => delete capBorradores[k]); capBorrador = null;
-  if (typeof horaBorradores !== 'undefined') Object.keys(horaBorradores).forEach(k => delete horaBorradores[k]); }
+function capOlvidarBorradores() { capGuardar(CAP_BORRADORES, null); Object.keys(capBorradores).forEach(k => delete capBorradores[k]); capBorrador = null; }
 
 // Una casilla o un botón de radio con su texto, del tamaño de un dedo.
 function capOpcion(tipo, nombre, id, texto, marcada, alCambiar, sub) {
@@ -136,7 +161,7 @@ function capPedirPaso1(estado) {
   return [
     capSubCab(capTituloPedir(estado)),
     capEl('p', { clase: 'cap-paso', texto: `Paso 1 de ${capPasos(estado)}` }),
-    b.recuperado ? capEl('p', { clase: 'cap-opc-sub cap-sigue-aqui' }, 'Aquí sigue lo que estabas escribiendo. ',
+    b.recuperado ? capEl('p', { clase: 'cap-opc-sub cap-sigue-aqui' }, `${CAP_SIGUE} `,
       capEl('button', { type: 'button', clase: 'btn link', texto: 'Borrarlo', on: () => { capOlvidarBorrador(estado); capNav.foco = true; pintarCapilla(); } })) : null,
     capCampo('capTexto', { gracias: '¿Por qué das gracias?', pide: '¿Qué traes hoy?' }[estado] || '¿Por qué quieres que recemos?', area, contador),
     estado === 'pide' ? capEl('p', { clase: 'cap-opc-sub', id: 'capGuia', texto: 'Con pocas palabras basta. Por ejemplo: «Por mi hermana, que está pasando un mal momento».' }) : null,

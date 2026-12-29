@@ -108,6 +108,7 @@ const LM = (() => {
       if (sec) sec.lines.push(l);
     }
     closeSec();
+    separarMisas(days);
     for (const d of days) for (const ms of d.masses) {
       ms.sections.forEach((s, k) => {
         if (!s.guessed) return;
@@ -117,6 +118,23 @@ const LM = (() => {
       });
       ms.color = colorFor(ms);
       ms.cycle = (ms.season.match(/Ciclo\s+([ABC])/) || [])[1] || '';
+    }
+    return days;
+  }
+
+  /* Algunos días traen una segunda misa detrás de un letrero («OTRA MISA DE ESTE DÍA: SAN ILDEFONSO, OBISPO», 23 ene 2027),
+     que se colaba en el Evangelio. Aquí se separa. También se aplica a los meses ya guardados en el móvil, que no se vuelven a leer. */
+  const OTRA_MISA = /\s*OTRA MISA DE ESTE DÍA:\s*(.+)$/;
+  function separarMisas(days) {
+    for (const d of days) for (let k = 0; k < d.masses.length; k++) {
+      const ms = d.masses[k], corte = ms.sections.findIndex(s => s.kind === 'prose' && s.body.some(t => OTRA_MISA.test(t)));
+      if (corte < 0 || corte === ms.sections.length - 1) continue;
+      const s = ms.sections[corte], en = s.body.findIndex(t => OTRA_MISA.test(t)), nombre = s.body[en].match(OTRA_MISA)[1].trim();
+      s.body = [...s.body.slice(0, en), s.body[en].replace(OTRA_MISA, '')].filter(Boolean);
+      // El nombre viene en mayúsculas; si la misa del día ya lo dice («… San Ildefonso, obispo, memoria»), se toma de ahí.
+      const igual = ms.celebration.split(/\.\s+/).find(t => t.toUpperCase().startsWith(nombre));
+      const celebration = igual || nombre.toLowerCase().replace(/^[^,]+/, x => x.replace(/[a-záéíóúñü]+/g, (w, i) => i && /^(de|del|la|las|el|los|y|e)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)));
+      d.masses.splice(k + 1, 0, { ...ms, celebration, sections: ms.sections.splice(corte + 1) });
     }
     return days;
   }
@@ -183,7 +201,9 @@ const LM = (() => {
     if (/pentecost|pasión|viernes santo|santa cruz|inocentes/.test(low)) return 'rojo';
     if (sl && !/feria$/.test(sl)) {
       if (/mártir|martir/.test(sl)) return 'rojo';
-      if (/apóstol/.test(sl) && !/juan/.test(sl)) return 'rojo';
+      // Calendario litúrgico de la Conferencia Episcopal 2026-2027: estas fiestas de apóstoles van de blanco; los evangelistas, de rojo
+      if (/conversión de san pablo|cátedra de san pedro|dedicación/.test(sl)) return 'blanco';
+      if (/apóstol|evangelista/.test(sl) && !/juan/.test(sl)) return 'rojo';
       if (/memoria libre/.test(sl) && /adviento|cuaresma/.test(season)) return seasonColor(season, c);
       return 'blanco';
     }
@@ -197,6 +217,8 @@ const LM = (() => {
     return 'verde';
   }
 
+  // Cuatro palabras seguidas en mayúsculas no son texto de una lectura: es un letrero que el lector no ha entendido
+  const LETRERO = /(?:[A-ZÁÉÍÓÚÑ]{2,}[ ,.:;]+){3}[A-ZÁÉÍÓÚÑ]{2,}/;
   function check(days) {
     const warn = [];
     if (!days.length) return ['No se ha reconocido ningún día: el PDF tiene un formato distinto.'];
@@ -213,11 +235,12 @@ const LM = (() => {
       if (!names.includes('Primera lectura')) warn.push(`Día ${dn}: no encuentro la primera lectura.`);
       ms.sections.forEach(s => {
         if (s.unknown) warn.push(`Día ${dn}: sección no reconocida «${s.name}».`);
+        else if (LETRERO.test(s.body.flat().join('\n'))) warn.push(`Día ${dn}: ha quedado un letrero dentro de «${s.name}».`);
         else if (!s.body.length && s.name !== 'Aclamación') warn.push(`Día ${dn}: «${s.name}» está vacía.`);
       });
     });
     return warn;
   }
 
-  return { extract, parse, toLines, check, colorFor };
+  return { extract, parse, toLines, check, colorFor, separarMisas };
 })();
