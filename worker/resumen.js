@@ -102,6 +102,17 @@ export async function cerrarPeriodos(env, ahora = new Date()) {
   for (const tipo of ['semana', 'mes', 'trimestre', 'año']) {
     try { await cerrar(env, tipo, periodoAnterior(tipo, ahora), ahora); } catch (e) { console.warn('cerrar', tipo, e); }
   }
+  try { await olvidarPresentes(env, ahora); } catch (e) { console.warn('olvidar', e); }
+}
+
+// «Te tengo presente»: quién avisó a quién solo hace falta 7 días, y para contar cuántos participan. Con el año cerrado,
+// se borra (Juan, 29 dic, A89). El día 11, cuando ya se ha cerrado también la semana que empieza en un año y acaba en otro.
+// Lo que se pierde: en «ya participaron el periodo anterior» de enero, del primer trimestre y del año, no cuenta quien solo hizo este gesto.
+async function olvidarPresentes(env, ahora) {
+  const { inicio, fin } = periodoAnterior('año', ahora);
+  if (+ahora < Date.parse(madridAUtc(fin)) + 10 * 864e5) return;
+  if (!await env.DB.prepare("SELECT 1 FROM resumen_periodo WHERE tipo = 'año' AND inicio = ?").bind(inicio).first()) return;
+  await env.DB.prepare('DELETE FROM presentes WHERE creado_en < ?').bind(madridAUtc(fin)).run();
 }
 
 /* ---------- datos del panel (GET /api/admin/panel) ---------- */

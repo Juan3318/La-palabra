@@ -309,6 +309,30 @@ describe('rezar y cerrar', () => {
   });
 });
 
+describe('al terminar, no queda quién se quedó un misterio sin rezar (A89)', () => {
+  const cogidos = async id => (await env.DB.prepare('SELECT numero, usuario_id FROM rosario_misterios WHERE rosario_id = ? ORDER BY numero').bind(id).all()).results;
+  it('al cerrarse, por plazo o completo, solo queda lo rezado', async () => {
+    const a = await miembro('ru-q1', 'Ana'), b = await miembro('ru-q2', 'Luis');
+    const { id } = (await convocar(a)).datos;
+    await unirse(b, id); await rezar(b, id, 2);
+    expect(await cogidos(id)).toHaveLength(2);
+    await cerrarRosario(noche, id);
+    expect(await cogidos(id)).toEqual([{ numero: 2, usuario_id: b.id }]);
+    expect((await ver(a, id)).datos).toMatchObject({ abierto: false, rezados: [2] });
+  });
+  it('si no rezó nadie, no queda ninguno; y los que ya estaban cerrados también se limpian', async () => {
+    const a = await miembro('ru-q3', 'Ana'), c = await miembro('ru-q4', 'Eva');
+    const uno = (await convocar(a)).datos.id, dos = (await convocar(c)).datos.id;
+    await cerrarRosario(noche, uno); expect(await cogidos(uno)).toEqual([]);
+    await poner(dos, 'cerrado_en = ?', new Date().toISOString()); expect(await cogidos(dos)).toHaveLength(1);
+    await cerrarVencidos(noche); expect(await cogidos(dos)).toEqual([]);
+  });
+  it('los que siguen abiertos no se tocan', async () => {
+    const a = await miembro('ru-q5', 'Ana'), { id } = (await convocar(a)).datos;
+    await cerrarVencidos(noche); expect(await cogidos(id)).toHaveLength(1);
+  });
+});
+
 const poned = (m, id, cuerpo) => pedir(`/api/rosarios/${id}/intencion`, m, 'PUT', cuerpo);
 const quitar = (m, id) => pedir(`/api/rosarios/${id}/intencion`, m, 'DELETE');
 

@@ -286,12 +286,16 @@ export async function rezado(request, env, _jwks, [id], ctx) {
   return responderVista(env, r.id, usuario.id);
 }
 
+// Terminado el Rosario, quién se quedó un misterio sin rezarlo ya no sirve para nada, y aquí nunca se señala quién falta: no se guarda (Juan, 29 dic, A89).
+const sinRezar = env => env.DB.prepare('DELETE FROM rosario_misterios WHERE rezado_en IS NULL AND rosario_id IN (SELECT id FROM rosarios WHERE cerrado_en IS NOT NULL)');
+
 // Cierra el Rosario una sola vez y avisa a todos los unidos de lo rezado (nunca de lo que falta; con 0, sin aviso).
 // Si lo ofreció otra persona, quien pidió también lo sabe, aunque no se haya unido, con sus propias palabras (Juan, 28 dic, A76).
 export async function cerrarRosario(env, rosarioId, ctx) {
   const r = await env.DB.prepare('UPDATE rosarios SET cerrado_en = ? WHERE id = ? AND cerrado_en IS NULL RETURNING id, n_misterios, de_otro, peticion_id')
     .bind(new Date().toISOString(), rosarioId).first();
   if (!r) return false;
+  await sinRezar(env).run();
   const { n } = await env.DB.prepare('SELECT COUNT(DISTINCT numero) AS n FROM rosario_misterios WHERE rosario_id = ? AND rezado_en IS NOT NULL').bind(r.id).first();
   if (!n) return true;
   const cuerpo = n === r.n_misterios ? `¡Rosario completo! Entre todos habéis rezado los ${n} misterios 📿`
@@ -308,6 +312,7 @@ export async function cerrarRosario(env, rosarioId, ctx) {
 export async function cerrarVencidos(env) {
   const { results } = await env.DB.prepare('SELECT id FROM rosarios WHERE cerrado_en IS NULL AND cierre_en <= ?').bind(new Date().toISOString()).all();
   for (const r of results) await cerrarRosario(env, r.id);
+  await sinRezar(env).run();   // los cerrados antes de esta norma, y quien se uniera justo al cerrarse
 }
 
 /* ---------- la intención de cada uno ---------- */

@@ -233,3 +233,23 @@ describe('datos del panel (solo el administrador, solo totales)', () => {
     expect(r.datos.semanas.every(s => /^\d{4}-\d{2}-\d{2}$/.test(s.inicio) && Number.isInteger(s.peticiones))).toBe(true);
   });
 });
+
+describe('«Te tengo presente», al cerrar el año (A89)', () => {
+  it('se borran los del año cerrado, el 11 de enero, y nunca antes de guardar la cifra del año', async () => {
+    const a = await miembro('g-res-p1', 'Ana'), b = await miembro('g-res-p2', 'Blas');
+    await env.DB.prepare('DELETE FROM presentes').run();
+    for (const f of ['2030-06-01T10:00:00.000Z', '2030-12-31T22:59:00.000Z', '2030-12-31T23:01:00.000Z', '2031-01-05T10:00:00.000Z'])
+      await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(a.id, b.id, f).run();
+    const quedan = async () => (await env.DB.prepare('SELECT creado_en FROM presentes ORDER BY creado_en').all()).results.map(x => x.creado_en.slice(0, 16));
+    await cerrarPeriodos(env, new Date('2031-01-10T03:17:00Z')); expect(await quedan()).toHaveLength(4);   // la primera semana del año aún los necesita
+    await cerrarPeriodos(env, new Date('2031-01-11T03:17:00Z')); expect(await quedan()).toEqual(['2030-12-31T23:01', '2031-01-05T10:00']);   // las 00:01 en Madrid ya es 2031
+    expect((await env.DB.prepare("SELECT activos FROM resumen_periodo WHERE tipo = 'año' AND inicio = '2030-01-01'").first()).activos).toBe(1);
+  });
+
+  it('si el año no se ha podido cerrar, no se borra nada', async () => {
+    await env.DB.prepare("INSERT INTO presentes (de_id, a_id, creado_en) SELECT MIN(id), MAX(id), '2032-05-01T10:00:00.000Z' FROM usuarios").run();
+    const roto = { DB: { prepare: q => { if (q.includes('INTO resumen_periodo')) throw new Error('no'); return env.DB.prepare(q); } } };
+    await cerrarPeriodos(roto, new Date('2033-01-20T03:17:00Z'));
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM presentes WHERE creado_en LIKE '2032%'").first()).n).toBe(1);
+  });
+});
