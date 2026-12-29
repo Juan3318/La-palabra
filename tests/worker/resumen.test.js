@@ -252,4 +252,31 @@ describe('«Te tengo presente», al cerrar el año (A89)', () => {
     await cerrarPeriodos(roto, new Date('2033-01-20T03:17:00Z'));
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM presentes WHERE creado_en LIKE '2032%'").first()).n).toBe(1);
   });
+
+  it('si falta cerrar diciembre o el trimestre, espera; a los 45 días ya no se podrían cerrar y se borra', async () => {
+    const quedan = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM presentes WHERE creado_en LIKE '2034%'").first()).n;
+    await env.DB.prepare("INSERT INTO presentes (de_id, a_id, creado_en) SELECT MIN(id), MAX(id), '2034-12-30T10:00:00.000Z' FROM usuarios").run();
+    for (const [tipo, inicio] of [['mes', '2034-12-01'], ['trimestre', '2034-10-01']]) {
+      const roto = { DB: { prepare: q => { const s = env.DB.prepare(q); return !q.includes('INTO resumen_periodo') ? s : { bind: (...v) => { if (v[0] === tipo) throw new Error('no'); return s.bind(...v); } }; } } };
+      await env.DB.prepare("DELETE FROM resumen_periodo WHERE inicio >= '2034-01-01'").run();
+      await cerrarPeriodos(roto, new Date('2035-01-12T03:17:00Z')); expect(await quedan(), tipo).toBe(1);
+    }
+    await env.DB.prepare("DELETE FROM resumen_periodo WHERE tipo = 'mes' AND inicio = '2034-12-01'").run();
+    await cerrarPeriodos(env, new Date('2035-02-20T03:17:00Z')); expect(await quedan()).toBe(0);
+  });
+
+  it('la semana que cruza el año también se espera', async () => {
+    await env.DB.prepare("INSERT INTO presentes (de_id, a_id, creado_en) SELECT MIN(id), MAX(id), '2035-12-31T10:00:00.000Z' FROM usuarios").run();
+    const quedan = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM presentes WHERE creado_en LIKE '2035-12%'").first()).n;
+    const roto = { DB: { prepare: q => { const s = env.DB.prepare(q); return !q.includes('INTO resumen_periodo') ? s : { bind: (...v) => { if (v[0] === 'semana') throw new Error('no'); return s.bind(...v); } }; } } };
+    await cerrarPeriodos(roto, new Date('2036-01-12T03:17:00Z')); expect(await quedan()).toBe(1);   // 31 dic 2035 es lunes: esa semana acaba el 7 de enero
+    await cerrarPeriodos(env, new Date('2036-01-12T03:17:00Z')); expect(await quedan()).toBe(0);
+  });
+
+  it('un mes ya cerrado da la cifra guardada también en «a medida»', async () => {
+    const jefe = await miembro('g-res-pj', 'Jefe'); await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(jefe.id).run();
+    await env.DB.prepare("INSERT OR REPLACE INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, repiten, calculado_en) VALUES ('mes', '2025-03-01', '2025-04-01', 9, 9, 0, 0, 5, 'x')").run();
+    const r = await llamar('/api/admin/panel?desde=2025-03-01&hasta=2025-04-01', { cookie: jefe.cookie });
+    expect(JSON.stringify(r.datos)).toContain('"activos":9');
+  });
 });

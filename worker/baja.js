@@ -16,8 +16,8 @@ export async function darmeDeBaja(request, env, _jwks, _p, ctx) {
   // Solo cuenta como baja quien ya era miembro; retirar una solicitud no es una baja.
   const total = usuario.estado === 'aprobado' ? [sumarSql(env, 'bajas')] : [];
   const decirHoras = await alDarseDeBaja(env, usuario.id);
-  await borrarAnotando(env, 'usuario', usuario.id, 0, () => [borrarColaDeAutor(env, usuario.id), env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(usuario.id), ...avisos, ...total]);
-  await despues(ctx, decirHoras());
+  const [, { meta }] = await borrarAnotando(env, 'usuario', usuario.id, 0, () => [borrarColaDeAutor(env, usuario.id), env.DB.prepare('DELETE FROM usuarios WHERE id = ?').bind(usuario.id), ...avisos, ...total]);
+  if (meta.changes) await despues(ctx, decirHoras());   // con dos bajas a la vez, avisa la que borra
   if (usuario.estado === 'aprobado' && usuario.es_admin !== 1) await despues(ctx, avisarBaja(env, usuario.nombre));
   return json(null, 204, { 'Set-Cookie': cookieCaducada() });
 }

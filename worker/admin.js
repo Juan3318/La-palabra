@@ -1,13 +1,12 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
 import { sumarSql, datosPanel } from './resumen.js';
-import { borrarColaDeAutor, despues } from './avisos.js';
 import { alDarseDeBaja } from './horas.js';
 import { borrarAnotando } from './borrados.js';
 import { estadoCopia } from './copia.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
-import { avisarPaso, despues } from './avisos.js';
+import { avisarPaso, borrarColaDeAutor, despues } from './avisos.js';
 
 // Los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto. También cada hora (index.js).
 export const limpiarAvisosAdmin = env => env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?')

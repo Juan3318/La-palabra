@@ -164,6 +164,20 @@ describe('Rosario a una hora', () => {
       expect(await avisos(c)).toEqual([]);   // quien no se había unido no recibe nada
     });
 
+  it('la baja se hace aunque falle el aviso, y dos bajas a la vez avisan una sola vez', async () => {
+    const a = await miembro('ho-f1', 'Ana'), b = await miembro('ho-f2', 'Luis'), c = await miembro('ho-f3', 'Eva'), d = await miembro('ho-f4', 'Rut');
+    const sinHoras = new Proxy(env.DB, { get: (t, k) => k !== 'prepare' ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : q => { if (q.includes('SELECT h.*')) throw new Error('roto'); return t.prepare(q); } });
+    for (const [quien, ruta, m] of [[a, '/api/yo', a], [d, `/api/admin/miembros/${d.id}`, await jefe('f')]]) {
+      await convocar(quien);
+      expect((await llamar(ruta, { metodo: 'DELETE', cookie: m.cookie, entorno: { ...noche, DB: sinHoras } })).estado).toBe(204);
+      expect(await env.DB.prepare('SELECT 1 FROM usuarios WHERE id = ?').bind(quien.id).first()).toBe(null);
+    }
+    const { id } = (await convocar(c)).datos;
+    await pedir(`/api/horas/${id}/unirse`, b, 'POST', {});
+    await Promise.all([pedir('/api/yo', c, 'DELETE'), pedir('/api/yo', c, 'DELETE')]);
+    expect((await avisos(b)).filter(x => x.cuerpo.startsWith('No habrá'))).toHaveLength(1);
+  });
+
   it('sin su nombre, quien convoca no aparece en ningún sitio', async () => {
     const a = await miembro('ho-a11', 'Ana'), b = await miembro('ho-b11', 'Luis');
     const { id } = (await convocar(a, { anonima: true })).datos;

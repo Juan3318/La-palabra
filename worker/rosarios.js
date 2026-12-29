@@ -279,8 +279,9 @@ export async function rezado(request, env, _jwks, [id], ctx) {
     if (!ofrecido(r)) return error('no-tuyo', 400);
     await asignar(env, r, c.numero, usuario.id);
   }
-  await env.DB.prepare('UPDATE rosario_misterios SET rezado_en = ? WHERE rosario_id = ? AND numero = ? AND usuario_id = ? AND rezado_en IS NULL')
-    .bind(new Date().toISOString(), r.id, c.numero, usuario.id).run();
+  // Si el Rosario se cierra en este instante, su fila ya no está (sinRezar): se vuelve a crear, para que lo rezado cuente siempre.
+  await env.DB.prepare(`INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en, rezado_en) SELECT id, ?2, ?3, ?4, ?4 FROM rosarios WHERE id = ?1
+    ON CONFLICT DO UPDATE SET rezado_en = ?4 WHERE rezado_en IS NULL`).bind(r.id, c.numero, usuario.id, new Date().toISOString()).run();
   if (p.autor_id !== usuario.id) await encenderVelaDe(env, p, usuario, ctx);
   if ((await estado(env, r)).every(m => m.rezado)) await cerrarRosario(env, r.id, ctx);
   return responderVista(env, r.id, usuario.id);

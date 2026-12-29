@@ -327,6 +327,15 @@ describe('al terminar, no queda quién se quedó un misterio sin rezar (A89)', (
     await poner(dos, 'cerrado_en = ?', new Date().toISOString()); expect(await cogidos(dos)).toHaveLength(1);
     await cerrarVencidos(noche); expect(await cogidos(dos)).toEqual([]);
   });
+  it('si el Rosario se cierra justo mientras alguien marca el suyo como rezado, su misterio cuenta', async () => {
+    const a = await miembro('ru-q6', 'Ana'), b = await miembro('ru-q7', 'Luis'), { id } = (await convocar(a)).datos;
+    await unirse(b, id);
+    const DB = new Proxy(env.DB, { get: (t, k) => k !== 'prepare' ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : q => !q.includes('SET rezado_en') ? t.prepare(q)
+      : { bind: (...v) => ({ run: async () => { await cerrarRosario(noche, id); return t.prepare(q).bind(...v).run(); } }) } });
+    const r = await llamar(`/api/rosarios/${id}/rezado`, { metodo: 'POST', cookie: b.cookie, cuerpo: { numero: 2 }, entorno: { ...noche, DB } });
+    expect(r.estado).toBe(200); expect(r.datos.rezados).toEqual([2]);
+    expect(await cogidos(id)).toEqual([{ numero: 2, usuario_id: b.id }]);
+  });
   it('los que siguen abiertos no se tocan', async () => {
     const a = await miembro('ru-q5', 'Ana'), { id } = (await convocar(a)).datos;
     await cerrarVencidos(noche); expect(await cogidos(id)).toHaveLength(1);
