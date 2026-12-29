@@ -199,6 +199,16 @@ export async function alQuitar(env, h, yo, destino) {
   };
 }
 
+// Antes de una baja: los Rosarios que convocó y aún no han empezado. Los unidos lo sabrán, sin nombre ni motivo (Juan, 29 dic, A80).
+// Si algo falla, la baja sigue adelante sin aviso: irse no puede depender de esto.
+export async function alDarseDeBaja(env, uid) {
+  try {
+    const { results } = await env.DB.prepare('SELECT h.* FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.autor_id = ? AND h.cerrado_en IS NULL').bind(uid).all();
+    const decir = await Promise.all(results.map(h => alQuitar(env, h, uid, 'capilla')));
+    return () => Promise.all(decir.map(d => d())).catch(e => console.warn('horas baja', e && e.message));
+  } catch (e) { console.warn('horas baja', e && e.message); return async () => {}; }
+}
+
 // DELETE /api/horas/:id: quien convoca lo quita antes de la hora. La petición sigue.
 export async function quitar(request, env, _jwks, [id], ctx) {
   const x = await preparar(request, env, id, ['antes']);

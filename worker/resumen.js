@@ -102,13 +102,27 @@ export async function cerrarPeriodos(env, ahora = new Date()) {
   for (const tipo of ['semana', 'mes', 'trimestre', 'año']) {
     try { await cerrar(env, tipo, periodoAnterior(tipo, ahora), ahora); } catch (e) { console.warn('cerrar', tipo, e); }
   }
+  try { await olvidarPresentes(env, ahora); } catch (e) { console.warn('olvidar', e); }
+}
+
+// «Te tengo presente»: quién avisó a quién solo hace falta 7 días, y para contar cuántos participan. Con el año cerrado,
+// se borra (Juan, 29 dic, A89). El día 11, cuando ya se ha cerrado también la semana que empieza en un año y acaba en otro.
+// Lo que se pierde: en «ya participaron el periodo anterior» de enero, del primer trimestre y del año, no cuenta quien solo hizo este gesto.
+async function olvidarPresentes(env, ahora) {
+  const { inicio, fin } = periodoAnterior('año', ahora);
+  if (+ahora < Date.parse(madridAUtc(fin)) + 10 * 864e5) return;
+  const y = +fin.slice(0, 4), lunes = texto(y, 1, -(new Date(Date.UTC(y, 0, 0)).getUTCDay() + 6) % 7);   // la semana del 31 de diciembre
+  const { results } = await env.DB.prepare(`SELECT tipo FROM resumen_periodo WHERE (tipo = 'año' AND inicio = ?) OR (tipo = 'trimestre' AND inicio = ?)
+    OR (tipo = 'mes' AND inicio = ?) OR (tipo = 'semana' AND inicio = ?)`).bind(inicio, texto(y - 1, 10, 1), texto(y - 1, 12, 1), lunes).all();
+  // Todas las cifras que usan esos datos, guardadas. Pasados 91 días (el 1 o 2 de abril) basta con la del año: las que falten ya no se van a cerrar.
+  if (!results.some(r => r.tipo === 'año') || (results.length < 4 && +ahora < Date.parse(madridAUtc(fin)) + 91 * 864e5)) return;
+  await env.DB.prepare('DELETE FROM presentes WHERE creado_en < ?').bind(madridAUtc(fin)).run();
 }
 
 /* ---------- datos del panel (GET /api/admin/panel) ---------- */
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const valida = d => FECHA.test(d || '') && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
 const dias = (a, b) => (Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5;
-const TIPOS = new Set(['semana', 'mes', 'trimestre', 'año']);
 const POCO = v => (typeof v === 'number' && v < 3 ? 'menos-de-3' : v);   // cifras de personas: nunca por debajo de 3
 
 // Las cifras delicadas (cuántas personas, altas, bajas, sin nombre…) solo se dan por meses, trimestres y años ya
@@ -120,7 +134,7 @@ export function mesesCerrados(desde, hasta, hoy = hoyMadrid()) {
   return [1, 3, 12].some(n => (m - 1) % n === 0 && hasta === texto(y, m + n, 1));
 }
 
-async function totales(env, tipo, desde, hasta) {
+async function totales(env, desde, hasta) {
   const cerrado = mesesCerrados(desde, hasta), delicada = v => (cerrado && v != null ? POCO(v) : null);
   const suma = await env.DB.prepare(`SELECT COALESCE(SUM(peticiones),0) peticiones, COALESCE(SUM(gracias),0) gracias, COALESCE(SUM(respuestas),0) respuestas,
       COALESCE(SUM(velas),0) velas, COALESCE(SUM(presentes),0) presentes, COALESCE(SUM(solicitudes),0) solicitudes,
@@ -129,7 +143,7 @@ async function totales(env, tipo, desde, hasta) {
       COALESCE(SUM(novedades),0) novedades, COALESCE(SUM(reacciones),0) reacciones,
       COALESCE(SUM(rosarios),0) rosarios, COALESCE(SUM(novenas),0) novenas FROM resumen_dia WHERE dia >= ? AND dia < ?`).bind(desde, hasta).first();
   // Lo del periodo entero: el guardado si el periodo natural ya se cerró; si no, calculado ahora.
-  let p = tipo ? await env.DB.prepare('SELECT activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso FROM resumen_periodo WHERE tipo = ? AND inicio = ? AND fin = ?').bind(tipo, desde, hasta).first() : null;
+  let p = await env.DB.prepare('SELECT activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, dias_respuesta, con_3_personas, repiten, horas_paso FROM resumen_periodo WHERE inicio = ? AND fin = ?').bind(desde, hasta).first();
   if (!p) p = await calcularPeriodo(env, desde, hasta);
   return { desde, hasta, ...suma, altas: delicada(suma.altas), bajas: delicada(suma.bajas), solicitudes: delicada(suma.solicitudes),
     anonimas: delicada(suma.anonimas), retiradas: delicada(suma.retiradas),
@@ -141,7 +155,6 @@ async function totales(env, tipo, desde, hasta) {
 
 export async function datosPanel(env, q) {
   const { desde, hasta, cdesde, chasta } = q;
-  const tipo = TIPOS.has(q.tipo) ? q.tipo : null;
   if (!valida(desde) || !valida(hasta) || dias(desde, hasta) < 7 || dias(desde, hasta) > 3700) return { error: 'periodo' };
   const compara = cdesde || chasta;
   if (compara && (!valida(cdesde) || !valida(chasta) || dias(cdesde, chasta) < 7 || dias(cdesde, chasta) > 3700)) return { error: 'periodo' };
@@ -157,8 +170,8 @@ export async function datosPanel(env, q) {
   }
   const primero = await env.DB.prepare('SELECT MIN(dia) d FROM resumen_dia').first();
   return {
-    actual: await totales(env, tipo, desde, hasta),
-    antes: compara ? await totales(env, tipo, cdesde, chasta) : null,
+    actual: await totales(env, desde, hasta),
+    antes: compara ? await totales(env, cdesde, chasta) : null,
     semanas,
     datos_desde: primero.d || hoyMadrid(),
   };

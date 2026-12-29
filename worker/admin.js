@@ -1,12 +1,12 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
 import { sumarSql, datosPanel } from './resumen.js';
-import { borrarColaDeAutor } from './avisos.js';
+import { alDarseDeBaja } from './horas.js';
 import { borrarAnotando } from './borrados.js';
 import { estadoCopia } from './copia.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
-import { avisarPaso, despues } from './avisos.js';
+import { avisarPaso, borrarColaDeAutor, despues } from './avisos.js';
 
 // Los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto. También cada hora (index.js).
 export const limpiarAvisosAdmin = env => env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?')
@@ -70,13 +70,14 @@ export async function miembros(request, env) {
 }
 
 // DELETE /api/admin/miembros/:id
-export async function darDeBaja(request, env, _jwks, [id]) {
+export async function darDeBaja(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (Number(id) === usuario.id) return error('eres-tu', 400);
   if (!await env.DB.prepare("SELECT 1 FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).first()) return error('no-existe', 404);
+  const decirHoras = await alDarseDeBaja(env, Number(id));
   const [, { meta }] = await borrarAnotando(env, 'usuario', Number(id), 0, () => [borrarColaDeAutor(env, Number(id)), env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id))]);
-  if (meta.changes) await sumarSql(env, 'bajas').run().catch(() => {});
+  if (meta.changes) { await despues(ctx, decirHoras()); await sumarSql(env, 'bajas').run().catch(() => {}); }
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
 

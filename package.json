@@ -4,7 +4,8 @@
   "description": "Pruebas automáticas de La Palabra de hoy y dependencias del servidor de la comunidad (worker/). La app (js/) no necesita instalar nada.",
   "scripts": {
     "test": "playwright test",
-    "test:worker": "vitest run"
+    "test:worker": "npm run empaqueta && vitest run",
+    "empaqueta": "esbuild worker/index.js --bundle --format=esm --external:cloudflare:* --outfile=/dev/null --log-level=error"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
