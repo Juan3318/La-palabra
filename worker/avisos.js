@@ -228,10 +228,14 @@ export async function avisarNovedad(env, peticionId) {
   return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
 }
 
+// Hasta cuándo tiene que ser el último aviso de vela para que salga otro. De noche no hay espera: nada suena, y a las
+// 8:00 sale un solo aviso que tiene que nombrar a todos los que han acompañado (A98).
+const sinRepetirDesde = env => new Date(Date.now() - (deNoche(env) ? 0 : ESPERA_VELAS)).toISOString();
+
 // Una vela por lo de otro («quien» es la persona, { id, nombre }): al autor, como mucho una vez cada 3 horas por petición.
 export async function avisarVela(env, peticionId, quien) {
-  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
-  const p = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ? WHERE id = ? AND (vela_avisada_en IS NULL OR vela_avisada_en < ?) RETURNING autor_id`)
+  const desde = sinRepetirDesde(env);
+  const p = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ? WHERE id = ? AND (vela_avisada_en IS NULL OR vela_avisada_en <= ?) RETURNING autor_id`)
     .bind(new Date().toISOString(), peticionId, desde).first();
   if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', de: quien.id, cuerpo: quien.nombre + VELA, destino: `detalle:${peticionId}` }]);
 }
@@ -240,9 +244,9 @@ export async function avisarVela(env, peticionId, quien) {
 // y con la misma espera entre avisos de vela que una vela normal. Pocas consultas, sea cual sea el número de velas.
 export async function avisarVelas(env, ids, quien) {
   if (!ids.length) return;
-  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
+  const desde = sinRepetirDesde(env);
   const { results } = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ?1 WHERE id IN (SELECT value FROM json_each(?2))
-    AND (vela_avisada_en IS NULL OR vela_avisada_en < ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
+    AND (vela_avisada_en IS NULL OR vela_avisada_en <= ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
   const porAutor = new Map();
   for (const r of results) porAutor.set(r.autor_id, [...(porAutor.get(r.autor_id) || []), r.id]);
   return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', de: quien.id, cuerpo: quien.nombre + VELA,

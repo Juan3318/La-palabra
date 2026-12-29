@@ -279,10 +279,8 @@ describe('a las 8:00, si lo que esperaba era compañía, el aviso dice de quién
     await deNoche('/api/presente', luis, { a: a.id }); await deNoche(`/api/peticiones/${id}/vela`, luis);
     expect(await amanece(e)).toEqual([['Luis te ha acompañado esta noche en su oración ❤️', 'capilla']]);
     llegados = [];
-    await env.DB.prepare('UPDATE peticiones SET vela_avisada_en = NULL WHERE id = ?').bind(id).run();
     const eva = await miembro('g-av-n6', 'Eva'), pablo = await miembro('g-av-n7', 'Pablo');
     await deNoche(`/api/peticiones/${id}/vela`, eva);
-    await env.DB.prepare('UPDATE peticiones SET vela_avisada_en = NULL WHERE id = ?').bind(id).run();
     await deNoche(`/api/peticiones/${id}/vela`, pablo);
     expect(await amanece(e)).toEqual([['Eva y Pablo te han acompañado esta noche en su oración ❤️', `detalle:${id}`]]);
   });
