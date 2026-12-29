@@ -110,12 +110,12 @@ function nvIntenciones(v, repintar) {
     capDecir('No se ha podido. Inténtalo de nuevo.', true);
   }
   function formulario(x) {
-    const area = capEl('textarea', { id: 'nvIntTexto', rows: '3', maxlength: '280' }); area.value = x ? x.texto : '';
-    let anonima = x ? !x.autor : false;
+    const area = capEl('textarea', { id: 'nvIntTexto', rows: '3', maxlength: '280' }), medias = capMediasEn(`novena:${v.clave}`, area, x ? x.texto : '', x ? !x.autor : false);
+    let anonima = medias.anonima;
     // Como en el Rosario: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
     const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'nvAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en esta novena, alguien podría imaginarlo.' });
     aviso.hidden = !anonima;
-    const sinNombre = capOpcion('checkbox', 'nvAnon', 'nvAnon', 'Sin mi nombre', anonima, s => { anonima = s; aviso.hidden = !s; });
+    const sinNombre = capOpcion('checkbox', 'nvAnon', 'nvAnon', 'Sin mi nombre', anonima, s => { anonima = s; medias.nombre(s); aviso.hidden = !s; });
     sinNombre.querySelector('input').setAttribute('aria-describedby', 'nvAvisoAnon');
     const guardar = capBoton('Guardar', async () => {
       const texto = area.value.trim();
@@ -125,13 +125,13 @@ function nvIntenciones(v, repintar) {
       let r = null;
       try { r = await api(`/api/novenas/${v.clave}/intencion`, { metodo: 'PUT', cuerpo: { texto, anonima } }); } catch {}
       guardar.disabled = false;
-      if (r && r.estado === 200) { repintar(r.datos); return; }
+      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
-      capDecir(r ? 'No se ha podido guardar. Inténtalo de nuevo.' : 'Sin conexión. Tu intención sigue aquí.', true);
+      capDecir(CAP_FALLO_GUARDAR, true);
     });
-    const form = capEl('div', { clase: 'nv-form' }, capCampo('nvIntTexto', 'Tu intención', area),
+    const form = capEl('div', { clase: 'nv-form' }, medias.nota, capCampo('nvIntTexto', 'Tu intención', area),
       sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso),
-      capEl('div', { clase: 'cap-pie-btns' }, guardar, capBoton('Cancelar', () => repintar(v), false)));
+      capEl('div', { clase: 'cap-pie-btns' }, guardar, capBoton('Cancelar', () => { medias.olvidar(); repintar(v); }, false)));
     caja.replaceChildren(caja.firstChild, form);
     area.focus();
   }

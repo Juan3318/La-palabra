@@ -381,7 +381,7 @@ function capMiPeticion(p) {
   return { acciones: p.estado === 'pide' && !p.reposo ? hueco : null, velas, retirar: p.pregunta ? null : retirar };
 }
 function capFormGracias(p, hueco, volver) {
-  const area = capEl('textarea', { id: 'capRespuesta', rows: '3' });
+  const area = capEl('textarea', { id: 'capRespuesta', rows: '3' }), medias = capMediasEn(`gracias:${p.id}`, area);
   const ok = capBoton('Dar gracias', async () => {
     const t = area.value.trim();
     if ([...t].length > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); return; }
@@ -390,6 +390,7 @@ function capFormGracias(p, hueco, volver) {
     try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: t ? { respuesta: t } : {} }); } catch {}
     ok.disabled = false;
     if (r && (r.estado === 200 || r.estado === 409)) {
+      medias.olvidar();
       if (r.estado === 200) contar('capilla-respuesta');
       // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
       // Solo se habla de «la familia» si la petición era para toda la familia.
@@ -398,14 +399,14 @@ function capFormGracias(p, hueco, volver) {
       return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
+    capDecir(CAP_FALLO_GUARDAR, true);
   }, true, 'capGraciasOk');
-  hueco.replaceChildren(capCampo('capRespuesta', '¿Quieres contar qué ha pasado? (si quieres)', area),
-    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Ahora no', volver, false)));
+  hueco.replaceChildren(...[medias.nota, capCampo('capRespuesta', '¿Quieres contar qué ha pasado? (si quieres)', area),
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Ahora no', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
 function capFormCambiar(p, hueco, volver) {
-  const area = capEl('textarea', { id: 'capNuevoTexto', rows: '5' }); area.value = p.texto;
+  const area = capEl('textarea', { id: 'capNuevoTexto', rows: '5' }), medias = capMediasEn(`texto:${p.id}`, area, p.texto);
   const ok = capBoton('Guardar el texto', async () => {
     const t = area.value.trim(), n = [...t].length;
     if (!n) { capDecir('El texto no puede quedar vacío.', true); return; }
@@ -414,11 +415,11 @@ function capFormCambiar(p, hueco, volver) {
     let r = null;
     try { r = await api(`/api/peticiones/${p.id}`, { metodo: 'PATCH', cuerpo: { texto: t } }); } catch {}
     ok.disabled = false;
-    if (r && r.estado === 200) { capNav.aviso = 'Texto cambiado.'; capNav.foco = true; pintarCapilla(); return; }
+    if (r && r.estado === 200) { medias.olvidar(); capNav.aviso = 'Texto cambiado.'; capNav.foco = true; pintarCapilla(); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
+    capDecir(CAP_FALLO_GUARDAR, true);
   }, true, 'capCambiarOk');
-  hueco.replaceChildren(capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
+  hueco.replaceChildren(...[medias.nota, capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
 // alRetirar: qué hacer después, en lugar de volver atrás (en la entrada no hay adónde volver).

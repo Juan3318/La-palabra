@@ -130,7 +130,7 @@ function rosPintar(v, cab, hueco, op = {}) {
   if (v.abierto && v.unido && !v.completo && v.mis.length && v.mis.every(m => m.rezado)) nodos.push(rosOtroBoton(v));
   if (typeof rosConvoca === 'function' && v.mio) nodos.push(rosConvoca(v, cab, hueco));
   nodos.push(rosPorQue(v.intenciones));
-  nodos.push(rosMiIntencion(v, cab, hueco, op.ofrecer));
+  nodos.push(rosMiIntencion(v, cab, hueco, op.ofrecer, { clave: `rosario:${v.id}` }));
   hueco.replaceChildren(...nodos.filter(Boolean));
 }
 
@@ -328,9 +328,14 @@ function rosRezadoCierre(v, hueco) {
 /* ---------- mi intención ----------
    Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
    El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
-function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', borrador = {} } = {}) {
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', borrador = {}, clave = null } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
+  // Con «clave», lo escrito se guarda también en el móvil (capMedias), para que no se pierda al dar «atrás».
+  const medias = clave ? capMedias(clave) : null;
+  if (medias && medias.texto) borrador = { texto: medias.texto, anonima: medias.anonima };
+  let recuperado = !!(medias && medias.texto);
+  const apuntar = () => { if (medias) { if (borrador.texto) medias.guardar(borrador.texto, borrador.anonima); else medias.olvidar(); } };
   const caja = capEl('section', { clase: 'ros-mia', 'aria-label': 'Lo que llevas' });
   const botones = () => {
     caja.replaceChildren();
@@ -344,20 +349,20 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       capBoton('Retirar mi intención', retirar, false));
     caja.append(fila);
   };
-  const olvidar = () => { delete borrador.texto; delete borrador.anonima; };
+  const olvidar = () => { delete borrador.texto; delete borrador.anonima; recuperado = false; if (medias) medias.olvidar(); };
   const abrir = () => formulario(true);
   const formulario = enfocar => {
     const area = capEl('textarea', { id: 'rosIntencion', rows: '4', 'aria-describedby': 'rosCuenta' });
     area.value = borrador.texto || (mia ? mia.texto : '');
     const contador = capEl('p', { clase: 'cap-contador', id: 'rosCuenta' });
     const contar = () => { const n = capLargo(area.value); contador.textContent = `${n} de ${CAP_MAX}`; contador.classList.toggle('cap-error', n > CAP_MAX); area.setAttribute('aria-invalid', String(n > CAP_MAX)); };
-    area.addEventListener('input', () => { borrador.texto = area.value; contar(); }); contar();
+    area.addEventListener('input', () => { borrador.texto = area.value; apuntar(); contar(); }); contar();
     if (!borrador.texto) delete borrador.anonima;   // sin nada escrito, manda lo que está guardado
     let anonima = borrador.anonima ?? (mia ? mia.autor === null : false);
     // Se ve quién se ha unido: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
     const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'rosAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en este Rosario, alguien podría imaginarlo.' });
     aviso.hidden = !anonima;
-    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { borrador.anonima = anonima = true; aviso.hidden = false; });
+    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { borrador.anonima = anonima = true; apuntar(); aviso.hidden = false; });
     sinNombre.querySelector('input').setAttribute('aria-describedby', 'rosAvisoAnon');
     const guardar = capBoton('Guardar mi intención', async () => {
       const n = capLargo(area.value);
@@ -371,12 +376,12 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       if (r && r.estado === 409) { capDecir('Este Rosario ya ha terminado y no admite más intenciones. Puedes copiar lo escrito y pedir oración con ello.', true); return; }
-      capDecir('No se ha podido guardar. Inténtalo de nuevo.', true);
+      capDecir(CAP_FALLO_GUARDAR, true);
     }, true);
-    caja.replaceChildren(
+    caja.replaceChildren(...(recuperado ? [capNotaSigue()] : []),
       capCampo('rosIntencion', 'Tu intención', area, contador),
       capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Con tu nombre?' }),
-        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { borrador.anonima = anonima = false; aviso.hidden = true; }),
+        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { borrador.anonima = anonima = false; apuntar(); aviso.hidden = true; }),
         sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso)),
       capEl('div', { clase: 'cap-acciones' }, guardar, capBoton('Cancelar', () => { olvidar(); botones(); }, false)));
     if (enfocar) area.focus();
