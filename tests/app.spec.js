@@ -2077,6 +2077,12 @@ test.describe('Orar con más hondura', () => {
     await page.click('#ovX');
     await expect(page.locator('#orar')).toBeHidden();
     await page.click('#orarHome [aria-label="Orar 2 minutos"]');
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();             // es la misma oración: sigue cerrado
+    await page.waitForTimeout(1300);
+    await expect(page.locator('#ovFin')).toBeHidden();
+    await page.click('#ovX');
+    await expect(page.locator('#orar')).toBeHidden();
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]');
     await page.getByRole('button', { name: 'Empezar de nuevo' }).click();             // quedó a medias: pregunta (A34)
     for (let k = 0; k < 3; k++) await page.click('#ovSig');
     await masTarde(page, 260);
