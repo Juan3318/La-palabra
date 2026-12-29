@@ -253,16 +253,17 @@ describe('«Te tengo presente», al cerrar el año (A89)', () => {
     expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM presentes WHERE creado_en LIKE '2032%'").first()).n).toBe(1);
   });
 
-  it('si falta cerrar diciembre o el trimestre, espera; a los 45 días ya no se podrían cerrar y se borra', async () => {
+  it('si falta cerrar diciembre o el trimestre, espera; el 1 de abril ya no se podrían cerrar y se borra', async () => {
     const quedan = async () => (await env.DB.prepare("SELECT COUNT(*) AS n FROM presentes WHERE creado_en LIKE '2034%'").first()).n;
     await env.DB.prepare("INSERT INTO presentes (de_id, a_id, creado_en) SELECT MIN(id), MAX(id), '2034-12-30T10:00:00.000Z' FROM usuarios").run();
-    for (const [tipo, inicio] of [['mes', '2034-12-01'], ['trimestre', '2034-10-01']]) {
-      const roto = { DB: { prepare: q => { const s = env.DB.prepare(q); return !q.includes('INTO resumen_periodo') ? s : { bind: (...v) => { if (v[0] === tipo) throw new Error('no'); return s.bind(...v); } }; } } };
+    for (const [tipo, inicio] of [['mes', '2034-12-01'], ['trimestre', '2034-10-01'], ['semana', '2034-12-25']]) {
+      const roto = { DB: { prepare: q => { const s = env.DB.prepare(q); return !q.includes('INTO resumen_periodo') ? s : { bind: (...v) => { if (v[0] === tipo && v[1] === inicio) throw new Error('no'); return s.bind(...v); } }; } } };
       await env.DB.prepare("DELETE FROM resumen_periodo WHERE inicio >= '2034-01-01'").run();
-      await cerrarPeriodos(roto, new Date('2035-01-12T03:17:00Z')); expect(await quedan(), tipo).toBe(1);
+      for (const dia of ['01-04', '01-12', '03-30']) await cerrarPeriodos(roto, new Date(`2035-${dia}T03:17:00Z`));
+      expect(await quedan(), tipo).toBe(1);
     }
     await env.DB.prepare("DELETE FROM resumen_periodo WHERE tipo = 'mes' AND inicio = '2034-12-01'").run();
-    await cerrarPeriodos(env, new Date('2035-02-20T03:17:00Z')); expect(await quedan()).toBe(0);
+    await cerrarPeriodos(env, new Date('2035-04-02T03:17:00Z')); expect(await quedan()).toBe(0);
   });
 
   it('la semana que cruza el año también se espera', async () => {

@@ -111,11 +111,11 @@ export async function cerrarPeriodos(env, ahora = new Date()) {
 async function olvidarPresentes(env, ahora) {
   const { inicio, fin } = periodoAnterior('año', ahora);
   if (+ahora < Date.parse(madridAUtc(fin)) + 10 * 864e5) return;
-  const y = +fin.slice(0, 4), lunes = texto(y, 1, 1 - (new Date(fin + 'T00:00:00Z').getUTCDay() + 6) % 7);   // la semana en la que cae el 1 de enero
+  const y = +fin.slice(0, 4), lunes = texto(y, 1, -(new Date(Date.UTC(y, 0, 0)).getUTCDay() + 6) % 7);   // la semana del 31 de diciembre
   const { results } = await env.DB.prepare(`SELECT tipo FROM resumen_periodo WHERE (tipo = 'año' AND inicio = ?) OR (tipo = 'trimestre' AND inicio = ?)
     OR (tipo = 'mes' AND inicio = ?) OR (tipo = 'semana' AND inicio = ?)`).bind(inicio, texto(y - 1, 10, 1), texto(y - 1, 12, 1), lunes).all();
-  // Todas las cifras que usan esos datos, guardadas. A los 45 días basta con la del año: las que falten ya no se van a cerrar.
-  if (!results.some(r => r.tipo === 'año') || (results.length < 4 && +ahora < Date.parse(madridAUtc(fin)) + 45 * 864e5)) return;
+  // Todas las cifras que usan esos datos, guardadas. Pasados 91 días (el 1 o 2 de abril) basta con la del año: las que falten ya no se van a cerrar.
+  if (!results.some(r => r.tipo === 'año') || (results.length < 4 && +ahora < Date.parse(madridAUtc(fin)) + 91 * 864e5)) return;
   await env.DB.prepare('DELETE FROM presentes WHERE creado_en < ?').bind(madridAUtc(fin)).run();
 }
 
