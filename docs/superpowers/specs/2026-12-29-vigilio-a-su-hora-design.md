@@ -17,10 +17,17 @@ Las rondas que siguen a una publicación salen siempre, al momento. El hueco est
 ## Opción 1, la recomendada: varios intentos y que valga el primero
 
 - Cada ronda se pide a GitHub varias veces, separadas. La primera que sale, mira. Las siguientes ven que ya está hecha y terminan sin abrir la app.
-- La de noche (T95): intentos a la 1:07, 2:07 y 3:07 de Madrid. La de la mañana: 5:23, 6:23 y 7:07.
+- GitHub usa la hora UTC. Con estas horas no hay que distinguir verano e invierno, y ninguna cae antes de medianoche:
+
+| Ronda | Intentos (UTC) | En Madrid, invierno | En Madrid, verano |
+|---|---|---|---|
+| Noche (T95), de 0:00 a 4:30 | 23:07, 0:07, 1:07 | 0:07, 1:07, 2:07 | 1:07, 2:07, 3:07 |
+| Mañana, de 4:30 a 9:00 | 3:53, 4:53 | 4:53, 5:53 | 5:53, 6:53 |
+| Mediodía y tarde | como hoy | 12:41 y 19:37 | 13:41 y 20:37 |
+
 - Antes de mirar, el proceso pregunta a GitHub si ya hay una ronda buena desde el comienzo de esa franja (`actions: read`, que ya tiene). Si la pregunta falla, mira: mejor dos veces que ninguna.
-- Verano e invierno: GitHub usa la hora UTC. La franja se calcula en hora de Madrid y se piden los intentos de las dos épocas; el que cae fuera de su franja termina sin mirar. La ronda de noche nunca empieza antes de medianoche.
-- Coste: gratis. Unos 2 minutos de GitHub por ronda y 1 por intento de sobra. De los 2.000 al mes, unos 400 en total para Vigilio, frente a los 180 de hoy.
+- Coste: gratis. Unos 2 minutos de GitHub por ronda y 1 por intento de sobra. De los 2.000 al mes, unos 330 para las rondas con hora, frente a los 180 de hoy.
+- En invierno la primera de la noche puede salir a las 0:07 y no a la una, como pidió Juan: las lecturas ya han cambiado, así que sirve igual.
 - Límite: no promete la hora exacta, y si GitHub falla entero no sale ninguna.
 
 ## Opción 2: que lo lance Cloudflare
