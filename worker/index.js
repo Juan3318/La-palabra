@@ -10,6 +10,7 @@ import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas, ofrecido } from './rato.js';
 import { avisarVisperas, listar as listarNovenas, ponerIntencion as ponerIntencionNovena, proponer as proponerNovena, quitarIntencion as quitarIntencionNovena, unirme as unirmeNovena } from './novenas.js';
+import { quitar as quitarNovena } from './novenas-solas.js';
 import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, plazoPrevisto, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import * as horas from './horas.js';
 import { limpiarTopes } from './topes.js';
@@ -85,6 +86,7 @@ export const RUTAS = [
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['GET', /^\/api\/novenas$/, listarNovenas],
   ['POST', /^\/api\/novenas$/, proponerNovena],
+  ['DELETE', /^\/api\/novenas\/([a-z0-9-]+)$/, quitarNovena],
   ['POST', /^\/api\/novenas\/([a-z0-9-]+)\/unirme$/, unirmeNovena],
   ['PUT', /^\/api\/novenas\/([a-z0-9-]+)\/intencion$/, ponerIntencionNovena],
   ['DELETE', /^\/api\/novenas\/([a-z0-9-]+)\/intencion$/, quitarIntencionNovena],

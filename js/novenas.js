@@ -67,14 +67,14 @@ function nvGuardarRezado(clave, dia) {
   if (!l.includes(dia)) { r[clave] = [...l, dia].sort((a, b) => a - b); guardar('pl-novenas', r); }
 }
 // El rezo de un día: también lo usa La capilla (capilla-novenas.js), con las intenciones de la familia.
-function nvDiaContenido(c, tx, dia, intenciones, nivel = 'h3') {
+function nvDiaContenido(c, tx, dia, intenciones, nivel = 'h3', titulo = 'Rezamos por') {
   const d = tx.dias[dia - 1], t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
   t('p', 'nv-tema', d.tema);
   nvPlegable(c, 'Oración para empezar', tx.inicio);
   const q = t('blockquote', 'rs-ev nv-cita'); q.append(elx('p', null, `«${d.cita}»`), elx('cite', null, d.ref));
   t('p', 'nv-linea', d.linea);
   if (intenciones && intenciones.length) {
-    const f = t('div', 'ov-tema nv-fam'); f.append(elx(nivel, 'k', 'Rezamos por'));
+    const f = t('div', 'ov-tema nv-fam'); f.append(elx(nivel, 'k', titulo));
     const ul = elx('ul'); intenciones.forEach(x => ul.append(elx('li', null, `«${x}»`))); f.append(ul);
   }
   const tu = t('div', 'ov-tema'); tu.append(elx(nivel, 'k', 'Lo tuyo'), elx('p', null, 'En silencio, pon en manos de Dios lo que llevas hoy.'));

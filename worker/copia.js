@@ -6,13 +6,13 @@ import { llevarBorrados } from './borrados.js';
 
 // Qué se copia, en orden: primero las tablas de las que dependen las demás.
 export const SE_COPIA = ['usuarios', 'peticiones', 'destinatarios', 'velas', 'grupos', 'grupo_miembros', 'presentes', 'novedades', 'reacciones',
-  'vistas', 'rosarios', 'rosario_unidos', 'rosario_misterios', 'rosarios_hora', 'rosario_hora_gente', 'novenas', 'novena_miembros', 'resumen_dia', 'resumen_periodo'];
+  'vistas', 'rosarios', 'rosario_unidos', 'rosario_misterios', 'rosarios_hora', 'rosario_hora_gente', 'novenas', 'novena_miembros', 'novenas_a_solas', 'resumen_dia', 'resumen_periodo'];
 // Qué no: accesos y avisos (tras recuperar, cada uno vuelve a entrar y a activarlos), y lo que solo vive unos días.
 // Una tabla nueva tiene que ir en una de las dos listas: si no, falla una prueba.
 export const NO_SE_COPIA = ['sesiones', 'suscripciones', 'avisos_pendientes', 'avisos_admin', 'topes', 'borrados', 'copia_estado'];
 
 const GUARDA = 21 * 864e5, SIN_COPIA = 36 * 36e5;
-const FILAS = { peticiones: 700, novedades: 700, rosario_unidos: 700, rosario_hora_gente: 700, novena_miembros: 700 };   // con textos largos: menos filas por trozo
+const FILAS = { peticiones: 700, novedades: 700, rosario_unidos: 700, rosario_hora_gente: 700, novena_miembros: 700, novenas_a_solas: 700 };   // con textos largos: menos filas por trozo
 const FILAS_NORMAL = 5000;   // D1 admite hasta 2 MB por fila
 const b64 = u8 => { if (u8.toBase64) return u8.toBase64(); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const deB64 = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const t = atob(s), u8 = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u8[i] = t.charCodeAt(i); return u8; };

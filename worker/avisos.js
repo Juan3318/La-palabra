@@ -103,7 +103,7 @@ export async function prueba(request, env) {
 
 /* ---------- enviar ---------- */
 // Hora de Madrid (0-23). En las pruebas se fija con AVISOS_HORA.
-function horaMadrid(env) {
+export function horaMadrid(env) {
   if (env.AVISOS_HORA !== undefined) return Number(env.AVISOS_HORA);
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 }

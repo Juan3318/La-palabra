@@ -31,7 +31,7 @@ const DE_QUIEN = {
     'DELETE /api/horas/:id/unirse', 'POST /api/horas/:id/presente', 'PUT /api/horas/:id/intencion', 'DELETE /api/horas/:id/intencion', 'POST /api/novenas/:clave/unirme',
     'PUT /api/novenas/:clave/intencion', 'DELETE /api/novenas/:clave/intencion'],
   dueño: ['PATCH /api/grupos/:id', 'DELETE /api/grupos/:id', 'PATCH /api/peticiones/:id', 'DELETE /api/peticiones/:id', 'POST /api/peticiones/:id/gracias', 'POST /api/peticiones/:id/seguir',
-    'POST /api/peticiones/:id/novedades', 'PATCH /api/novedades/:id', 'POST /api/rosarios/:id/ayuda', 'POST /api/rosarios/:id/alargar', 'DELETE /api/horas/:id'],
+    'POST /api/peticiones/:id/novedades', 'PATCH /api/novedades/:id', 'POST /api/rosarios/:id/ayuda', 'POST /api/rosarios/:id/alargar', 'DELETE /api/horas/:id', 'DELETE /api/novenas/:clave'],
 };
 const CLASE = new Map(Object.entries(DE_QUIEN).flatMap(([clase, rutas]) => rutas.map(r => [r, clase])));
 // De la expresión de la ruta a su nombre («/api/horas/:id»), y de su nombre a una dirección de verdad.
@@ -46,7 +46,7 @@ const nombre = x => `${x.metodo} ${x.modelo}`;
 
 // Lo que tiene Ana de cada cosa (el Rosario, de Blas por la petición de Ana).
 const cual = ruta => ruta.startsWith('/api/peticiones/') ? [id.peticion, id.gracias] : ruta.startsWith('/api/novedades/') ? [id.novedad]
-  : ruta.startsWith('/api/rosarios/') ? [id.rosario] : ruta.startsWith('/api/grupos/') ? [id.grupo] : ruta.startsWith('/api/horas/') ? [id.hora] : null;
+  : ruta.startsWith('/api/rosarios/') ? [id.rosario] : ruta.startsWith('/api/grupos/') ? [id.grupo] : ruta.startsWith('/api/horas/') ? [id.hora] : /^\/api\/novenas\/[^/]+$/.test(ruta) ? [id.novena.slice(4)] : null;
 
 // Una foto de todo lo guardado, para ver si un ataque ha cambiado algo. Los topes diarios y el resumen no son de nadie.
 async function foto() {

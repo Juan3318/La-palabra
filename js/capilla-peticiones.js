@@ -422,9 +422,12 @@ function capFormCambiar(p, hueco, volver) {
   hueco.replaceChildren(...[medias.nota, capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
+// Si su novena sigue en marcha y hay alguien más unido (novena_dia), se dice que se les avisará.
+const capTextoRetirar = p => 'Se borrará para todos, con sus velas. ' + (p.novena_dia === undefined ? ''
+  : `Se avisará a quienes se han unido a la novena${nvAcaba(p.novena_dia) ? '' : p.novena_dia === 0 ? ', que podrán rezarla a solas' : ', que podrán seguir a solas'}. `) + 'No se puede deshacer.';
 // alRetirar: qué hacer después, en lugar de volver atrás (en la entrada no hay adónde volver).
 async function capRetirar(p, alRetirar = null) {
-  if (!await capConfirmar('¿Retirarla?', 'Se borrará para todos, con sus velas. No se puede deshacer.', 'Retirarla')) return;
+  if (!await capConfirmar('¿Retirarla?', capTextoRetirar(p), 'Retirarla')) return;
   let r = null;
   try { r = await api(`/api/peticiones/${p.id}`, { metodo: 'DELETE' }); } catch {}
   if (r && (r.estado === 204 || r.estado === 404)) { if (alRetirar) alRetirar(); else { capNav.aviso = 'Se ha retirado.'; capAtras(); } return; }
@@ -525,7 +528,7 @@ async function capContarJuntos() {
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null;
   if (!ros && !nov) return capJuntos;
   const claves = [...(ros || []).filter(x => x.misterio_pendiente).map(x => `ros:${x.id}`),
-    ...(nov || []).filter(x => x.dia === 1 && !x.terminada).map(x => `nov:${x.clave}`)];
+    ...(nov || []).filter(x => x.dia === 1 && !x.terminada && x.tipo !== 'a-solas').map(x => `nov:${x.clave}`)];
   let vistos = capJuntosLeer();
   if (ros && nov) { vistos = vistos.filter(k => claves.includes(k)); guardar('pl-juntos-vistos', vistos); }   // lo que ya pasó se olvida
   capJuntos.claves = claves;

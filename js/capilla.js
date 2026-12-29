@@ -430,8 +430,9 @@ function capMasAlAbrir() {
 function capConfirmar(titulo, texto, accion) { return capPreguntar(titulo, texto, accion, 'Cancelar').then(v => v === 'si'); }
 const capPreguntarGuardar = g => capPreguntar(g.titulo, g.texto(), 'Guardar', 'Salir sin guardar');
 // Devuelve 'si', 'no' o '' (cerrada sin elegir).
-function capPreguntar(titulo, texto, accion, no) {
-  const d = $('#capConfirma'); $('#capConfirmaNo').textContent = no;
+function capPreguntar(titulo, texto, accion, no, apilados = false) {
+  const d = $('#capConfirma'); d.classList.toggle('apilados', apilados);   // apilados: un botón debajo del otro
+  $('#capConfirmaNo').textContent = no;
   $('#capConfirmaT').textContent = titulo; $('#capConfirmaTxt').textContent = texto; $('#capConfirmaSi').textContent = accion;
   return new Promise(ok => {
     const fin = v => { d.removeEventListener('close', alCerrar); ok(v); };

@@ -5,6 +5,7 @@ import { borrarAnotando } from './borrados.js';
 import { sumar } from './resumen.js';
 import { cerrarRosario } from './rosarios.js';
 import { alQuitar } from './horas.js';
+import { alRetirar, diaConUnidos } from './novenas-solas.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
@@ -194,6 +195,7 @@ export async function detalle(request, env, _jwks, [id]) {
     const { results } = await env.DB.prepare(`SELECT u.nombre, MAX(v.creada_en) AS cuando FROM velas v JOIN usuarios u ON u.id = v.usuario_id
       WHERE v.peticion_id = ? GROUP BY v.usuario_id ORDER BY cuando DESC`).bind(f.id).all();
     datos.quienes = results;
+    if (datos.novena) { const dia = await diaConUnidos(env, f.id, usuario.id); if (dia !== null) datos.novena_dia = dia; }   // al retirarla, a quién se avisa
   }
   datos.novedades = await novedadesDe(env, f.id, usuario.id, datos.mia);
   datos.vista_en = await lineaDe(env, usuario, f.id);   // lo posterior se pinta como «Nuevo»; abrir no marca: eso es POST /vista
@@ -241,11 +243,13 @@ export async function retirar(request, env, _jwks, [id], ctx) {
   const ros = await env.DB.prepare('SELECT r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
   const hora = await env.DB.prepare('SELECT h.* FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
   const decirHora = hora && await alQuitar(env, hora, usuario.id, 'capilla');   // quien iba a rezar a esa hora se entera
-  const [{ meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
+  const novena = await alRetirar(env, Number(id), usuario.id);   // quienes se unieron pueden seguir a solas
+  const [pasan, { meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [novena.pasar(), env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
   if (!meta.changes) return error('no-existe', 404);
-  // Los avisos de esta petición (y de su Rosario o su novena) que esperaban a las 8:00 ya no tienen adónde llevar.
-  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?, ?)')
-    .bind(`detalle:${Number(id)}`, ros ? `rosario:${ros.id}` : '', `novena:int-${Number(id)}`).run();
+  // Los avisos de esta petición (y de su Rosario; los de su novena, en decir) que esperaban a las 8:00 ya no tienen adónde llevar.
+  await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?)')
+    .bind(`detalle:${Number(id)}`, ros ? `rosario:${ros.id}` : '').run();
+  await despues(ctx, novena.decir(pasan.results.map(x => x.id)));
   if (decirHora) await despues(ctx, decirHora());
   await sumar(env, 'retiradas');
   return json(null, 204);
