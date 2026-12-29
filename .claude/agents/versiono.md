@@ -31,5 +31,4 @@ Lista ordenada: **grave** (la versión se para) o **leve**, con el fichero y la 
 
 Cada fallo que llegue a la app sin que lo vieras se añade aquí como comprobación nueva:
 
-- (aún nada)
 - 29 dic 2026: una línea repetida en el servidor pasaba todas las pruebas y habría impedido publicar. Lo vio Versiono al empaquetarlo. Ya lo comprueba `npm run test:worker`.
