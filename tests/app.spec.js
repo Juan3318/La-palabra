@@ -4663,6 +4663,24 @@ test.describe('La capilla · peticiones', () => {
     expect(vistas()).toHaveLength(1);   // una sola vez
   });
 
+  test('entrada: en un iPhone, si solo asoma el borde de la tarjeta, no se da por vista (A98)', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 34 } });   // la franja de abajo del iPhone
+    const recibido = await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Luis'], mas: 0 } }) } });
+    const vistas = () => recibido.filter(r => r.clave === 'POST /api/capilla/vista').length;
+    const visible = () => page.evaluate(() => { const t = document.querySelector('.cap-abrazo').getBoundingClientRect(), b = document.querySelector('#bar').getBoundingClientRect(); return (Math.min(t.bottom, b.top) - Math.max(t.top, 0)) / t.height; });
+    await entrarEnCapilla(page);
+    await expect(page.locator('.cap-abrazo')).toHaveCount(1);
+    // Se coloca con la mitad a la vista por encima de la barra: aún no se lee
+    await page.evaluate(() => { const t = document.querySelector('.cap-abrazo').getBoundingClientRect(), b = document.querySelector('#bar').getBoundingClientRect(); scrollBy(0, t.top + t.height / 2 - b.top); });
+    await page.waitForTimeout(500);
+    expect(await visible()).toBeLessThan(.7);
+    expect(vistas()).toBe(0);
+    await page.locator('.cap-abrazo').evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await expect.poll(vistas).toBe(1);
+  });
+
   test('entrada: sin conexión sigue sirviendo, con las puertas sin número', async ({ page }) => {
     const errores = []; page.on('pageerror', e => errores.push(e.message));
     await servidor(page, { 'GET /api/capilla': 'cortar' });

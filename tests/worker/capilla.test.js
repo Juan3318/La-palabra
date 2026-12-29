@@ -126,6 +126,17 @@ describe('lo que llega mientras la tarjeta espera a ser vista (A98)', () => {
   });
 });
 
+describe('la fecha que manda el móvil al ver la entrada', () => {
+  it('si no es una fecha exacta no se guarda: lo que queda mide siempre 24 letras', async () => {
+    const a = await miembro('ca-lg', 'Ana'), visto = async () => (await env.DB.prepare('SELECT visto_en FROM usuarios WHERE id = ?').bind(a.id).first()).visto_en;
+    for (const hasta of [`2026-01-01T${'0'.repeat(5000)}Z`, '2026-01-01T10Z', 'hola']) {
+      await pedir('/api/capilla/vista', a.cookie, 'POST', { hasta });
+      expect((await visto()).length).toBe(24);
+      await env.DB.prepare('UPDATE usuarios SET visto_en = NULL WHERE id = ?').bind(a.id).run();
+    }
+  });
+});
+
 describe('revisión final de la parte 2a', () => {
   it('ver los «te tiene presente» no apaga los números de las tarjetas ni de las puertas', async () => {
     const a = await miembro('ca-rf-a', 'Ana'), b = await miembro('ca-rf-b', 'Bea');

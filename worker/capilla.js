@@ -67,7 +67,7 @@ export async function vistaEntrada(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const { hasta } = await request.json().catch(() => null) || {}, ahora = new Date().toISOString();
-  const visto = typeof hasta === 'string' && /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(hasta) && hasta < ahora ? hasta : ahora;
+  const visto = typeof hasta === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(hasta) && hasta < ahora ? hasta : ahora;
   await env.DB.prepare("UPDATE usuarios SET visto_en = MAX(COALESCE(visto_en, ''), ?) WHERE id = ?").bind(visto, usuario.id).run();
   return json(null, 204);
 }

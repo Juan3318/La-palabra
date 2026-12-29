@@ -207,7 +207,7 @@ function capAlVerse(el, hacer) {
   let hecho = false, io = null;
   const ya = () => { if (hecho) return; hecho = true; if (io) io.disconnect(); hacer(); };
   if (!('IntersectionObserver' in window)) { ya(); return ya; }
-  const barra = $('.tabbar');
+  const barra = $('#bar');   // la barra entera, con la franja de abajo del iPhone
   io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting && e.intersectionRatio >= .7)) ya(); },
     { threshold: .7, rootMargin: `0px 0px -${barra ? Math.ceil(barra.getBoundingClientRect().height) : 0}px 0px` });
   io.observe(el);
