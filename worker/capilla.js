@@ -46,7 +46,7 @@ export async function entrada(request, env) {
     if (texto !== null) { pregunta = { id: f.id, texto, velas: f.velas, creada_en: f.creada_en }; break; }
   }
   const avisos = await avisosDe(env, usuario, visibles.map(f => f.id));
-  const numeros = { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: presentes.length };
+  const numeros = { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: nombres.length };
   for (const f of visibles) {
     const a = avisos.get(f.id);
     const n = a ? (a.nueva ? 1 : a.nuevas) : 0;
@@ -55,15 +55,19 @@ export async function entrada(request, env) {
   return json({
     velas_hoy: velasHoy[0].n,
     presentes: { nombres: nombres.slice(0, NOMBRES), mas: Math.max(0, nombres.length - NOMBRES) },
+    presentes_hasta: presentes.length ? presentes[0].creado_en : null,
     acompanar, pregunta, numeros,
     rato: (await intencionesDe(env, yo)).length,
   });
 }
 
-// POST /api/capilla/vista: se han leído los «te tiene presente» de la entrada.
+// POST /api/capilla/vista { hasta }: se han leído los «te tiene presente» de la entrada, hasta el último que se enseñó.
+// Lo que llegó después sigue nuevo. Sin «hasta» (versiones anteriores de la app), hasta ahora mismo. Nunca vuelve atrás.
 export async function vistaEntrada(request, env) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
-  await env.DB.prepare('UPDATE usuarios SET visto_en = ? WHERE id = ?').bind(new Date().toISOString(), usuario.id).run();
+  const { hasta } = await request.json().catch(() => null) || {}, ahora = new Date().toISOString();
+  const visto = typeof hasta === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(hasta) && hasta < ahora ? hasta : ahora;
+  await env.DB.prepare("UPDATE usuarios SET visto_en = MAX(COALESCE(visto_en, ''), ?) WHERE id = ?").bind(visto, usuario.id).run();
   return json(null, 204);
 }
