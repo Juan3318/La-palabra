@@ -1138,6 +1138,24 @@ test.describe('Publicación', () => {
     const { borrar, quedan } = clasificar([r('main', true), r('acabada', true), r('a-medias', false), r('con-peticion', true), r('recien-abierta', true, ahora - 36e5)], ['con-peticion'], ahora);
     expect(borrar.map(x => x.nombre)).toEqual(['acabada']);
     expect(quedan.map(x => x.nombre)).toEqual(['main', 'a-medias', 'con-peticion', 'recien-abierta']);
+    expect(clasificar([r('sin-fecha', true, 0)], [], ahora).borrar).toEqual([]);
+    // Y de verdad, con un repositorio inventado
+    const { execFileSync } = require('child_process'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ramas-'));
+    try {
+      const copia = path.join(dir, 'copia'), git = (...a) => execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', ...a], { cwd: fs.existsSync(copia) ? copia : dir, encoding: 'utf8', stdio: 'pipe' });
+      const cambio = t => git('commit', '-q', '--allow-empty', '-m', t);
+      git('init', '-q', '--bare', 'origen.git'); git('clone', '-q', 'origen.git', 'copia'); git('checkout', '-q', '-b', 'main');
+      cambio('a'); for (const n of ['acabada', 'recien-abierta', 'con-peticion', 'destino']) git('branch', n);
+      cambio('b'); git('checkout', '-q', '-b', 'a-medias'); cambio('c'); git('push', '-q', 'origin', '--all'); git('tag', 'origin/main');   // una etiqueta con ese nombre no engaña
+      const falso = path.join(dir, 'github.mjs');   // GitHub, simulado: los cambios de todas son de ahora; lo que cuenta es cuándo se subieron
+      fs.writeFileSync(falso, `globalThis.fetch = async u => ({ ok: true, json: async () => u.includes('/pulls') ? [{ head: { ref: 'con-peticion' }, base: { ref: 'destino' } }]
+        : [{ timestamp: new Date(Date.now() - (u.includes('recien') ? 1 : 72) * 36e5).toISOString() }] });`);
+      const lanzar = BORRAR => execFileSync(process.execPath, ['--import', require('url').pathToFileURL(falso).href, path.join(RAIZ, 'scripts', 'limpiar-ramas.mjs')], { cwd: copia, encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GITHUB_REPOSITORY: 'a/b', GITHUB_TOKEN: 't', GITHUB_STEP_SUMMARY: '', BORRAR } });
+      const hay = () => git('ls-remote', '--heads', 'origin').trim().split('\n').map(l => l.split('refs/heads/')[1]).sort();
+      const antes = hay();
+      expect(lanzar('no')).toContain('No se ha borrado ninguna'); expect(hay()).toEqual(antes);
+      expect(lanzar('si')).toContain('Borradas: 1'); expect(hay()).toEqual(antes.filter(n => n !== 'acabada'));
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'limpiar-ramas.yml'), 'utf8');
     expect(yml).toContain('default: false'); expect(yml).toContain("inputs.borrar && 'si' || 'no'");
     expect(yml).toContain("if: github.ref == 'refs/heads/main'");
