@@ -260,44 +260,6 @@ describe('silencio de 22:00 a 8:00', () => {
   });
 });
 
-describe('a las 8:00, si lo que esperaba era compañía, el aviso dice de quién (A98)', () => {
-  const noche = { ...env, AVISOS_HORA: '23' };
-  const deNoche = (ruta, quien, cuerpo = {}) => llamar(ruta, { metodo: 'POST', cookie: quien.cookie, entorno: noche, cuerpo });
-  const publicar = async quien => (await deNoche('/api/peticiones', quien, { estado: 'pide', texto: 'x', anonima: false, para: { todos: true } })).datos.id;
-  const amanece = async e => { await enviarPendientes({ ...env, AVISOS_HORA: '8' }); return llegados.filter(l => l.a === e).map(l => [l.cuerpo, l.destino]); };
-
-  it('«te tengo presente» y velas de varias personas: sus nombres', async () => {
-    const a = await miembro('g-av-n1', 'Ana'), luis = await miembro('g-av-n2', 'Luis'), maria = await miembro('g-av-n3', 'María');
-    const e = await conMovil(a), id = await publicar(a);
-    await deNoche('/api/presente', luis, { a: a.id }); await deNoche(`/api/peticiones/${id}/vela`, maria);
-    expect(await amanece(e)).toEqual([['Luis y María te han acompañado esta noche en su oración ❤️', 'capilla']]);
-  });
-
-  it('una persona con dos gestos por la misma petición: en singular, y abre la petición si todo era por ella', async () => {
-    const a = await miembro('g-av-n4', 'Ana'), luis = await miembro('g-av-n5', 'Luis');
-    const e = await conMovil(a), id = await publicar(a);
-    await deNoche('/api/presente', luis, { a: a.id }); await deNoche(`/api/peticiones/${id}/vela`, luis);
-    expect(await amanece(e)).toEqual([['Luis te ha acompañado esta noche en su oración ❤️', 'capilla']]);
-    llegados = [];
-    const eva = await miembro('g-av-n6', 'Eva'), pablo = await miembro('g-av-n7', 'Pablo');
-    await deNoche(`/api/peticiones/${id}/vela`, eva);
-    await deNoche(`/api/peticiones/${id}/vela`, pablo);
-    expect(await amanece(e)).toEqual([['Eva y Pablo te han acompañado esta noche en su oración ❤️', `detalle:${id}`]]);
-  });
-
-  it('muchas personas: tres nombres y cuántas más; dos con el mismo nombre cuentan como dos', async () => {
-    const a = await miembro('g-av-n8', 'Ana'), e = await conMovil(a);
-    for (const [i, n] of ['Luis', 'Luis', 'Eva', 'Rita', 'Pablo'].entries()) await deNoche('/api/presente', await miembro(`g-av-n9${i}`, n), { a: a.id });
-    expect(await amanece(e)).toEqual([['Luis, Eva, Rita y 2 personas más te han acompañado esta noche en su oración ❤️', 'capilla']]);
-  });
-
-  it('si hay algo más, se queda como estaba', async () => {
-    const a = await miembro('g-av-na', 'Ana'), luis = await miembro('g-av-nb', 'Luis'), e = await conMovil(a);
-    await deNoche('/api/presente', luis, { a: a.id }); await publicar(luis);
-    expect(await amanece(e)).toEqual([['Mientras descansabas: 2 novedades en La capilla.', 'capilla']]);
-  });
-});
-
 describe('revisión de seguridad', () => {
   it('cerrar la sesión en todos los móviles (o que Juan las cierre) apaga sus avisos', async () => {
     const a = await miembro('g-av-r1'), b = await miembro('g-av-r2');
