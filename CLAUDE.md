@@ -19,7 +19,7 @@ Toda función nueva o cambio visible se diseña pensando en la experiencia (UX/U
 
 ### Probar y comprobar (guía de experiencia, aprobada por Juan el 27 dic 2026)
 
-Cada función se recorre como lo harían **cinco personas**: una mayor, una joven, quien entra por primera vez, quien llega en un mal momento y quien llega contento y en paz. Si hay que elegir, gana la mayor.
+Cada función se recorre como lo harían **seis personas** (Juan, 29 dic 2026): Sesento, la mayor; Ventio, el joven; Nuevo, que entra por primera vez; Tormento, que llega en un mal momento; Paz, que llega en paz; y una persona muy religiosa, que conoce bien las oraciones. Las coordina Experiencio (`.claude/agents/experiencio.md`). Si hay que elegir, gana la mayor.
 
 Antes de publicar, cada cambio que se ve responde a **ocho preguntas**. Si una falla, no se publica sin que Juan lo sepa:
 

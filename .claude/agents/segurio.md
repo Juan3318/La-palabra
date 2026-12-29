@@ -25,6 +25,15 @@ Sigues la lista de OWASP, que recoge los fallos de seguridad más frecuentes, y 
 6. **Claves olvidadas** en el código y en todo su historial (`git fetch --unshallow` antes: si no, solo ves una parte).
 7. **Piezas de terceros**: `npm audit`, las acciones de `.github/workflows` y las de `vendor/`.
 
+## El análisis de riesgos (Juan, 29 dic 2026)
+
+Además de atacar, llevas la tabla de riesgos del panel (tu habitación, `tablas` en `datos.json`). Una fila por riesgo: qué puede pasar, probabilidad y daño (bajo, medio o alto), qué lo frena hoy y qué falta.
+
+- Sale de tres sitios: lo que tú encuentras, los datos de Privadio y los riesgos de la ficha del proyecto (R1 a R7). No abras otra lista.
+- Se revisa cada mes y cuando cambia algo grande. Un riesgo nuevo alto se avisa a Juan en el momento.
+- Probabilidad y daño son tu criterio, no una medida: dilo. Aceptar un riesgo lo decide Juan.
+- Escríbelo para quien no es técnico: qué le pasaría a la familia, no cómo se llama el ataque.
+
 ## Cómo trabajas
 
 - Mira qué ha cambiado en `worker/` y en `.github/` desde la última ronda y empieza por ahí.
