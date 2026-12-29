@@ -1,6 +1,6 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio, Fidelio y Sesento (29 dic 2026). Faltan Ventio, Nuevo, Tormento, Paz y Experiencio. Después va a «Decidir», en el panel.
+Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio, Fidelio, Sesento, Ventio y Tormento (29 dic 2026). Faltan Nuevo, Paz y Experiencio. Después va a «Decidir», en el panel.
 
 ## Qué pidió Juan (29 dic 2026)
 
@@ -52,6 +52,21 @@ Títulos de 2027, de la [Conferencia Episcopal](https://www.conferenciaepiscopal
 | «Para terminar» arriba y «Terminar» abajo confunden | Sesento | Arriba dice «Santo Rosario» |
 | Los dos puntos cortaban la frase de la intención | Textio | Una sola frase |
 | No nombrar la indulgencia: tiene condiciones propias y parecería una promesa | Textio y Fidelio | No se nombra |
+
+### Segunda mirada: Ventio y Tormento (29 dic 2026, noche)
+
+Ninguno ve nada grave. Ventio lo rezaría casi siempre. **Está sin pasar al dibujo.**
+
+| Qué | Quién | Propuesta |
+|---|---|---|
+| Antes de entrar no se sabe cuánto es, y parece otra tanda larga | Los dos | Bajo el botón, en pequeño: «Un Padrenuestro, un Avemaría y un Gloria.» |
+| «Terminar» se ve apagado junto al del Papa: parece que lo correcto es seguir | Tormento | Los dos botones con el mismo peso |
+| Quien llega cargado siente que lo suyo desaparece | Tormento | Una línea bajo la intención: «Y por lo que tú llevas hoy.» La revisa Textio |
+| «Por el descubrimiento de la fuerza de la oración» suena a folleto | Ventio | «…para que descubramos la fuerza de la oración.» Solo si Textio lo ve fiel; si no, el título oficial |
+
+**No están de acuerdo** en la frase «Un Padrenuestro, un Avemaría y un Gloria.» dentro de la pantalla nueva: a Tormento le suena a lista de tarea y a Ventio le ayuda a decidir. Propuesta: decirla en el botón y quitarla de dentro.
+
+Falta por definir y dibujar: el final de la pantalla nueva, la versión de día, qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X termina con el Rosario contado como rezado, sin preguntas.
 
 Dudas para un sacerdote, que no frenan el boceto: si decir «las intenciones del Papa» o «la persona e intenciones del Santo Padre», y qué decir si no hay Papa.
 
