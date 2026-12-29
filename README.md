@@ -93,16 +93,16 @@ En uno o dos minutos está publicado. Cada móvil busca el PDF del mes en curso 
 
 Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (por ejemplo `Febrero_2027.pdf`) antes de subirlo.
 
-**A tener en cuenta:** el repositorio y la web son públicos, así que cualquiera que dé con la dirección puede descargar estos PDF. Los textos tienen derechos de la Conferencia Episcopal Española. Se aceptó este riesgo por ser una app de uso familiar (decisión del 2 dic 2026). Si la app se difunde más, conviene revisarlo.
+**A tener en cuenta:** la web es pública (el repositorio, hasta el 30 de diciembre de 2026), así que cualquiera que dé con la dirección puede descargar estos PDF. Los textos tienen derechos de la Conferencia Episcopal Española. Se aceptó este riesgo por ser una app de uso familiar (decisión del 2 dic 2026). Si la app se difunde más, conviene revisarlo.
 
 ## Dónde se publica
 
 Cada subida a `main` que pasa las pruebas se publica en **`https://lapalabradehoy.org`** (Cloudflare): trabajo `publicar-cloudflare` de `publicar.yml`, con la configuración de `wrangler.jsonc`. La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
 
-**La dirección antigua**, `https://juan3318.github.io/La-palabra/` (GitHub Pages), ya no se actualiza desde el 25 de diciembre de 2026. Sigue abriéndose, con el aviso «Nos hemos mudado», y tiene lecturas hasta el 31 de enero de 2027.
+**La dirección antigua**, `https://juan3318.github.io/La-palabra/` (GitHub Pages), ya no se actualiza desde el 25 de diciembre de 2026. Se cierra el 30 de diciembre de 2026, al pasar el repositorio a privado: con el plan gratuito, GitHub Pages solo funciona en repositorios públicos.
 
-- **No desactives GitHub Pages ni hagas privado el repositorio** mientras quede alguien entrando por ahí: la antigua dejaría de abrirse y se perdería el aviso.
-- **Para volver a publicar en ella** (por ejemplo, para cambiar el aviso), recupera del historial de `publicar.yml` los trabajos `preparar` y `publicar` y los permisos `pages: write` e `id-token: write`.
+- **Lo cierra Juan** (tarea T1 del plan). Quienes la usaban están avisados. Quien no se haya mudado no debe borrar la app antigua: sus intenciones y eventos están solo en su móvil.
+- **Para volver a publicar en ella** habría que hacer público otra vez el repositorio y recuperar del historial de `publicar.yml` los trabajos `preparar` y `publicar` y los permisos `pages: write` e `id-token: write`.
 - **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas. Se pueden llevar con la copia de seguridad.
 
 **Lo que necesita.** Dos secretos en el repositorio (**Settings → Secrets and variables → Actions**):
