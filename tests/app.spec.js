@@ -1132,6 +1132,18 @@ test.describe('Publicación', () => {
     expect(yml).toContain('node scripts/revisar-origen.mjs'); expect(yml).toContain('needs: [origen, pruebas]');
   });
 
+  test('limpiar ramas: solo borra lo que ya está en main, y sin marcar la casilla no borra nada', async () => {
+    const { clasificar } = await import(require('url').pathToFileURL(path.join(RAIZ, 'scripts', 'limpiar-ramas.mjs')).href);
+    const ahora = Date.parse('2026-12-30T12:00:00Z'), vieja = ahora - 3 * 864e5, r = (nombre, dentro, fecha = vieja) => ({ nombre, sha: nombre, dentro, fecha });
+    const { borrar, quedan } = clasificar([r('main', true), r('acabada', true), r('a-medias', false), r('con-peticion', true), r('recien-abierta', true, ahora - 36e5)], ['con-peticion'], ahora);
+    expect(borrar.map(x => x.nombre)).toEqual(['acabada']);
+    expect(quedan.map(x => x.nombre)).toEqual(['main', 'a-medias', 'con-peticion', 'recien-abierta']);
+    const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'limpiar-ramas.yml'), 'utf8');
+    expect(yml).toContain('default: false'); expect(yml).toContain("inputs.borrar && 'si' || 'no'");
+    expect(yml).toContain("if: github.ref == 'refs/heads/main'");
+    expect(yml).not.toMatch(/^\s+(push|schedule|pull_request):/m);   // solo a mano
+  });
+
   test('la publicación prueba el servidor y aplica las migraciones antes de desplegar', () => {
     const yml = fs.readFileSync(path.join(RAIZ, '.github', 'workflows', 'publicar.yml'), 'utf8');
     expect(yml).toContain('npm run test:worker');

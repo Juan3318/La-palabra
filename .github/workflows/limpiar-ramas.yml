@@ -1,0 +1,35 @@
+# Borra las ramas que ya están enteras dentro de main (T80). Se lanza a mano, y solo así:
+# pestaña «Actions» → «Limpiar ramas» → «Run workflow».
+# Sin marcar la casilla solo enseña la lista. No publica nada y no toca main.
+# Los nombres salen en el resumen con su punto exacto, por si hubiera que volver a crear alguna.
+name: Limpiar ramas
+
+on:
+  workflow_dispatch:
+    inputs:
+      borrar:
+        description: "Borrar de verdad (sin marcar, solo enseña la lista)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write          # para borrar ramas
+  pull-requests: read      # para no tocar las que tienen una petición de cambio abierta
+
+concurrency:
+  group: limpiar-ramas
+
+jobs:
+  limpiar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Mirar las ramas, y borrarlas solo si se ha marcado la casilla
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BORRAR: ${{ inputs.borrar && 'si' || 'no' }}
+        run: node scripts/limpiar-ramas.mjs
