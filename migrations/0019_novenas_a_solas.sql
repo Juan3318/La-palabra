@@ -15,9 +15,6 @@ CREATE TABLE novenas_a_solas (
 );
 CREATE INDEX novenas_a_solas_peticion ON novenas_a_solas(peticion_id);
 
--- Cuántas novenas se han quitado de esta petición: la siguiente lleva otra clave y no hereda los días rezados de la anterior.
-ALTER TABLE peticiones ADD COLUMN novenas_quitadas INTEGER NOT NULL DEFAULT 0;
-
 -- Lo borrado a propósito admite dos tipos más. SQLite no deja cambiar un CHECK: se rehace la tabla con lo que hubiera.
 CREATE TABLE borrados_nueva (
   id INTEGER PRIMARY KEY,

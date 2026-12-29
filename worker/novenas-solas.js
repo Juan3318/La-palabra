@@ -46,7 +46,7 @@ export async function quitar(request, env, _jwks, [clave], ctx) {
   const [pasan, , { meta }] = await borrarAnotando(env, 'novena', n.id, 0, () => [
     pasarASolas(env, n.peticion_id, yo, hoy, QUIEN_PROPONE),
     // La petición sigue de verdad en La capilla: su plazo empieza a contar hoy (antes contaba desde el final de la novena).
-    env.DB.prepare('UPDATE peticiones SET renovada_en = ?, novenas_quitadas = novenas_quitadas + 1 WHERE id = ? AND EXISTS (SELECT 1 FROM novenas WHERE id = ?)')
+    env.DB.prepare('UPDATE peticiones SET renovada_en = ? WHERE id = ? AND EXISTS (SELECT 1 FROM novenas WHERE id = ?)')
       .bind(new Date().toISOString(), n.peticion_id, n.id),
     env.DB.prepare('DELETE FROM novenas WHERE id = ?').bind(n.id)]);
   if (!meta.changes) return error('no-existe', 404);   // dos toques a la vez: avisa solo el que la quita
@@ -65,7 +65,9 @@ export async function alRetirar(env, peticion, yo) {
   const hoy = hoyDe(env);
   const n = await env.DB.prepare('SELECT n.* FROM novenas n JOIN peticiones p ON p.id = n.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(peticion, yo).first();
   return {
-    pasar: () => pasarASolas(env, peticion, yo, hoy, 'p.autor_id'),
+    // Y si ya la seguía a solas, su aviso en espera («…tu petición sigue en La capilla») dejaría de ser verdad.
+    ordenes: () => [pasarASolas(env, peticion, yo, hoy, 'p.autor_id'), env.DB.prepare(`DELETE FROM avisos_pendientes WHERE usuario_id = ?1 AND destino IN (SELECT 'novena:' || s.clave
+      FROM novenas_a_solas s JOIN peticiones p ON p.id = s.peticion_id WHERE s.usuario_id = ?1 AND p.id = ?2 AND p.autor_id = ?1)`).bind(yo, peticion)],
     decir: async unidos => {
       if (!n) return;
       await borrarCola(env, n.clave);

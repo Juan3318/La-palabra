@@ -244,7 +244,7 @@ export async function retirar(request, env, _jwks, [id], ctx) {
   const hora = await env.DB.prepare('SELECT h.* FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
   const decirHora = hora && await alQuitar(env, hora, usuario.id, 'capilla');   // quien iba a rezar a esa hora se entera
   const novena = await alRetirar(env, Number(id), usuario.id);   // quienes se unieron pueden seguir a solas
-  const [pasan, { meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [novena.pasar(), env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
+  const [pasan, , { meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [...novena.ordenes(), env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
   if (!meta.changes) return error('no-existe', 404);
   // Los avisos de esta petición (y de su Rosario; los de su novena, en decir) que esperaban a las 8:00 ya no tienen adónde llevar.
   await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?)')

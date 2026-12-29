@@ -7615,7 +7615,7 @@ test.describe('La capilla · Novenas', () => {
       ...extra,
     };
     await page.route('**/api/**', async r => {
-      const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname + (url.search === '?terminadas=1' ? url.search : '');
+      const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname + (url.searchParams.get('terminadas') === '1' ? '?terminadas=1' : '');
       recibido.push({ clave, cuerpo: r.request().postData() });
       let resp = rutas[clave];
       if (typeof resp === 'function') resp = await resp(r.request());
@@ -7913,6 +7913,18 @@ test.describe('La capilla · Novenas', () => {
       await expect(page.locator('.nv-pantalla')).toContainText('Por mi padre');
       await expect(page.getByRole('button', { name: 'Quitar esta novena' })).toHaveCount(0);
     }
+  });
+
+  test('si la han quitado con la pantalla abierta, se dice, y lo escrito sigue a la vista', async ({ page }) => {
+    const recibido = await servidor(page, conNovena(MIA(), {}), CON_SJ);   // todo lo demás responde 404
+    await abrirNovena(page, 'int-9');
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click(); await page.locator('#nvIntTexto').fill('Por mi hermana'); await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Esta novena ya no se reza en común.'); await expect(page.locator('#nvIntTexto')).toHaveValue('Por mi hermana');
+    const pintar = v => page.evaluate(x => nvPintar(x, document.querySelector('#capT'), document.querySelector('.nv-pantalla')), v);
+    await pintar(INT({ unido: false })); await page.getByRole('button', { name: 'Me uno' }).click(); await expect(page.locator('#capMsg')).toHaveText('Esta novena ya no se reza en común.');
+    await pintar(MIA()); await page.getByRole('button', { name: 'Quitar esta novena' }).click(); await page.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Esta novena ya no está en La capilla.'); await expect(cap(page)).not.toContainText('La petición sigue aquí');
+    expect(recibido.filter(x => x.clave === 'DELETE /api/novenas/int-9')).toHaveLength(1);
   });
 
   test('a solas: el día de hoy, por quién rezas y tu intención; nunca «con la familia» ni «entre todos»', async ({ page }) => {

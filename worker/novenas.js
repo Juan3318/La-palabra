@@ -5,7 +5,7 @@
 import { borrarAnotando } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
-import { crearPeticion, peticionDada, leerTexto } from './peticiones.js';
+import { crearPeticion, peticionDada, puedeVer, leerTexto } from './peticiones.js';
 import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { novenasDelAño, novenasDeHoy } from './novenas-fechas.js';
 import { avisar, avisarNovena, despues } from './avisos.js';
@@ -52,7 +52,7 @@ const SELECCION = `SELECT n.*, p.autor_id, p.anonima, p.estado AS p_estado, p.te
     (SELECT o.nombre FROM usuarios o WHERE o.id = n.ofrece_id) AS ofrece_nombre,
     (SELECT COUNT(*) FROM novena_miembros m WHERE m.novena_id = n.id) AS personas,
     EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id = ?1) AS unido,
-    EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id != ?1 AND m.usuario_id != p.autor_id) AS otros
+    EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id != ?1 AND (p.anonima = 1 OR m.usuario_id != p.autor_id)) AS otros
   FROM novenas n LEFT JOIN peticiones p ON p.id = n.peticion_id LEFT JOIN usuarios u ON u.id = p.autor_id
   WHERE (n.tipo = 'calendario' OR (p.id IS NOT NULL AND (p.autor_id = ?1 OR p.para_todos = 1
     OR EXISTS (SELECT 1 FROM destinatarios d WHERE d.peticion_id = p.id AND d.usuario_id = ?1))))`;
@@ -82,7 +82,8 @@ async function vista(env, n, yo, hoy, cache) {
     // Si la ofrece alguien distinto de quien escribió la petición: quién, y si la petición es mía.
     ...(n.de_otro ? { de_otro: true, ofrece: n.ofrece_nombre || null, propia: n.autor_id === yo } : {}),
     // Para «Ver la petición» y «Quitar esta novena», solo a quien la propuso. «otros»: hay alguien unido, además de él y de quien pidió.
-    ...(mia ? { peticion: n.peticion_id, gracias: n.p_estado === 'gracias', otros: !!n.otros } : {}),
+    // Si se pidió sin nombre, se cuenta también a quien pidió: si no, el dato delataría que se ha unido.
+    ...(mia ? { peticion: !n.de_otro || await puedeVer(env, n.peticion_id, yo) ? n.peticion_id : null, gracias: n.p_estado === 'gracias', otros: !!n.otros } : {}),
     autor: n.tipo === 'intencion' && !n.anonima ? n.autor_nombre : null, intenciones };
 }
 
@@ -106,8 +107,9 @@ export async function listar(request, env) {
     const v = await vista(env, n, yo, hoy, cache);
     if (v) lista.push(v);
   }
-  lista.push(...await listarSolas(env, yo, hoy, memoria, cache));   // las que se quitaron y sigo yo solo
-  return json(lista);
+  // Las que se quitaron y sigo yo solo. Solo a la app que sabe pintarlas: una versión anterior diría «La rezaron 0 personas».
+  if (new URL(request.url).searchParams.get('solas') === '1') lista.push(...await listarSolas(env, yo, hoy, memoria, cache));
+  return json(memoria ? lista.sort((a, b) => b.hasta.localeCompare(a.hasta)) : lista);
 }
 
 // La novena por su clave, si esta persona puede verla y unirse ahora. Si es del calendario y aún no tiene fila, se crea.
@@ -124,9 +126,10 @@ async function preparar(request, env, clave) {
 }
 const responder = async (env, x) => {
   const n = await env.DB.prepare(`${SELECCION} AND n.id = ?2`).bind(x.usuario.id, x.n.id).first();
-  return json(await vista(env, n, x.usuario.id, x.hoy, x.cache));
+  return n ? json(await vista(env, n, x.usuario.id, x.hoy, x.cache)) : error('no-existe', 404);
 };
-const unir = (env, novenaId, uid) => env.DB.prepare('INSERT OR IGNORE INTO novena_miembros (novena_id, usuario_id, unido_en) VALUES (?, ?, ?)')
+// Si justo ahora la han quitado, no hace nada: responder dirá que ya no está.
+const unir = (env, novenaId, uid) => env.DB.prepare('INSERT OR IGNORE INTO novena_miembros (novena_id, usuario_id, unido_en) SELECT id, ?2, ?3 FROM novenas WHERE id = ?1')
   .bind(novenaId, uid, new Date().toISOString()).run();
 
 // POST /api/novenas/:clave/unirme: «Me uno». Unirse otra vez no cuenta dos.
@@ -174,12 +177,10 @@ export async function quitarIntencion(request, env, _jwks, [clave]) {
 export const A_QUIEN = { 'por-una-intencion': '', 'san-jose': ' a San José', 'sagrado-corazon': ' al Sagrado Corazón',
   misericordia: ' de la Divina Misericordia', medjugorje: ' a la Reina de la Paz', carmen: ' a la Virgen del Carmen', inmaculada: ' a la Inmaculada' };
 
-// Si a esta petición ya se le quitó una novena, la nueva lleva otra clave: el móvil guarda por ella los días rezados.
-// (También si la base ha vuelto a usar el número de una petición retirada.) La copia del móvil admite hasta 9 cifras.
-async function claveNueva(env, peticion) {
-  const usada = await env.DB.prepare('SELECT 1 FROM peticiones WHERE id = ?1 AND (novenas_quitadas > 0 OR EXISTS (SELECT 1 FROM novenas_a_solas WHERE clave = ?2))').bind(peticion, `int-${peticion}`).first();
-  return `int-${usada ? 5e8 + crypto.getRandomValues(new Uint32Array(1))[0] % 499999999 : peticion}`;
-}
+// El número de una novena por una intención, y su clave («int-<número>»), al azar y nunca repetidos. La base volvería a
+// usar el de una que se quitó: el móvil guarda por la clave los días rezados, y la intención de cada uno va atada al número.
+// Nueve cifras: es lo que admite la copia del móvil.
+const numeroNuevo = () => 1e8 + crypto.getRandomValues(new Uint32Array(1))[0] % 9e8;
 
 export async function proponer(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
@@ -191,26 +192,22 @@ export async function proponer(request, env, _jwks, _p, ctx) {
   const textos = c.textos === undefined ? 'por-una-intencion' : c.textos;
   if (typeof textos !== 'string' || !Object.hasOwn(A_QUIEN, textos)) return error('textos', 400);
   if (!await textosDe(env, textos)) return error('sin-textos', 409);
-  const antes = async () => {
+  const antes = async () => {   // cuántas a la vez y, porque se pueden quitar, cuántas al día: cada una avisa a los demás
     const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM novenas n JOIN peticiones p ON p.id = n.peticion_id
       WHERE (CASE WHEN n.de_otro THEN n.ofrece_id ELSE p.autor_id END) = ? AND n.hasta >= ?`).bind(usuario.id, hoy).first();
-    return n >= MAX_ABIERTAS ? error('muchas-novenas', 429) : null;
+    return n >= MAX_ABIERTAS ? error('muchas-novenas', 429) : await pasaTope(env, usuario.id, 'novena') ? null : error('muchas', 429);
   };
   const dada = c.peticion !== undefined;
   const hecha = dada ? await peticionDada(env, usuario, c.peticion)
     : await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, { avisar: false, antes });
   if (hecha.respuesta) return hecha.respuesta;
   const yaHay = async () => { const n = await env.DB.prepare('SELECT clave FROM novenas WHERE peticion_id = ?').bind(hecha.id).first(); return n && json({ error: 'ya-hay', clave: n.clave }, 409); };
-  if (dada) {
-    const no = await yaHay() || await antes(); if (no) return no;
-    // Ofrecer y quitar una y otra vez avisaría a todos cada vez.
-    if (!await pasaTope(env, usuario.id, 'novena-ofrecer')) return error('muchas', 429);
-  }
-  const clave = await claveNueva(env, hecha.id), iso = new Date().toISOString();
+  if (dada) { const no = await yaHay() || await antes(); if (no) return no; }
+  const numero = numeroNuevo(), clave = `int-${numero}`, iso = new Date().toISOString();
   let id;
   try {
-    ({ id } = await env.DB.prepare(`INSERT INTO novenas (clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id)
-      VALUES (?, 'intencion', ?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(clave, textos, hecha.id, e, isoMas(e, 8), iso, hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
+    ({ id } = await env.DB.prepare(`INSERT INTO novenas (id, clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id)
+      VALUES (?, ?, 'intencion', ?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(numero, clave, textos, hecha.id, e, isoMas(e, 8), iso, hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
     await unir(env, id, usuario.id);
   } catch (err) {
     // La petición que ya existía no se toca: solo se quita la novena a medio crear.

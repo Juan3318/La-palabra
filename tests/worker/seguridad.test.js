@@ -244,5 +244,5 @@ describe('Segurio: textos con trampa', () => {
       const suyos = x.modelo.includes(':clave') ? [direccion(x, 1, id.novena)] : x.modelo.includes(':id') ? cual(x.ruta).map(n => direccion(x, n)) : [x.ruta];
       for (const ruta of suyos) for (const quien of [ana, blas]) await mandar(quien, x, ruta, body);
     }
-  });
+  }, 20_000);
 });

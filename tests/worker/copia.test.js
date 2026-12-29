@@ -178,7 +178,7 @@ describe('lo borrado a propósito no reaparece', () => {
     expect((await pedir(b.cookie, '/api/novenas/int-3', 'DELETE')).estado).toBe(404);   // la ofreció Ana
     expect((await pedir(a.cookie, '/api/novenas/int-3', 'DELETE')).estado).toBe(204);
     await desastre();
-    expect(await cuantas('novenas')).toBe(0); expect(await env.DB.prepare('SELECT 1 x FROM peticiones WHERE id = ?').bind(q).first('x')).toBe(1);
+    expect(await cuantas('novenas')).toBe(0); expect(await env.DB.prepare('SELECT renovada_en IS NOT NULL x FROM peticiones WHERE id = ?').bind(q).first('x')).toBe(1);
   });
 
   it('quien se dio de baja, quien fue dado de baja y quien no fue admitido', async () => {

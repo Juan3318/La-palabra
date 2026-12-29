@@ -8,7 +8,7 @@ const ASSETS = { fetch: async req => { const id = new URL(req.url).pathname.spli
 // Día 5 de la novena (empieza el 14). AVISOS_HORA 23: los avisos se quedan en la cola, donde se pueden mirar.
 const pedir = (m, metodo, ruta, cuerpo, { hoy = '2026-12-18', hora = '23' } = {}) => llamar(ruta, { metodo, cookie: m.cookie, cuerpo, entorno: { ...env, AVISOS_HORA: hora, NOVENAS_HOY: hoy, ASSETS } });
 const avisos = async m => (await env.DB.prepare('SELECT cuerpo, destino FROM avisos_pendientes WHERE usuario_id = ? ORDER BY id').bind(m.id).all()).results;
-const lista = async (m, op, q = '') => (await pedir(m, 'GET', `/api/novenas${q}`, undefined, op)).datos;
+const lista = async (m, op, q = '?solas=1') => (await pedir(m, 'GET', `/api/novenas${q}`, undefined, op)).datos;
 const sola = async (m, clave, op) => (await lista(m, op)).find(n => n.clave === clave);
 const vaciarCola = () => env.DB.prepare('DELETE FROM avisos_pendientes').run();
 let n = 0, ana, bea, luis, eva;
@@ -45,6 +45,10 @@ describe('quién puede quitarla', () => {
   it('«otros» no cuenta a quien pidió', async () => {
     const { clave } = await ofrecida([ana]);
     expect(await sola(bea, clave)).toMatchObject({ otros: false });
+  });
+  it('si se pidió sin nombre, «otros» no delata que quien pidió se ha unido', async () => {
+    const { clave } = await ofrecida([ana], { anonima: true });
+    expect(await sola(bea, clave)).toMatchObject({ otros: true, autor: null });
   });
   it('dos toques a la vez avisan una sola vez', async () => {
     const { clave } = await ofrecida([luis]);
@@ -117,6 +121,25 @@ describe('la petición sigue', () => {
     expect((await lista(luis)).map(x => [x.clave, x.tipo])).toEqual([[r.datos.clave, 'intencion'], [clave, 'a-solas']]);
     expect((await pedir(luis, 'GET', `/api/peticiones/${p}`)).datos.novena).toBe(r.datos.clave);
   });
+  it('quitar la intención de una no toca la de otra, aunque se quitaran seguidas', async () => {
+    const uno = await ofrecida([luis]); await pedir(luis, 'PUT', `/api/novenas/${uno.clave}/intencion`, { texto: 'UNO' }); await quitar(bea, uno.clave);
+    const dos = await ofrecida([luis]); await pedir(luis, 'PUT', `/api/novenas/${dos.clave}/intencion`, { texto: 'DOS' }); await quitar(bea, dos.clave);
+    await pedir(luis, 'DELETE', `/api/novenas/${uno.clave}/intencion`);
+    expect((await sola(luis, uno.clave)).intencion).toBe(null); expect((await sola(luis, dos.clave)).intencion).toBe('DOS');
+  });
+  it('proponer con petición nueva y quitar sin parar también tiene tope', async () => {
+    const estados = [];
+    for (let k = 0; k < 7; k++) { const r = await pedir(ana, 'POST', '/api/novenas', { texto: 'Por mi padre', para: { personas: [luis.id] }, anonima: false, empieza: '2026-12-18' }); estados.push(r.estado); if (r.datos.clave) await quitar(ana, r.datos.clave); }
+    expect(estados).toEqual([201, 201, 201, 201, 201, 201, 429]);
+  });
+  it('si la quitan mientras alguien se une o guarda su intención, ya no está y no se cuela en ninguna otra', async () => {
+    const { clave } = await ofrecida([luis]), id = (await env.DB.prepare('SELECT id FROM novenas').first()).id;
+    // La base la borra justo cuando el servidor va a escribir.
+    const DB = new Proxy(env.DB, { get(t, k) { const v = t[k]; return k === 'prepare' ? q => { const s = t.prepare(q); return !/^INSERT OR IGNORE INTO novena_miembros/.test(q) ? s
+      : { bind: (...b) => ({ run: async () => { await t.prepare('DELETE FROM novenas WHERE id = ?').bind(id).run(); return s.bind(...b).run(); } }) }; } : typeof v === 'function' ? v.bind(t) : v; } });
+    const r = await llamar(`/api/novenas/${clave}/intencion`, { metodo: 'PUT', cookie: eva.cookie, cuerpo: { texto: 'Íntimo' }, entorno: { ...env, DB, AVISOS_HORA: '23', NOVENAS_HOY: '2026-12-18', ASSETS } });
+    expect(r.estado).toBe(404); expect((await env.DB.prepare('SELECT COUNT(*) AS n FROM novena_miembros').first()).n).toBe(0);
+  });
   it('ofrecer y quitar sin parar tiene un tope', async () => {
     const { p, clave } = await ofrecida(); let c = clave, r;
     for (let k = 0; k < 6; k++) { await quitar(bea, c); r = await pedir(bea, 'POST', '/api/novenas', { peticion: p, textos: 'san-jose', empieza: '2026-12-18' }); if (r.estado !== 201) break; c = r.datos.clave; }
@@ -138,6 +161,12 @@ describe('a solas', () => {
     expect(await sola(eva, clave)).toMatchObject({ intencion: 'Secreto de Eva' });
     expect((await pedir(luis, 'PUT', `/api/novenas/${clave}/intencion`, { texto: 'Otra' })).estado).toBe(404);
   });
+  it('en reposo, o si ya no le llega, no ve la petición', async () => {
+    const { p, clave } = await ofrecida([luis, eva]); await quitar(bea, clave);
+    await env.DB.prepare('DELETE FROM destinatarios WHERE usuario_id = ?').bind(eva.id).run(); expect((await sola(eva, clave)).peticion).toBe(null);
+    expect((await sola(luis, clave)).peticion).not.toBe(null);
+    await env.DB.prepare("UPDATE peticiones SET creada_en = '2026-01-01T00:00:00.000Z', renovada_en = NULL WHERE id = ?").bind(p).run(); expect((await sola(luis, clave)).peticion).toBe(null);
+  });
   it('«sin mi nombre» sigue sin nombre', async () => {
     const { clave } = await ofrecida([luis], { anonima: true });
     await quitar(bea, clave);
@@ -149,8 +178,9 @@ describe('a solas', () => {
     await quitar(bea, clave);
     const op = { hoy: '2026-12-23' };
     expect(await lista(luis, op)).toEqual([]);
-    expect(await lista(luis, op, '?terminadas=1')).toMatchObject([{ clave, tipo: 'a-solas', terminada: true, dia: null, peticion: null }]);
-    expect(await lista(eva, op, '?terminadas=1')).toEqual([]);
+    expect(await lista(luis, op, '?terminadas=1')).toEqual([]);   // una versión anterior de la app no sabe pintarla
+    expect(await lista(luis, op, '?terminadas=1&solas=1')).toMatchObject([{ clave, tipo: 'a-solas', terminada: true, dia: null, peticion: null }]);
+    expect(await lista(eva, op, '?terminadas=1&solas=1')).toEqual([]);
   });
   it('quien se da de baja no deja nada', async () => {
     const { clave } = await ofrecida([luis]);
@@ -178,6 +208,13 @@ describe('si se retira la petición entera', () => {
     await quitar(bea, clave); await pedir(ana, 'DELETE', `/api/peticiones/${p}`);
     expect(await sola(luis, clave)).toMatchObject({ peticion: null });
     expect(await avisos(luis)).toHaveLength(1);   // el de antes sigue valiendo: no se borra ni se repite
+  });
+  it('si quien pidió también la seguía a solas, su aviso en espera no dice que la petición sigue', async () => {
+    const { p, clave } = await ofrecida([ana, luis]);
+    await quitar(bea, clave); expect(await avisos(ana)).toHaveLength(1);
+    await pedir(luis, 'DELETE', `/api/peticiones/${p}`); expect(await avisos(luis)).toHaveLength(1);   // no es suya: nada cambia
+    await pedir(ana, 'DELETE', `/api/peticiones/${p}`);
+    expect(await avisos(ana)).toEqual([]); expect(await avisos(luis)).toHaveLength(1);
   });
   it('si la novena ya había acabado, no se avisa', async () => {
     const { p } = await ofrecida([luis]);

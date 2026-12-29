@@ -22,12 +22,13 @@ function nvDelAl(desde, hasta) {
 const nvSola = v => v.tipo === 'a-solas';
 const nvSeguir = dia => dia === 0 ? 'rezarla a solas' : 'seguir a solas';
 // La última noche no se promete seguir: el aviso llegará a las 8:00, con la novena ya acabada.
-const nvAcaba = dia => dia === 9 && new Date().getHours() >= 22;
+const nvAcaba = dia => dia === 9 && Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date())) >= 22;
+const NV_YA_NO = 'Esta novena ya no se reza en común.';   // la quitaron con esta pantalla abierta
 let nvVistas = new Map();   // la última vista de cada novena, para pasar de su pantalla al rezo sin volver a pedirla
 
 // La novena por su clave: entre las de ahora y, si no, entre las ya rezadas. null si ya no está.
 async function nvCargar(clave) {
-  for (const ruta of ['/api/novenas', '/api/novenas?terminadas=1']) {
+  for (const ruta of ['/api/novenas?solas=1', '/api/novenas?terminadas=1&solas=1']) {
     let r = null;
     try { r = await api(ruta); } catch { return { sinRed: true }; }
     if (r.estado === 401) return { sesion: true };
@@ -54,7 +55,7 @@ function nvFila(v) {
 }
 // Lo que «Rezar juntos» añade: las novenas en marcha, «Novena por una intención» (solo con sus textos revisados) y la memoria.
 function nvEnJuntos(hueco, tiles) {
-  api('/api/novenas').then(r => {
+  api('/api/novenas?solas=1').then(r => {
     if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !hueco.isConnected) return;
     r.datos.forEach(v => nvVistas.set(v.clave, v));
     const filas = r.datos.filter(v => !v.terminada).map(nvFila);
@@ -133,7 +134,7 @@ function nvIntenciones(v, repintar) {
       guardar.disabled = false;
       if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
-      capDecir(CAP_FALLO_GUARDAR, true);
+      capDecir(r && r.estado === 404 ? NV_YA_NO : CAP_FALLO_GUARDAR, true);   // lo escrito sigue a la vista
     });
     const form = capEl('div', { clase: 'nv-form' }, medias.nota, capCampo('nvIntTexto', 'Tu intención', area),
       sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso),
@@ -171,8 +172,9 @@ function nvQuitar(v) {
     let r = null;
     try { r = await api(`/api/novenas/${v.clave}`, { metodo: 'DELETE' }); } catch {}
     b.disabled = false;
-    // 404: ya estaba quitada (por ejemplo, si la primera respuesta se perdió).
-    if (r && (r.estado === 204 || r.estado === 404)) { nvVistas.delete(v.clave); capSustituir('detalle', { id: v.peticion }, `La novena ya no está. La ${v.gracias ? 'acción de gracias' : 'petición'} sigue aquí.`); return; }
+    // 404: ya no estaba. Puede que se retirara la petición entera, así que de ella no se dice nada.
+    if (r && r.estado === 404) { capSustituir('juntos', {}, 'Esta novena ya no está en La capilla.'); return; }
+    if (r && r.estado === 204) { nvVistas.delete(v.clave); capSustituir('detalle', { id: v.peticion }, `La novena ya no está. La ${v.gracias ? 'acción de gracias' : 'petición'} sigue aquí.`); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir(!r ? 'Sin conexión. Inténtalo al volver a tener red.' : r.estado === 409 ? 'Esta novena ya ha terminado.' : 'No se ha podido quitar. Inténtalo de nuevo.', true);
   } });
@@ -242,6 +244,7 @@ function nvPintar(v, cab, hueco) {
         uno.disabled = false;
         if (r && r.estado === 200) { contar('capilla-novena-unirme'); repintar(r.datos); return; }
         if (r && r.estado === 401) { capSesionCaducada(); return; }
+        if (r && r.estado === 404) { capDecir(NV_YA_NO, true); return; }
         capDecir(r ? 'No se ha podido. Inténtalo de nuevo.' : 'Sin conexión. Inténtalo al volver a tener red.', true);
       });
       nodos.push(capEl('div', { clase: 'nv-unirme' }, uno, capEl('p', { clase: 'cap-opc-sub', texto: 'Puedes unirte cualquier día y empezar desde ese día.' })));
@@ -255,7 +258,7 @@ function nvPintar(v, cab, hueco) {
   }
   nodos.push(nvIntenciones(v, repintar));
   // Abajo del todo y solo para quien la propuso, uno debajo del otro.
-  if (v.mia && v.peticion) nodos.push(capEl('div', { clase: 'nv-pie' }, nvVerPeticion(v.peticion), v.terminada ? null : nvQuitar(v)));
+  if (v.mia && (v.peticion || !v.terminada)) nodos.push(capEl('div', { clase: 'nv-pie' }, v.peticion ? nvVerPeticion(v.peticion) : null, v.terminada ? null : nvQuitar(v)));
   hueco.replaceChildren(...nodos);
 }
 
@@ -401,7 +404,7 @@ function nvMem(v) {
 }
 CAP_PANTALLAS['nv-memoria'] = () => {
   const lista = capEl('div', { clase: 'ros-lista-mem' });
-  rosCargarLista('/api/novenas?terminadas=1', lista, todas => { const l = todas.filter(v => !nvSola(v) || (nvRezadas()[v.clave] || []).length);   // a solas, solo si en este móvil consta algún día rezado
+  rosCargarLista('/api/novenas?terminadas=1&solas=1', lista, todas => { const l = todas.filter(v => !nvSola(v) || (nvRezadas()[v.clave] || []).length);   // a solas, solo si en este móvil consta algún día rezado
     return l.length ? l.map(nvMem) : [capEl('p', { clase: 'ros-invita', texto: 'Aquí quedarán las novenas que recéis juntos, para dar gracias por ellas.' })]; });
   return [capSubCab('Novenas ya rezadas'), capMsg(), capEl('p', { clase: 'ros-mem-intro', texto: 'Lo que hemos rezado. Para dar gracias.' }), lista];
 };

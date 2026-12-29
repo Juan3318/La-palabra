@@ -227,13 +227,13 @@ describe('ofrecer una novena por la petición de otro (A44)', () => {
     const ofrecer = m => pedir(m, '/api/novenas', { metodo: 'POST', cuerpo: { peticion: p, textos: 'san-jose', empieza: '2026-12-18' } });
     expect((await ofrecer(x)).estado).toBe(404);
     const r = await ofrecer(b);
-    expect(r).toMatchObject({ estado: 201, datos: { clave: `int-${p}`, peticion_id: p } });
+    expect(r).toMatchObject({ estado: 201, datos: { clave: expect.stringMatching(/^int-\d{9}$/), peticion_id: p } }); const { clave } = r.datos;
     expect((await avisos(a)).map(x => x.cuerpo)).toEqual(['Bea ofrece una novena por lo que pides 🙏']); expect((await avisos(c)).map(x => x.cuerpo)).toEqual(['Bea te invita a una novena a San José 🙏']); expect(await avisos(b)).toEqual([]);
-    const de = async m => (await lista(m)).find(n => n.clave === `int-${p}`);
+    const de = async m => (await lista(m)).find(n => n.clave === clave);
     expect(await de(b)).toMatchObject({ mia: true, propia: false, de_otro: true, ofrece: 'Bea', autor: 'Ana', personas: 1 });
     expect(await de(a)).toMatchObject({ mia: false, propia: true, ofrece: 'Bea' }); expect(await de(x)).toBeUndefined();
-    expect(await ofrecer(c)).toMatchObject({ estado: 409, datos: { error: 'ya-hay', clave: `int-${p}` } });
-    expect((await pedir(c, `/api/peticiones/${p}`)).datos).toMatchObject({ novena: `int-${p}`, rosario_id: null });
+    expect(await ofrecer(c)).toMatchObject({ estado: 409, datos: { error: 'ya-hay', clave: clave } });
+    expect((await pedir(c, `/api/peticiones/${p}`)).datos).toMatchObject({ novena: clave, rosario_id: null });
   });
 
   it('quien pidió para toda la familia lo sabe también con «Solo lo que me piden a mí»', async () => {
@@ -241,7 +241,7 @@ describe('ofrecer una novena por la petición de otro (A44)', () => {
     const p = (await pedir(a, '/api/peticiones', { metodo: 'POST', cuerpo: { estado: 'pide', texto: 'Por mi padre', para: { todos: true }, anonima: false } })).datos.id;
     await env.DB.prepare("UPDATE usuarios SET avisos = 'mio' WHERE id = ?").bind(a.id).run();
     await env.DB.prepare('DELETE FROM avisos_pendientes').run();
-    await pedir(b, '/api/novenas', { metodo: 'POST', cuerpo: { peticion: p, textos: 'san-jose', empieza: '2026-12-18' } });
-    expect(await avisos(a)).toEqual([{ cuerpo: 'Bea ofrece una novena por lo que pides 🙏', destino: `novena:int-${p}` }]);
+    const { clave } = (await pedir(b, '/api/novenas', { metodo: 'POST', cuerpo: { peticion: p, textos: 'san-jose', empieza: '2026-12-18' } })).datos;
+    expect(await avisos(a)).toEqual([{ cuerpo: 'Bea ofrece una novena por lo que pides 🙏', destino: `novena:${clave}` }]);
   });
 });

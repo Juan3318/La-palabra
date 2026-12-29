@@ -6,8 +6,11 @@ Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A1
 
 - Servidor: `worker/novenas-solas.js` y `migrations/0019_novenas_a_solas.sql`. Pruebas: `tests/worker/novenas-solas.test.js` y las de «La capilla · Novenas» en `tests/app.spec.js`.
 - El reposo se evita renovando el plazo de la petición (`renovada_en`) al quitar la novena.
-- La segunda novena por la misma petición lleva una clave `int-` con nueve cifras al azar: es la forma que admite la copia del móvil.
-- Un tope nuevo, que no estaba en el diseño: seis novenas ofrecidas al día por lo que piden otros, porque ofrecer y quitar sin parar avisaría a todos cada vez.
+- Toda novena nueva por una intención lleva un número al azar de nueve cifras, y su clave es `int-<número>`: la base repetía el de una que se había quitado. Así no se heredan los días rezados y quitar una intención no toca otra.
+- Un tope nuevo, que no estaba en el diseño: cada persona puede proponer seis novenas al día, porque proponer y quitar sin parar avisaría a los demás cada vez.
+- Si se pidió «sin mi nombre», la pregunta de quitar cuenta a quien pidió entre los unidos: si no, delataría que se ha unido.
+- Las novenas a solas solo se envían a la app que sabe pintarlas (`?solas=1`).
+- Por decidir (Juan): cuándo se borra la intención de una novena a solas. Hoy se queda hasta que la persona la quita o se da de baja.
 - Las bajas siguen como estaban, hasta que Juan conteste la A104.
 - Si se recupera una copia de antes de quitarla, la novena no reaparece, pero quienes se habían unido tampoco la tienen a solas.
 
