@@ -1,6 +1,14 @@
 # Vigilio, a su hora y también de noche (T94 y T95)
 
-Estado: **propuesta. Juan la decide en el panel (A106).** Nada construido.
+Estado: **aprobada la opción 1 por Juan el 29 de diciembre de 2026 (A106)** y construida.
+
+Tres cambios al construirla:
+
+- **La mañana empieza a las 4:52 UTC, no a las 3:30**, con intentos a las 4:53 y a las 5:31 (5:53 y 6:31 en Madrid en invierno; una hora más en verano). La copia se hace a las 3:47 UTC, y `/api/salud` da 25 horas antes de decir que falta. Con el horario de abajo, la ronda de la mañana habría dado por buena la copia de la víspera.
+- **Una ronda anterior a la última publicación no cuenta**: hay algo nuevo que mirar.
+- Las franjas se calculan en UTC (noche desde las 23:00; mañana desde las 4:52), así que el cambio de hora no les afecta.
+
+En verano, la noche empieza para Vigilio a la 1:00 de Madrid; en invierno, a medianoche. Si una ronda falla, los intentos que quedan vuelven a mirar, y cada uno puede enviar un correo.
 
 ## Qué pasa hoy
 

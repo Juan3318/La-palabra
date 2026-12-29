@@ -88,6 +88,59 @@ test('Vigilio: para mirar no depende de descargar nada de Ubuntu, y si el navega
   expect(yml.match(/playwright install/g)).toHaveLength(2);
 });
 
+// Juan, 29 dic 2026 (A106): GitHub se salta rondas, así que se le piden varias veces. La primera que sale, mira; las demás se van.
+test('Vigilio: sabe si la ronda de noche o la de la mañana ya está hecha', async () => {
+  const { yaMirada } = await vigilio();
+  const r = (cuando, conclusion = 'success') => ({ created_at: cuando, conclusion }), antes = '2027-01-03T10:00:00Z';
+  const noche = (rondas, publicada = antes, ahora = '2027-01-04T01:07:00Z') => yaMirada(rondas, publicada, new Date(ahora));
+  expect(noche([])).toBe(false);
+  expect(noche([r('2027-01-03T23:09:00Z')])).toBe(true);
+  expect(noche([r('2027-01-03T22:50:00Z')])).toBe(false);                 // la de la tarde no vale: aún no habían cambiado las lecturas
+  expect(noche([r('2027-01-03T23:09:00Z', 'failure')])).toBe(false);      // si falló, se vuelve a mirar
+  expect(noche([r('2027-01-04T00:09:00Z', 'failure'), r('2027-01-03T23:09:00Z')])).toBe(false);   // manda la última
+  expect(noche([r('2027-01-03T23:09:00Z'), r('2027-01-04T00:09:00Z', 'failure')])).toBe(false);   // vengan en el orden que vengan
+  expect(noche([r('2027-01-04T01:07:00Z', null), r('2027-01-04T00:30:00Z', 'skipped'), r('2027-01-04T00:20:00Z', 'cancelled'), r('2027-01-03T23:09:00Z')])).toBe(true);   // las que no llegaron a mirar no cuentan
+  expect(noche([r('2027-01-03T23:09:00Z')], '2027-01-04T00:30:00Z')).toBe(false);   // se ha publicado después: hay algo nuevo que mirar
+  expect(noche([r('2027-01-03T23:09:00Z')], null)).toBe(false);           // sin saber cuándo se publicó, se mira
+  // La mañana empieza cuando ya se nota si falta la copia de esta noche: se hace a las 3:47 UTC y /api/salud da 25 horas
+  const manana = rondas => noche(rondas, antes, '2027-01-04T05:31:00Z');
+  expect(manana([r('2027-01-04T01:07:00Z')])).toBe(false);
+  expect(manana([r('2027-01-04T04:40:00Z')])).toBe(false);
+  expect(manana([r('2027-01-04T04:55:00Z')])).toBe(true);
+});
+
+test('Vigilio: las horas valen en invierno, en verano y el día que cambia la hora', async () => {
+  const { inicioDeRonda, hoyEnMadrid } = await vigilio(), fs = require('fs');
+  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'vigilio.yml'), 'utf8');
+  const horarios = [...yml.matchAll(/- cron: '([^']+)'/g)].map(m => m[1]);
+  const repetidos = JSON.parse(/contains\(fromJSON\('(\[.*?\])'\), github\.event\.schedule\)/.exec(yml)[1]);
+  expect(horarios).toHaveLength(5); for (const h of repetidos) expect(horarios).toContain(h);   // si no coinciden letra a letra, no se saltaría ninguna
+  const intentos = repetidos.flatMap(h => { const [m, horas] = h.split(' '); return horas.split(',').map(x => [+x, +m]); });
+  expect(intentos).toHaveLength(5);
+  for (const dia of ['2027-01-04', '2027-07-05', '2027-03-28', '2027-10-31']) for (const [h, m] of intentos) {
+    const t = new Date(Date.parse(dia + 'T00:00:00Z') + ((h === 23 ? -1 : h) * 60 + m) * 60_000), hora = +t.toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }) % 24;
+    expect(hoyEnMadrid(t)).toBe(dia);                    // ya es el día nuevo, y no es la hora de haber abierto la app
+    expect(hora).toBeLessThan(8);
+    expect(inicioDeRonda(t).toISOString()).toBe(h === 23 || h < 4 ? new Date(Date.parse(dia + 'T00:00:00Z') - 36e5).toISOString() : dia + 'T04:52:00.000Z');
+  }
+  expect(inicioDeRonda(new Date('2027-01-04T12:00:00Z')).toISOString()).toBe('2027-01-04T04:52:00.000Z');   // un intento de la mañana que llega a mediodía
+});
+
+test('Vigilio: si no puede preguntar a GitHub, mira; mejor dos veces que ninguna', async () => {
+  const { rondaHecha } = await vigilio(), ahora = new Date('2027-01-04T01:07:00Z');
+  const github = (rondas, publicaciones, ok = true) => async u => ({ ok, status: ok ? 200 : 500, json: async () => ({ workflow_runs: u.includes('vigilio.yml') ? rondas : publicaciones }) });
+  const buena = [{ created_at: '2027-01-03T23:09:00Z', conclusion: 'success' }], salio = [{ updated_at: '2027-01-03T10:00:00Z' }];
+  expect(await rondaHecha('a/b', 'x', ahora, github(buena, salio))).toBe(true);
+  expect(await rondaHecha('a/b', 'x', ahora, github(buena, []))).toBe(false);
+  expect(await rondaHecha('a/b', 'x', ahora, github(buena, salio, false))).toBe(false);
+  expect(await rondaHecha('a/b', 'x', ahora, async () => { throw new Error('sin red'); })).toBe(false);
+  // En el proceso: todo lo que cuesta tiempo se salta solo si la respuesta es «si», y el fallo de esta pregunta no corta la ronda
+  const yml = require('fs').readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'vigilio.yml'), 'utf8');
+  expect(yml.match(/if: steps\.ronda\.outputs\.hecha != 'si'/g)).toHaveLength(4);
+  expect(yml.split('id: ronda')[1].split('- uses')[0]).toContain('continue-on-error: true');
+  expect(yml.split('id: ronda')[1].split('\n')[1]).toContain("github.event_name == 'schedule'");   // tras publicar o a mano, se mira siempre
+});
+
 test('Vigilio: cuenta los días en la hora de Madrid y pasa bien de mes', async () => {
   const { hoyEnMadrid, mas, diasQueQuedan } = await vigilio();
   expect(hoyEnMadrid(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01');
