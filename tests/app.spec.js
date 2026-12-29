@@ -4632,6 +4632,7 @@ test.describe('La capilla · peticiones', () => {
     const recibido = await servidor(page, { 'GET /api/capilla': () => ({ estado: 200, datos }) });
     await entrarEnCapilla(page);
     await expect(page.locator('.cap-abrazo')).toHaveText('❤️Luis te tiene presente en su oración.');
+    await page.locator('.cap-abrazo').scrollIntoViewIfNeeded();
     await expect.poll(() => recibido.filter(r => r.clave === 'POST /api/capilla/vista').length).toBe(1);
     datos = CAPILLA({ presentes: { nombres: ['Luis', 'Ana'], mas: 0 } });
     await page.getByRole('button', { name: /^Peticiones/ }).click(); await page.goBack();
@@ -4642,6 +4643,24 @@ test.describe('La capilla · peticiones', () => {
     await page.locator('.cap-abrazo').click();
     await expect(page.locator('#capT')).toHaveText('Luis, Ana, Eva y 2 personas más te tienen presente');
     await expect(page.locator('#capilla')).toContainText('Te llevan en su oración.');   // en plural cuando son varios
+  });
+
+  test('entrada: quien te tiene presente no se da por visto hasta que sale en la pantalla (A98)', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    const HASTA = '2026-12-14T08:00:00.000Z';
+    const recibido = await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Luis'], mas: 0 }, presentes_hasta: HASTA, numeros: NUMEROS(0, 0, 0, 0, 1) }) } });
+    const vistas = () => recibido.filter(r => r.clave === 'POST /api/capilla/vista');
+    await entrarEnCapilla(page);
+    await expect(page.locator('.cap-abrazo')).toHaveCount(1);
+    await expect(page.locator('.cap-abrazo')).not.toBeInViewport();
+    await page.waitForTimeout(500);
+    expect(vistas()).toHaveLength(0);
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('1');   // sigue esperando, y se nota
+    await page.locator('.cap-abrazo').evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await expect.poll(() => vistas().length).toBe(1);
+    expect(JSON.parse(vistas()[0].cuerpo)).toEqual({ hasta: HASTA });
+    await page.locator('.cap-abrazo').click(); await page.waitForTimeout(300);
+    expect(vistas()).toHaveLength(1);   // una sola vez
   });
 
   test('entrada: sin conexión sigue sirviendo, con las puertas sin número', async ({ page }) => {
@@ -4667,6 +4686,7 @@ test.describe('La capilla · peticiones', () => {
     await abrir(page, { ruta: '/?capilla=1' });
     await expect(page.locator('#navCapilla .nav-num')).toHaveText('6');
     await page.click('#navCapilla');
+    await page.locator('.cap-abrazo').scrollIntoViewIfNeeded();
     await expect(page.locator('#navCapilla .nav-num')).toHaveText('4');
     await expect(page.locator('#navCapilla')).toHaveAttribute('aria-label', 'La capilla, 4 novedades');
   });

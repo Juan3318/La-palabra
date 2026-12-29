@@ -184,10 +184,11 @@ CAP_PANTALLAS.portada = () => {
     if (d.presentes && d.presentes.nombres.length) {
       const quien = capNombres(d.presentes), varios = d.presentes.nombres.length + (d.presentes.mas || 0) > 1;
       const titulo = `${quien} ${varios ? 'te tienen' : 'te tiene'} presente`;
-      medio.append(capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => capIr('presente', { titulo, varios }) },
+      const abrazo = capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => { visto(); capIr('presente', { titulo, varios }); } },
         capEl('span', { clase: 'cap-abrazo-ico', 'aria-hidden': 'true', texto: '❤️' }),
-        capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.')));
-      capAvisosVistos('/api/capilla/vista', {});   // ya se ha leído aquí: deja de contar en la barra
+        capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.'));
+      const visto = capAlVerse(abrazo, () => capAvisosVistos('/api/capilla/vista', d.presentes_hasta ? { hasta: d.presentes_hasta } : {}));
+      medio.append(abrazo);
     }
     if (d.pregunta) medio.append(capPregunta(d.pregunta, { entrada: true }));   // capilla-reposo.js
     if (d.acompanar) medio.append(capAcompanar(d.acompanar));
@@ -195,10 +196,23 @@ CAP_PANTALLAS.portada = () => {
       capEl('h2', { clase: 'cap-h2', id: 'capRatoT', texto: 'Un rato por todos' }),
       capEl('p', { clase: 'cap-opc-sub', texto: 'Reza un momento por cada intención, de una en una.' }),
       capBoton('Un rato por todos', () => capIr('rato'), false, 'capRato')));
-    capNumero(t.barra - (d.presentes && d.presentes.nombres.length ? d.numeros.presentes || 0 : 0));
+    capNumero(t.barra);   // con los «te tiene presente», hasta que se vean
   }).catch(() => sinDatos(false));
   return nodos;
 };
+
+// Hace algo una sola vez, cuando el elemento sale de verdad en la pantalla, por encima de la barra de abajo (A98).
+// Devuelve cómo darlo por visto antes (al tocarlo). En un móvil muy antiguo, que no sabe mirarlo, se da por visto ya.
+function capAlVerse(el, hacer) {
+  let hecho = false, io = null;
+  const ya = () => { if (hecho) return; hecho = true; if (io) io.disconnect(); hacer(); };
+  if (!('IntersectionObserver' in window)) { ya(); return ya; }
+  const barra = $('.tabbar');
+  io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting && e.intersectionRatio >= .7)) ya(); },
+    { threshold: .7, rootMargin: `0px 0px -${barra ? barra.offsetHeight : 0}px 0px` });
+  io.observe(el);
+  return ya;
+}
 
 /* ---------- «Acompaña ahora»: rezar por alguien con un solo gesto ---------- */
 function capAcompanar(a) {

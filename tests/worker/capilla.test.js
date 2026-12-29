@@ -108,6 +108,24 @@ describe('la entrada de La capilla', () => {
   });
 });
 
+describe('lo que llega mientras la tarjeta espera a ser vista (A98)', () => {
+  it('se da por visto hasta donde se enseñó: lo posterior sigue nuevo, y nunca se vuelve atrás', async () => {
+    const a = await miembro('ca-h1', 'Ana'), b = await miembro('ca-h2', 'Bea'), c = await miembro('ca-h3', 'Celia');
+    await pedir('/api/presente', b.cookie, 'POST', { a: a.id });
+    const hasta = (await capilla(a)).presentes_hasta;
+    await espera(); await pedir('/api/presente', c.cookie, 'POST', { a: a.id });
+    await pedir('/api/capilla/vista', a.cookie, 'POST', { hasta });
+    expect((await capilla(a)).presentes.nombres).toEqual(['Celia']);
+    await pedir('/api/capilla/vista', a.cookie, 'POST', {});
+    expect((await capilla(a)).presentes.nombres).toEqual([]);
+    await pedir('/api/capilla/vista', a.cookie, 'POST', { hasta });
+    expect((await capilla(a)).presentes.nombres).toEqual([]);
+    await pedir('/api/capilla/vista', a.cookie, 'POST', { hasta: '9999-01-01T00:00:00.000Z' });
+    await espera(); await env.DB.prepare('INSERT INTO presentes (de_id, a_id, creado_en) VALUES (?, ?, ?)').bind(b.id, a.id, new Date().toISOString()).run();
+    expect((await capilla(a)).presentes.nombres).toEqual(['Bea']);
+  });
+});
+
 describe('revisión final de la parte 2a', () => {
   it('ver los «te tiene presente» no apaga los números de las tarjetas ni de las puertas', async () => {
     const a = await miembro('ca-rf-a', 'Ana'), b = await miembro('ca-rf-b', 'Bea');
