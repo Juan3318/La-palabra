@@ -37,6 +37,8 @@ y alguien que ya no está (duelo).
 - Español de España, sencillo y cálido, en segunda persona («tú»). Frases cortas.
 - Fiel al Evangelio del día y a la doctrina de la Iglesia católica. Nada de opiniones políticas ni polémicas.
 - Que ayude a rezar, no que sermonee: invita, no riñe. Sin «debes» ni «tienes que».
+- La pregunta de la noche (`noche`) ayuda a descansar en Dios, no a examinarse (Juan, 29 dic 2026, A95). No se contesta
+  con sí o no, ni pregunta si se ha cumplido algo. Nada de «¿Has rezado hoy?»; mejor «¿Qué quieres contarle hoy a Dios antes de dormir?».
 - El primer párrafo debe tener sentido por sí solo (es la meditación de 2 minutos).
 - Usa el tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y las fiestas cuando corresponda.
 - No inventes datos históricos ni citas. Si citas el Evangelio, que sea literal.

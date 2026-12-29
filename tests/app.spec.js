@@ -1565,6 +1565,8 @@ test.describe('Orar', () => {
         m.meditacion.forEach((p, i) => { expect(palabras(p), `${d}: párrafo ${i + 1}`).toBeGreaterThanOrEqual(12); expect(palabras(p), `${d}: párrafo ${i + 1}`).toBeLessThanOrEqual(90); });
         expect(m.pregunta, `${d}: pregunta`).toMatch(/^¿.+\?$/);
         expect(m.noche, `${d}: pregunta de la noche`).toMatch(/^¿.+\?$/);
+        // Desde febrero de 2027, la pregunta de la noche no se contesta con sí o no: suena a examen (Juan, 29 dic 2026, A95)
+        if (datos.mes >= '2027-02') expect(m.noche, `${d}: la pregunta de la noche no suena a examen`).not.toMatch(/^¿((te|le|lo|la|se|os|nos) )?(has|ha|han)(?=\s)/i);
         expect(Object.keys(m.temas).sort(), `${d}: temas`).toEqual(['amigos', 'decision', 'duelo', 'estudios', 'familia', 'gracias', 'preocupa', 'salud', 'trabajo']);
         for (const [k, t] of Object.entries(m.temas)) { expect(palabras(t), `${d}: ${k}`).toBeGreaterThanOrEqual(12); expect(palabras(t), `${d}: ${k}`).toBeLessThanOrEqual(80); }
         expect(m.oracion, `${d}: oración`).toMatch(/Amén\.?$/);

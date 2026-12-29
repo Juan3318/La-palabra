@@ -42,4 +42,4 @@ No cambias los ficheros de la app, no apruebas nada y no publicas nada. Aprueba 
 
 Lo que Juan cambie en un texto que diste por bueno se añade aquí, para que aprendas su criterio:
 
-- (aún nada)
+- La pregunta de la noche no puede sonar a examen: ni se contesta con sí o no, ni pregunta si se ha cumplido algo (A95, 29 dic 2026).
