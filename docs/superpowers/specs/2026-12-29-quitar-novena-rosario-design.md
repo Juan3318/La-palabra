@@ -1,6 +1,56 @@
 # Quitar una novena o un Rosario viviente (T75)
 
-Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A101, «Sí, las tres», 29 dic 2026). Lo han mirado las seis personas. Falta que Experiencio compruebe los textos nuevos. Sin programar.
+Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A101, «Sí, las tres», 29 dic 2026). Lo han mirado las seis personas y Experiencio, que da el visto bueno para construir con las correcciones de «Lo que corrige Experiencio». Donde ese apartado difiera del resto, manda él. Sin programar.
+
+## Lo que corrige Experiencio (29 dic 2026, por la tarde)
+
+**Tres cosas que hay que resolver al construir**
+
+1. **«La petición sigue en La capilla» tiene que ser verdad.** El reposo de una petición cuenta desde el final de su novena (`PLAZO_DESDE`, `worker/peticiones.js`). Sin la novena, una petición antigua pasaría a reposo en ese momento y solo la vería quien la pidió. Al quitarla, el plazo empieza a contar ese día. Lo mismo al borrar un Rosario sin nada rezado.
+2. **Otra novena por la misma petición no hereda los días de la primera.** La clave es siempre `int-<petición>` y el móvil guarda por ella los días rezados. La segunda lleva otra clave y la quitada conserva la suya; así un aviso antiguo tampoco abre la nueva.
+3. **Quien pidió oración y además se unió** tiene que saber que puede seguir a solas: lleva su propio aviso (abajo). «Queda alguien unido» no cuenta a quien la quita ni a quien pidió.
+
+**Textos que sustituyen a los de abajo**
+
+| Dónde | Texto |
+|---|---|
+| Pregunta, novena | «Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido, que podrán seguir a solas. La petición seguirá en La capilla.» |
+| Pregunta, Rosario | «Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. Lo ya rezado se guarda. La petición seguirá en La capilla.» |
+| Pregunta, si solo se avisa a quien pidió | «Se avisará a quien pidió oración, sin decir tu nombre. La petición seguirá en La capilla.» |
+| Pregunta, si quien la quita es quien pidió | «Se avisará a quienes se han unido, sin decir tu nombre. Podrán seguir a solas. La petición seguirá en La capilla.» |
+| Aviso a quien pidió, con alguien unido | «La novena a San José por lo que pides ya no se reza en común. Tu petición sigue en La capilla, y quienes se unieron pueden seguir a solas.» |
+| Aviso a quien pidió, sin nadie unido | «La novena a San José por lo que pides no seguirá. Tu petición sigue en La capilla.» Sin santo: «La novena por lo que pides…» |
+| Aviso a quien pidió y también se unió | «La novena a San José por lo que pides ya no se reza en común. Puedes seguir a solas, y tu petición sigue en La capilla.» Lleva a la novena a solas |
+| Aviso a los unidos al Rosario | «Gracias por unirte al Rosario viviente, que termina aquí. Entre todos habéis rezado 2 misterios 📿» Sin nada rezado: «Gracias por unirte al Rosario viviente, que termina aquí 📿» |
+| Aviso a quien pidió, Rosario sin nada rezado | «El Rosario viviente por lo que pides no seguirá. Tu petición sigue en La capilla.» |
+
+**Casos que faltaban**
+
+| Caso | Qué pasa |
+|---|---|
+| Sin empezar | «rezarla a solas» en lugar de «seguir a solas». En pantalla, «Empieza el lunes 4 de enero.» en lugar de «Día 5 de 9» |
+| Quitada el día 9 por la noche (el aviso sale a las 8:00, ya acabada) | «Gracias por unirte a la novena a San José. Ya no se reza en común 🙏». La pregunta tampoco promete seguir |
+| Ya acabada | No sale el botón. Si acaba con la pregunta abierta: «Esta novena ya ha terminado.» o «Este Rosario ya ha terminado.» Al abrir la de a solas ya acabada y sin días rezados, lo mismo |
+| La petición ya es acción de gracias | Pregunta: «La acción de gracias seguirá en La capilla.» Aviso: «La novena a San José por lo que pediste ya no se reza en común. Tu acción de gracias sigue en La capilla.» |
+| Se retira la petición y la novena la ofreció otra persona | A quien la ofreció: «Gracias por ofrecer la novena a San José. Ya no se reza en común, pero puedes seguir a solas 🙏» |
+| Pregunta al retirar la petición | «Se borrará para todos, con sus velas. Se avisará a quienes se han unido a la novena, que podrán seguir a solas. No se puede deshacer.» Con Rosario: «…a quienes se han unido al Rosario.» |
+| Petición sin nombre, en «Rezas por» | «Lo pide alguien de la familia». Si es tuya: «Lo pides tú» |
+| Un solo misterio | «1 misterio» |
+| Falla al quitar, o no hay red | «No se ha podido quitar. Inténtalo de nuevo.» / «Sin conexión. Inténtalo al volver a tener red.» |
+| Fila en «Rezar juntos» | «Novena a San José» · «Día 5 de 9 · a solas». No suma en el contador |
+| Alguien reza un misterio cuando se cierra o se borra el Rosario | «Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.», también si se borró por no haber nada rezado |
+
+**Pantallas**
+
+- En la novena a solas vuelve «Ver la petición», debajo de «Rezas por»: estaba en el boceto que aprobó Juan y se había perdido en el último.
+- «Novenas ya rezadas»: se guarda, como pide Paz, solo cuando ha pasado el día 9 y si en ese móvil consta algún día rezado. El título es el nombre de la novena, no la petición. La entrada dice «Lo que hemos rezado. Para dar gracias.»
+- «Novena por una intención»: su propósito dice «Para pedir juntos…», así que a solas no se enseña. Su oración inicial dice «nos unimos para rezar juntos»: la mira Textio, sin tocarla por nuestra cuenta.
+- Destino de los avisos del Rosario: con algo rezado, al Rosario; sin nada, a la petición; petición retirada, a La capilla.
+
+**Falta que decida Juan (no impide empezar por la novena)**
+
+1. Si se da de baja quien ofreció la novena, o quien pidió oración. La A80 solo habla del Rosario a una hora. Recomendación: si se va quien la ofreció, sigue como hoy, sin aviso; si se va quien pidió, como una petición retirada.
+2. Si se retira la petición con un Rosario ya empezado: hoy se borra también lo rezado, y la A101 no habla de este caso. Recomendación: que se borre, porque quien pidió tiene derecho a retirar lo suyo.
 
 ## Lo acordado (A100)
 
@@ -24,7 +74,7 @@ Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A1
 
 ## Lo que han visto Ventio, Nuevo y Paz
 
-Lo que coincide en dos o tres va primero. Son propuestas de Claude a partir de lo suyo: las comprueba Experiencio antes de construir.
+Lo que coincide en dos o tres va primero. Son propuestas de Claude a partir de lo suyo, comprobadas por Experiencio.
 
 | Qué | Quién | Qué hacemos |
 |---|---|---|
@@ -120,6 +170,6 @@ Hace falta una migración: la miran Versiono, Privadio y Segurio. Es un cambio m
 - Lo quitado no reaparece al recuperar una copia.
 - En claro y de noche, a 360 px y con la letra al máximo.
 
-Boceto anterior, el que Juan aprobó en la A101. Donde difiera del nuevo, falta que Experiencio lo compruebe:
+Boceto anterior, el que Juan aprobó en la A101. Donde difiera, manda el apartado de Experiencio:
 
 ![Boceto de los añadidos](img/boceto-quitar-novena-2.jpg)
