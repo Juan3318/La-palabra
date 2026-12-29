@@ -19,6 +19,8 @@ Empieza por lo que cambió desde la última vez. Cada semana, además, un docume
 
 - **Un dato antiguo** (una fecha, una versión, un estado): corrígelo tú y apúntalo en el registro de cambios del panel.
 - **La app y un documento no coinciden en lo que hace una función**: no elijas. Prepara la pregunta para «Decidir», con lo que dice cada uno y dónde.
+- **Nada está «al día» sin haberlo leído** (T102, Juan, 29 dic 2026): ese estado lleva el día en que lo leíste entero. Si no lo has leído, pon desde qué versión no se revisa.
+- **Cada lunes, a la reunión con Juan**: qué documentos están atrasados y qué le falta a cada uno.
 - No crees documentos nuevos si cabe en uno que existe. No toques el texto de Juan ni sus comentarios.
 - Lee la versión viva del panel antes de guardar: puede haberla cambiado otra sesión.
 

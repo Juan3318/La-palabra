@@ -2064,6 +2064,25 @@ test.describe('Orar con más hondura', () => {
     await expect(page.locator('#ovFin')).toBeVisible();
   });
 
+  test('«Tu tiempo ha terminado», una vez cerrado, no vuelve a salir en esa oración; en la siguiente, sí (T86)', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await orarHasta(page, 2, 3);
+    await masTarde(page, 125);
+    await page.click('#ovFin');
+    await page.waitForTimeout(1300);                                                  // la vela se mira cada segundo
+    await expect(page.locator('#ovFin')).toBeHidden();
+    await page.click('#ovSig'); await page.click('#ovSig');                           // tampoco al salir del silencio
+    await page.waitForTimeout(1300);
+    await expect(page.locator('#ovFin')).toBeHidden();
+    await page.click('#ovX');
+    await expect(page.locator('#orar')).toBeHidden();
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]');
+    await page.getByRole('button', { name: 'Empezar de nuevo' }).click();             // quedó a medias: pregunta (A34)
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');
+    await masTarde(page, 260);
+    await expect(page.locator('#ovFin')).toBeVisible();
+  });
+
   test('con «Reducir movimiento», ni el círculo ni la luz se mueven', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await abrir(page, { hoy: DOMINGO });
