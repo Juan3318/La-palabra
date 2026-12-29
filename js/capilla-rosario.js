@@ -328,14 +328,13 @@ function rosRezadoCierre(v, hueco) {
 /* ---------- mi intención ----------
    Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
    El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
-function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', borrador = {}, clave = null } = {}) {
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', clave } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
-  // Con «clave», lo escrito se guarda también en el móvil (capMedias), para que no se pierda al dar «atrás».
-  const medias = clave ? capMedias(clave) : null;
-  if (medias && medias.texto) borrador = { texto: medias.texto, anonima: medias.anonima };
-  let recuperado = !!(medias && medias.texto);
-  const apuntar = () => { if (medias) { if (borrador.texto) medias.guardar(borrador.texto, borrador.anonima); else medias.olvidar(); } };
+  // Lo escrito se guarda en el móvil (capMedias) con la clave de este Rosario, para que no se pierda al dar «atrás».
+  const medias = capMedias(clave), borrador = medias.texto ? { texto: medias.texto, anonima: medias.anonima } : {};
+  let recuperado = !!medias.texto;
+  const apuntar = () => { if (borrador.texto) medias.guardar(borrador.texto, borrador.anonima); else medias.olvidar(); };
   const caja = capEl('section', { clase: 'ros-mia', 'aria-label': 'Lo que llevas' });
   const botones = () => {
     caja.replaceChildren();
@@ -349,7 +348,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       capBoton('Retirar mi intención', retirar, false));
     caja.append(fila);
   };
-  const olvidar = () => { delete borrador.texto; delete borrador.anonima; recuperado = false; if (medias) medias.olvidar(); };
+  const olvidar = () => { delete borrador.texto; delete borrador.anonima; recuperado = false; medias.olvidar(); };
   const abrir = () => formulario(true);
   const formulario = enfocar => {
     const area = capEl('textarea', { id: 'rosIntencion', rows: '4', 'aria-describedby': 'rosCuenta' });

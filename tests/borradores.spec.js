@@ -60,7 +60,9 @@ const ROS = { id: 7, peticion_id: 5, autor: 'Ana', mio: false, misterios: 5, ser
   unido: true, mis: [{ numero: 3, rezado: false, con: [], ya_rezado_por: null }], intenciones: [{ texto: 'Por mi madre', autor: 'Ana', mia: false }] };
 const NOV = { clave: 'int-9', tipo: 'intencion', textos: 'por-una-intencion', nombre: 'Novena por una intención', desde: '2026-12-12', hasta: '2026-12-20', dia: 3, terminada: false, unido: true, mia: false, propia: false,
   personas: 2, unidos: { nombres: ['Ana'], mas: 0 }, autor: 'Ana', intenciones: [{ texto: 'Por mi madre', autor: 'Ana', mia: false }] };
-for (const [que, pantalla, datos, vista, campo, ruta, guardar] of [['un Rosario', 'rosario', { id: 7 }, ROS, '#rosIntencion', '/api/rosarios/7', 'Guardar mi intención'], ['una novena', 'novena', { clave: 'int-9' }, NOV, '#nvIntTexto', '/api/novenas/int-9', 'Guardar']]) {
+const HORA = { id: 4, peticion_id: 5, empieza_en: '2026-12-14T20:30:00.000Z', faltan: 36e6, serie: 'gozosos', autor: 'Ana', mio: false, unido: false, unidos: { nombres: ['Luis'], mas: 0 }, fase: 'antes',
+  intenciones: [{ texto: 'Por mi madre', autor: 'Ana', mia: false }] };
+for (const [que, pantalla, datos, vista, campo, ruta, guardar] of [['un Rosario a una hora', 'hora', { id: 4 }, HORA, '#rosIntencion', '/api/horas/4', 'Guardar mi intención'], ['un Rosario', 'rosario', { id: 7 }, ROS, '#rosIntencion', '/api/rosarios/7', 'Guardar mi intención'], ['una novena', 'novena', { clave: 'int-9' }, NOV, '#nvIntTexto', '/api/novenas/int-9', 'Guardar']]) {
   test(`mi intención en ${que}: lo escrito, y si va sin nombre, siguen ahí al volver y si falla`, async ({ page }) => {
     let resp = 'cortar';
     await preparar(page, { [`GET ${ruta}`]: [200, vista], 'GET /api/novenas': [200, [NOV]], [`PUT ${ruta}/intencion`]: () => resp });
@@ -105,6 +107,30 @@ test('añadir un evento: al cerrarlo sin guardar, lo escrito sigue ahí; se pued
   await editar(); await f.getByLabel('¿De quién?').fill('Leonor'); await page.click('#evX');
   await editar(); await expect(f.getByLabel('¿De quién?')).toHaveValue('Leonor'); await f.locator('#evSigue button').click(); await expect(f.getByLabel('¿De quién?')).toHaveValue('Leo'); await page.click('#evX');
   await abrir(); await expect(f.getByLabel('¿De quién?')).toHaveValue('');
+});
+
+test('añadir un evento: guardado con el teclado abierto no reaparece, y cada evento conserva lo suyo', async ({ page }) => {
+  await preparar(page); const f = page.locator('#evento'), nombre = f.getByLabel('¿De quién?');
+  const abrir = i => page.evaluate(i => abrirFormEvento(i == null ? undefined : misEventos()[i]), i), queda = () => page.evaluate(() => localStorage.getItem('pl-evento-borrador'));
+  // En iPhone, tocar «Guardar» no quita el foco de la caja: el «change» salta al cerrarse la hoja.
+  const guardar = () => page.evaluate(() => { document.querySelector('#evForm').requestSubmit(); document.querySelector('#evNombre').dispatchEvent(new Event('change', { bubbles: true })); });
+  for (const n of ['Ana', 'Leo']) { await abrir(); await nombre.pressSequentially(n); await guardar(); await expect(f).toBeHidden(); expect(await queda()).toBeNull(); }
+  await abrir(); await nombre.fill('Marta'); await page.click('#evX');
+  await abrir(0); await nombre.fill('Anabel'); await page.click('#evX');
+  await abrir(1); await page.click('#evGuardar'); await expect(f).toBeHidden();
+  await abrir(); await expect(nombre).toHaveValue('Marta'); await page.click('#evX');
+  await abrir(0); await expect(nombre).toHaveValue('Anabel');
+  page.on('dialog', d => d.accept()); await page.click('#evBorrar'); await expect(f).toBeHidden();
+  await abrir(); await expect(nombre).toHaveValue('Marta'); expect(Object.keys(JSON.parse(await queda()))).toEqual(['nuevo']);
+});
+
+test('contar cómo va: si el envío tarda y se vuelve a entrar, no se cuenta dos veces', async ({ page }) => {
+  await preparar(page); let n = 0, soltar; const espera = new Promise(r => { soltar = r; });
+  await page.route('**/api/peticiones/8/novedades', async r => { n++; await espera; await r.fulfill({ status: 201, contentType: 'application/json', body: '{"id":41}' }); });
+  const abrir = async () => { await mia(page); await page.getByRole('button', { name: 'Contar cómo va' }).click(); };
+  await abrir(); await page.fill('#capNovedad', 'Ya en casa'); await page.click('#capNovedadOk'); await page.goBack();
+  await abrir(); await page.click('#capNovedadOk'); await expect(page.locator('#capMsg')).toHaveText('Se está enviando. Un momento…');
+  soltar(); await expect(page.locator('#capT')).toHaveText('Gracias por contarlo'); expect(n).toBe(1); expect(await medias(page)).toBeNull();
 });
 
 /* ---------- las lecturas de enero ---------- */

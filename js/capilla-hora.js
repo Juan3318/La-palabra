@@ -25,7 +25,6 @@ const HORA_NUM = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 
 const horaPersonas = n => `${HORA_NUM[n] || n} ${n === 1 ? 'persona' : 'personas'}`;
 
 /* ---------- la pantalla del Rosario ---------- */
-const horaBorradores = {};   // la intención a medio escribir, por Rosario: solo mientras la app está abierta
 let horaEspera = null;   // para pasar sola de «antes» a «ahora»
 CAP_PANTALLAS.hora = d => {
   const cab = capSubCab('Rosario a una hora');
@@ -73,7 +72,7 @@ function horaPintar(v, cab, hueco) {
         capEl('p', { clase: 'hora-txt', texto: `No pasa nada. Puedes entrar cuando quieras hasta las ${horaHasta(v.empieza_en)}, o añadir tu intención y la llevarán ellos.` }));
     }
     nodos.push(rosMiIntencion({ ...v, abierto: true, unido: true }, cab, hueco, false,
-      { base: `/api/horas/${v.id}`, pintar: x => horaPintar(x, cab, hueco), guardada: 'Tu intención ya va en este Rosario.', borrador: (horaBorradores[v.id] ||= {}) }));
+      { base: `/api/horas/${v.id}`, pintar: x => horaPintar(x, cab, hueco), guardada: 'Tu intención ya va en este Rosario.', clave: `hora:${v.id}` }));
     if (v.intenciones.length > 1) nodos.push(rosPorQue(v.intenciones));
   }
   hueco.replaceChildren(...nodos.filter(Boolean));

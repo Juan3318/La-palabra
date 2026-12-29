@@ -120,16 +120,18 @@ function capFormCambiarNovedad(n, art, volver) {
 }
 
 // «Contar cómo va»: unas líneas que se añaden debajo de la petición y avisan a quienes la ven.
+const capContando = new Set();   // peticiones con un envío en camino: aunque se salga y se vuelva, no se cuenta dos veces
 function capFormNovedad(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capNovedad', rows: '4' }), medias = capMediasEn(`contar:${p.id}`, area);
   const ok = capBoton('Contar', async () => {
     const t = area.value.trim(), n = [...t].length;
     if (!n) { capDecir('Escribe cómo va antes de contarlo.', true); area.focus(); return; }
     if (n > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); area.focus(); return; }
-    ok.disabled = true;
+    if (capContando.has(p.id)) { capDecir('Se está enviando. Un momento…'); return; }
+    ok.disabled = true; capContando.add(p.id);
     let r = null;
     try { r = await api(`/api/peticiones/${p.id}/novedades`, { metodo: 'POST', cuerpo: { texto: t } }); } catch {}
-    ok.disabled = false;
+    ok.disabled = false; capContando.delete(p.id);
     if (r && r.estado === 201) {
       medias.olvidar();
       contar('capilla-novedad');
