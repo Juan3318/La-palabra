@@ -29,12 +29,12 @@ Las rondas que siguen a una publicación salen siempre, al momento. El hueco est
 
 | Ronda | Intentos (UTC) | En Madrid, invierno | En Madrid, verano |
 |---|---|---|---|
-| Noche (T95), de 0:00 a 4:30 | 23:07, 0:07, 1:07 | 0:07, 1:07, 2:07 | 1:07, 2:07, 3:07 |
+| Noche (T95), de 23:00 a 4:52 UTC | 23:07, 0:07, 1:07 | 0:07, 1:07, 2:07 | 1:07, 2:07, 3:07 |
 | Mañana, desde las 4:52 UTC | 4:53, 5:31 | 5:53, 6:31 | 6:53, 7:31 |
 | Mediodía y tarde | como hoy | 12:41 y 19:37 | 13:41 y 20:37 |
 
 - Antes de mirar, el proceso pregunta a GitHub si ya hay una ronda buena desde el comienzo de esa franja (`actions: read`, que ya tiene). Si la pregunta falla, mira: mejor dos veces que ninguna.
-- Coste: no se paga nada, pero con el repositorio en privado sale del cupo de 2.000 minutos al mes, el mismo de las publicaciones (A81). Unos 2 minutos de GitHub por ronda y 1 por intento de sobra. De los 2.000 al mes, unos 330 para las rondas con hora, frente a los 180 de hoy. Quedan unos 1.670 para publicar: a unos 11 minutos por publicación con su ronda, unas 150 al mes. En diciembre, hasta el día 29, hubo 172.
+- Coste: no se paga nada, pero con el repositorio en privado sale del cupo de 2.000 minutos al mes, el mismo de las publicaciones (A81). Unos 2 minutos de GitHub por ronda y 1 por intento de sobra. De los 2.000 al mes, unos 330 para las rondas con hora, frente a los 180 de hoy. Quedan unos 1.670 para publicar: a unos 18 minutos por publicación con su ronda (media del 28 y el 29 de diciembre), unas 90 al mes, tres al día. En diciembre, hasta el día 29, hubo 172. Si el cupo se agota y no hay pago configurado, GitHub para a la vez las publicaciones y a Vigilio.
 - En invierno la primera de la noche puede salir a las 0:07 y no a la una, como pidió Juan: las lecturas ya han cambiado, así que sirve igual.
 - Límite: no promete la hora exacta, y si GitHub falla entero no sale ninguna.
 

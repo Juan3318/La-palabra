@@ -101,7 +101,7 @@ Cada subida a `main` que pasa las pruebas se publica en **`https://lapalabradeho
 
 **La dirección antigua**, `https://juan3318.github.io/La-palabra/` (GitHub Pages), ya no se actualiza desde el 25 de diciembre de 2026. Se cierra el 30 de diciembre de 2026, al pasar el repositorio a privado: con el plan gratuito, GitHub Pages solo funciona en repositorios públicos.
 
-- **Lo cierra Juan** (tarea T1 del plan). Quienes la usaban están avisados. Quien no se haya mudado no debe borrar la app antigua: sus intenciones y eventos están solo en su móvil. Con internet le saldrá una página de error (404); en **modo avión** la app antigua se abre con lo que tenía, y desde ahí puede guardar su copia de seguridad y llevarla a la nueva.
+- **Lo cierra Juan** (tarea T1 del plan). Quienes la usaban están avisados. Quien no se haya mudado no debe borrar la app antigua: sus intenciones y eventos están solo en su móvil. Con internet le saldrá una página de error (404); en **modo avión** la app antigua se abre con lo que tenía, y desde ahí puede guardar su copia de seguridad (Más → Mi perfil) y recuperarla en la nueva. Esa copia no lleva los días de novena: la app antigua no los incluía. Comprobado en un ordenador, no en un iPhone.
 - **Para volver a publicar en ella** habría que hacer público otra vez el repositorio y recuperar del historial de `publicar.yml` los trabajos `preparar` y `publicar` y los permisos `pages: write` e `id-token: write`.
 - **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas. Se pueden llevar con la copia de seguridad.
 
