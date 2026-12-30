@@ -1,5 +1,5 @@
 /* santos-ui.js — Pantallas de «¿Cuándo es mi santo?»: buscar un nombre, elegir su santo y guardarlo en «Mis eventos»
-   (Pablo y Juan, 30 dic 2026). La lista y la búsqueda están en santos.js.
+   (A123, 30 dic 2026). La lista y la búsqueda están en santos.js.
    Lo que se busca no se guarda ni se envía a ningún sitio, salvo que se toque «Buscarlo en Google».
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
