@@ -146,7 +146,7 @@ body.leyendo .mudanza,body.en-capilla .mudanza{display:none}
 .btn svg{width:20px;height:20px;flex:none}
 .btn.primary{background:var(--lit);border-color:transparent;color:#fff}
 .btn[disabled]{opacity:.55;cursor:wait}
-.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;z-index:6;max-width:min(92vw,520px);background:#1b1a17;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;z-index:6;max-width:min(92vw,520px);background:#1b1a17;color:#fff;border-radius:12px;padding:12px 16px;font-size:calc(14px*var(--fsk,1));box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;pointer-events:none}
 body:has(#player:not(.hidden)) .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.err{background:#8c1d18}
@@ -1700,3 +1700,4 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 #santosQ::-webkit-search-cancel-button{display:none}   /* la hoja ya tiene su «×» para cerrar: dos juntas confunden */
 #santos .opt .santos-q{color:var(--ink)}
 .santos-espera{pointer-events:none}
+#santosCampo{margin-top:12px}

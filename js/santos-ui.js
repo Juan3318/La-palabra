@@ -5,7 +5,7 @@
 'use strict';
 
 const sanDlg = $('#santos'), sanFicha = $('#santoFicha');
-const san = { hecho: false, avisa: 0 };   // hecho: ya se ha guardado, y al cerrar se vuelve a «Más»
+const san = { hecho: false, avisa: 0, abierta: 0 };   // hecho: ya se ha guardado, y al cerrar se vuelve a «Más»
 const sanBoton = (texto, clase, fn) => { const b = elx('button', clase, texto); b.type = 'button'; b.addEventListener('click', fn); return b; };
 // Una fiesta móvil dice la próxima vez que toca, con su año
 function sanDia(s) {
@@ -21,7 +21,7 @@ async function sanCerrar(d) {
   if (d.open) d.close();
   for (let i = 0; i < 30 && history.state && history.state.hoja === d.id; i++) await new Promise(r => setTimeout(r, 16));
 }
-async function sanSalir() { await sanCerrar(sanFicha); await sanCerrar(sanDlg); }
+async function sanSalir() { sanEspera(more); await sanCerrar(sanFicha); await sanCerrar(sanDlg); }
 
 function abrirSantos() {
   san.hecho = false; $('#santosQ').value = ''; sanPintar();
@@ -80,7 +80,7 @@ function sanCaja(caja, nombre, s, sinTitulo) {
 function sanAbrirFicha(nombre, s) {
   $('#santoFichaT').textContent = s.santo; $('#santoFichaRes').innerHTML = '';
   sanCaja($('#santoFichaRes'), nombre, s, true);
-  sanFicha.showModal(); sanEspera($('#santoFichaRes'));
+  sanFicha.showModal(); san.abierta = performance.now(); sanEspera($('#santoFichaRes'));
 }
 
 /* El nombre no está en la lista */
@@ -118,7 +118,8 @@ $('#santosQ').addEventListener('input', sanPintar);
 $('#santosQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });   // esconde el teclado y deja ver el resultado
 $('#santosX').addEventListener('click', () => sanDlg.close());
 $('#santoFichaX').addEventListener('click', () => sanFicha.close());
-[sanDlg, sanFicha].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+sanDlg.addEventListener('click', e => { if (e.target === sanDlg) sanDlg.close(); });
+sanFicha.addEventListener('click', e => { if (e.target === sanFicha && performance.now() - san.abierta > 500) sanFicha.close(); });   // el segundo toque de un doble toque puede caer fuera
 sanFicha.addEventListener('close', async () => { if (san.hecho) { await sanCerrar(sanFicha); await sanCerrar(sanDlg); } });   // guardado: no se vuelve a la lista
 /* Al guardar desde el formulario se vuelve a «Más»; si se cierra sin guardar, el buscador sigue donde estaba */
 evDlg.addEventListener('close', async () => { if (sanDlg.open && fe.hecho) { await sanCerrar(evDlg); await sanSalir(); msg(fe.dice); } });

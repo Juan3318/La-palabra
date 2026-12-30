@@ -173,7 +173,7 @@ test('el Rocío de otra persona también se calcula cada año', async ({ page })
 
 test('un doble toque no elige un santo ni se salta el «Guardado»', async ({ page }) => {
   await abrir(page);
-  for (const [n, i] of [['Teresa', 0], ['Teresa', 1], ['Juan', 1], ['Mari Carmen', 2]]) {
+  for (const [n, i] of [['Teresa', 0], ['Teresa', 1], ['Juan', 1], ['Mari Carmen', 2], ['Mari Carmen', 0]]) {
     await buscar(page, n); const c = await page.locator('#santosRes .opt').nth(i).boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2;
     await page.touchscreen.tap(x, y); await page.waitForTimeout(150); await page.touchscreen.tap(x, y); await page.waitForTimeout(700);
     expect(await guardados(page), n).toEqual([]); await expect(page.locator('#santoFicha')).toBeVisible();
@@ -182,6 +182,9 @@ test('un doble toque no elige un santo ni se salta el «Guardado»', async ({ pa
   await buscar(page, 'César'); const b = await boton(page, 'Guardar en Mis eventos').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.touchscreen.tap(x, y); await page.waitForTimeout(150); await page.touchscreen.tap(x, y); await page.waitForTimeout(700);
   await expect(page.locator('#santosT')).toHaveText('Guardado'); await expect(page.locator('#santos')).toBeVisible();
+  const l = await boton(page, 'Listo').boundingBox(), lx = l.x + l.width / 2, ly = l.y + l.height / 2;
+  await page.touchscreen.tap(lx, ly); await page.waitForTimeout(150); await page.touchscreen.tap(lx, ly); await page.waitForTimeout(700);
+  await expect(page.locator('#more')).toBeVisible(); await expect(page.locator('dialog[open]')).toHaveCount(1);   // no abre lo que hay debajo
 });
 
 test('solo dice «Guardado» si lo está: al borrar, dice «Borrado»; sin espacio, avisa y conserva lo escrito', async ({ page }) => {
