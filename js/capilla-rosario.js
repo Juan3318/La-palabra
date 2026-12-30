@@ -301,7 +301,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
     const medias = aMedias('viviente');   // si la respuesta tarda y ya se reza otro, lo de ese otro no se toca
     if (r && r.estado === 200 && medias && medias.id === v.id && medias.numero === numero) dejarAMedias('viviente');
     if (!hueco.isConnected) return;   // se ha salido mientras se guardaba: no se toca lo que esté rezando ahora
-    if (r && r.estado === 200) { capDejarDeRezar(); rosRezadoCierre(r.datos, hueco); return; }
+    if (r && r.estado === 200) { capDejarDeRezar({ cambia: false }); rosRezadoCierre(r.datos, hueco); return; }
     if (r && r.estado === 401) { capSesionCaducada('Para guardarlo, tienes que volver a entrar. Lo que has rezado no se pierde.'); return; }
     aviso.textContent = rosYaNo(r) ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.';
     aviso.scrollIntoView({ block: 'nearest' });   // junto al botón: arriba, la pantalla saltaba y el botón se perdía de vista (Sesento y Fidelio)

@@ -123,8 +123,8 @@ document.addEventListener('click', e => {
   if (performance.now() < capToque.hasta && Math.hypot(e.clientX - capToque.x, e.clientY - capToque.y) < 40) { e.preventDefault(); e.stopPropagation(); return; }
   capToque.x = e.clientX; capToque.y = e.clientY;
 }, true);
-function capDejarDeRezar() {
-  if (capRezo) capToque.hasta = performance.now() + 400;
+function capDejarDeRezar({ cambia = true } = {}) {   // cambia: se pasa a otra pantalla; el cierre del misterio sale en la misma, tras contestar el servidor
+  if (capRezo && cambia) capToque.hasta = performance.now() + 400;
   capRezo = null; capApagarLuz();
   document.body.classList.remove('cap-rezando');
   $('#capIn .cap-salir')?.remove();
