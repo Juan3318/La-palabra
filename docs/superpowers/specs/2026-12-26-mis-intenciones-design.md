@@ -9,7 +9,7 @@ Bocetos aprobados por Juan el 26 dic 2026. Código: `js/intenciones.js` (datos) 
 Se elige **Pido por** o **Doy gracias por** y se escribe la intención: «la salud de Pepa», «el examen de Luis», «tener más paciencia». No hay campos de persona y motivo ni nombres de la familia: Juan pidió simplificar tras varias maquetas. En `pl-rezo` la frase va en `n`; `m` (el motivo aparte) solo queda en las de antes y en las que se traen de La capilla, y se junta en la frase al cambiarlas.
 
 ## Cómo es
-1. **Escribir, siempre arriba**: los dos botones, un recuadro y «Guardar». Se puede dar gracias directamente, sin haberlo pedido antes. Si se cierra sin guardar, lo escrito sigue ahí.
+1. **Escribir, siempre arriba**: los dos botones, un recuadro y «Guardar». Se puede dar gracias directamente, sin haberlo pedido antes. Si se cierra sin guardar, lo escrito sigue ahí (ver «Lo que está a medias»).
 2. **Debajo, las dos listas**, y «Rezar ahora» fijo abajo aunque la lista sea larga. Un solo botón destacado cada vez: «Guardar» al escribir; si no, «Rezar ahora».
 3. **Los fallos** se dicen junto al botón, sin tapar lo escrito.
 4. **Al tocar una**: «Ahora doy gracias por esto», cambiar o quitar. Dar gracias y quitar se pueden deshacer, sin límite de tiempo, hasta el siguiente cambio o hasta cerrar la hoja. Al cambiarla conserva su sitio y lo elegido para el Rosario.
@@ -23,3 +23,13 @@ El botón de WhatsApp de «Rezo por», en «Orar»: con una frase libre mandarí
 
 ## Pendiente
 Hecho el 27 dic (A45): «Te tengo presente» es la tercera puerta de La capilla. Se elige a una persona, sin nadie marcado de antemano, y le llega solo «[nombre] te tiene presente en su oración».
+
+## Lo que está a medias (Juan, 30 dic 2026, T104)
+Lo encontraron Sesento y Ventio en su primera noche: si la app se cerraba, lo escrito se perdía, y al salir de «Cambiar» volvía el texto antiguo sin decir nada. Juan: «Arréglalo». Cambia la regla anterior, que lo conservaba solo «mientras la app está abierta». Es lo mismo que ya hacen «Pedir oración» y los eventos (T70).
+
+- **Qué se guarda**: el texto, si es de pedir o de dar gracias, y la hora. En `pl-intencion-borrador`, uno para la intención nueva y otro por cada una que se está cambiando.
+- **Dónde y cuánto**: solo en este móvil, siete días como mucho. Lo caducado se quita al abrir la app. No entra en la copia de seguridad ni se envía.
+- **Al volver a la nueva**: el texto en su caja y «Aquí sigue lo que estabas escribiendo.», con «Borrarlo».
+- **Al tocar una con un cambio a medias**: «El cambio que estabas escribiendo sigue aquí, sin guardar.» y el botón «Seguir con el cambio» en lugar de «Cambiar». Dentro, «Dejarlo como estaba».
+- **Se quita** al guardar, al borrarlo o al quitar la intención. Si se da gracias por ella, la acompaña. «Deshacer» devuelve las dos cosas.
+- Elegir «Doy gracias por» sin escribir nada no se recuerda.

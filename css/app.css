@@ -812,6 +812,8 @@ button.guardar:active svg{transform:scale(.9)}
 .in-add textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
 .in-add textarea::placeholder{color:var(--mute);opacity:1}
 .in-add .btn{margin-top:12px}
+.in-sigue{margin:0 2px 12px;font-size:16px;line-height:1.45}
+.in-add .in-sigue .btn{min-height:44px;margin:0}
 /* «Rezar ahora»: una intención cada vez */
 .ov-c.in-rezo{text-align:center;align-items:center}
 .in-rezo .ov-suave{margin-top:14px}

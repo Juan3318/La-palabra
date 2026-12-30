@@ -35,6 +35,23 @@ function animarGracias(el) {
   setTimeout(() => { el.classList.remove('brilla'); el.querySelectorAll('.gracias-txt,.chispa').forEach(x => x.remove()); }, 1800);
 }
 
+/* ---------- lo que está a medias ----------
+   Lo escrito sin guardar no se pierde al salir ni al cerrar la app (Juan, 30 dic 2026): queda solo en este móvil, siete días
+   como mucho, y se quita al guardar, al borrarlo o al quitar la intención. No entra en la copia de seguridad.
+   «nueva» es la que se está escribiendo; las que se están cambiando llevan «pido:» o «gracias:» y la frase guardada. */
+const IN_BORRADOR = 'pl-intencion-borrador', IN_BORRADOR_DIAS = 7;
+const inClave = i => i ? (i.g ? 'gracias:' : 'pido:') + claveIntencion(i) : 'nueva';
+const inTexto = i => i ? i.n + (i.m ? ', ' + i.m : '') : '';   // las de antes llevaban el motivo aparte: se juntan
+function inBorradores() {
+  const x = guardado(IN_BORRADOR, {});
+  return Object.fromEntries(Object.entries(x && typeof x === 'object' && !Array.isArray(x) ? x : {}).filter(([, b]) =>
+    b && typeof b.texto === 'string' && b.texto.trim() && Date.now() - b.cuando < IN_BORRADOR_DIAS * 864e5));
+}
+function inApuntar(clave, b) {   // sin nada que recordar, se quita
+  const x = inBorradores(); if (b) x[clave] = b; else delete x[clave];
+  if (Object.keys(x).length) guardar(IN_BORRADOR, x); else try { localStorage.removeItem(IN_BORRADOR); } catch {}
+}
+
 /* ---------- la hoja: escribir, y debajo las dos listas ---------- */
 const inDlg = $('#intenciones'), in1Dlg = $('#intencion');
 const agradecidas = () => doyGracias().sort((a, b) => b.g.localeCompare(a.g));
@@ -57,24 +74,22 @@ function filaIntencion(i, detalle) {
   li.append(b); return li;
 }
 // Lo que acaba de pasar, con «Deshacer» si se puede. Se queda hasta el siguiente cambio: no hay que darse prisa
-function decirIntencion(texto, antes) {
+function decirIntencion(texto, antes, alDeshacer) {
   const e = $('#inEstado'); e.replaceChildren(); if (!texto) return;
   e.append(elx('span', null, texto));
   if (antes) {
     const b = elx('button', 'in-deshacer', 'Deshacer'); b.type = 'button';
-    b.addEventListener('click', () => { guardarIntenciones(antes); pintarIntenciones(); decirIntencion('Vuelve a estar como antes.'); alaLista(); });
+    b.addEventListener('click', () => { guardarIntenciones(antes); if (alDeshacer) alDeshacer(); pintarIntenciones(); decirIntencion('Vuelve a estar como antes.'); alaLista(); });
     e.append(b);
   }
 }
 const alaLista = () => $('#inT').focus({ preventScroll: true });
 function abrirIntenciones() {
   decirIntencion(''); pintarIntenciones();
-  // El formulario se crea una vez: si se cierra sin guardar, lo escrito sigue ahí
-  if (!$('#inN')) $('#inEscribir').replaceChildren(formIntencion({ id: 'inN', alGuardar: (clave, gracias) => {
+  $('#inEscribir').replaceChildren(formIntencion({ id: 'inN', alGuardar: (clave, gracias) => {
     pintarIntenciones(gracias ? clave : ''); decirIntencion(gracias ? 'Guardada en «Doy gracias por».' : 'Guardada en «Pido por».');
     if (!gracias) inDlg.scrollTop = 0; alaLista();
   } }));
-  $('#inN').dispatchEvent(new Event('input'));
   inDlg.showModal(); inDlg.scrollTop = 0;
 }
 
@@ -86,20 +101,23 @@ function abrirHoja1(titulo, nodos) {
 }
 const rotuloDe = i => i.g ? 'Doy gracias por' : 'Pido por';
 function abrirIntencion(i) {
-  const clave = claveIntencion(i), nodos = [elx('p', 'in-frase', i.n)];
+  const clave = claveIntencion(i), nodos = [elx('p', 'in-frase', i.n)], medias = inBorradores()[inClave(i)];
   const boton = (texto, clase, f) => { const b = elx('button', 'btn in-ancho ' + clase, texto); b.type = 'button'; b.addEventListener('click', f); nodos.push(b); };
   if (i.m) nodos.push(elx('p', 'sh-sub', i.m));
+  if (medias) nodos.push(elx('p', 'note in-sigue', 'El cambio que estabas escribiendo sigue aquí, sin guardar.'));
   if (!i.g) boton('Ahora doy gracias por esto', 'in-dar', () => {
     const antes = misIntenciones(); if (!agradecerIntencion(clave)) return;
+    const ya = inClave({ ...i, g: todayISO() });   // si se estaba cambiando, lo escrito va con ella
+    if (medias) { inApuntar(inClave(i), null); inApuntar(ya, medias); }
     contar('intencion-gracias'); in1Dlg.close(); pintarIntenciones(clave);
-    decirIntencion('Está ahora en «Doy gracias por».', antes); alaLista();
+    decirIntencion('Está ahora en «Doy gracias por».', antes, () => { if (medias) { inApuntar(ya, null); inApuntar(inClave(i), medias); } }); alaLista();
   });
-  boton('Cambiar', '', () => abrirHoja1(rotuloDe(i), [formIntencion({ id: 'in1N', de: i, alGuardar: () => {
+  boton(medias ? 'Seguir con el cambio' : 'Cambiar', '', () => abrirHoja1(rotuloDe(i), [formIntencion({ id: 'in1N', de: i, alGuardar: () => {
     in1Dlg.close(); pintarIntenciones(); decirIntencion('Cambio guardado.'); inDlg.scrollTop = 0; alaLista();
   } })]));
   boton('Quitar', 'in-quitar', () => {
-    const antes = misIntenciones(); quitarIntencion(clave, !!i.g);
-    in1Dlg.close(); pintarIntenciones(); decirIntencion(`Has quitado «${i.n}».`, antes); inDlg.scrollTop = 0; alaLista();
+    const antes = misIntenciones(); quitarIntencion(clave, !!i.g); inApuntar(inClave(i), null);
+    in1Dlg.close(); pintarIntenciones(); decirIntencion(`Has quitado «${i.n}».`, antes, () => { if (medias) inApuntar(inClave(i), medias); }); inDlg.scrollTop = 0; alaLista();
   });
   abrirHoja1(rotuloDe(i), nodos);
 }
@@ -107,13 +125,18 @@ function abrirIntencion(i) {
 const IN_EJEMPLOS = ['la salud de Pepa, el examen de Luis…', 'el trabajo de Ana, un buen día en familia…'];
 function formIntencion({ id, de = null, alGuardar }) {
   const f = elx('form', 'in-add'), t = elx('textarea'), fallo = elx('p', 'in-fallo'); f.noValidate = true;
-  let gracias = !!(de && de.g);
+  const mia = inClave(de), medias = inBorradores()[mia];
+  let gracias = !!(de ? de.g : medias && medias.gracias);
   t.id = id; t.rows = 2; t.maxLength = MAX_INTENCION; t.autocomplete = 'off'; t.setAttribute('autocapitalize', 'none'); t.enterKeyHint = 'done';
-  t.value = de ? de.n + (de.m ? ', ' + de.m : '') : '';
+  t.value = medias ? medias.texto : inTexto(de);
+  const apuntar = () => inApuntar(mia, t.value.trim() && t.value.trim() !== inTexto(de) ? { texto: t.value, gracias, cuando: Date.now() } : null);
+  const sigue = elx('p', 'note in-sigue', 'Aquí sigue lo que estabas escribiendo. '), olvidar = elx('button', 'btn link', de ? 'Dejarlo como estaba' : 'Borrarlo');
+  olvidar.type = 'button'; sigue.hidden = !medias; sigue.append(olvidar);
+  olvidar.addEventListener('click', () => { t.value = inTexto(de); apuntar(); sigue.hidden = true; fallo.textContent = ''; destacar(); t.focus(); });
   fallo.id = id + 'F'; fallo.setAttribute('role', 'alert'); t.setAttribute('aria-describedby', fallo.id);
   const elegir = elx('div', 'in-tipo'); elegir.setAttribute('role', 'group'); elegir.setAttribute('aria-label', 'Pedir o dar gracias');
   const botones = ['Pido por', 'Doy gracias por'].map((x, k) => {
-    const b = elx('button', null, x); b.type = 'button'; b.addEventListener('click', () => { gracias = !!k; marcar(); }); return b;
+    const b = elx('button', null, x); b.type = 'button'; b.addEventListener('click', () => { gracias = !!k; marcar(); apuntar(); }); return b;
   });
   const marcar = () => {
     botones.forEach((b, k) => b.setAttribute('aria-pressed', String(gracias === !!k)));
@@ -124,8 +147,8 @@ function formIntencion({ id, de = null, alGuardar }) {
   // Un solo botón destacado cada vez: «Guardar» al escribir; si no, «Rezar ahora»
   const destacar = () => b.classList.toggle('primary', !!de || !!t.value.trim() || !misIntenciones().length);
   if (!de) f.append(elegir);
-  f.append(t, fallo, b);
-  t.addEventListener('input', () => { fallo.textContent = ''; destacar(); });
+  f.append(sigue, t, fallo, b); destacar();
+  t.addEventListener('input', () => { fallo.textContent = ''; apuntar(); destacar(); });
   t.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });   // es una frase, no un texto con párrafos
   f.addEventListener('submit', e => {
     e.preventDefault();
@@ -135,6 +158,7 @@ function formIntencion({ id, de = null, alGuardar }) {
     if (de ? !cambiarIntencion(claveIntencion(de), n, g) : !anadirIntencion(n, g)) { fallo.textContent = 'Ya la tienes en la lista.'; return; }
     if (!de) contar(g ? 'intencion-gracias' : 'intencion-nueva');
     t.value = ''; t.blur(); gracias = false; marcar(); destacar();
+    inApuntar(mia, null); sigue.hidden = true;   // después de soltar la caja: el teclado puede avisar de un último cambio
     alGuardar(claveIntencion({ n, m: '' }), g);
   });
   return f;
@@ -171,6 +195,8 @@ function rezarUna(lista, k) {
   solasEscena('in-rezo', [lista.length > 1 ? elx('p', 'in-paso', `${k + 1} de ${lista.length}`) : null, inLlama(), h, i.m ? elx('p', 'in-motivo', i.m) : null],
     [solasBtn(k + 1 < lista.length ? 'Amén · Siguiente' : 'Amén', solasSinPrisa(() => rezarUna(lista, k + 1)), true)]);
 }
+
+if (guardado(IN_BORRADOR, null)) inApuntar('', null);   // al abrir la app se quita lo que ya ha pasado de siete días
 
 $('#inX').addEventListener('click', () => inDlg.close());
 $('#in1X').addEventListener('click', () => in1Dlg.close());

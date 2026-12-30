@@ -2680,11 +2680,66 @@ test.describe('Mis intenciones: pantalla', () => {
     expect((await guardadas(page))[0]).toEqual({ n: 'el aprobado de Luis', m: '', g: '2026-12-02' });
   });
 
-  test('lo escrito sin guardar no se pierde al cerrar', async ({ page }) => {
+  // Lo que está a medias (Juan, 30 dic 2026): solo en este móvil, siete días como mucho
+  const medias = page => page.evaluate(() => JSON.parse(localStorage.getItem('pl-intencion-borrador')));
+  const SIGUE = 'Aquí sigue lo que estabas escribiendo.';
+
+  test('lo escrito sin guardar no se pierde al cerrar la hoja ni la app; se puede borrar', async ({ page }) => {
     await abrir(page); await abrirLista(page);
-    await page.fill('#inN', 'a medias'); await page.click('#inX'); await abrirLista(page);
-    await expect(page.locator('#inN')).toHaveValue('a medias');
+    const hoja = page.locator('#intenciones'), gracias = hoja.getByRole('button', { name: 'Doy gracias por' });
+    await expect(hoja.getByText(SIGUE)).toBeHidden();
+    await gracias.click(); expect(await medias(page)).toBeNull();   // elegir sin escribir no es algo que recordar
+    await page.locator('#inN').pressSequentially('a medias'); await page.click('#inX'); await abrirLista(page);
+    await expect(page.locator('#inN')).toHaveValue('a medias'); await expect(hoja.getByText(SIGUE)).toBeVisible();
+    await page.reload(); await abrirLista(page);
+    await expect(page.locator('#inN')).toHaveValue('a medias'); await expect(gracias).toHaveAttribute('aria-pressed', 'true');
+    await expect(hoja.getByRole('button', { name: 'Guardar' })).toHaveClass(/primary/);
     expect(await guardadas(page)).toBeNull();
+    await hoja.getByRole('button', { name: 'Borrarlo' }).click();
+    await expect(page.locator('#inN')).toHaveValue(''); await expect(page.locator('#inN')).toBeFocused(); await expect(hoja.getByText(SIGUE)).toBeHidden();
+    expect(await medias(page)).toBeNull();
+    // Guardado con el teclado abierto: el móvil puede avisar de un último cambio al soltar la caja, y no reaparece
+    await page.locator('#inN').pressSequentially('la salud de Ana'); expect(await medias(page)).not.toBeNull();
+    await page.keyboard.press('Enter'); await expect(hoja.locator('#inEstado')).toContainText('Guardada'); expect(await medias(page)).toBeNull();
+    await page.click('#inX'); await abrirLista(page); await expect(page.locator('#inN')).toHaveValue('');
+  });
+
+  test('un cambio sin guardar vuelve en su intención, y no en otra ni en la lista', async ({ page }) => {
+    await conLista(page, TRES);
+    await abrir(page); await abrirLista(page);
+    const una = page.locator('#intencion'), caja = page.locator('#in1N'), abrirla = k => page.locator('#inPido button').nth(k).click();
+    const boton = n => una.getByRole('button', { name: n, exact: true });
+    await abrirla(0); await boton('Cambiar').click(); await expect(caja).toHaveValue('Mamá, La operación');
+    await page.click('#in1X'); expect(await medias(page)).toBeNull();   // mirarla no deja nada
+    await abrirla(0); await boton('Cambiar').click(); await caja.fill('Mamá, que ya está en casa'); await page.goBack(); await expect(una).toBeHidden();
+    await page.reload(); await abrirLista(page);
+    expect(await guardadas(page)).toEqual(TRES); await expect(page.locator('#inN')).toHaveValue('');
+    await abrirla(1); await expect(boton('Cambiar')).toBeVisible(); await page.click('#in1X');
+    await abrirla(0); await expect(una).toContainText('El cambio que estabas escribiendo sigue aquí, sin guardar.');
+    await boton('Seguir con el cambio').click(); await expect(caja).toHaveValue('Mamá, que ya está en casa'); await expect(una).toContainText(SIGUE);
+    await boton('Dejarlo como estaba').click(); await expect(caja).toHaveValue('Mamá, La operación'); expect(await medias(page)).toBeNull();
+    await caja.fill('Mamá, en casa'); await boton('Guardar').click(); await expect(una).toBeHidden(); expect(await medias(page)).toBeNull();
+    expect((await guardadas(page))[0]).toEqual({ n: 'Mamá, en casa', m: '' });
+  });
+
+  test('un cambio a medias acompaña a la intención al dar gracias, y se va al quitarla; «Deshacer» lo devuelve', async ({ page }) => {
+    await conLista(page, [{ n: 'Luis', m: '' }]);
+    await abrir(page); await abrirLista(page);
+    const hoja = page.locator('#intenciones'), una = page.locator('#intencion'), claves = async () => Object.keys(await medias(page) || {});
+    await page.locator('#inPido button').click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'Luis y Ana'); await page.click('#in1X');
+    await page.locator('#inPido button').click(); await una.getByRole('button', { name: 'Ahora doy gracias por esto' }).click(); expect(await claves()).toEqual(['gracias:luis|']);
+    await hoja.getByRole('button', { name: 'Deshacer' }).click(); expect(await claves()).toEqual(['pido:luis|']);
+    await page.locator('#inPido button').click(); await una.getByRole('button', { name: 'Quitar' }).click(); expect(await medias(page)).toBeNull();
+    await hoja.getByRole('button', { name: 'Deshacer' }).click(); expect(await claves()).toEqual(['pido:luis|']);
+  });
+
+  test('lo que está a medias se quita a los siete días, aunque no se abra la hoja, y no entra en la copia de seguridad', async ({ page }) => {
+    const HOY = new Date('2026-12-02T10:00:00+01:00').getTime(), poner = x => page.addInitScript(v => { if (!sessionStorage.getItem('ya')) { sessionStorage.setItem('ya', '1'); localStorage.setItem('pl-intencion-borrador', JSON.stringify(v)); } }, x);
+    await poner({ nueva: { texto: 'de hace ocho días', gracias: false, cuando: HOY - 8 * 864e5 }, 'pido:luis|': { texto: 'de ayer', gracias: false, cuando: HOY - 864e5 }, roto: 3 });
+    await abrir(page);
+    expect(Object.keys(await medias(page))).toEqual(['pido:luis|']);
+    expect(await page.evaluate(() => COPIA_CLAVES.includes('pl-intencion-borrador'))).toBe(false);
+    await abrirLista(page); await expect(page.locator('#inN')).toHaveValue('');
   });
 
   test('con la lista larga, «Rezar ahora» sigue a la vista', async ({ page }) => {
@@ -2832,7 +2887,10 @@ test.describe('Mis intenciones: pantalla', () => {
     await abrirLista(page); await bien('#intenciones', 'lista');
     await page.locator('#inPido button').last().click(); await bien('#intencion', 'una intención');
     await page.getByRole('button', { name: 'Cambiar' }).click(); await bien('#intencion', 'cambiar');
-    await page.click('#in1X');
+    await page.fill('#in1N', 'Las pruebas de Ana, que ya tienen fecha'); await page.click('#in1X');
+    await page.locator('#inPido button').last().click(); await bien('#intencion', 'con un cambio a medias');
+    await page.getByRole('button', { name: 'Seguir con el cambio' }).click(); await bien('#intencion', 'seguir con el cambio'); await page.click('#in1X');
+    await page.fill('#inN', 'la entrevista de Luis'); await page.click('#inX'); await abrirLista(page); await bien('#intenciones', 'con algo a medias');
     await page.locator('#inPido button').first().click(); await page.getByRole('button', { name: 'Quitar', exact: true }).click(); await bien('#intenciones', 'con «Deshacer»');
     await page.click('#inRezar'); await expect(page.locator('#orar')).toBeVisible(); await bien('#orar', 'rezar');
   });
