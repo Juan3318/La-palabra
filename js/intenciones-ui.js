@@ -226,7 +226,10 @@ function rezarUna(lista, k) {
     [solasBtn(k + 1 < lista.length ? 'Amén · Siguiente' : 'Amén', solasSinPrisa(() => rezarUna(lista, k + 1)), true)]);
 }
 
-inLimpiar();   // al abrir la app: lo que ha pasado de siete días o ya no tiene intención
+// Al abrir la app y al volver a ella (puede quedarse días en segundo plano): lo que ha pasado de siete días o ya no tiene intención.
+// Si la hoja está abierta no se toca lo que se está viendo: sigue ahí y se volverá a apuntar si se escribe
+inLimpiar();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') inLimpiar(); });
 
 $('#inX').addEventListener('click', () => inDlg.close());
 $('#in1X').addEventListener('click', () => in1Dlg.close());

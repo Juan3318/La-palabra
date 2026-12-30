@@ -2799,7 +2799,12 @@ test.describe('Mis intenciones: pantalla', () => {
     await abrir(page);
     const queda = await medias(page); expect(Object.keys(queda)).toEqual(['pido:luis|', 'pido:ana|']); expect(queda['pido:ana|'].cuando).toBeLessThanOrEqual(HOY);
     expect(await page.evaluate(() => COPIA_CLAVES.includes('pl-intencion-borrador'))).toBe(false);
-    await abrirLista(page); await expect(page.locator('#inN')).toHaveValue('');
+    await abrirLista(page); await expect(page.locator('#inN')).toHaveValue(''); await page.click('#inX');
+    // También al volver a la app después de días en segundo plano, sin cargarla de nuevo
+    await page.clock.setFixedTime(new Date(HOY + 6.5 * 864e5)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(Object.keys(await medias(page))).toEqual(['pido:ana|']);
+    await page.clock.setFixedTime(new Date(HOY + 8 * 864e5)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(await medias(page)).toBeNull();
   });
 
   test('con la lista larga, «Rezar ahora» sigue a la vista', async ({ page }) => {
