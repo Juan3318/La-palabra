@@ -1,6 +1,45 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio y las seis personas (29 y 30 dic 2026). Falta Experiencio, y que Textio lea tres frases nuevas. Después va a «Decidir», en el panel.
+Estado: **borrador. Juan no lo ha visto ni aprobado.** Las seis personas, Textio y Experiencio han mirado los dos primeros bocetos (29 y 30 dic 2026). El tercero, que es el bueno, solo lo ha visto Tormento: faltan Sesento, y Fidelio por la señal de la cruz. Después va a «Decidir», en el panel.
+
+## Tercer boceto: lo que se propone ahora (30 dic 2026)
+
+Donde contradiga a lo de más abajo, vale este apartado.
+
+![Tercer boceto](img/boceto-intenciones-papa-3.jpg)
+
+1. **Se ofrece en la despedida, no al acabar la última oración.** Experiencio lo comprobó en la app: quien reza solo las letanías o solo la Salve no habría visto nunca lo del Papa. Por la despedida pasan todos los «Terminar».
+2. **La despedida pesa más que la oferta** (Tormento): el botón del Papa va solo con borde. «Volver a Hoy» es el único relleno y está siempre fijo abajo. Se quita el dibujo de la vela, que ya está arriba, y se dice ahí la señal de la cruz.
+3. Quien reza por el Papa vuelve con «Terminar» a la misma despedida, ya sin la oferta.
+4. **«Atrás» y la X cierran del todo, sin preguntar**, y el Rosario queda rezado, como hoy. No hay flecha para volver a la última oración: el 9 de diciembre se acordó que «en la conclusión no hay vuelta atrás».
+5. «Terminar» queda fijo abajo en la Salve y en la pantalla del Papa. Hoy, en un móvil de 360×640, hay que bajar 243 px para verlo en la Salve, y 547 px con la letra al máximo.
+6. Sobra la línea «Tu Rosario ya está completo…»: «Tu Rosario está rezado» lo dice justo encima.
+
+### Las frases, según Textio
+
+| Dónde | Frase | Por qué |
+|---|---|---|
+| Botón | «Rezar por las intenciones del Papa» | Es la expresión de siempre. Rezar «por el Papa» es otra cosa |
+| Bajo el botón | «Un Padrenuestro, un Avemaría y un Gloria.» | Corta (Tormento). No decir «lo que él nos pide rezar»: el Papa propone la intención, no estas tres oraciones |
+| Enero | «…nos invita a rezar para que descubramos la fuerza de la oración.» | Fiel en el sentido y se entiende mejor. No es el título literal |
+| Lo propio | «Aquí cabe también lo que hoy llevas o agradeces.» | «Y por lo que tú llevas hoy» parecía dicho por el Papa |
+| Sin lista del año | «Rezamos por las intenciones que el Papa confía a la Iglesia.» | Vale tal cual |
+
+Regla para los demás meses: el título oficial, salvo que se atragante al leerlo en voz alta. Abril («por el arte, don que nos hace más humanos») y mayo («para que todos tengan oportunidades de trabajo») se cambiarían solo después de leer el texto completo de la intención. Hay que guardar el final entero de la frase, con su «por» o su «para que».
+
+### Lo que queda por mirar
+
+- Sesento y Fidelio, sobre este tercer boceto. Fidelio, además, si la señal de la cruz se repite al volver de rezar por el Papa.
+- Con la letra al máximo en un móvil pequeño, la oferta queda cortada o hay que bajar para verla. La salida se ve siempre.
+- Los doce títulos siguen sin cotejar con la página de la Conferencia Episcopal.
+- Para un sacerdote, sin frenar el boceto: si importa que en la misma oración se ponga lo propio cuando se busca la indulgencia.
+
+### Las opciones para Juan
+
+1. En la despedida, para todos (recomendada).
+2. Solo tras la última oración, como en el segundo boceto. Quien reza una sola conclusión no lo vería.
+
+El coste es pequeño en los dos casos.
 
 ## Qué pidió Juan (29 dic 2026)
 
@@ -93,7 +132,7 @@ Nada grave. Coincide con Ventio y Tormento en decir en el botón cuánto es, en 
 | Dentro no ve cómo parar sin perder lo rezado | La X lleva a la despedida, con el Rosario contado |
 | En el botón, «intenciones del Papa» puede entenderse como «lo que piensa hacer» | «Rezar con el Papa este mes», solo si Textio lo ve fiel. Es una sola opinión: Fidelio no lo echó en falta |
 
-Falta por definir: qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X no pregunta nada y el Rosario cuenta como rezado. Hay dos maneras: que cierre del todo, como hoy, o que lleve antes a la despedida. Que lo mire Experiencio. Al volver no debe salir «Aquí sigue tu Rosario». Esta pantalla es siempre oscura, como el resto del Rosario: no hay versión de día.
+Resuelto por Experiencio en el tercer boceto, arriba. Lo que se pensaba antes: qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X no pregunta nada y el Rosario cuenta como rezado. Hay dos maneras: que cierre del todo, como hoy, o que lleve antes a la despedida. Que lo mire Experiencio. Al volver no debe salir «Aquí sigue tu Rosario». Esta pantalla es siempre oscura, como el resto del Rosario: no hay versión de día.
 
 Dudas para un sacerdote, que no frenan el boceto: si decir «las intenciones del Papa» o «la persona e intenciones del Santo Padre», y qué decir si no hay Papa.
 
