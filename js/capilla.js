@@ -30,14 +30,17 @@ async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
   const leer = metodo === 'GET';
   // La vela, antes de leer. Si no termina de enviarse, no se la espera más de cinco segundos
   if (leer && typeof capVela !== 'undefined' && capVela.enCurso) try { await Promise.race([capVela.enCurso, new Promise(ok => setTimeout(ok, 5000))]); } catch {}
-  let r;
+  // Reloj propio y no AbortSignal.timeout: los iPhone con iOS anterior a 16 no lo tienen
+  const corte = leer ? new AbortController() : null, reloj = leer ? setTimeout(() => corte.abort(), ESPERA_LEER) : 0;
+  let r, datos = null;
   try {
     r = await fetch(ruta, { method: metodo, credentials: 'same-origin', keepalive: alSalir,
       headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
-      signal: leer ? AbortSignal.timeout(ESPERA_LEER) : undefined });
+      signal: corte ? corte.signal : undefined });
+    try { const texto = await r.text(); datos = texto ? JSON.parse(texto) : null; }   // vacía vale: la copia sin activar contesta así
+    catch (e) { if (leer && r.status === 200) throw e; }                              // ha llegado cortada
   } catch { throw new Error('sin-conexion'); }
-  let datos = null;
-  try { datos = await r.json(); } catch { if (leer && r.status === 200) throw new Error('sin-conexion'); }   // la respuesta ha llegado cortada
+  finally { clearTimeout(reloj); }
   return { estado: r.status, datos };
 }
 

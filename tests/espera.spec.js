@@ -32,6 +32,36 @@ for (const [que, familia] of [['no contesta', 'colgar'], ['contesta a medias', '
   });
 }
 
+test('en un iPhone antiguo, sin AbortSignal.timeout, La capilla carga igual', async ({ page }) => {
+  await page.addInitScript(() => { delete AbortSignal.timeout; });
+  await entrar(page, { familia: 'bien' }); await abrir(page);
+  await expect(page.getByRole('radio', { name: 'Ana' })).toBeVisible();
+});
+
+test('una respuesta vacía del servidor vale: no se confunde con una cortada', async ({ page }) => {
+  await entrar(page, { familia: 'bien' });
+  await page.route('**/api/admin/copia', r => r.fulfill({ status: 200, body: '' }));
+  expect(await page.evaluate(() => api('/api/admin/copia'))).toEqual({ estado: 200, datos: null });
+});
+
+test('al reintentar se ve que está cargando, y dos toques no lo piden dos veces', async ({ page }) => {
+  const modo = { familia: 'cortada' };
+  await entrar(page, modo); await abrir(page);
+  const otra = page.locator('#capilla').getByRole('button', { name: 'Reintentar' });
+  await expect(otra).toBeVisible();
+  modo.familia = 'colgar'; await otra.click();
+  await expect(page.locator('#capilla')).toContainText('Un momento…'); await expect(otra).toHaveCount(0);
+});
+
+test('al pedir oración, si la familia no llega se dice; nunca «no hay nadie más»', async ({ page }) => {
+  await entrar(page, { familia: 'cortada' });
+  await page.getByRole('button', { name: 'Pedir oración' }).click();
+  await page.locator('#capTexto').fill('Por un amigo'); await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.getByRole('radio', { name: 'Elegir personas' }).click();
+  await expect(page.locator('#capilla')).toContainText('No se ha podido cargar la lista.');
+  await expect(page.locator('#capilla')).not.toContainText('Aún no hay nadie más');
+});
+
 test('una vela que no termina de enviarse no deja parada la pantalla siguiente', async ({ page }) => {
   await entrar(page, { familia: 'bien' });
   await page.evaluate(() => { capVela.enCurso = new Promise(() => {}); });
