@@ -20,7 +20,7 @@ test('Google Calendar se abre con el santo, el día y todos los años; «atrás�
   await context.route('https://calendar.google.com/**', r => r.fulfill({ status: 200, body: 'ok' }));
   await guardar(page, 'César'); await poner(page).click();
   await expect(page.locator('#calRes')).toContainText('«Santo de César», 15 de abril, todos los años');
-  await expect(page.locator('#calRes')).not.toContainText('iPhone');
+  await expect(page.locator('#calRes')).not.toContainText('iPhone'); await expect(page.locator('#calT')).toHaveText('Ponerlo en tu calendario');
   await page.waitForTimeout(600);
   const [otra] = await Promise.all([context.waitForEvent('page'), page.locator('#calRes a').click()]);
   const q = new URL(otra.url()).searchParams;

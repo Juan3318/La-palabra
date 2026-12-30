@@ -39,6 +39,7 @@ function calArchivo(e) {
 const calApple = () => capEnIphone() || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 function llevarAlCalendario(e) {
   const caja = $('#calRes'); caja.innerHTML = '';
+  $('#calT').textContent = calApple() ? '¿En qué calendario?' : 'Ponerlo en tu calendario';
   const no = elx('button', 'btn', 'Ahora no'); no.type = 'button'; no.addEventListener('click', () => calDlg.close());
   let abierto = 0, compartiendo = false;
   const hecho = () => { no.textContent = 'Cerrar'; };   // no «Listo»: la app no puede saber si se ha guardado allí
