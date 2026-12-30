@@ -6793,6 +6793,123 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'unida noche');
   });
 
+  // ---------- Quitar un Rosario viviente (T75) ----------
+  const OFRECIDO = (extra = {}) => UNIDA({ mio: true, propia: false, de_otro: true, ofrece: 'Luis', peticion_id: 9, rezados: [1, 4], convoca: { quedan: 3, puede_ayuda: true, puede_alargar: true, otros: true }, ...extra });
+  const PIDE9 = { id: 9, estado: 'pide', texto: 'Por mi madre, que la operan el jueves', respuesta: null, autor: 'Ana', mia: false, para: { todos: true }, velas: 2, vela_hoy: false, creada_en: '2026-12-13T08:00:00Z', gracias_en: null, novedades: [], vista_en: null, rosario_id: 7, hora_id: null, novena: null };
+  const conRosario = (v, mas = {}) => ({ 'GET /api/rosarios/7': { estado: 200, datos: v }, 'GET /api/peticiones/9': { estado: 200, datos: PIDE9 }, 'POST /api/peticiones/9/vista': { estado: 204 }, ...mas });
+
+  test('quitar un Rosario: pregunta, «No, dejarlo» no hace nada, y al quitarlo te deja en la petición', async ({ page }) => {
+    const recibido = await servidor(page, conRosario(OFRECIDO(), { 'DELETE /api/rosarios/7': { estado: 204 } }));
+    await abrirRosarioViviente(page);
+    const quitar = page.getByRole('button', { name: 'Quitar este Rosario' }), ver = page.getByRole('button', { name: 'Ver la petición' });
+    await expect(quitar).toBeVisible();
+    const [a, b] = [await ver.boundingBox(), await quitar.boundingBox()];
+    expect(a.y + a.height).toBeLessThan(b.y); expect(b.height).toBeGreaterThanOrEqual(44);
+    await quitar.click();
+    const hoja = page.locator('#capConfirma');
+    await expect(hoja).toContainText('¿Quitar este Rosario?');
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. Lo ya rezado se guarda. La petición seguirá en La capilla.');
+    await auditar(page, 'quitar el Rosario');
+    await hoja.getByRole('button', { name: 'No, dejarlo' }).click();
+    await expect(hoja).toBeHidden();
+    expect(recibido.some(x => x.clave.startsWith('DELETE'))).toBe(false);
+    await quitar.click(); await hoja.getByRole('button', { name: 'Quitarlo' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('El Rosario ya no está en marcha. La petición sigue aquí.');
+    await expect(cap(page)).toContainText('Por mi madre, que la operan el jueves');
+    expect(recibido.filter(x => x.clave === 'DELETE /api/rosarios/7')).toHaveLength(1);
+  });
+
+  test('la pregunta de quitar un Rosario, y la de retirar la petición, solo dicen lo que es verdad', async ({ page }) => {
+    await servidor(page, conRosario(OFRECIDO())); await abrirRosarioViviente(page);
+    const texto = extra => page.evaluate(v => rosTextoQuitar(v), OFRECIDO(extra)), solo = { convoca: { quedan: 5, otros: false } };
+    expect(await texto({ rezados: [] })).toBe('Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. La petición seguirá en La capilla.');
+    expect(await texto(solo)).toBe('Se avisará a quien pidió oración, sin decir tu nombre. Lo ya rezado se guarda. La petición seguirá en La capilla.');
+    expect(await texto({ de_otro: undefined, propia: true })).toBe('Se avisará a quienes se han unido, sin decir tu nombre. Lo ya rezado se guarda. La petición seguirá en La capilla.');
+    expect(await texto({ de_otro: undefined, propia: true, rezados: [], ...solo })).toBe('La petición seguirá en La capilla.');
+    const retirar = p => page.evaluate(x => capTextoRetirar(x), p);
+    expect(await retirar({})).toBe('Se borrará para todos, con sus velas. No se puede deshacer.');
+    expect(await retirar({ rosario_unidos: true })).toBe('Se borrará para todos, con sus velas. Se avisará a quienes se han unido al Rosario. No se puede deshacer.');
+    expect(await retirar({ novena_dia: 5, rosario_unidos: true })).toBe('Se borrará para todos, con sus velas. Se avisará a quienes se han unido a la novena, que podrán seguir a solas, y a quienes se han unido al Rosario. No se puede deshacer.');
+  });
+
+  test('quitar un Rosario: solo lo ve quien lo convocó y mientras dura; si falla, lo dice y no se mueve de ahí', async ({ page }) => {
+    let resp = 'cortar';
+    await servidor(page, conRosario(OFRECIDO(), { 'DELETE /api/rosarios/7': () => resp }));
+    await abrirRosarioViviente(page);
+    const quitar = page.getByRole('button', { name: 'Quitar este Rosario' }), tocar = async () => { await quitar.click(); await page.getByRole('button', { name: 'Quitarlo' }).click(); };
+    for (const [r, texto] of [['cortar', 'Sin conexión. Inténtalo al volver a tener red.'], [{ estado: 500 }, 'No se ha podido quitar. Inténtalo de nuevo.'], [{ estado: 409, datos: { error: 'cerrado' } }, 'Este Rosario ya ha terminado.']]) {
+      resp = r; await tocar(); await expect(page.locator('#capMsg')).toHaveText(texto);
+    }
+    for (const v of [UNIDA(), OFRECIDO({ abierto: false })]) {
+      await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), v);
+      await expect(cap(page)).toContainText('Lo inició'); await expect(quitar).toHaveCount(0); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(v.abierto ? 0 : 1);
+    }
+    await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), OFRECIDO());
+    resp = { estado: 404 }; await tocar();
+    await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya no está en La capilla.'); await expect(cap(page)).not.toContainText('La petición sigue aquí');
+  });
+
+  test('si lo quitan mientras rezas tu misterio, se dice que tu oración ha acompañado igual', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() }, 'POST /api/rosarios/7/rezado': { estado: 404, datos: { error: 'no-existe' } } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Rezar mi misterio' }).click();
+    for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
+    await page.locator('#rosRezado').click();
+    await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
+  });
+
+  test('si lo quitan mientras escribes tu intención, se dice la verdad y lo escrito sigue a la vista', async ({ page }) => {
+    let resp;
+    await servidor(page, conRosario(UNIDA(), { 'PUT /api/rosarios/7/intencion': () => resp, 'POST /api/rosarios/7/otro': { estado: 404, datos: { error: 'no-existe' } } }));
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click(); await page.locator('#rosIntencion').fill('Por mi hermana');
+    for (const r of [{ estado: 404, datos: { error: 'no-existe' } }, { estado: 400, datos: { error: 'cerrado' } }]) {
+      resp = r; await page.getByRole('button', { name: 'Guardar mi intención' }).click();
+      await expect(page.locator('#capMsg')).toHaveText(/^Este Rosario ya ha terminado .*Puedes copiar lo escrito/); await expect(page.locator('#rosIntencion')).toHaveValue('Por mi hermana');
+    }
+    await page.evaluate(v => rosPintar(v, document.querySelector('#capT').parentElement, document.querySelector('.ros')), UNIDA({ rezados: [3], mis: [{ numero: 3, rezado: true, con: [], ya_rezado_por: null }] }));
+    await page.getByRole('button', { name: 'Rezar otro misterio' }).click(); await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado.');
+  });
+
+  test('quitarlo viniendo de la petición: «atrás» no la enseña dos veces', async ({ page }) => {
+    await servidor(page, conRosario(OFRECIDO(), { 'DELETE /api/rosarios/7': { estado: 204 } }));
+    await comoMiembro(page); await abrir(page, { ruta: '/?aviso=detalle%3A9', esperar: false });
+    await page.getByRole('button', { name: /Rosario de la familia/ }).click();
+    const n = await page.evaluate(() => capNav.n);
+    await page.getByRole('button', { name: 'Quitar este Rosario' }).click(); await page.getByRole('button', { name: 'Quitarlo' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('El Rosario ya no está en marcha. La petición sigue aquí.');
+    expect(await page.evaluate(() => [capNav.pantalla, capNav.n])).toEqual(['detalle', n - 1]);
+  });
+
+  test('Rosario cerrado: dice que ha terminado, sin señalar lo que faltó, y quien pidió o lo convocó vuelve a la petición', async ({ page }) => {
+    const cerrado = extra => OFRECIDO({ abierto: false, unidos: { nombres: ['Luis', 'Pedro'], mas: 0 }, ...extra });
+    await servidor(page, conRosario(cerrado())); await abrirRosarioViviente(page);
+    const ver = page.getByRole('button', { name: 'Ver la petición' }), pintar = v => page.evaluate(x => rosPintar(x, document.querySelector('#capT').parentElement, document.querySelector('.ros')), v);
+    await expect(cap(page)).toContainText('Este Rosario ha terminado'); await expect(cap(page)).toContainText('Entre todos habéis rezado 2 misterios por vuestras intenciones.');
+    await expect(cap(page)).not.toContainText(/2 de 5|Rezan contigo/); await expect(cap(page)).toContainText('Se unieron: Luis y Pedro');
+    await expect(cap(page).locator('.ros-cuenta')).toHaveCount(2); await expect(cap(page).locator('.ros-cuenta.apagada')).toHaveCount(0);
+    await expect(ver).toBeVisible(); await auditar(page, 'Rosario cerrado');
+    await pintar(cerrado({ mio: false, propia: true, convoca: undefined })); await expect(ver).toBeVisible();      // quien pidió
+    await pintar(cerrado({ mio: false, propia: false, convoca: undefined })); await expect(ver).toHaveCount(0);    // los demás
+    await pintar(cerrado({ rezados: [] })); await expect(cap(page)).toContainText('Este Rosario ha terminado'); await expect(cap(page).locator('.ros-cuenta')).toHaveCount(0);
+    await pintar(cerrado({ completo: true, rezados: [1, 2, 3, 4, 5] })); await expect(cap(page)).toContainText('¡Rosario completo!'); await expect(cap(page).locator('.ros-cuenta')).toHaveCount(5);
+    await pintar(cerrado()); await ver.click(); await expect(cap(page)).toContainText('Por mi madre, que la operan el jueves');
+    await page.getByRole('button', { name: /Rosario de la familia/ }).click(); await expect(cap(page)).toContainText('Este Rosario ha terminado');
+    await expect(ver).toHaveCount(0);   // viniendo de la petición, «atrás» ya lleva a ella
+  });
+
+  test('quitar un Rosario, a 360 px, de noche y con la letra al máximo: cabe todo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await page.emulateMedia({ colorScheme: 'dark' });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servidor(page, conRosario(OFRECIDO())); await abrirRosarioViviente(page);
+    const cabe = () => page.evaluate(() => { const c = document.querySelector('#capilla'); return c.scrollWidth <= c.clientWidth && document.documentElement.scrollWidth <= innerWidth; });
+    const quitar = page.getByRole('button', { name: 'Quitar este Rosario' });
+    await quitar.scrollIntoViewIfNeeded(); expect(await cabe()).toBe(true); await auditar(page, 'Rosario mío, de noche');
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/noche-1.png` });
+    await quitar.click(); await auditar(page, 'pregunta, de noche');
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/noche-2.png` });
+  });
+
   test('quién se ha unido: con más de tres, «Ver a todos» abre la lista y «Cerrar» la recoge', async ({ page }) => {
     const todos = ['Ana', 'Luis', 'Pedro', 'Carmen', 'Teresa'];
     const v = UNIDA({ unidos: { nombres: todos.slice(0, 3), mas: 2, todos } });
@@ -7640,7 +7757,7 @@ test.describe('La capilla · Novenas', () => {
       ...extra,
     };
     await page.route('**/api/**', async r => {
-      const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname + (url.search === '?terminadas=1' ? url.search : '');
+      const url = new URL(r.request().url()), clave = r.request().method() + ' ' + url.pathname + (url.searchParams.get('terminadas') === '1' ? '?terminadas=1' : '');
       recibido.push({ clave, cuerpo: r.request().postData() });
       let resp = rutas[clave];
       if (typeof resp === 'function') resp = await resp(r.request());
@@ -7878,6 +7995,200 @@ test.describe('La capilla · Novenas', () => {
     await expect(page.locator('#capT')).toHaveText('Por mi padre, que lo operan');
     await expect(cap(page)).toContainText('Novena a San José');
     expect(JSON.parse(recibido.find(x => x.clave === 'POST /api/novenas').cuerpo).textos).toBe('san-jose');
+  });
+
+  // Quitar una novena y seguirla a solas (T75; A100 y A101).
+  const MIA = (extra = {}) => INT({ mia: true, de_otro: true, propia: false, ofrece: 'Ana', peticion: 9, gracias: false, otros: true, textos: 'san-jose', nombre: 'Novena a San José', ...extra });
+  const SOLA = (extra = {}) => ({ clave: 'int-9', tipo: 'a-solas', textos: 'san-jose', nombre: 'Novena a San José', desde: '2026-12-14', hasta: '2026-12-22', dia: 5, terminada: false, personas: 0, unido: true,
+    mia: false, autor: null, intenciones: [], peticion: { id: 9, texto: 'Por mi padre, que lo operan', mia: false, autor: 'Bea', gracias: false }, intencion: 'Por mi hermana', ...extra });
+  const PET = { id: 9, estado: 'pide', texto: 'Por mi padre, que lo operan', respuesta: null, autor: 'Bea', mia: false, para: { todos: true }, velas: 2, vela_hoy: false, creada_en: '2026-12-13T08:00:00Z', gracias_en: null, novedades: [], vista_en: null, rosario_id: null, hora_id: null, novena: null };
+  const CON_SJ = { 'san-jose': true, 'por-una-intencion': true };
+  const conNovena = (v, mas = {}) => ({ 'GET /api/novenas': { estado: 200, datos: [v] }, 'GET /api/novenas?terminadas=1': { estado: 200, datos: [] }, 'GET /api/peticiones/9': { estado: 200, datos: PET }, 'POST /api/peticiones/9/vista': { estado: 204 }, ...mas });
+
+  test('quitar una novena: pregunta, «No, dejarla» no hace nada, y al quitarla te deja en la petición', async ({ page }) => {
+    const recibido = await servidor(page, conNovena(MIA(), { 'DELETE /api/novenas/int-9': { estado: 204 } }), CON_SJ);
+    await abrirNovena(page, 'int-9');
+    const quitar = page.getByRole('button', { name: 'Quitar esta novena' }), ver = page.getByRole('button', { name: 'Ver la petición' });
+    await expect(quitar).toBeVisible();
+    const [a, b] = [await ver.boundingBox(), await quitar.boundingBox()];
+    expect(a.y + a.height).toBeLessThan(b.y); expect(b.height).toBeGreaterThanOrEqual(44);
+    await quitar.click();
+    const hoja = page.locator('#capConfirma');
+    await expect(hoja).toContainText('¿Quitar esta novena?');
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido, que podrán seguir a solas. La petición seguirá en La capilla.');
+    const [no, si] = [await hoja.getByRole('button', { name: 'No, dejarla' }).boundingBox(), await hoja.getByRole('button', { name: 'Quitarla' }).boundingBox()];
+    expect(no.y + no.height).toBeLessThanOrEqual(si.y);   // uno debajo del otro, como en el boceto
+    await auditar(page, 'quitar la novena');
+    await hoja.getByRole('button', { name: 'No, dejarla' }).click();
+    await expect(hoja).toBeHidden();
+    expect(recibido.some(x => x.clave.startsWith('DELETE'))).toBe(false);
+    await quitar.click(); await hoja.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('La novena ya no está. La petición sigue aquí.');
+    await expect(cap(page)).toContainText('Por mi padre, que lo operan');
+    expect(recibido.filter(x => x.clave === 'DELETE /api/novenas/int-9')).toHaveLength(1);
+  });
+
+  test('la pregunta de quitar solo dice lo que es verdad en cada caso', async ({ page }) => {
+    await servidor(page, conNovena(MIA()), CON_SJ); await abrirNovena(page, 'int-9');
+    const texto = extra => page.evaluate(v => nvTextoQuitar(v), MIA(extra)), propia = { de_otro: undefined, propia: undefined };
+    expect(await texto({ otros: false })).toBe('Se avisará a quien pidió oración, sin decir tu nombre. La petición seguirá en La capilla.');
+    expect(await texto(propia)).toBe('Se avisará a quienes se han unido, sin decir tu nombre. Podrán seguir a solas. La petición seguirá en La capilla.');
+    expect(await texto({ ...propia, dia: 0 })).toContain('Podrán rezarla a solas.');
+    expect(await texto({ ...propia, otros: false })).toBe('La petición seguirá en La capilla.');
+    expect(await texto({ gracias: true })).toMatch(/La acción de gracias seguirá en La capilla\.$/);
+    await page.clock.setFixedTime(new Date('2026-12-18T22:30:00+01:00'));   // la última noche, no se promete seguir
+    expect(await texto({ dia: 9 })).toBe('Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. La petición seguirá en La capilla.');
+    expect(await texto({ ...propia, dia: 9 })).toBe('Se avisará a quienes se han unido, sin decir tu nombre. La petición seguirá en La capilla.');
+  });
+
+  test('quitar: solo lo ve quien la propuso y mientras dura; si falla, lo dice y no se mueve de ahí', async ({ page }) => {
+    let resp = 'cortar';
+    await servidor(page, conNovena(MIA(), { 'DELETE /api/novenas/int-9': () => resp }), CON_SJ);
+    await abrirNovena(page, 'int-9');
+    for (const [r, texto] of [['cortar', 'Sin conexión. Inténtalo al volver a tener red.'], [{ estado: 500 }, 'No se ha podido quitar. Inténtalo de nuevo.'], [{ estado: 409, datos: { error: 'terminada' } }, 'Esta novena ya ha terminado.']]) {
+      resp = r;
+      await page.getByRole('button', { name: 'Quitar esta novena' }).click(); await page.getByRole('button', { name: 'Quitarla' }).click();
+      await expect(page.locator('#capMsg')).toHaveText(texto);
+    }
+    for (const v of [INT({ textos: 'san-jose' }), MIA({ terminada: true, dia: null })]) {
+      await page.evaluate(x => nvPintar(x, document.querySelector('#capT'), document.querySelector('.nv-pantalla')), v);
+      await expect(page.locator('.nv-pantalla')).toContainText('Por mi padre');
+      await expect(page.getByRole('button', { name: 'Quitar esta novena' })).toHaveCount(0);
+    }
+  });
+
+  test('si la han quitado con la pantalla abierta, se dice, y lo escrito sigue a la vista', async ({ page }) => {
+    const recibido = await servidor(page, conNovena(MIA(), {}), CON_SJ);   // todo lo demás responde 404
+    await abrirNovena(page, 'int-9');
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click(); await page.locator('#nvIntTexto').fill('Por mi hermana'); await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Esta novena ya no se reza en común.'); await expect(page.locator('#nvIntTexto')).toHaveValue('Por mi hermana');
+    const pintar = v => page.evaluate(x => nvPintar(x, document.querySelector('#capT'), document.querySelector('.nv-pantalla')), v);
+    await pintar(INT({ unido: false })); await page.getByRole('button', { name: 'Me uno' }).click(); await expect(page.locator('#capMsg')).toHaveText('Esta novena ya no se reza en común.');
+    await pintar(MIA()); await page.getByRole('button', { name: 'Quitar esta novena' }).click(); await page.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Esta novena ya no está en La capilla.'); await expect(cap(page)).not.toContainText('La petición sigue aquí');
+    expect(recibido.filter(x => x.clave === 'DELETE /api/novenas/int-9')).toHaveLength(1);
+  });
+
+  test('a solas: el día de hoy, por quién rezas y tu intención; nunca «con la familia» ni «entre todos»', async ({ page }) => {
+    await servidor(page, conNovena(SOLA(), { 'DELETE /api/novenas/int-9/intencion': { estado: 200, datos: SOLA({ intencion: null }) } }), CON_SJ);
+    await abrirNovena(page, 'int-9');
+    await expect(page.locator('#capT')).toHaveText('Novena a San José');
+    await expect(cap(page)).toContainText('Día 5 de 9');
+    await expect(cap(page)).toContainText('Esta novena ya no se reza en común. Si quieres, puedes seguir a solas.');
+    await expect(cap(page)).toContainText('Lo pide Bea'); await expect(cap(page)).toContainText('Desde ahora solo la ves tú');
+    await expect(page.getByRole('button', { name: 'Ver la petición' })).toBeVisible();
+    for (const no of ['Me uno', 'Añadir mi intención', 'Quitar esta novena']) await expect(page.getByRole('button', { name: no })).toHaveCount(0);
+    await auditar(page, 'novena a solas');
+    await page.getByRole('button', { name: 'Rezar el día 5' }).click();
+    await expect(cap(page)).toContainText('Rezas por'); await expect(cap(page)).toContainText('Por mi hermana');
+    await page.getByRole('button', { name: 'Amén · Día 5 rezado' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Día 5 rezado. Queda en manos de Dios.');
+    await expect(cap(page)).toContainText('Hoy ya has rezado el día 5.');
+    await expect(cap(page)).not.toContainText(/con la familia|entre todos|la rezan|juntos/i);
+    await page.getByRole('button', { name: 'Quitar mi intención' }).click();
+    await page.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(cap(page)).not.toContainText('Tu intención');
+  });
+
+  test('a solas: quitar tu intención pregunta antes, porque no se puede volver a escribir, y al quitarla se lee arriba', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 560 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    let resp = { estado: 200, datos: SOLA({ intencion: null }) };
+    const recibido = await servidor(page, conNovena(SOLA(), { 'DELETE /api/novenas/int-9/intencion': () => resp }), CON_SJ);
+    await abrirNovena(page, 'int-9');
+    const quitar = page.getByRole('button', { name: 'Quitar mi intención' }), hoja = page.locator('#capConfirma');
+    await quitar.click();
+    await expect(hoja).toContainText('¿Quitar tu intención?');
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se borrará, y en esta novena no podrás escribir otra. La novena sigue.');
+    await auditar(page, 'quitar mi intención');
+    await hoja.getByRole('button', { name: 'No, dejarla' }).click();
+    await expect(hoja).toBeHidden(); await expect(cap(page)).toContainText('Por mi hermana');
+    expect(recibido.some(x => x.clave.startsWith('DELETE'))).toBe(false);
+    resp = 'cortar'; await quitar.click(); await hoja.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('No se ha podido. Inténtalo de nuevo.'); await expect(cap(page)).toContainText('Por mi hermana');
+    resp = { estado: 200, datos: SOLA({ intencion: null }) }; await quitar.click(); await hoja.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Intención quitada.'); await expect(page.locator('#capMsg')).toBeInViewport();
+    await expect(cap(page)).not.toContainText('Por mi hermana');
+  });
+
+  test('a solas, ya terminada: la pregunta no dice que la novena sigue', async ({ page }) => {
+    await servidor(page, conNovena(SOLA({ dia: null, terminada: true })), CON_SJ); await abrirNovena(page, 'int-9');
+    await page.getByRole('button', { name: 'Quitar mi intención' }).click();
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se borrará y no podrás escribir otra.');
+  });
+
+  test('a solas, la «Novena por una intención» no dice que se reza juntos, y sin nada que enseñar lo dice con calma', async ({ page }) => {
+    const real = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/novenas/por-una-intencion.json'), 'utf8'));
+    const v = SOLA({ textos: 'por-una-intencion', nombre: 'Novena por una intención', dia: 1 });
+    let datos = v;
+    await servidor(page, { ...conNovena(v), 'GET /api/novenas': () => ({ estado: 200, datos: [datos] }) }, CON_SJ);
+    await page.route('**/data/novenas/por-una-intencion.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(real) }));
+    await abrirNovena(page, 'int-9');
+    await page.getByRole('button', { name: 'Rezar el día 1' }).click();
+    const rezo = page.locator('.nv-rezo');
+    await expect(rezo).toContainText('Señor Jesús, vengo a rezar por esta intención. Tú conoces lo que pido mejor que yo. Te lo confío con fe, sabiendo que me escuchas y que nunca nos dejas solos.');
+    await expect(rezo).toContainText('Señor, recibe a quien llega cansado, y danos a todos tu descanso.');
+    await expect(rezo).not.toContainText(/juntos|nos ha pedido/); await expect(rezo).toContainText('«Por mi hermana»');
+    datos = { ...v, peticion: null, intencion: null };   // se retiró la petición y no dejó intención
+    await page.evaluate(() => { nvVistas.clear(); capIr('nv-dia', { clave: 'int-9', dia: 2 }); });
+    await expect(rezo).toContainText('Rezas por'); await expect(rezo).toContainText('La intención por la que te uniste. Dios ya la conoce.'); await expect(rezo).not.toContainText('«La intención');
+    await expect(rezo).toContainText(real.dias[1].linea); await auditar(page, 'rezar a solas sin intención');
+    datos = INT({ dia: 1, textos: 'por-una-intencion' });   // en común no cambia nada
+    await page.evaluate(() => { nvVistas.clear(); capIr('nv-dia', { clave: 'int-9', dia: 1 }); });
+    await expect(rezo).toContainText('nos unimos para rezar juntos'); await expect(rezo).toContainText('quien nos ha pedido esta oración');
+  });
+
+  test('a solas: sin la petición, sin nombre, sin empezar o ya acabada', async ({ page }) => {
+    await servidor(page, conNovena(SOLA()), CON_SJ); await abrirNovena(page, 'int-9');
+    await expect(cap(page)).toContainText('Día 5 de 9');
+    const pintar = v => page.evaluate(x => nvPintar(x, document.querySelector('#capT'), document.querySelector('.nv-pantalla')), SOLA(v));
+    await pintar({ peticion: null, intencion: null });
+    await expect(cap(page)).not.toContainText('Rezas por'); await expect(cap(page)).not.toContainText('Tu intención'); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(0);
+    await pintar({ peticion: { id: 9, texto: 'Algo', mia: false, autor: null } }); await expect(cap(page)).toContainText('Lo pide alguien de la familia');
+    await pintar({ peticion: { id: 9, texto: 'Algo', mia: true, autor: 'Ana' } }); await expect(cap(page)).toContainText('Lo pides tú');
+    await pintar({ dia: 0, desde: '2026-12-21' });
+    await expect(cap(page)).toContainText('Empieza el lunes 21 de diciembre.'); await expect(cap(page)).toContainText('puedes rezarla a solas.'); await expect(page.getByRole('button', { name: /Rezar el día/ })).toHaveCount(0);
+    await pintar({ dia: null, terminada: true, peticion: null }); await expect(cap(page)).toContainText('Esta novena ya ha terminado.');
+    await page.evaluate(() => nvGuardarRezado('int-9', 4)); await pintar({ dia: null, terminada: true, peticion: null });
+    await expect(cap(page)).toContainText('Gracias por lo que rezaste.');
+  });
+
+  test('a solas: sale en «Rezar juntos», pero no en Hoy ni en el número; en la memoria, solo si aquí consta que rezaste', async ({ page }) => {
+    const acabada = clave => SOLA({ clave, dia: null, terminada: true, peticion: null, desde: '2026-12-01', hasta: '2026-12-09' });
+    await servidor(page, conNovena(SOLA({ dia: 1 }), { 'GET /api/novenas?terminadas=1': { estado: 200, datos: [acabada('int-3'), acabada('int-4')] } }), CON_SJ);
+    await page.addInitScript(() => localStorage.setItem('pl-novenas', JSON.stringify({ 'int-3': [1, 2] })));
+    await comoMiembro(page); await abrir(page, { esperar: false, hoy: HOY_NOV });
+    await expect(page.locator('.orar-min').first()).toBeVisible(); await page.waitForTimeout(500);
+    await expect(page.locator('.nv-hoy')).toHaveCount(0);
+    await page.click('#navCapilla'); await expect(page.locator('#capJuntos')).not.toHaveAttribute('aria-label', /novena/);
+    await page.locator('#capJuntos').click();
+    await expect(cap(page).locator('.nv-fila')).toContainText('Día 1 de 9 · a solas'); await expect(cap(page).locator('.nv-fila')).not.toContainText('unido');
+    await page.getByRole('button', { name: 'Novenas ya rezadas' }).click();
+    await expect(cap(page).locator('.nv-mem')).toHaveCount(1);
+    await expect(cap(page).locator('.nv-mem')).toContainText('Novena a San José'); await expect(cap(page).locator('.nv-mem')).toContainText('Gracias por lo que rezaste.');
+    await expect(cap(page)).toContainText('Lo que hemos rezado. Para dar gracias.');
+  });
+
+  test('retirar una petición con su novena en marcha dice que se avisará a quienes se han unido', async ({ page }) => {
+    const mia = { ...PET, mia: true, autor: 'Ana', para: { todos: true }, quienes: [], novena: 'int-9', novena_dia: 5 };
+    await servidor(page, conNovena(INT(), { 'GET /api/peticiones/9': () => ({ estado: 200, datos: mia }) }), CON_SJ);
+    await comoMiembro(page); await abrir(page, { ruta: '/?aviso=' + encodeURIComponent('detalle:9'), esperar: false, hoy: HOY_NOV });
+    await page.locator('#capRetirar').click();
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se borrará para todos, con sus velas. Se avisará a quienes se han unido a la novena, que podrán seguir a solas. No se puede deshacer.');
+    expect(await page.evaluate(() => [capTextoRetirar({}), capTextoRetirar({ novena_dia: 0 })])).toEqual(['Se borrará para todos, con sus velas. No se puede deshacer.',
+      'Se borrará para todos, con sus velas. Se avisará a quienes se han unido a la novena, que podrán rezarla a solas. No se puede deshacer.']);
+  });
+
+  test('quitar y a solas caben a 360 px, de noche y con la letra al máximo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await page.emulateMedia({ colorScheme: 'dark' });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servidor(page, conNovena(MIA()), CON_SJ); await abrirNovena(page, 'int-9');
+    const cabe = () => page.evaluate(() => { const c = document.querySelector('#capilla'); return c.scrollWidth <= c.clientWidth && document.documentElement.scrollWidth <= innerWidth; });
+    await page.getByRole('button', { name: 'Quitar esta novena' }).scrollIntoViewIfNeeded(); expect(await cabe()).toBe(true); await auditar(page, 'novena mía, de noche');
+    await page.getByRole('button', { name: 'Quitar esta novena' }).click(); await auditar(page, 'pregunta, de noche');
+    await page.getByRole('button', { name: 'No, dejarla' }).click();
+    await page.evaluate(x => nvPintar(x, document.querySelector('#capT'), document.querySelector('.nv-pantalla')), SOLA());
+    expect(await cabe()).toBe(true); await auditar(page, 'a solas, de noche');
   });
 
   test('acabados: la memoria dice el año si no es este, y al proponer se ve qué se reza cada día', async ({ page }) => {

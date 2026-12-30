@@ -38,6 +38,7 @@ async function capilla() {
     env.DB.prepare("INSERT INTO rosario_hora_gente (rosario_id, usuario_id, unido_en, intencion, intencion_en) VALUES (5, ?, ?2, 'v2.z', ?2)").bind(b.id, t),
     env.DB.prepare("INSERT INTO novenas (id, clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id) VALUES (3, 'int-3', 'intencion', 'san-jose', ?, '2026-12-27', '2027-01-04', ?, 1, ?)").bind(q, t, a.id),
     env.DB.prepare("INSERT INTO novena_miembros (novena_id, usuario_id, unido_en, intencion, intencion_en) VALUES (3, ?, ?2, 'v2.y', ?2)").bind(a.id, t),
+    env.DB.prepare("INSERT INTO novenas_a_solas (novena_id, usuario_id, clave, textos, desde, hasta, peticion_id, intencion, intencion_en) VALUES (2, ?, 'int-2', 'san-jose', '2026-12-27', '2099-01-04', ?, 'v2.w', ?)").bind(b.id, p, t),
     env.DB.prepare("INSERT INTO resumen_periodo (tipo, inicio, fin, activos, miembros, peticiones_vistas, peticiones_con_vela, horas_primera_vela, calculado_en) VALUES ('semana', '2026-12-14', '2026-12-21', 4, 5, 6, 7, 1.25, ?)").bind(t),
   ]);
   return { a, b, p, q, g };
@@ -162,12 +163,36 @@ describe('lo borrado a propósito no reaparece', () => {
     await env.DB.prepare('UPDATE rosarios SET cierre_en = ?1, libera_en = ?1').bind(luego).run();
     await hacerCopia(env);
     expect((await pedir(b.cookie, '/api/rosarios/7/intencion', 'DELETE')).estado).toBe(200);
+    expect((await pedir(b.cookie, '/api/novenas/int-2/intencion', 'DELETE')).estado).toBe(200);
     expect((await pedir(a.cookie, `/api/grupos/${g}`, 'DELETE')).estado).toBe(204);
     expect((await pedir(b.cookie, `/api/peticiones/${q}`, 'DELETE')).estado).toBe(204);
     await desastre();
     expect((await env.DB.prepare('SELECT id FROM peticiones').all()).results.map(r => r.id)).toEqual([p]);
     expect(await cuantas('grupos')).toBe(0); expect(await cuantas('novenas')).toBe(0);
     expect(await env.DB.prepare('SELECT intencion, intencion_en FROM rosario_unidos').first()).toEqual({ intencion: null, intencion_en: null });
+    expect(await env.DB.prepare('SELECT intencion, intencion_en FROM novenas_a_solas').first()).toEqual({ intencion: null, intencion_en: null });
+  });
+
+  it('una novena que se quitó', async () => {
+    const { a, b, q } = await capilla(); await env.DB.prepare("UPDATE novenas SET hasta = '2099-01-04'").run(); await hacerCopia(env);
+    expect((await pedir(b.cookie, '/api/novenas/int-3', 'DELETE')).estado).toBe(404);   // la ofreció Ana
+    expect((await pedir(a.cookie, '/api/novenas/int-3', 'DELETE')).estado).toBe(204);
+    await desastre();
+    expect(await cuantas('novenas')).toBe(0); expect(await env.DB.prepare('SELECT renovada_en IS NOT NULL x FROM peticiones WHERE id = ?').bind(q).first('x')).toBe(1);
+  });
+
+  it('un Rosario que se quitó: sin nada rezado no vuelve', async () => {
+    const { b, p } = await capilla(); await env.DB.prepare("UPDATE rosarios SET cierre_en = '2099-01-04T10:00:00.000Z'").run(); await hacerCopia(env);
+    expect((await pedir(b.cookie, '/api/rosarios/7', 'DELETE')).estado).toBe(204);
+    await desastre();
+    expect(await cuantas('rosarios')).toBe(0); expect(await env.DB.prepare('SELECT renovada_en IS NOT NULL x FROM peticiones WHERE id = ?').bind(p).first('x')).toBe(1);
+  });
+  it('un Rosario que se quitó con algo rezado vuelve cerrado, con lo rezado', async () => {
+    const { b } = await capilla(); await env.DB.prepare("UPDATE rosarios SET cierre_en = '2099-01-04T10:00:00.000Z'").run(); await env.DB.prepare("UPDATE rosario_misterios SET rezado_en = '2026-12-28T10:00:00.000Z'").run();
+    await env.DB.prepare("INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (7, 2, ?, '2026-12-28T10:00:00.000Z')").bind(b.id).run(); await hacerCopia(env);
+    expect((await pedir(b.cookie, '/api/rosarios/7', 'DELETE')).estado).toBe(204);
+    await desastre();
+    expect(await env.DB.prepare('SELECT cerrado_en IS NOT NULL x FROM rosarios').first('x')).toBe(1); expect(await cuantas('rosario_misterios')).toBe(1);
   });
 
   it('quien se dio de baja, quien fue dado de baja y quien no fue admitido', async () => {

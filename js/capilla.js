@@ -430,8 +430,9 @@ function capMasAlAbrir() {
 function capConfirmar(titulo, texto, accion) { return capPreguntar(titulo, texto, accion, 'Cancelar').then(v => v === 'si'); }
 const capPreguntarGuardar = g => capPreguntar(g.titulo, g.texto(), 'Guardar', 'Salir sin guardar');
 // Devuelve 'si', 'no' o '' (cerrada sin elegir).
-function capPreguntar(titulo, texto, accion, no) {
-  const d = $('#capConfirma'); $('#capConfirmaNo').textContent = no;
+function capPreguntar(titulo, texto, accion, no, apilados = false) {
+  const d = $('#capConfirma'); d.classList.toggle('apilados', apilados);   // apilados: un botón debajo del otro
+  $('#capConfirmaNo').textContent = no;
   $('#capConfirmaT').textContent = titulo; $('#capConfirmaTxt').textContent = texto; $('#capConfirmaSi').textContent = accion;
   return new Promise(ok => {
     const fin = v => { d.removeEventListener('close', alCerrar); ok(v); };
@@ -584,7 +585,7 @@ async function abrirAdmin() {
   cargarAdmin();
 }
 async function darmeDeBaja() {
-  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido.', 'Darme de baja')) return;
+  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido. Si alguien reza contigo por lo que pides, sabrá que termina, sin decir por qué.', 'Darme de baja')) return;
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
