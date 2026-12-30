@@ -1307,15 +1307,39 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-cierre h1{font:600 24px/1.25 Fraunces,Georgia,serif;margin:8px 0}
 .cap-cierre p{max-width:30ch;margin:4px 0 14px;color:var(--mute);font-size:16px;line-height:1.45}
 .cap-cierre .btn{width:100%;max-width:300px}
+/* Rezar sin distracciones (T104): sin la barra de abajo y con «Salir» siempre arriba. Se divide entre --fsk porque el zoom de La capilla lo multiplica. */
+body.cap-rezando .bar,body.cap-rezando .cap-sub .pa-atras{display:none}
+body.cap-rezando .wrap{padding-bottom:0}
+body.cap-rezando .capilla{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.cap-salir{--arriba:calc(env(safe-area-inset-top)/var(--fsk,1));position:sticky;top:0;z-index:4;margin:calc(-1*var(--arriba)) -18px 0;padding:var(--arriba) 8px 0;background:var(--cap)}
+.cap-salir button{min-height:max(44px,calc(44px/var(--fsk,1)));min-width:44px;padding:0 10px;border:0;background:none;color:var(--cap-ink);font:600 16px Inter,sans-serif;cursor:pointer}
+.cap-salir+.cap-sub{margin-top:0}
+.cap-salir+.cap-sub .cap-sitio{margin-top:4px}
+html:has(body.cap-rezando){scroll-padding-top:calc(52px*var(--fsk,1) + env(safe-area-inset-top))}   /* lo que recibe el foco no queda debajo de «Salir» */
 /* «Un rato por todos»: penumbra, una intención cada vez */
-.cap-rato{min-height:72vh;margin:0 -18px;padding:28px 26px 40px;border-radius:0 0 24px 24px;background:#120d09;color:#f6e7cf;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.cap-rato .cap-lampara{transform:scale(.85);margin-bottom:0}
+.cap-rato{min-height:72vh;margin:0 -18px;padding:28px 26px 40px;border-radius:0 0 24px 24px;background:#120d09;color:#f6e7cf;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;isolation:isolate}
+.cap-rato .cap-lampara{zoom:calc(.68/(var(--fsk,1)*var(--fsk,1)));flex:none;margin-bottom:0}   /* con la letra grande, la lámpara deja sitio al texto */
 .cap-rato-paso{font:500 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e9c48f;margin:6px 0}
 .cap-rato-quien{font:italic 400 17px/1.35 Fraunces,Georgia,serif;color:#e9c48f;margin:0;max-width:26ch}
-.cap-rato-texto{font:400 22px/1.4 Fraunces,Georgia,serif;margin:10px 0 18px;max-width:24ch;white-space:pre-line}
+.cap-rato-texto{font:400 22px/1.4 Fraunces,Georgia,serif;margin:10px 0;max-width:24ch;white-space:pre-line;overflow-wrap:anywhere}
+.cap-rato-nota{font:400 16px/1.45 Inter,sans-serif;color:#e9c48f;margin:8px 0;max-width:32ch}
+.cap-rato-oracion{font:400 20px/1.5 Fraunces,Georgia,serif;margin:18px 0 14px;max-width:34ch;text-align:left}
 .cap-rato .btn{width:100%;max-width:300px;background:#f6e7cf;color:#120d09;border-color:#f6e7cf}
-.cap-rato .btn.link{background:none;border-color:transparent;color:#e9c48f;text-decoration:underline}
+.cap-rato #capVelaTodas{background:none;color:#f6e7cf;border-color:#e9c48f}
 .cap-rato .cap-estado{color:#e9c48f}
+.cap-rato .cap-msg{color:#f6e7cf;background:none;margin:8px 0 0}
+.cap-rato :focus-visible{outline-color:#f1e2c9}
+.cap-rato h2:focus{outline:none}
+.cap-rato-medio{flex:1 0 auto;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cap-rato-pie{flex:none;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:14px}
+.cap-rato-pie #capAmenFin:not(:first-child){margin-top:26px}   /* separados: que nadie encienda la vela sin querer */
+/* «El texto sigue»: solo mientras el botón queda más abajo. No ocupa sitio; al tocarla, baja. */
+.cap-rato-sigue{position:sticky;bottom:0;z-index:2;flex:none;width:100%;height:52px;margin-top:-52px;padding-top:20px;box-sizing:border-box;font:600 22px/1.2 Inter,sans-serif;color:#e9c48f;background:linear-gradient(rgba(18,13,9,0),#120d09 55%);cursor:pointer}
+.cap-rato-sigue[hidden]{display:none}
+/* Rezando, la penumbra llega hasta abajo de la pantalla */
+body.cap-rezando .capilla:has(.cap-rato){padding-bottom:0}
+body.cap-rezando #capIn:has(>.cap-rato){display:flex;flex-direction:column;min-height:calc(100vh - 18px - env(safe-area-inset-top));min-height:calc(100dvh - 18px - env(safe-area-inset-top))}
+body.cap-rezando .cap-rato{flex:1 0 auto;min-height:0;border-radius:0;padding:12px 20px calc(16px + env(safe-area-inset-bottom)/var(--fsk,1))}
 /* «Llama quieta» (Más) y «Reducir movimiento» del móvil */
 @media (prefers-reduced-motion:reduce){.cap-lampara .llama{animation:cap-llama-suave 4s ease-in-out infinite!important}.cap-lampara .aura,.cap-lampara .brillo{animation:none!important}}
 html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.llama-quieta .cap-lampara .brillo{animation:none!important}
@@ -1480,6 +1504,9 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rs-fam-listo{width:100%;margin-top:16px}
 .rs-fin{text-align:center;padding-top:24px}
 .rs-fin-i{font-size:44px;line-height:1}
+.rs-papa-b{width:100%;margin-top:22px;padding:8px 16px;line-height:1.3}.rs-fin .rs-papa-que{margin-top:10px}   /* por el Papa: se ofrece, sin competir con «Volver a Hoy» */
+.rs-fin-yo{padding-top:0}.rs-fin-yo small{display:block;margin-top:2px;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}.rs-fin-yo .rs-fin-paz:first-child{margin-top:0}.rs-fin-yo h2+.rs-fin-paz{margin-top:0}
+.rs-papa-int{margin-top:18px}
 .rs-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
 .rs-fin-res p{margin:8px 0;font:400 17px/1.45 Inter,sans-serif}
 .rs-fin-res .ov-sec{width:100%;margin-top:12px}

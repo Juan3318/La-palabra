@@ -1457,7 +1457,7 @@ test.describe('Orar', () => {
     await page.getByRole('button', { name: 'Seguir con la Salve' }).click();
     await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
     await expect(page.getByRole('button', { name: 'Continuar con las letanías' })).toHaveCount(0);
-    await expect(page.locator('#ovSig')).toBeHidden();
+    await expect(page.locator('#ovSig')).toHaveText('Terminar');                              // siempre a la vista (T85)
     await page.getByRole('button', { name: 'Terminar' }).click();
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();                        // la despedida, siempre (A38)
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
@@ -1529,6 +1529,119 @@ test.describe('Orar', () => {
     await expect(page.locator('.rs-fin')).toContainText('Tu Rosario está rezado'); await expect(page.locator('.rs-fin')).toContainText('María lo lleva a su Hijo. Quédate en paz.');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden(); expect(errores).toEqual([]);
+  });
+
+  // ---------- T85 (A112, 30 dic 2026): el Rosario termina ofreciendo rezar por las intenciones del Papa ----------
+  const CRUZ = 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.';
+  const hastaElFinal = async page => { await page.click('.orar-rosario'); for (let k = 0; k < 6; k++) await page.click('#ovSig'); };
+
+  test('T85: en la despedida se ofrece rezar por el Papa, y al volver se sabe que ha contado', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    await page.evaluate(() => { orar.iso = '2027-01-05'; });
+    await page.getByRole('button', { name: 'Terminar' }).click();                             // desde las letanías, sin pasar por la Salve
+    const fin = page.locator('.rs-fin'), papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    await expect(fin.locator('p').first()).toHaveText(CRUZ + 'Se hace la señal de la cruz');
+    await expect(fin).toContainText('Un Padrenuestro, un Avemaría y un Gloria.'); await expect(fin).not.toContainText('Has rezado también');
+    const puntos = await page.locator('#ovDots i').count();
+    await papa.click();
+    await expect(page.locator('#ovC h2')).toHaveText('Por las intenciones del Papa');
+    await expect(page.locator('.rs-papa-int')).toHaveText('En enero, el Papa nos invita a rezar para que descubramos la fuerza de la oración.');
+    await expect(page.locator('#ovC h3')).toHaveText(['Padrenuestro', 'Avemaría', 'Gloria']);
+    await expect(page.locator('#ovAtras')).toBeHidden(); await expect(page.locator('#ovDots i')).toHaveCount(puntos);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(fin).toContainText('Has rezado también por las intenciones del Papa.'); await expect(fin).toContainText('María lo lleva todo a su Hijo. Quédate en paz.');
+    await expect(page.locator('#ovLive')).toHaveText('Has rezado también por las intenciones del Papa.');
+    await expect(papa).toHaveCount(0);                                                        // no se vuelve a ofrecer
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    expect(errores).toEqual([]);
+  });
+
+  test('T85: la señal de la cruz sale una vez, se acabe en la Salve o en las letanías, y «Terminar» se ve sin bajar', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => { localStorage.setItem('pl-rosario-final', '"salve"'); localStorage.setItem('pl-fs', '26'); });
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    await expect(page.locator('#ovPaso')).toHaveText('Salve'); await expect(page.locator('#ovC')).not.toContainText(CRUZ);
+    await expect(page.locator('#ovSig')).toBeHidden();                                        // fijo, «Terminar» taparía que faltan las letanías
+    await page.getByRole('button', { name: 'Continuar con las letanías' }).click();
+    await expect(page.locator('#ovC')).not.toContainText(CRUZ);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    expect((await page.locator('#ovC').textContent()).split(CRUZ).length).toBe(2);
+    await page.click('#ovX');
+    await page.evaluate(() => guardar('pl-rosario-final', 'letanias')); await hastaElFinal(page);
+    await page.getByRole('button', { name: 'Seguir con la Salve' }).click(); await expect(page.locator('#ovC')).not.toContainText(CRUZ);
+    await expect(page.getByRole('button', { name: 'Terminar' })).toBeInViewport({ ratio: 1 });   // la última oración: sin bajar
+    expect(errores).toEqual([]);
+  });
+
+  test('T85: un toque doble en «Terminar» no cierra la despedida', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-rosario-final', '"salve"'));
+    await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).dblclick();
+    await expect(page.locator('.rs-fin')).toBeVisible();
+    await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click();
+    await page.getByRole('button', { name: 'Terminar' }).dblclick();
+    await expect(page.locator('.rs-fin')).toContainText('Has rezado también');
+  });
+
+  test('T85: un toque doble en «Terminar» de las letanías no abre lo del Papa sin querer', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    const b = page.getByRole('button', { name: 'Terminar' }); await page.waitForTimeout(1200); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    const c = await b.boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2;
+    await page.mouse.click(x, y); await page.waitForTimeout(150); await page.mouse.click(x, y);
+    await page.waitForTimeout(800);
+    await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('.rs-papa-int')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click(); await expect(page.locator('.rs-papa-int')).toBeVisible();
+  });
+
+  test('T85: salir con la X o con «atrás» cierra del todo y el Rosario queda rezado', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    for (const salir of [() => page.click('#ovX'), () => page.goBack()]) {
+      await hastaElFinal(page);
+      await page.getByRole('button', { name: 'Terminar' }).click();
+      await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click();
+      await expect(page.locator('.rs-papa-int')).toBeVisible();
+      await salir();
+      await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    }
+    expect(errores).toEqual([]);
+  });
+
+  test('T85: la frase de cada mes, el año sin lista y el Rosario que pasa de medianoche', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    const r = await page.evaluate(() => ({ meses: INTENCIONES_PAPA[2027].length, bien: INTENCIONES_PAPA[2027].every(x => /^(por|para que) .*[^.]$/.test(x)),
+      dic: intencionPapa('2027-12-31'), sin: intencionPapa('2026-12-31') }));
+    expect(r).toEqual({ meses: 12, bien: true, dic: 'En diciembre, el Papa nos invita a rezar por la vocación cristiana de la familia.', sin: 'Rezamos por las intenciones que el Papa confía a la Iglesia.' });
+    await hastaElFinal(page);
+    await page.evaluate(() => { orar.iso = '2027-01-31'; terminarRosario(); });                // se empezó el 31 de enero: sigue siendo la de enero
+    await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click();
+    await expect(page.locator('.rs-papa-int')).toContainText('En enero,');
+  });
+
+  test('T85: letra al máximo y 360 px: el botón del Papa y los de abajo se ven enteros, y pasa accesibilidad', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const errores = await abrir(page, { hoy: DOMINGO });
+    const revisar = async () => { await page.waitForTimeout(1200);
+      expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
+      expect(await page.locator('#ovC').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true); };
+    await hastaElFinal(page); await page.evaluate(() => { orar.iso = '2027-06-05'; });
+    await page.getByRole('button', { name: 'Terminar' }).click(); await revisar();
+    const papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    const b = await papa.boundingBox(), c = await page.locator('#ovC').boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height - 22);   // por encima del velo de abajo
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.rs-fin')).not.toContainText('Se hace la señal de la cruz');   // no cabe: antes, el botón
+    await expect(page.getByRole('button', { name: 'Volver a Hoy' })).toBeInViewport({ ratio: 1 });
+    await papa.click(); await revisar();
+    await expect(page.getByRole('button', { name: 'Terminar' })).toBeInViewport({ ratio: 1 });
+    expect(errores).toEqual([]);
   });
 
   test('«A solas con Él» se abre desde Hoy, sin estar en La capilla, y al salir el foco vuelve (A38)', async ({ page }) => {
@@ -4680,7 +4793,7 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.rs-fin h2')).toHaveText('Tu Rosario está rezado');
     await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
-    await expect(page.locator('.rs-fin')).toContainText('Y tu «🙌 ¡Gracias a Dios!», en 1 acción de gracias.');
+    await expect(page.locator('.rs-fin')).toContainText('Y tu «¡Gracias a Dios!», en 1 acción de gracias.');
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ pide: [5], gracias: [9] }]);
     await auditar(page, 'rosario: final con la familia');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
@@ -4738,6 +4851,26 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Reintentar' }).click();
     await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido').length).toBe(2);
+  });
+
+  test('T85: si la vela no llega, el aviso y «Reintentar» se ven sin bajar, también con la letra al máximo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    let red = false;
+    await servidor(page, { 'POST /api/rosario/ofrecido': () => (red ? { estado: 200, datos: { velas: 1, gracias: 0 } } : 'cortar') });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Por todo lo que pide la familia' }).click();
+    await saltarHastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    const otra = page.getByRole('button', { name: 'Reintentar' }), papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    await expect(page.locator('.rs-fin')).toContainText('Sin conexión: tu vela no ha llegado'); await page.waitForTimeout(1200);
+    const b = await otra.boundingBox(), c = await page.locator('#ovC').boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height - 22);
+    expect((await papa.boundingBox()).y).toBeGreaterThan(b.y + b.height);
+    red = true; await otra.click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    await papa.click(); await expect(page.locator('.rs-papa-int')).toBeVisible();
   });
 
   test('RU-10: «Rezarlo con la familia» lleva a «Rezar juntos»; sin La capilla, el Rosario empieza como siempre', async ({ page, browser }) => {
@@ -6322,22 +6455,30 @@ test.describe('La capilla · peticiones', () => {
     await entrarEnCapilla(page);
     await page.getByRole('button', { name: 'Un rato por todos' }).click();
     await expect(page.locator('#capT')).toHaveText('Un rato por todos');
+    await expect(page.locator('#capRatoP')).toHaveText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.'); await expect(page.locator('#capRatoP')).toBeFocused();
+    await expect(page.locator('.cap-rato')).toContainText('Vamos a rezar por 2 intenciones de la familia, y al final por la tuya.');
+    await expect(page.locator('.cap-rato')).toContainText('Puedes parar cuando quieras.');
+    await page.waitForTimeout(450); await page.getByRole('button', { name: 'Empezar', exact: true }).click();
     await expect(page.locator('.cap-rato-paso')).toHaveText('1 de 2');   // cuenta lo de los demás; lo tuyo va aparte
     await expect(page.locator('.cap-rato-quien')).toHaveText('Por lo que pide Luis');
     await expect(page.locator('.cap-rato-quien')).toBeFocused();
-    await expect(page.locator('.cap-rato-texto')).toHaveText('Por mi tío Pedro');
+    await expect(page.locator('.cap-rato-texto')).toHaveText('Por mi tío Pedro'); await expect(page.locator('.cap-rato')).toContainText('Reza un momento en silencio.');
     await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click();
     await expect(page.locator('.cap-rato-quien')).toHaveText('Por lo que pide alguien de la familia');
     await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click();
     await expect(page.locator('.cap-rato-paso')).toHaveText('Lo tuyo');
-    await expect(page.locator('.cap-rato-quien')).toHaveText('Lo pones en manos de Dios');
+    await expect(page.locator('.cap-rato-quien')).toHaveText('Lo pones en manos de Dios'); await expect(page.locator('.cap-rato')).toContainText('Déjalo aquí un momento. No lo llevas solo.');
     await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click();
     await expect(page.locator('.cap-rato-paso')).toHaveText('Para terminar');
-    await expect(page.locator('.cap-rato-quien')).toHaveText('Padre nuestro, por todas estas intenciones de la familia');
+    await expect(page.locator('.cap-rato-quien')).toHaveText('Por todas estas intenciones de la familia');
+    await expect(page.locator('.cap-rato-oracion')).toHaveText(/^Padre nuestro, que estás en el cielo.*líbranos del mal\. Amén\.$/);
+    await expect(page.locator('.cap-rato')).toContainText('Si enciendes una vela, quienes lo pidieron verán tu nombre y sabrán que los acompañas.');
+    const cVela = await page.locator('#capVelaTodas').boundingBox(), cAmen = await page.locator('#capAmenFin').boundingBox();
+    expect(cAmen.y - cVela.y - cVela.height).toBeGreaterThanOrEqual(24);   // la vela, antes del Amén y separada
     await expect(page.locator('#capilla h1')).toHaveCount(1);
     await page.getByRole('button', { name: 'Encender una vela por todas' }).click();
     await expect(page.locator('#capT')).toHaveText('Tu vela está encendida');
-    await expect(page.locator('#capilla')).toContainText('Por todas las intenciones de la familia.');
+    await expect(page.locator('#capilla')).toContainText('Por todas las intenciones que has rezado.');
     expect(cuerpos(recibido, 'POST /api/rato/velas')).toEqual([{ ids: [1, 2] }]);
     await page.getByRole('button', { name: 'Volver a la capilla' }).click();
     await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible();
@@ -6348,12 +6489,94 @@ test.describe('La capilla · peticiones', () => {
     await entrarEnCapilla(page);
     await page.evaluate(() => capIr('rato'));
     await page.getByRole('button', { name: 'Salir' }).click();
-    await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible(); await expect(page.locator('.cap-rato-amedias')).toHaveCount(0);   // no había empezado
     await page.evaluate(() => capIr('rato'));
+    await page.waitForTimeout(450); await page.getByRole('button', { name: 'Empezar', exact: true }).click();
     for (let i = 0; i < 3; i++) { await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click(); }
     await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Volver a la capilla' }).click();
-    await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible(); await expect(page.locator('.cap-rato-amedias')).toHaveCount(0);   // ha terminado
     expect(recibido.filter(x => x.clave === 'POST /api/rato/velas')).toHaveLength(0);   // rezar no deja rastro
+  });
+
+  test('rezar sin distracciones: el rato quita la barra, «Salir» sigue a la vista y la pantalla no se apaga (T104)', async ({ page }) => {
+    await luzFalsa(page);
+    let r = { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Que todo vaya bien. '.repeat(24).trim(), autor: 'Luis', mia: false }, RATO[1]] } };
+    await servidor(page, { 'GET /api/rato': () => r });
+    await entrarEnCapilla(page);
+    const barra = page.locator('#bar'), salir = page.getByRole('button', { name: 'Salir' }), linea = page.locator('.cap-rato-amedias');
+    await expect(barra).toBeVisible();
+    await page.evaluate(() => capIr('rato'));
+    await expect(page.locator('.cap-rato')).toContainText('Vamos a rezar por 2 intenciones de la familia. Lo que tú traes también cabe aquí.');
+    await expect(barra).toBeHidden(); await expect(page.getByRole('button', { name: 'Volver', exact: true })).toHaveCount(0);
+    await expect.poll(() => encendidas(page)).toBe(1); await otraApp(page); await expect.poll(() => encendidas(page)).toBe(1);
+    await expect(page.locator('#capRatoEmpezar')).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(450); await page.click('#capRatoEmpezar');
+    // Una petición larga: el botón va detrás del texto, y al bajar «Salir» no se va
+    const amen = page.locator('#capAmen'), sigue = page.locator('.cap-rato-sigue'); await expect(amen).not.toBeInViewport(); await expect(sigue).toBeVisible();
+    await sigue.click(); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);   // al tocar la flecha, baja
+    await amen.scrollIntoViewIfNeeded(); await expect(sigue).toBeHidden(); await expect(salir).toBeInViewport({ ratio: 1 });
+    expect((await salir.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await page.waitForTimeout(450); await amen.click();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0); await expect(amen).toBeInViewport({ ratio: 1 });   // la siguiente empieza arriba
+    await salir.click();
+    await expect(linea).toHaveText('Lo que has rezado ya está en manos de Dios.'); await expect(barra).toBeVisible();
+    await expect.poll(() => encendidas(page)).toBe(0); await otraApp(page); await page.waitForTimeout(200); expect(await encendidas(page)).toBe(0);
+    await page.evaluate(() => capIr('peticiones')); await page.goBack(); await expect(page.locator('.cap-puerta').first()).toBeVisible(); await expect(linea).toHaveCount(0);   // se dice una vez
+    for (const otra of [{ estado: 200, datos: { intenciones: [] } }, { estado: 500, datos: {} }, 'cortar']) {   // sin nada que rezar, la barra sigue
+      r = otra; await page.evaluate(() => capIr('rato')); await expect(page.locator('.cap-rato .btn')).toBeVisible(); await expect(barra).toBeVisible(); expect(await encendidas(page)).toBe(0);
+      await page.goBack(); await expect(page.locator('.cap-puerta').first()).toBeVisible();
+    }
+  });
+
+  test('al empezar a rezar se calla la lectura en voz alta, y no vuelve sola (T104, Versiono)', async ({ page }) => {
+    await page.addInitScript(() => { window.dicho = 0; window.SpeechSynthesisUtterance = function (t) { this.text = t; };   // como el navegador: al cortar, avisa de que se ha interrumpido
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: false, pending: false, getVoices: () => [], pause() {}, resume() {},
+        speak(u) { window.dicho++; this.speaking = true; this.u = u; u.onstart && u.onstart(); }, cancel() { const u = this.u; this.speaking = false; this.u = null; if (u) setTimeout(() => u.onerror && u.onerror({ error: 'interrupted' })); } } }); });
+    await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
+    await entrarEnCapilla(page);
+    await page.evaluate(() => startReading()); await expect.poll(() => page.evaluate(() => window.dicho)).toBe(1);
+    await page.evaluate(() => capIr('rato')); await expect(page.locator('#capRatoEmpezar')).toBeVisible();
+    await page.waitForTimeout(700); expect(await page.evaluate(() => [window.dicho, audio.state, speechSynthesis.speaking])).toEqual([1, 'idle', false]);
+  });
+
+  test('«Salir»: 44 px también con la letra pequeña, y dos toques seguidos no retroceden dos pantallas (T104, Versiono)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '16'));
+    await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
+    await entrarEnCapilla(page);
+    await page.evaluate(() => capIr('rato')); const salir = page.getByRole('button', { name: 'Salir' });
+    expect(await page.evaluate(() => +getComputedStyle(document.documentElement).getPropertyValue('--fsk'))).toBeLessThan(1);
+    expect((await salir.boundingBox()).height).toBeGreaterThanOrEqual(43.9);
+    await page.evaluate(() => { const b = document.querySelector('.cap-salir button'); b.click(); b.click(); });
+    await page.waitForTimeout(400); await expect(page.locator('.cap-puerta').first()).toBeVisible();
+  });
+
+  test('el rato, desde «Ya no lo llevas solo»: «Salir» y «atrás» llevan a la entrada (T104)', async ({ page }) => {
+    await servidor(page, { 'POST /api/peticiones': { estado: 201, datos: { id: 30 } }, 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
+    await entrarEnCapilla(page);
+    for (const irse of [() => page.goBack(), () => page.getByRole('button', { name: 'Salir' }).click()]) {
+      await page.evaluate(() => { capIr('peticiones'); capIr('grupos'); capCierre('pedir', '', { rato: 2 }); });
+      await page.click('#capRato'); await page.waitForTimeout(450); await page.click('#capRatoEmpezar');
+      await irse();
+      await expect(page.locator('.cap-puerta').first()).toBeVisible(); await expect(page.locator('.cap-rato-amedias')).toHaveText('Lo que has rezado ya está en manos de Dios.');
+      expect(await page.evaluate(() => [capNav.pantalla, capNav.n, history.state.n])).toEqual(['portada', 0, 0]);
+    }
+    await page.goBack(); await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('el rato con una sola intención, o solo con lo mío: las frases son verdad (T104)', async ({ page }) => {
+    let lista = [RATO[0]];
+    await servidor(page, { 'GET /api/rato': () => ({ estado: 200, datos: { intenciones: lista } }) });
+    await entrarEnCapilla(page);
+    const rato = page.locator('.cap-rato'), alFinal = async () => { await page.waitForTimeout(450); await page.click('#capRatoEmpezar'); for (const _ of lista) { await page.waitForTimeout(450); await page.click('#capAmen'); } await expect(page.locator('.cap-rato-oracion')).toBeVisible(); };
+    await page.evaluate(() => capIr('rato')); await expect(rato).toContainText('por 1 intención de la familia. Lo que tú traes también cabe aquí.');
+    await alFinal(); await expect(page.locator('#capRatoP')).toHaveText('Por esta intención, y por lo que tú traes');
+    await expect(rato).toContainText('quien lo pidió verá tu nombre y sabrá que le acompañas.'); await expect(page.locator('#capVelaTodas')).toHaveText('Encender una vela');
+    await page.goBack(); lista = [RATO[2], { ...RATO[2], id: 9 }];
+    await page.evaluate(() => capIr('rato')); await expect(rato).toContainText('Vamos a poner lo tuyo en manos de Dios.');
+    await alFinal(); await expect(page.locator('#capRatoP')).toHaveText('Por lo que has puesto en manos de Dios');
+    await expect(page.locator('#capVelaTodas')).toHaveCount(0); await expect(rato).not.toContainText('vela');
+    await page.goBack(); lista = [...RATO, { ...RATO[2], id: 9 }];
+    await page.evaluate(() => capIr('rato')); await expect(rato).toContainText('y al final por las tuyas.');
   });
 
   test('Un rato por todos: vacío y sin conexión, con calma', async ({ page }) => {
@@ -6376,7 +6599,10 @@ test.describe('La capilla · peticiones', () => {
       await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ rato: 3, velas_hoy: 2, acompanar: { id: 5, texto: 'Por mi padre', autor: 'María', velas: 1 } }) },
         'POST /api/peticiones/5/vela': { estado: 200, datos: { velas: 2, vela_hoy: true } }, 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
       await entrarEnCapilla(page); await expect(page.locator('.cap-acompana')).toBeVisible(); await auditar(page, 'entrada');
-      await page.evaluate(() => capIr('rato')); await expect(page.locator('.cap-rato-texto')).toBeVisible(); await auditar(page, 'rato');
+      await page.evaluate(() => capIr('rato')); await expect(page.locator('#capRatoEmpezar')).toBeVisible(); await auditar(page, 'rato: empezar');
+      await page.waitForTimeout(450); await page.getByRole('button', { name: 'Empezar', exact: true }).click(); await expect(page.locator('.cap-rato-paso')).toHaveText('1 de 2'); await auditar(page, 'rato');
+      for (let i = 0; i < 3; i++) { await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click(); }
+      await expect(page.locator('.cap-rato-oracion')).toBeVisible(); await auditar(page, 'rato: terminar');
       await page.getByRole('button', { name: 'Salir' }).click();
       await page.getByRole('button', { name: 'Encender una vela' }).click(); await expect(page.locator('.cap-cierre')).toBeVisible(); await auditar(page, 'cierre');
     });
@@ -6387,6 +6613,7 @@ test.describe('La capilla · peticiones', () => {
     await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
     await entrarEnCapilla(page);
     await page.evaluate(() => capIr('rato'));
+    await page.waitForTimeout(450); await page.getByRole('button', { name: 'Empezar', exact: true }).click();
     await expect(page.locator('.cap-rato-paso')).toHaveText('1 de 2');
     await page.waitForTimeout(450);   // el tiempo de leer la intención
     await page.getByRole('button', { name: 'Amén · Siguiente' }).dblclick();
@@ -6399,6 +6626,7 @@ test.describe('La capilla · peticiones', () => {
     await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: [...RATO, { id: 4, texto: 'Por el trabajo', autor: 'Ana', mia: true }] } } });
     await entrarEnCapilla(page);
     await page.evaluate(() => capIr('rato'));
+    await page.waitForTimeout(450); await page.getByRole('button', { name: 'Empezar', exact: true }).click();
     await expect(page.locator('.cap-rato-paso')).toHaveText('1 de 2');   // solo cuenta lo de los demás
     for (const esperado of ['2 de 2', 'Lo tuyo', 'Lo tuyo']) {
       await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click();
@@ -6432,9 +6660,11 @@ test.describe('La capilla · peticiones', () => {
     await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } }, 'POST /api/rato/velas': { estado: 500, datos: {} } });
     await entrarEnCapilla(page);
     await page.evaluate(() => capIr('rato'));
+    await page.waitForTimeout(450); await page.getByRole('button', { name: 'Empezar', exact: true }).click();
     for (let i = 0; i < 3; i++) { await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click(); }
     await page.getByRole('button', { name: 'Encender una vela por todas' }).click();
     await expect(page.locator('.cap-rato')).toContainText('No se ha podido encender. Inténtalo de nuevo.');
+    await expect(page.locator('#capAmenFin')).toBeInViewport({ ratio: 1 }); await expect(page.locator('.cap-rato-sigue')).toBeHidden();   // el aviso no esconde el Amén
   });
 
   test('repaso: el día de la frase de las velas, sin velas no se repite la de mañana', async ({ page }) => {
@@ -7004,7 +7234,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Rezar mi misterio' }).click();
     for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
     await page.locator('#rosRezado').click();
-    await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
+    await expect(page.locator('#rosAviso')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
   });
 
   test('si lo quitan mientras escribes tu intención, se dice la verdad y lo escrito sigue a la vista', async ({ page }) => {
@@ -7206,6 +7436,7 @@ test.describe('La capilla · Rosario viviente', () => {
     for (let k = 0; k < 5; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
     const volver = async () => { await page.evaluate(() => capAtras()); await page.getByRole('button', { name: 'Rezar mi misterio' }).click(); await expect(cap(page)).toContainText('Aquí sigue tu misterio.'); };
     await volver(); await expect(cap(page)).toContainText('Lo dejaste en: Avemaría 5 de 10.');
+    await expect(page.locator('#bar')).toBeVisible();   // la barra solo se quita al empezar o al seguir (T104)
     const r = await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#capilla').analyze(); expect(r.violations.map(v => v.id)).toEqual([]);
     await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
     await expect(page.locator('.ros-cuenta-btn[aria-pressed="true"]')).toHaveCount(5); await expect(page.locator('.ros-paso')).toContainText('5 de 12');
@@ -7225,6 +7456,31 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(cap(page).locator('.ros-corona')).toHaveCount(1);
     await auditar(page, 'misterio');
     await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'misterio noche');
+  });
+
+  test('el misterio, sin la barra: «Salir» sigue arriba al bajar, y al terminar vuelve todo (T104)', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() }, 'POST /api/rosarios/7/rezado': { estado: 200, datos: UNIDA({ rezados: [3], mis: [{ numero: 3, rezado: true, con: [], ya_rezado_por: null }] }) } });
+    await abrirMisterio(page);
+    const barra = page.locator('#bar'), salir = page.getByRole('button', { name: 'Salir' });
+    await expect(barra).toBeHidden(); await page.evaluate(() => scrollTo(0, 9999)); await expect(salir).toBeInViewport({ ratio: 1 });
+    await salir.click(); await expect(page.locator('#capT')).toHaveText('Rosario de la familia'); await expect(barra).toBeVisible();
+    await page.getByRole('button', { name: 'Rezar mi misterio' }).click(); await rezarTodas(page); await expect(barra).toBeHidden();
+    await page.getByRole('button', { name: 'Rezado' }).click(); await expect(page.locator('.ros-cierre-escena')).toBeVisible();
+    await expect(barra).toBeVisible(); await expect(salir).toHaveCount(0); await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
+  });
+
+  test('si «Rezado» falla, el aviso sale junto al botón; si tarda y ya se reza otra cosa, no la toca (T104)', async ({ page }) => {
+    let soltar, resp = { estado: 500, datos: {} };
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() }, 'GET /api/rato': { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }] } },
+      'POST /api/rosarios/7/rezado': async () => { if (resp === 'tarde') { await new Promise(x => { soltar = x; }); return { estado: 200, datos: UNIDA({ rezados: [3] }) }; } return resp; } });
+    await abrirMisterio(page); await rezarTodas(page);
+    const rezado = page.getByRole('button', { name: 'Rezado' });
+    await rezado.click(); await expect(page.locator('#rosAviso')).toHaveText('No se ha podido guardar. Inténtalo de nuevo.');
+    await expect(page.locator('#rosAviso')).toBeInViewport({ ratio: 1 }); await expect(rezado).toBeInViewport({ ratio: 1 });
+    resp = 'tarde'; await rezado.click(); await expect.poll(() => !!soltar).toBe(true);
+    await page.evaluate(() => capIr('rato')); await expect(page.locator('#capRatoEmpezar')).toBeVisible();
+    soltar(); await page.waitForTimeout(400);
+    await expect(page.locator('#bar')).toBeHidden(); await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible(); await expect(page.locator('#capRatoEmpezar')).toBeVisible();
   });
 
   test('las cuentas se iluminan al tocarlas y el texto está a un toque', async ({ page }) => {
@@ -8292,6 +8548,36 @@ test.describe('La capilla · Novenas', () => {
     datos = INT({ dia: 1, textos: 'por-una-intencion' });   // en común no cambia nada
     await page.evaluate(() => { nvVistas.clear(); capIr('nv-dia', { clave: 'int-9', dia: 1 }); });
     await expect(rezo).toContainText('nos unimos para rezar juntos'); await expect(rezo).toContainText('quien nos ha pedido esta oración');
+  });
+
+  test('el día de la novena, sin la barra y con la pantalla encendida; al salir o decir amén, vuelve todo (T104)', async ({ page }) => {
+    await luzFalsa(page);
+    await servidor(page, conNovena(SOLA()), CON_SJ); await abrirNovena(page, 'int-9'); await expect(cap(page)).toContainText('Día 5 de 9');
+    const barra = page.locator('#bar'), salir = page.getByRole('button', { name: 'Salir' }), rezar = () => page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 5 }));
+    await rezar(); await expect(barra).toBeHidden(); await expect.poll(() => encendidas(page)).toBe(1);
+    await otraApp(page); await expect.poll(() => encendidas(page)).toBe(1);
+    const amen = page.getByRole('button', { name: 'Amén · Día 5 rezado' });
+    await amen.scrollIntoViewIfNeeded(); await expect(salir).toBeInViewport({ ratio: 1 });
+    await salir.click(); await expect(page.locator('.nv-rezo')).toHaveCount(0); await expect(barra).toBeVisible(); await expect.poll(() => encendidas(page)).toBe(0);
+    await rezar(); await amen.click(); await expect(page.locator('#capMsg')).toContainText('Día 5 rezado.'); await expect(barra).toBeVisible(); await expect.poll(() => encendidas(page)).toBe(0);
+    await page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 12 })); await expect(cap(page)).toContainText('Ahora no se puede rezar este día.'); await expect(barra).toBeVisible();
+  });
+
+  test('dos toques seguidos en «Salir» o en el Amén no pulsan lo que aparece debajo (T104, Versiono)', async ({ page }) => {
+    await servidor(page, conNovena(SOLA(), { 'GET /api/rato': { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }] } } }), CON_SJ); await abrirNovena(page, 'int-9'); await expect(cap(page)).toContainText('Día 5 de 9');
+    const dosToques = async (sel, dx) => { const b = page.locator(sel); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(450); const c = await b.boundingBox(), x = c.x + c.width * dx, y = c.y + c.height / 2;
+      await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y); await page.waitForTimeout(500); };
+    const sitio = () => page.evaluate(() => [cap.abierta, capNav.pantalla]), rezar = () => page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 5 }));
+    await rezar(); await page.locator('.nv-amen').waitFor(); await dosToques('.cap-salir button', .5); expect(await sitio()).toEqual([true, 'novena']);
+    for (const dx of [.08, .5, .92]) {
+      await rezar(); await page.locator('.nv-amen').waitFor(); await page.evaluate(() => scrollTo(0, 99999)); await dosToques('.nv-amen .btn', dx);
+      expect(await sitio()).toEqual([true, 'novena']); await expect(page.locator('#capMsg')).toContainText('Día 5 rezado.');
+      await page.evaluate(() => capIr('rato')); await page.waitForTimeout(500); await page.click('#capRatoEmpezar'); await page.waitForTimeout(450); await page.click('#capAmen');
+      await page.locator('#capAmenFin').waitFor(); await page.evaluate(() => scrollTo(0, 99999)); await dosToques('#capAmenFin', dx);
+      expect(await sitio()).toEqual([true, 'portada']); await expect(page.locator('#sheetMas, dialog[open]')).toHaveCount(0);
+      await page.locator('#navCapilla').click();   // un toque a propósito, en otro sitio, sí cuenta
+      await page.evaluate(() => capIr('novena', { clave: 'int-9' })); await expect(cap(page)).toContainText('Día 5 de 9');
+    }
   });
 
   test('a solas: sin la petición, sin nombre, sin empezar o ya acabada', async ({ page }) => {

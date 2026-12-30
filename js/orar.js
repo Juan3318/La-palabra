@@ -275,8 +275,8 @@ function paso(i) {
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const zona = $('#rsZona'); zona.innerHTML = ''; zona.hidden = true;   // las cuentas del Rosario, solo en los misterios
-  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.classList.remove('sin-ver');
-  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
+  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.classList.remove('sin-ver'); sig.disabled = false;
+  atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'r-papa' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
   $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
   if (p.startsWith('r-')) {

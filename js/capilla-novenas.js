@@ -301,6 +301,7 @@ CAP_PANTALLAS['nv-dia'] = d => {
       capSustituir('novena', { clave: v.clave }, `Día ${d.dia} rezado. ${sola ? 'Queda en manos de Dios.' : 'Gracias por rezar con la familia.'}`);
     });
     hueco.append(capEl('div', { clase: 'cap-pie-btns nv-amen' }, amen));
+    capRezar(hueco);
   })();
   return [capSubCab(`Día ${d.dia} de 9`), capMsg(), hueco];
 };

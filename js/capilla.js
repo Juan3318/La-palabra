@@ -93,7 +93,7 @@ function ocultarCapilla() {
   if (!cap.abierta) return;
   capVelaEnviar(); cap.guardia = null; capNav.aEntrada = false;
   cap.abierta = false;
-  if (typeof rosSoltarLuz === 'function') rosSoltarLuz();
+  capDejarDeRezar();
   $('#capilla').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden');
   document.body.classList.remove('en-capilla');
   $('#navCapilla').removeAttribute('aria-current');
@@ -290,6 +290,7 @@ const CAP_VISTAS = {
 
 function pintarCapilla() {
   const caja = $('#capIn');
+  capDejarDeRezar();   // la pantalla que se reza lo vuelve a pedir (capRezar)
   cap.guardia = null;   // la pantalla que lo necesite, lo pone
   caja.replaceChildren(...solasEnVista(cap.vista, CAP_VISTAS[cap.vista]().filter(Boolean)));   // a-solas.js
   if (typeof pintarMasCapilla === 'function') pintarMasCapilla();
