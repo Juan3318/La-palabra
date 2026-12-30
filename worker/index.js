@@ -10,6 +10,8 @@ import { presente } from './para-ti.js';
 import { entrada, vistaEntrada } from './capilla.js';
 import { rato, velasPorTodas, ofrecido } from './rato.js';
 import { avisarVisperas, listar as listarNovenas, ponerIntencion as ponerIntencionNovena, proponer as proponerNovena, quitarIntencion as quitarIntencionNovena, unirme as unirmeNovena } from './novenas.js';
+import { limpiarIntencionesSolas, quitar as quitarNovena } from './novenas-solas.js';
+import { quitar as quitarRosario } from './rosarios-quitar.js';
 import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, plazoPrevisto, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import * as horas from './horas.js';
 import { limpiarTopes } from './topes.js';
@@ -64,6 +66,7 @@ export const RUTAS = [
   ['GET', /^\/api\/rosarios\/plazo$/, plazoPrevisto],
   ['POST', /^\/api\/rosarios$/, convocar],
   ['GET', /^\/api\/rosarios\/(\d+)$/, verRosario],
+  ['DELETE', /^\/api\/rosarios\/(\d+)$/, quitarRosario],
   ['POST', /^\/api\/rosarios\/(\d+)\/unirse$/, unirse],
   ['POST', /^\/api\/rosarios\/(\d+)\/misterio$/, cambiarMisterio],
   ['POST', /^\/api\/rosarios\/(\d+)\/otro$/, otro],
@@ -85,6 +88,7 @@ export const RUTAS = [
   ['POST', /^\/api\/rato\/velas$/, velasPorTodas],
   ['GET', /^\/api\/novenas$/, listarNovenas],
   ['POST', /^\/api\/novenas$/, proponerNovena],
+  ['DELETE', /^\/api\/novenas\/([a-z0-9-]+)$/, quitarNovena],
   ['POST', /^\/api\/novenas\/([a-z0-9-]+)\/unirme$/, unirmeNovena],
   ['PUT', /^\/api\/novenas\/([a-z0-9-]+)\/intencion$/, ponerIntencionNovena],
   ['DELETE', /^\/api\/novenas\/([a-z0-9-]+)\/intencion$/, quitarIntencionNovena],
@@ -117,7 +121,7 @@ export function crearApp({ jwks }) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
       else if (evento.cron === '47-50 3 * * *') ctx.waitUntil(pasoCopia(env));
       else if (evento.cron === '20,50 6-20 * * *') ctx.waitUntil(horas.avisarPronto(env));
-      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env)]));
+      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env), limpiarIntencionesSolas(env)]));
     },
   };
 }

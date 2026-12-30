@@ -21,6 +21,33 @@ export async function diasQueQuedan(hoy, hay, tope = 40) {
   return n;
 }
 
+// ---- Rondas que se piden varias veces (Juan, 29 dic 2026, A106) ----
+// GitHub no promete la hora y a veces se salta una ronda: la de noche se le pide tres veces y la de la mañana, dos.
+// El primer intento que sale, mira; los demás ven que ya está hecho y terminan.
+// Horas UTC, para no distinguir verano e invierno. A las 23:00 ya es el día nuevo en Madrid. A las 4:52 han pasado más de 25 horas
+// desde la copia de la víspera (se hace a las 3:47): si falta la de esta noche, /api/salud ya lo dice.
+const RONDAS = [[23, 0], [4, 52]];
+export function inicioDeRonda(ahora) {
+  const de = (dias, [h, m]) => Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate() + dias, h, m);
+  return new Date(Math.max(...[-1, 0].flatMap(n => RONDAS.map(x => de(n, x))).filter(t => t <= ahora)));
+}
+// Hecha: la última que llegó a mirar salió bien, dentro de esta ronda y después de la última publicación.
+export function yaMirada(rondas, publicada, ahora) {
+  const ultima = rondas.filter(x => ['success', 'failure', 'timed_out'].includes(x.conclusion)).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return !!ultima && !!publicada && ultima.conclusion === 'success' && Date.parse(ultima.created_at) >= Math.max(inicioDeRonda(ahora).getTime(), Date.parse(publicada));
+}
+export async function rondaHecha(repo, token, ahora = new Date(), traer = fetch) {
+  const runs = async ruta => {
+    const x = await traer(`https://api.github.com/repos/${repo}/actions/workflows/${ruta}`, { headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20_000) });
+    if (!x.ok) throw new Error(`GitHub no responde (${x.status})`);
+    return (await x.json()).workflow_runs || [];
+  };
+  try {
+    const [rondas, [publicada]] = await Promise.all([runs('vigilio.yml/runs?branch=main&per_page=30'), runs('publicar.yml/runs?branch=main&status=success&per_page=1')]);
+    return yaMirada(rondas, publicada && publicada.updated_at, ahora);
+  } catch (e) { console.log(`No se sabe si la ronda está hecha, así que se mira: ${e.message}`); return false; }
+}
+
 // ---- El juicio, aparte de la red, para poder probarlo ----
 export function juzgar(d) {
   const graves = [], avisos = [];
@@ -165,7 +192,12 @@ export async function mirar(sha) {
   } finally { await navegador.close(); }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const directo = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (directo && process.argv[2] === 'hecha') {   // solo pregunta si hace falta mirar
+  const hecha = await rondaHecha(process.env.GITHUB_REPOSITORY, process.env.GITHUB_TOKEN);
+  console.log(hecha ? 'Esta ronda ya está hecha: no hace falta mirar otra vez.' : 'Toca mirar.');
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `hecha=${hecha ? 'si' : 'no'}\n`);
+} else if (directo) {
   // Con qué comparar: el cambio de la última publicación que salió bien. Si GitHub no lo dice, se mira todo lo demás.
   const { ultimaPublicada } = await import('./revisar-origen.mjs');
   const cual = async () => process.env.SHA || (process.env.GITHUB_TOKEN ? ultimaPublicada(process.env.GITHUB_REPOSITORY, process.env.GITHUB_TOKEN).catch(() => null) : null);

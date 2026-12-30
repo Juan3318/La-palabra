@@ -122,9 +122,9 @@ function capJuntosPor(p) {
   const enlace = (ico, texto, on) => capEl('button', { type: 'button', clase: 'btn ros-enlace', on }, capEl('span', { 'aria-hidden': 'true', texto: `${ico} ` }), texto, capEl('span', { 'aria-hidden': 'true', texto: ' ›' }));
   const ofrecer = p.estado === 'pide' && !p.reposo && !(p.rosario_id && p.novena);
   return [
-    p.rosario_id ? enlace('📿', 'Rosario de la familia', () => capIr('rosario', { id: p.rosario_id })) : null,
+    p.rosario_id ? enlace('📿', 'Rosario de la familia', () => capIr('rosario', { id: p.rosario_id, de: p.id })) : null,
     p.hora_id ? enlace('🕯️', 'Rosario a una hora', () => capIr('hora', { id: p.hora_id })) : null,
-    p.novena ? enlace('🙏', 'Novena de la familia', () => capIr('novena', { clave: p.novena })) : null,
+    p.novena ? enlace('🙏', 'Novena de la familia', () => capIr('novena', { clave: p.novena, de: p.id })) : null,
     ofrecer ? enlace('📿', 'Rezar juntos por esto', () => capElegirJuntos(p)) : null,
   ];
 }

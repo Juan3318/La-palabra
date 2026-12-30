@@ -8,9 +8,17 @@ const REPETIR = {       // cómo se vuelve a borrar cada cosa que alguien borró
   usuario: 'DELETE FROM usuarios WHERE id = ?1 AND creado_en = ?3 AND ?2 = 0',
   peticion: 'DELETE FROM peticiones WHERE id = ?1 AND creada_en = ?3 AND ?2 = 0',
   grupo: 'DELETE FROM grupos WHERE id = ?1 AND creado_en = ?3 AND ?2 = 0',
+  // Al quitarla, el plazo de su petición empezó a contar de nuevo: si no, pasaría a reposo de golpe.
+  novena: ["UPDATE peticiones SET renovada_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = (SELECT peticion_id FROM novenas WHERE id = ?1 AND creada_en = ?3 AND ?2 = 0)", 'DELETE FROM novenas WHERE id = ?1 AND creada_en = ?3 AND ?2 = 0'],
+  // Con algo rezado se cerró; sin nada, se borró. El plazo de su petición, igual que la novena.
+  rosario: ["UPDATE peticiones SET renovada_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = (SELECT peticion_id FROM rosarios WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0)",
+    "UPDATE rosarios SET cerrado_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0 AND cerrado_en IS NULL AND EXISTS (SELECT 1 FROM rosario_misterios m WHERE m.rosario_id = ?1 AND m.rezado_en IS NOT NULL)",
+    'DELETE FROM rosarios WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0 AND cerrado_en IS NULL',
+    'DELETE FROM rosario_misterios WHERE rezado_en IS NULL AND rosario_id IN (SELECT id FROM rosarios WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0)'],
   'intencion-rosario': 'UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
   'intencion-hora': 'UPDATE rosario_hora_gente SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
   'intencion-novena': 'UPDATE novena_miembros SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE novena_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
+  'intencion-a-solas': 'UPDATE novenas_a_solas SET intencion = NULL, intencion_en = NULL WHERE novena_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
 };
 
 // Las copias que se pueden recuperar, de la más nueva a la más antigua. Solo fechas y números.
@@ -33,7 +41,7 @@ export async function recuperar(env, id, { ensayo = false } = {}) {
     for (const fila of f) { const j = JSON.stringify(fila); if (largo + j.length > LOTE) suelta(); lote.push(j); largo += j.length; }
     suelta();
   }
-  for (const b of borrados) ordenes.push(env.DB.prepare(REPETIR[b.tipo]).bind(b.a_id, b.b_id, b.creado_en));
+  for (const b of borrados) for (const sql of [REPETIR[b.tipo]].flat()) ordenes.push(env.DB.prepare(sql).bind(b.a_id, b.b_id, b.creado_en));
   await env.DB.batch(ordenes);
   return { copia: creada_en, filas, borrados: borrados.length };
 }

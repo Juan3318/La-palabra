@@ -1,4 +1,4 @@
-// GET /api/salud: para Vigilio, que mira tres veces al día que la app funciona (scripts/vigilio.mjs).
+// GET /api/salud: para Vigilio, que mira varias veces al día que la app funciona (scripts/vigilio.mjs).
 // «copia» es si la de esta noche se ha hecho: 25 horas, no las 36 del aviso de la app, para saberlo por la mañana.
 // La puede pedir cualquiera, así que solo dice sí o no: ni horas, ni nombres, ni cuántos son.
 import { estadoCopia } from './copia.js';

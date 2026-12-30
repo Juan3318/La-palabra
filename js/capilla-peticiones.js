@@ -39,6 +39,10 @@ function capVolverA(s) {
   if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta) scrollTo(0, 0); }); }
 }
 const capAtras = () => history.back();
+// Tras quitar un Rosario o una novena: a su petición. Si se venía de ella, se vuelve atrás: si no, «atrás» la enseñaría dos veces.
+function capAPeticion(id, aviso) {
+  if (capNav.datos.de === id) { capNav.aviso = aviso; capAtras(); } else capSustituir('detalle', { id }, aviso);
+}
 
 /* ---------- pequeñas piezas ---------- */
 // En cada pestaña, dos filtros: lo de los demás que me llega y lo mío.
@@ -422,9 +426,16 @@ function capFormCambiar(p, hueco, volver) {
   hueco.replaceChildren(...[medias.nota, capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
+// Si su novena (novena_dia) o su Rosario (rosario_unidos) siguen en marcha y hay alguien más unido, se dice que se les avisará.
+function capTextoRetirar(p) {
+  const nov = p.novena_dia === undefined ? '' : `a quienes se han unido a la novena${nvAcaba(p.novena_dia) ? '' : p.novena_dia === 0 ? ', que podrán rezarla a solas' : ', que podrán seguir a solas'}`;
+  const ros = p.rosario_unidos ? 'a quienes se han unido al Rosario' : '';
+  const quienes = nov && ros ? `${nov}${nov.includes(',') ? ',' : ''} y ${ros}` : nov || ros;
+  return `Se borrará para todos, con sus velas. ${quienes && `Se avisará ${quienes}. `}No se puede deshacer.`;
+}
 // alRetirar: qué hacer después, en lugar de volver atrás (en la entrada no hay adónde volver).
 async function capRetirar(p, alRetirar = null) {
-  if (!await capConfirmar('¿Retirarla?', 'Se borrará para todos, con sus velas. No se puede deshacer.', 'Retirarla')) return;
+  if (!await capConfirmar('¿Retirarla?', capTextoRetirar(p), 'Retirarla')) return;
   let r = null;
   try { r = await api(`/api/peticiones/${p.id}`, { metodo: 'DELETE' }); } catch {}
   if (r && (r.estado === 204 || r.estado === 404)) { if (alRetirar) alRetirar(); else { capNav.aviso = 'Se ha retirado.'; capAtras(); } return; }
@@ -525,7 +536,7 @@ async function capContarJuntos() {
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null;
   if (!ros && !nov) return capJuntos;
   const claves = [...(ros || []).filter(x => x.misterio_pendiente).map(x => `ros:${x.id}`),
-    ...(nov || []).filter(x => x.dia === 1 && !x.terminada).map(x => `nov:${x.clave}`)];
+    ...(nov || []).filter(x => x.dia === 1 && !x.terminada && x.tipo !== 'a-solas').map(x => `nov:${x.clave}`)];
   let vistos = capJuntosLeer();
   if (ros && nov) { vistos = vistos.filter(k => claves.includes(k)); guardar('pl-juntos-vistos', vistos); }   // lo que ya pasó se olvida
   capJuntos.claves = claves;

@@ -65,7 +65,7 @@ const SILENCIO = { 2: 30, 5: 60, 10: 180 };           // segundos de silencio en
 const PARRAFOS = { 2: 1, 5: 3, 10: 5 };               // párrafos de la meditación según el tiempo
 
 const repintarAyer = [];   // filas de «Ayer pusiste en sus manos» que se repintan al tocar un tema
-const orar = { meds: {}, pasos: [], i: 0, min: 5, t0: 0, tick: null, lock: null, med: null, noche: false, ev: null, evAbierto: false, enSilencio: false };
+const orar = { meds: {}, pasos: [], i: 0, min: 5, t0: 0, tick: null, lock: null, med: null, noche: false, ev: null, evAbierto: false, enSilencio: false, finCerrado: false };
 const guardado = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -221,7 +221,7 @@ async function abrirOrar(min, noche = false) {
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   if (k < 0) { empezar(); return; }
   preguntaSeguir('Aquí sigue tu oración.', `La dejaste en «${NOMBRE_PASO[m.p]}».`, () => {
-    orar.min = [2, 5, 10].includes(m.min) ? m.min : min; orar.evAbierto = orar.min === 10; orar.t0 = reanudarVela(m.seg); paso(k);
+    orar.min = [2, 5, 10].includes(m.min) ? m.min : min; orar.evAbierto = orar.min === 10; orar.t0 = reanudarVela(m.seg); orar.finCerrado = m.fin === true; paso(k);
   }, empezar);
 }
 /* La pantalla encendida mientras se reza. El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar. */
@@ -241,7 +241,7 @@ function abrirCapa() {
   const a = document.activeElement;
   // la portada se redibuja al salir: se recuerda qué botón era para volver a él
   orar.volver = a && a.closest && a.closest('#orarHome') && a.className ? '#orarHome .' + a.className.split(' ')[0] : a;
-  $('#ovFin').hidden = true;   // el aviso de «tu tiempo ha terminado» es de cada oración: no se arrastra a la siguiente
+  $('#ovFin').hidden = true; orar.finCerrado = false;   // el aviso de «tu tiempo ha terminado» es de cada oración: no se arrastra a la siguiente
   const ov = $('#orar'); ov.hidden = false; document.body.classList.add('orando');
   [...document.body.children].forEach(e => { if (e !== ov && e.id !== 'toast' && e.tagName !== 'SCRIPT') e.inert = true; });
 }
@@ -267,7 +267,7 @@ function vela() {
   $('#ovCera').style.height = (8 + 62 * (1 - f)) + 'px';
   const fin = $('#ovFin');
   if (orar.enSilencio) fin.hidden = true;   // nada interrumpe el silencio: el aviso espera al paso siguiente
-  else if (f >= 1 && fin.hidden && !orar.noche && !orar.rosario && !orar.novena) { fin.hidden = false; }
+  else if (f >= 1 && fin.hidden && !orar.finCerrado && !orar.noche && !orar.rosario && !orar.novena) { fin.hidden = false; }
 }
 
 function paso(i) {
@@ -434,7 +434,7 @@ function paso(i) {
     sig.hidden = true;
   }
   if (!orar.rosario && !orar.novena && !orar.noche) {
-    if (p === 'final') dejarAMedias('orar'); else if (NOMBRE_PASO[p]) dejarAMedias('orar', { iso: orar.iso, min: orar.min, p, seg: segundosRezados() });
+    if (p === 'final') dejarAMedias('orar'); else if (NOMBRE_PASO[p]) dejarAMedias('orar', { iso: orar.iso, min: orar.min, p, seg: segundosRezados(), ...(orar.finCerrado ? { fin: true } : {}) });
   }
   // Puntos discretos de avance y foco al principio del paso (para lectores de pantalla)
   const dots = $('#ovDots'); dots.innerHTML = '';
@@ -662,5 +662,7 @@ $('#ovX').addEventListener('click', () => cerrarOrar());
 // A− y A+ también dentro de la oración: mismo ajuste que en las lecturas
 $('#ovFsDown').addEventListener('click', () => $('#fsDown').click());
 $('#ovFsUp').addEventListener('click', () => $('#fsUp').click());
-$('#ovFin').addEventListener('click', () => { $('#ovFin').hidden = true; });
+$('#ovFin').addEventListener('click', () => { $('#ovFin').hidden = true; orar.finCerrado = true;   // cerrado, no vuelve a salir en esta oración, tampoco al seguirla después (T86)
+  const m = aMedias('orar'); if (m) dejarAMedias('orar', { ...m, fin: true });
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden) cerrarOrar(); });

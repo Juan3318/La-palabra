@@ -61,6 +61,45 @@ Si Juan pide algo que contradice una decisión ya tomada, Claude se lo dice **an
 2. **Una vez aprobado, se actualiza la documentación** en la misma respuesta: el plan, el registro de decisiones, el documento que cambie y el panel. Hasta entonces no se da por cerrado.
 3. **El panel es el único sitio donde Juan responde y opina** (28 dic 2026): decisiones, comentarios y resultado de sus pruebas. En el chat Juan da las instrucciones y avisa con «mira el panel». Si algo llega por el chat, Claude lo anota en el panel. Cada comentario se contesta allí, con lo que se ha hecho.
 
+## Cuándo se llama a cada agente (Juan, A97, 29 dic 2026)
+
+Sus instrucciones están en `.claude/agents/`. Si no pasa nada de esto, no se llama a nadie: cada uno gasta uso del plan de Juan. Quien construye no se revisa a sí mismo.
+
+| Qué pasa | A quién |
+|---|---|
+| Un cambio que la familia nota y que no viene de Experiencio | Experiencio y sus seis personas miran el boceto **antes** de construir |
+| Un boceto que guarda o enseña datos | También Privadio, antes de construir: qué se guarda, quién lo ve y cuándo se borra (T101) |
+| Una versión está terminada | Versiono, siempre. Si después se arregla algo, vuelve a mirar ese arreglo **antes** de pedir permiso a Juan (T96) |
+| La versión cambia qué se guarda o quién ve algo | También Privadio |
+| La versión cambia la entrada, los permisos o el servidor | También Segurio |
+| La versión cambia una pantalla o un aviso | Las personas afectadas y después Experiencio |
+| Hay textos nuevos que se rezan | Textio, antes que Juan |
+| Se ha publicado una versión, y cada lunes | Documentio |
+| Cada lunes, para la reunión con Juan | Se lee la tabla de riesgos de Segurio: los altos que siguen abiertos y qué falta (T100). No hace falta llamarlo |
+| Se cierra una fase | Las seis personas y después Experiencio, con `revisar-app` |
+| El primer lunes de mes | Segurio y Privadio |
+| Vigilio avisa de un fallo | A nadie: se busca la causa y se prepara el arreglo |
+
+Un fallo urgente no espera al boceto ni a las seis personas: lo miran después. Las pruebas y Versiono no se saltan nunca.
+
+## Una ronda cada vez, por turnos (Juan, A109, 30 dic 2026)
+
+Cada respuesta de Juan en el panel pone en marcha una ronda del jefe de proyecto. Para que no coincidan varias haciendo lo mismo, el turno se apunta en `avisos/turno`, en la base de datos del panel:
+
+1. **Lo primero es mirar el turno.** Si dice `trabajando` y la hora de `caduca` no ha pasado, la ronda se retira sin hacer nada.
+2. **Si está libre o caducado, se coge**: `estado: "trabajando"`, `tarea`, `desde` y `caduca` (45 minutos), con la versión recién leída (`ifVersion`). Si el guardado falla, otra se ha adelantado: se retira.
+3. **Si hace falta más tiempo, se renueva `caduca`** antes de que llegue.
+4. **Al terminar, primero se deja `libre` y después se vuelve a mirar** lo que Juan haya contestado. Si hay algo nuevo, se coge otra vez. En ese orden: al revés, una respuesta podría quedarse sin nadie.
+5. **Lo urgente no espera turno**: esa ronda hace solo el arreglo urgente.
+
+## Las tres reglas del jefe de proyecto (Juan, A108, 30 dic 2026)
+
+1. Una conversación no se cierra hasta que lo pendiente está en el panel.
+2. Una tarea no está hecha hasta que está probada, publicada, con su rama borrada y documentada.
+3. Cada lunes dice a Juan cuántas ramas quedan abiertas y de qué son.
+
+Además (Juan, 30 dic 2026, T108): **el panel se pone al día en cada paso de una publicación**, no al final. Al recibir el permiso, al empezar a publicar y cuando Vigilio la ha visto en la app.
+
 ## Sin tiempos muertos (regla de Juan, 27 dic 2026)
 
 Mientras queden tareas aprobadas en el plan, siempre hay una en marcha. Si una espera a Juan o a una publicación, se empieza la siguiente, en el orden aprobado. No cambia lo demás: nada se publica sin su visto bueno, y lo que no está aprobado no se construye.

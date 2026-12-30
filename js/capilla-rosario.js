@@ -63,10 +63,10 @@ function rosFilaCuentas(n, total, clase = 'ros-cuentas') {
     ...Array.from({ length: total }, (_, k) => capEl('span', { clase: k < n ? 'ros-cuenta' : 'ros-cuenta apagada' })));
 }
 function rosCuentas(rezados, completo, abierto = true, total = 5) {
-  const n = rezados.length;
+  const n = rezados.length, acabado = !abierto && !completo;   // acabado sin completar: ni «2 de 5» ni cuentas apagadas, que señalarían lo que faltó
   // Sin ninguno rezado no se dice «0 de 5»: sería señalar lo que falta.
-  const texto = completo ? '¡Rosario completo!' : n ? `${n} de ${total} misterios rezados` : abierto ? 'El Rosario acaba de empezar' : 'Rosario de la familia';
-  const fila = rosFilaCuentas(n, total);
+  const texto = completo ? '¡Rosario completo!' : acabado ? 'Este Rosario ha terminado' : n ? `${n} de ${total} misterios rezados` : 'El Rosario acaba de empezar';
+  const fila = rosFilaCuentas(n, acabado ? n : total);
   if (completo) fila.append(capEl('span', { clase: 'ros-cruz' }));
   return capEl('div', { clase: 'ros-crece' }, fila, capEl('p', { clase: 'ros-crece-txt', texto }));
 }
@@ -107,7 +107,7 @@ function rosPintar(v, cab, hueco, op = {}) {
       meUno.disabled = false;
       if (r && r.estado === 200) { rosPintar(r.datos, cab, hueco, { ofrecer: true }); rosDespuesDeUnirse(r.datos); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
-      capDecir(r && r.datos && r.datos.error === 'cerrado' ? 'Este Rosario ya se ha cerrado.' : 'No se ha podido. Inténtalo de nuevo.', true);
+      capDecir(rosFallo(r), true);
     }, true, 'rosMeUno');
     hueco.replaceChildren(...[
       capEl('p', { clase: 'ros-lo-pide', texto: !v.de_otro ? `Lo pide ${rosQuien(v)}` : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pides` : `Lo pide ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}` }),
@@ -120,7 +120,7 @@ function rosPintar(v, cab, hueco, op = {}) {
   const serie = v.serie ? ` · misterios ${v.serie}` : ' · los 20 misterios';
   const nodos = [
     capEl('p', { clase: 'ros-lo-inicio', texto: `Lo inició ${rosOfrece(v)}${serie}` }),
-    capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v)),
+    capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v, v.abierto ? undefined : 'Se unieron')),
   ];
   if (!v.abierto) nodos.push(capEl('p', { clase: 'ros-fin', texto: v.completo ? 'Entre todos habéis rezado el Rosario completo por vuestras intenciones.'
     : v.rezados.length ? `Entre todos habéis rezado ${capPlural(v.rezados.length, 'misterio', 'misterios')} por vuestras intenciones.` : 'Gracias por uniros en oración.' }));
@@ -131,8 +131,42 @@ function rosPintar(v, cab, hueco, op = {}) {
   if (typeof rosConvoca === 'function' && v.mio) nodos.push(rosConvoca(v, cab, hueco));
   nodos.push(rosPorQue(v.intenciones));
   nodos.push(rosMiIntencion(v, cab, hueco, op.ofrecer, { clave: `rosario:${v.id}` }));
+  // Abajo del todo y solo para quien lo convocó, uno debajo del otro, como en la novena.
+  if (v.mio && v.abierto) nodos.push(capEl('div', { clase: 'nv-pie' }, nvVerPeticion(v.peticion_id), rosQuitar(v)));
+  // Ya cerrado, quien pidió y quien lo convocó pueden volver a la petición. Si se viene de ella, ya está «atrás».
+  if (!v.abierto && (v.mio || rosPropia(v)) && v.peticion_id && capNav.datos.de !== v.peticion_id) nodos.push(capEl('div', { clase: 'nv-pie' }, nvVerPeticion(v.peticion_id)));
   hueco.replaceChildren(...nodos.filter(Boolean));
 }
+
+/* ---------- quitar el Rosario: solo quien lo convocó, preguntando antes (T75; A100 y A101) ---------- */
+// Solo salen las frases que son verdad: a quién se avisa y si ya hay algo rezado que guardar.
+function rosTextoQuitar(v) {
+  const pidio = !!v.de_otro && !v.propia, otros = !!(v.convoca && v.convoca.otros);
+  const aviso = pidio && otros ? 'Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. '
+    : pidio ? 'Se avisará a quien pidió oración, sin decir tu nombre. ' : otros ? 'Se avisará a quienes se han unido, sin decir tu nombre. ' : '';
+  return `${aviso}${v.rezados.length ? 'Lo ya rezado se guarda. ' : ''}La petición seguirá en La capilla.`;
+}
+function rosQuitar(v) {
+  const b = capEl('button', { type: 'button', clase: 'btn cap-peligro', id: 'rosQuitar', texto: 'Quitar este Rosario', on: async () => {
+    if (b.disabled || await capPreguntar('¿Quitar este Rosario?', rosTextoQuitar(v), 'Quitarlo', 'No, dejarlo', true) !== 'si') return;
+    await capSinHoja();
+    b.disabled = true;
+    let r = null;
+    try { r = await api(`/api/rosarios/${v.id}`, { metodo: 'DELETE' }); } catch {}
+    b.disabled = false;
+    // 404: ya no estaba. Puede que se retirara la petición entera, así que de ella no se dice nada.
+    if (r && r.estado === 404) { rosSustituir('juntos', {}, 'Este Rosario ya no está en La capilla.'); return; }
+    if (r && r.estado === 204) { capAPeticion(v.peticion_id, 'El Rosario ya no está en marcha. La petición sigue aquí.'); return; }
+    if (r && r.estado === 401) { capSesionCaducada(); return; }
+    capDecir(!r ? 'Sin conexión. Inténtalo al volver a tener red.' : r.estado === 409 ? 'Este Rosario ya ha terminado.' : 'No se ha podido quitar. Inténtalo de nuevo.', true);
+  } });
+  return b;
+}
+
+// Mientras lo tenías abierto lo han quitado (404) o se ha cerrado: volver a intentarlo no serviría.
+const rosYaNo = r => !!r && (r.estado === 404 || (r.estado === 400 && !!r.datos && r.datos.error === 'cerrado'));
+const ROS_YA_NO = 'Este Rosario ya se ha cerrado.';
+const rosFallo = r => (rosYaNo(r) ? ROS_YA_NO : 'No se ha podido. Inténtalo de nuevo.');
 
 // Por qué rezamos: la corona y las intenciones, con quién las trae.
 const rosPorQue = intenciones => capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-labelledby': 'rosIntT' },
@@ -153,7 +187,7 @@ function rosOtroBoton(v) {
     if (nuevo) { capIr('misterio', { id: v.id, numero: nuevo.numero }); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     if (r && (r.estado === 409 || r.estado === 200)) { caja.replaceChildren(capEl('p', { clase: 'ros-fin', texto: 'Ya están todos los misterios repartidos. Gracias por tu oración.' })); return; }
-    capDecir('No se ha podido. Inténtalo de nuevo.', true);
+    capDecir(rosFallo(r), true);
   }, true, 'rosOtro');
   caja.append(capEl('div', { clase: 'cap-acciones' }, b));
   return caja;
@@ -281,7 +315,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
     guardar.disabled = false;
     if (r && r.estado === 200) { dejarAMedias('viviente'); rosSoltarLuz(); rosRezadoCierre(r.datos, hueco); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir(r && r.datos && r.datos.error === 'cerrado' ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
+    capDecir(rosYaNo(r) ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
   });
   hueco.replaceChildren(...[
     capEl('section', { clase: 'ros-escena ros-misterio' },
@@ -311,7 +345,7 @@ function rosRezadoCierre(v, hueco) {
       const nuevo = r && r.estado === 200 && r.datos.mis.find(x => !x.rezado);
       if (nuevo) { rosSustituir('misterio', { id: v.id, numero: nuevo.numero }); return; }
       if (r && (r.estado === 409 || r.estado === 200)) { pregunta.replaceChildren(capEl('p', { clase: 'ros-fin', texto: 'Ya están todos los misterios repartidos. Gracias por tu oración.' })); return; }
-      capDecir('No se ha podido. Inténtalo de nuevo.', true);
+      capDecir(rosFallo(r), true);
     }, true);
     pregunta.append(capEl('p', { clase: 'ros-pregunta', texto: '¿Quieres rezar otro misterio?' }), capEl('div', { clase: 'cap-acciones' }, si,
       capBoton('Volver al Rosario', () => rosSustituir('rosario', { id: v.id }), false)));
@@ -374,7 +408,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       guardar.disabled = false;
       if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
-      if (r && r.estado === 409) { capDecir('Este Rosario ya ha terminado y no admite más intenciones. Puedes copiar lo escrito y pedir oración con ello.', true); return; }
+      if (rosYaNo(r) || (r && r.estado === 409)) { capDecir('Este Rosario ya ha terminado y no admite más intenciones. Puedes copiar lo escrito y pedir oración con ello.', true); return; }
       capDecir(CAP_FALLO_GUARDAR, true);
     }, true);
     caja.replaceChildren(...(recuperado ? [capNotaSigue()] : []),
@@ -390,7 +424,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
     let r = null;
     try { r = await api(`${base}/intencion`, { metodo: 'DELETE' }); } catch {}
     if (r && r.estado === 200) { pintar(r.datos); capDecir('Has retirado tu intención.'); return; }
-    capDecir('No se ha podido. Inténtalo de nuevo.', true);
+    capDecir(rosFallo(r), true);
   };
   if (borrador.texto) formulario(false); else botones();   // lo que se estaba escribiendo sigue ahí al redibujar
   return caja;
@@ -418,7 +452,7 @@ CAP_PANTALLAS['ros-cambiar'] = d => {
         capNav.siguiente = { pantalla: 'rosario', datos: { id: v.id }, aviso: `Ahora tu misterio es el ${rosOrdinal(numero)}: ${rosMisterio(v.serie, numero).titulo}.` };
         history.back(); return;
       }
-      capDecir(x && x.datos && x.datos.error === 'ocupado' ? 'Ese misterio ya lo reza otra persona. Elige otro.' : 'No se ha podido. Inténtalo de nuevo.', true);
+      capDecir(x && x.datos && x.datos.error === 'ocupado' ? 'Ese misterio ya lo reza otra persona. Elige otro.' : rosFallo(x), true);
     };
     hueco.replaceChildren(capEl('p', { clase: 'cap-opc-sub', texto: 'Elige el misterio que quieres rezar.' }),
       capEl('div', { clase: 'ros-elegir' }, ...Array.from({ length: v.misterios }, (_, k) => {

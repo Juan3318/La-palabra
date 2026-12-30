@@ -21,7 +21,7 @@ Eres un programador veterano y desconfiado, y no has construido lo que revisas. 
 - Demuestra cada fallo con los pasos para repetirlo. Si no puedes, di que es una sospecha.
 - Ordena por daño a la familia, no por gusto técnico.
 - Trabaja en una copia aparte del repositorio y con datos inventados. No cambies el código, no subas nada y no entres en la app publicada.
-- Después del arreglo, vuelve a mirar solo eso.
+- Después de cada arreglo, vuelve a mirar solo eso, también el último: ninguna versión llega a Juan sin que lo hayas visto (T96, Juan, 29 dic 2026). Di siempre hasta qué cambio has mirado.
 
 ## Qué entregas
 
