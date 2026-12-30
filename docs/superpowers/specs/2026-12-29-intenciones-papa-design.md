@@ -83,7 +83,17 @@ Sobre el segundo boceto. Ninguno ve nada grave ni importante; los dos prefieren 
 | «Lo que tú llevas» suena a carga si se llega contenta | Paz | «Y por lo que tú llevas hoy, o agradeces.» Que la lean Tormento y Textio |
 | La despedida no recoge que se ha rezado con la Iglesia | Paz | Opcional: «Has rezado con la Iglesia por las intenciones del Papa.» Recomendación: no ponerla. Quien termina antes vería una despedida distinta |
 
-Falta por definir: qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X cierra sin preguntas, con el Rosario contado como rezado. Al volver no debe salir «Aquí sigue tu Rosario». Esta pantalla es siempre oscura, como el resto del Rosario: no hay versión de día.
+### Nuevo, en otra sesión y sobre el primer boceto (30 dic 2026)
+
+Nada grave. Coincide con Ventio y Tormento en decir en el botón cuánto es, en quitarlo de dentro y en el título de enero; y con Tormento en que los dos botones pesen lo mismo. Lo de los botones ya está en el segundo boceto; lo de la tabla, no.
+
+| Qué | Propuesta |
+|---|---|
+| No sabe si ya ha acabado o le falta algo | Encima de los botones: «Tu Rosario ya está completo. Si quieres, reza también por el Papa.» La revisa Textio |
+| Dentro no ve cómo parar sin perder lo rezado | La X lleva a la despedida, con el Rosario contado |
+| En el botón, «intenciones del Papa» puede entenderse como «lo que piensa hacer» | «Rezar con el Papa este mes», solo si Textio lo ve fiel. Es una sola opinión: Fidelio no lo echó en falta |
+
+Falta por definir: qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X no pregunta nada y el Rosario cuenta como rezado. Hay dos maneras: que cierre del todo, como hoy, o que lleve antes a la despedida. Que lo mire Experiencio. Al volver no debe salir «Aquí sigue tu Rosario». Esta pantalla es siempre oscura, como el resto del Rosario: no hay versión de día.
 
 Dudas para un sacerdote, que no frenan el boceto: si decir «las intenciones del Papa» o «la persona e intenciones del Santo Padre», y qué decir si no hay Papa.
 
