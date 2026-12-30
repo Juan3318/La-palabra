@@ -9,7 +9,7 @@ Donde contradiga a lo de más abajo, vale este apartado.
 ![Tercer boceto](img/boceto-intenciones-papa-3.jpg)
 
 1. **Se ofrece en la despedida, no al acabar la última oración.** Experiencio lo comprobó en la app: quien reza solo las letanías o solo la Salve no habría visto nunca lo del Papa. Por la despedida pasan todos los «Terminar».
-2. **La despedida pesa más que la oferta** (Tormento): el botón del Papa va solo con borde. «Volver a Hoy» es el único relleno y está siempre fijo abajo. Se quita el dibujo de la vela, que ya está arriba, y se dice ahí la señal de la cruz.
+2. **La despedida pesa más que la oferta** (Tormento): el botón del Papa es oscuro y discreto. «Volver a Hoy» es el único relleno y está siempre fijo abajo. Se quita el dibujo de la vela, que ya está arriba, y se dice ahí la señal de la cruz.
 3. Quien reza por el Papa vuelve con «Terminar» a la misma despedida, ya sin la oferta.
 4. **«Atrás» y la X cierran del todo, sin preguntar**, y el Rosario queda rezado, como hoy. No hay flecha para volver a la última oración: el 9 de diciembre se acordó que «en la conclusión no hay vuelta atrás».
 5. «Terminar» queda fijo abajo en la Salve y en la pantalla del Papa. Hoy, en un móvil de 360×640, hay que bajar 243 px para verlo en la Salve, y 547 px con la letra al máximo.
