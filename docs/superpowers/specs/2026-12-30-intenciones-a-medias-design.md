@@ -45,3 +45,18 @@ Las palabras son las que ya usa la app en «Pedir oración» y en «Mis eventos�
 Cerrar y abrir la app con una nueva a medias (en las dos listas); salir de un cambio con la × y con «atrás»; «Seguir», «Borrarlo» y «Dejarlo como estaba»; guardar, quitar y agradecer no dejan rastro; «Deshacer» no lo resucita; siete días, abriendo solo Hoy y también volviendo sin cargar la app de nuevo; abrir la hoja el día 6 sin escribir no alarga el plazo; quitarla desde la oración, y su «Deshacer»; una agradecida que caduca con un cambio a medias; no aparece en la copia; 360 px con la letra al máximo, de día y de noche, y accesibilidad.
 
 Con la versión terminada la miran Versiono, Privadio (cambia lo que se guarda), Sesento y después Experiencio.
+
+## Tres ramas para lo mismo (30 dic 2026)
+
+Esa mañana trabajaron varias sesiones a la vez. Para no hacerlo dos veces:
+
+- **`jefe/t104-intenciones` ya lo tiene construido.** Es la que sigue. Lleva por error la clave T104, que en el plan es «Rezar en La capilla sin distracciones»: esta es la T105.
+- `jefe/t105-intenciones` y esta, `jefe/t105-diseno`, son solo diseño y dicen casi lo mismo.
+
+Probada la construida (commit `af612b5`) con datos inventados, le faltan tres casos antes de darla por terminada. En los tres, lo escrito sigue guardado cuando debería haberse borrado:
+
+1. Al quitar la intención desde «Orar» (`js/orar.js` llama a `quitarIntencion`, que no limpia).
+2. Cuando una intención agradecida desaparece sola al mes.
+3. Si la app se queda abierta en segundo plano más de siete días: solo se comprueba al cargarla.
+
+También hay que elegir una cosa: allí, al dar gracias por una intención, el cambio a medias se conserva con ella; aquí se borra. Recomendación: conservarlo, porque así no se pierde nada de lo escrito.
