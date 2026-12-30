@@ -1432,7 +1432,7 @@ test.describe('Orar', () => {
     for (let k = 0; k < 10; k++) await page.click('.rs-tap');
     await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
     await expect(page.locator('.rs-texto')).toContainText('María, Madre de gracia, Madre de piedad, amor y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');   // las palabras que eligió Juan (30 dic)
-    await expect(page.locator('.rs-texto')).toContainText('Oh Jesús mío, perdona nuestros pecados', { useInnerText: false });
+    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu misericordia. Amén.', { useInnerText: false });
     await page.click('.rs-tap');
     await expect(page.locator('.rs-tap')).toBeDisabled();
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
