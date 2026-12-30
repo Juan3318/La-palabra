@@ -801,6 +801,7 @@ button.guardar:active svg{transform:scale(.9)}
 .in-estado:not(:empty){box-shadow:0 0 0 10px var(--bg)}
 .in-estado:empty{margin:0;padding:0;border:0}
 .in-estado span{padding:6px 0}
+.in-estado .in-aviso{flex:1 0 100%}
 .in-deshacer{min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:600 16px Inter,sans-serif;text-decoration:underline;cursor:pointer}
 .in-add{display:flex;flex-direction:column}
 .in-tipo{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;padding:4px;border:1px solid var(--line);border-radius:28px;background:var(--card)}

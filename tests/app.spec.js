@@ -2755,6 +2755,23 @@ test.describe('Mis intenciones: pantalla', () => {
     await hoja.getByRole('button', { name: 'Deshacer' }).click(); expect(await claves()).toEqual(['pido:luis|']);
   });
 
+  test('salir de un cambio sin guardar no quita el «Deshacer» que hubiera, y el aviso se va cuando ya no es verdad', async ({ page }) => {
+    await conLista(page, [{ n: 'Luis', m: '' }, { n: 'Ana', m: '' }]);
+    await abrir(page); await abrirLista(page);
+    const hoja = page.locator('#intenciones'), una = page.locator('#intencion'), estado = page.locator('#inEstado'), fila = n => page.locator('#inPido button', { hasText: n }).click(), AVISO = 'El cambio en «Luis» sigue ahí, sin guardar.';
+    await fila('Ana'); await una.getByRole('button', { name: 'Quitar' }).click();
+    await fila('Luis'); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'Luis y Eva'); await page.click('#in1X');
+    await expect(estado).toContainText(AVISO); await expect(estado).toContainText('Has quitado «Ana».');
+    await fila('Luis'); await una.getByRole('button', { name: 'Seguir con el cambio' }).click(); await page.click('#in1X'); await expect(estado.locator('.in-aviso')).toHaveCount(1);
+    await fila('Luis'); await una.getByRole('button', { name: 'Seguir con el cambio' }).click(); await una.getByRole('button', { name: 'Dejarlo como estaba' }).click(); await page.click('#in1X');
+    await expect(estado).not.toContainText(AVISO);
+    await hoja.getByRole('button', { name: 'Deshacer' }).click(); await expect(page.locator('#inPido li')).toHaveCount(2);
+    // Con los botones: lo que se escribe después de dar gracias vuelve con ella al deshacer
+    await fila('Luis'); await una.getByRole('button', { name: 'Ahora doy gracias por esto' }).click();
+    await page.locator('#inGracias button').click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'Luis, ya en casa'); await page.click('#in1X');
+    await hoja.getByRole('button', { name: 'Deshacer' }).click(); await fila('Luis'); await una.getByRole('button', { name: 'Seguir con el cambio' }).click(); await expect(page.locator('#in1N')).toHaveValue('Luis, ya en casa');
+  });
+
   test('«Deshacer» no pierde lo escrito después, y dos con la misma frase conservan cada una lo suyo', async ({ page }) => {
     await abrir(page);
     const r = await page.evaluate(() => {

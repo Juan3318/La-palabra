@@ -234,6 +234,11 @@ $('#inRezar').addEventListener('click', rezarIntenciones);
 inDlg.addEventListener('close', () => { msg(''); if (typeof repintarDia === 'function') repintarDia(); });
 in1Dlg.addEventListener('close', () => {
   msg('');
-  if (inCambiando && inBorradores()[inClave(inCambiando)]) decirIntencion(`El cambio en «${inCambiando.n}» sigue ahí, sin guardar.`);
+  // Que un cambio sin guardar no se dé por guardado. Si hay un «Deshacer» a la vista, se dice encima y no se quita
+  const e = $('#inEstado'), aviso = e.querySelector('.in-aviso'); if (aviso) aviso.remove();
+  if (inCambiando && inBorradores()[inClave(inCambiando)]) {
+    if (!e.querySelector('.in-deshacer')) e.replaceChildren();
+    e.prepend(elx('span', 'in-aviso', `El cambio en «${inCambiando.n}» sigue ahí, sin guardar.`));
+  }
   inCambiando = null;
 });
