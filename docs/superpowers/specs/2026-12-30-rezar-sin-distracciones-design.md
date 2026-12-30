@@ -96,7 +96,9 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 
 **Cómo queda:** Versiono, en verde hasta 48e521b. Experiencio, en verde: se puede publicar. Textio, nada grave. Privadio y Segurio no la miran: no se guarda ni se enseña ningún dato nuevo, y no cambian la entrada, los permisos ni el servidor.
 
-**Pruebas:** la batería entera, con la 155 ya dentro, dio 824 bien y 1 mal. La que falló está arreglada y las 201 que tocan estas pantallas pasan. **Falta repetir la batería entera** al juntarla con lo que se publique antes.
+**Pruebas:** la batería entera, con la 155 ya dentro, dio 824 bien y 1 mal. La que falló está arreglada y las 201 que tocan estas pantallas pasan. Al juntarla con la 157 se ha repetido la batería entera: 841 de la app y 420 del servidor, todas bien.
+
+**Versión 158 (30 dic 2026).** Lleva dentro la 156 y la 157, así que **no se publica antes que la 157**. Versiono ha mirado la unión: en verde, sin nada nuevo. Dos pruebas fallaban a veces con el ordenador cargado, porque rezaban antes de que la novena estuviera pintada; ahora esperan. No era un fallo de la app.
 
 **Queda leve:** un doble toque muy rápido en «Rezado», con el botón pegado abajo, puede llevar a la entrada sin leer «Tu misterio está rezado». El misterio queda guardado (Versiono).
 
