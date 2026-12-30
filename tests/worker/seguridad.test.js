@@ -31,7 +31,7 @@ const DE_QUIEN = {
     'DELETE /api/horas/:id/unirse', 'POST /api/horas/:id/presente', 'PUT /api/horas/:id/intencion', 'DELETE /api/horas/:id/intencion', 'POST /api/novenas/:clave/unirme',
     'PUT /api/novenas/:clave/intencion', 'DELETE /api/novenas/:clave/intencion'],
   dueño: ['PATCH /api/grupos/:id', 'DELETE /api/grupos/:id', 'PATCH /api/peticiones/:id', 'DELETE /api/peticiones/:id', 'POST /api/peticiones/:id/gracias', 'POST /api/peticiones/:id/seguir',
-    'POST /api/peticiones/:id/novedades', 'PATCH /api/novedades/:id', 'POST /api/rosarios/:id/ayuda', 'POST /api/rosarios/:id/alargar', 'DELETE /api/horas/:id', 'DELETE /api/novenas/:clave'],
+    'POST /api/peticiones/:id/novedades', 'PATCH /api/novedades/:id', 'POST /api/rosarios/:id/ayuda', 'POST /api/rosarios/:id/alargar', 'DELETE /api/horas/:id', 'DELETE /api/novenas/:clave', 'DELETE /api/rosarios/:id'],
 };
 const CLASE = new Map(Object.entries(DE_QUIEN).flatMap(([clase, rutas]) => rutas.map(r => [r, clase])));
 // De la expresión de la ruta a su nombre («/api/horas/:id»), y de su nombre a una dirección de verdad.

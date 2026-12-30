@@ -2,7 +2,7 @@
 // Cuelga de una petición: quién lo ve, «sin mi nombre», la retirada y las bajas son los de esa petición.
 // Reglas de La capilla: siempre verdad, nunca se señala lo que falta ni quién falta. Todos ven el avance en positivo
 // («3 de 5 misterios rezados», Juan, 23 dic); nunca quién reza cada uno ni la palabra «faltan».
-import { borrarAnotando } from './borrados.js';
+import { borrarAnotando, numeroNuevo } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, peticionDada, encenderVelaDe, puedeVer, leerTexto, ALCANZA } from './peticiones.js';
@@ -61,11 +61,15 @@ export async function vistaDe(env, r, p, yo) {
     mis, intenciones,
   };
   if (r.de_otro) Object.assign(v, { de_otro: true, ofrece: (r.ofrece_id && (await env.DB.prepare('SELECT nombre FROM usuarios WHERE id = ?').bind(r.ofrece_id).first())?.nombre) || null });
-  if (mio) v.convoca = { quedan: r.n_misterios - rezados.length, puede_ayuda: abierto && r.ayuda_dia !== hoyMadrid(), puede_alargar: abierto && !r.alargado };
+  if (mio) v.convoca = { quedan: r.n_misterios - rezados.length, puede_ayuda: abierto && r.ayuda_dia !== hoyMadrid(), puede_alargar: abierto && !r.alargado,
+    // Para la pregunta de «Quitar este Rosario»: hay alguien unido, además de quien convoca y de quien pidió.
+    // Si se pidió sin nombre, se cuenta también a quien pidió: si no, el dato delataría que se ha unido.
+    otros: us.some(u => u.usuario_id !== yo && (p.anonima || u.usuario_id !== p.autor_id)) };
   return v;
 }
 
-const responderVista = async (env, id, yo) => { const x = await cargar(env, id, yo); return json(await vistaDe(env, x.r, x.p, yo)); };
+// Si justo ahora lo han quitado, ya no está.
+const responderVista = async (env, id, yo) => { const x = await cargar(env, id, yo); return x ? json(await vistaDe(env, x.r, x.p, yo)) : error('no-existe', 404); };
 
 // POST /api/rosarios { texto, para, anonima, misterios: 5|20, serie, plazo }
 // o { peticion, misterios, serie, plazo }: por una petición que ya existe. Si ya tiene Rosario, 409 { error: 'ya-hay', id }.
@@ -78,10 +82,10 @@ export async function convocar(request, env, _jwks, _p, ctx) {
   const ahora = new Date();
   const plazo = plazoDe(c.plazo, ahora);
   if (!plazo) return error('plazo', 400);
-  const antes = async () => {
+  const antes = async () => {   // cuántos a la vez y, porque se pueden quitar, cuántos al día: cada uno avisa a los demás
     const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id
       WHERE (CASE WHEN r.de_otro THEN r.ofrece_id ELSE p.autor_id END) = ? AND r.cerrado_en IS NULL`).bind(usuario.id).first();
-    return n >= MAX_ABIERTOS ? error('muchos-rosarios', 429) : null;
+    return n >= MAX_ABIERTOS ? error('muchos-rosarios', 429) : await pasaTope(env, usuario.id, 'rosario-nuevo') ? null : error('muchas', 429);
   };
   const dada = c.peticion !== undefined;
   const hecha = dada ? await peticionDada(env, usuario, c.peticion)
@@ -92,8 +96,8 @@ export async function convocar(request, env, _jwks, _p, ctx) {
   const iso = ahora.toISOString();
   let id;
   try {
-    ({ id } = await env.DB.prepare(`INSERT INTO rosarios (peticion_id, n_misterios, serie, inicio_en, cierre_en, libera_en, de_otro, ofrece_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
-      .bind(hecha.id, c.misterios, c.misterios === 5 ? c.serie : null, iso, plazo.cierre.toISOString(), plazo.libera.toISOString(), hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
+    ({ id } = await env.DB.prepare(`INSERT INTO rosarios (id, peticion_id, n_misterios, serie, inicio_en, cierre_en, libera_en, de_otro, ofrece_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`)
+      .bind(numeroNuevo(), hecha.id, c.misterios, c.misterios === 5 ? c.serie : null, iso, plazo.cierre.toISOString(), plazo.libera.toISOString(), hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
     await env.DB.batch([
       env.DB.prepare('INSERT INTO rosario_unidos (rosario_id, usuario_id, unido_en) VALUES (?, ?, ?)').bind(id, usuario.id, iso),
       env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (?, 1, ?, ?)').bind(id, usuario.id, iso),
@@ -173,7 +177,7 @@ async function estado(env, r) {
   const por = new Map(results.map(x => [x.numero, x]));
   return Array.from({ length: r.n_misterios }, (_, i) => ({ numero: i + 1, duenos: por.get(i + 1)?.duenos || 0, rezado: !!por.get(i + 1)?.rezado }));
 }
-const asignar = (env, r, numero, yo) => env.DB.prepare('INSERT OR IGNORE INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (?, ?, ?, ?)')
+const asignar = (env, r, numero, yo) => env.DB.prepare('INSERT OR IGNORE INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) SELECT id, ?2, ?3, ?4 FROM rosarios WHERE id = ?1')
   .bind(r.id, numero, yo, new Date().toISOString()).run();
 
 // POST /api/rosarios/:id/unirse: el siguiente libre en orden; si no queda ninguno, segunda vuelta empezando por el 1.
@@ -182,11 +186,11 @@ export async function unirse(request, env, _jwks, [id], ctx) {
   const x = await preparar(request, env, id, { unido: false });
   if (x.respuesta) return x.respuesta;
   const { r, usuario } = x, ahora = new Date().toISOString();
-  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO rosario_unidos (rosario_id, usuario_id, unido_en) VALUES (?, ?, ?)').bind(r.id, usuario.id, ahora).run();
+  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO rosario_unidos (rosario_id, usuario_id, unido_en) SELECT id, ?2, ?3 FROM rosarios WHERE id = ?1').bind(r.id, usuario.id, ahora).run();
   if (meta.changes) {
     await env.DB.prepare(`WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < ?1)
       INSERT OR IGNORE INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en)
-      SELECT ?2, x, ?3, ?4 FROM n ORDER BY (SELECT COUNT(*) FROM rosario_misterios m WHERE m.rosario_id = ?2 AND m.numero = n.x), x LIMIT 1`)
+      SELECT ?2, x, ?3, ?4 FROM n WHERE EXISTS (SELECT 1 FROM rosarios WHERE id = ?2) ORDER BY (SELECT COUNT(*) FROM rosario_misterios m WHERE m.rosario_id = ?2 AND m.numero = n.x), x LIMIT 1`)
       .bind(r.n_misterios, r.id, usuario.id, ahora).run();
     await env.DB.prepare('UPDATE rosarios SET unidos_sin_avisar = unidos_sin_avisar + 1 WHERE id = ?').bind(r.id).run();
     await despues(ctx, avisarUnionesDe(env, r.id));
@@ -211,7 +215,7 @@ export async function cambiarMisterio(request, env, _jwks, [id]) {
     if (m.duenos > 0 && !(ofrecido(r) && !m.rezado)) return error('ocupado', 400);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM rosario_misterios WHERE rosario_id = ? AND numero = ? AND usuario_id = ? AND rezado_en IS NULL').bind(r.id, de, usuario.id),
-      env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (?, ?, ?, ?)').bind(r.id, c.numero, usuario.id, new Date().toISOString()),
+      env.DB.prepare('INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) SELECT id, ?2, ?3, ?4 FROM rosarios WHERE id = ?1').bind(r.id, c.numero, usuario.id, new Date().toISOString()),
     ]);
   }
   return responderVista(env, r.id, usuario.id);

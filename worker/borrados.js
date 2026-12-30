@@ -4,12 +4,18 @@ const ORIGEN = {
   usuario: 'SELECT id, 0, creado_en FROM usuarios WHERE id = ?3',
   peticion: 'SELECT id, 0, creada_en FROM peticiones WHERE id = ?3 AND autor_id = ?4',
   grupo: 'SELECT id, 0, creado_en FROM grupos WHERE id = ?3 AND dueno_id = ?4',
+  rosario: 'SELECT id, 0, inicio_en FROM rosarios WHERE id = ?3 AND cerrado_en IS NULL',
   novena: 'SELECT id, 0, creada_en FROM novenas WHERE id = ?3',
   'intencion-rosario': 'SELECT rosario_id, usuario_id, intencion_en FROM rosario_unidos WHERE rosario_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
   'intencion-hora': 'SELECT rosario_id, usuario_id, intencion_en FROM rosario_hora_gente WHERE rosario_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
   'intencion-novena': 'SELECT novena_id, usuario_id, intencion_en FROM novena_miembros WHERE novena_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
   'intencion-a-solas': 'SELECT novena_id, usuario_id, intencion_en FROM novenas_a_solas WHERE novena_id = ?3 AND usuario_id = ?4 AND intencion_en IS NOT NULL',
 };
+
+// El número de una novena o de un Rosario viviente, al azar y nunca repetido: la base volvería a usar el de uno que se quitó,
+// y por él se guardan en el móvil lo empezado y lo escrito, se atan las intenciones y se abren los avisos ya enviados.
+// Nueve cifras: es lo que admite la copia del móvil.
+export const numeroNuevo = () => 1e8 + crypto.getRandomValues(new Uint32Array(1))[0] % 9e8;
 
 // Ejecuta las órdenes de un borrado y, a la vez, lo anota: o las dos cosas o ninguna.
 // Si anotar falla, el borrado se hace igual: lo que la persona quiere borrar se borra siempre.

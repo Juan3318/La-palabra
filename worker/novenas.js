@@ -2,7 +2,7 @@
 // intención y el aviso de la víspera. Requisitos: docs/superpowers/specs/2026-12-24-novenas-requisitos.md.
 // Siempre verdad: se dice cuántas personas la rezan, nunca quién falta ni cuántos días ha rezado cada uno
 // (eso se queda en su móvil). Solo cuenta una novena cuyos textos ha revisado el párroco («revisado»: true).
-import { borrarAnotando } from './borrados.js';
+import { borrarAnotando, numeroNuevo } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { crearPeticion, peticionDada, puedeVer, leerTexto } from './peticiones.js';
@@ -176,11 +176,6 @@ export async function quitarIntencion(request, env, _jwks, [clave]) {
 // una fiesta, como Navidad, el Espíritu Santo o la Asunción). Cada una con cómo se nombra en la invitación.
 export const A_QUIEN = { 'por-una-intencion': '', 'san-jose': ' a San José', 'sagrado-corazon': ' al Sagrado Corazón',
   misericordia: ' de la Divina Misericordia', medjugorje: ' a la Reina de la Paz', carmen: ' a la Virgen del Carmen', inmaculada: ' a la Inmaculada' };
-
-// El número de una novena por una intención, y su clave («int-<número>»), al azar y nunca repetidos. La base volvería a
-// usar el de una que se quitó: el móvil guarda por la clave los días rezados, y la intención de cada uno va atada al número.
-// Nueve cifras: es lo que admite la copia del móvil.
-const numeroNuevo = () => 1e8 + crypto.getRandomValues(new Uint32Array(1))[0] % 9e8;
 
 export async function proponer(request, env, _jwks, _p, ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);

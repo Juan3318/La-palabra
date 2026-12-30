@@ -11,13 +11,13 @@ import { avisar, despues, horaMadrid } from './avisos.js';
 
 const QUIEN_PROPONE = '(CASE WHEN n.de_otro THEN n.ofrece_id ELSE p.autor_id END)';
 
-// Pasa a «a solas» a quienes se habían unido a la novena de esta petición, menos a quien la quita. Solo si no ha terminado.
+// Pasa a «a solas» a quienes se habían unido a la novena de esta petición (o a las de «donde»), menos a quien la quita. Solo si no ha terminado.
 // Devuelve a quiénes, para avisar justo a esos. «cual» es la condición que además debe cumplir (de quién es).
-const pasarASolas = (env, peticion, yo, hoy, cual) => env.DB.prepare(`INSERT INTO novenas_a_solas
+const pasarASolas = (env, valor, yo, hoy, cual, donde = 'p.id = ?1') => env.DB.prepare(`INSERT INTO novenas_a_solas
     (novena_id, usuario_id, clave, textos, desde, hasta, peticion_id, intencion, intencion_en)
   SELECT n.id, m.usuario_id, n.clave, n.textos, n.desde, n.hasta, n.peticion_id, m.intencion, m.intencion_en
   FROM novenas n JOIN peticiones p ON p.id = n.peticion_id JOIN novena_miembros m ON m.novena_id = n.id
-  WHERE p.id = ?1 AND m.usuario_id != ?2 AND n.hasta >= ?3 AND ${cual} = ?2 RETURNING usuario_id AS id`).bind(peticion, yo, hoy);
+  WHERE ${donde} AND m.usuario_id != ?2 AND n.hasta >= ?3 AND ${cual} = ?2 RETURNING usuario_id AS id, novena_id AS novena`).bind(valor, yo, hoy);
 const borrarCola = (env, clave) => env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino = ?').bind(`novena:${clave}`).run();
 
 // En qué momento de la novena lo leerán. Quitada la última noche, el aviso sale a las 8:00, ya acabada: no se promete seguir.
@@ -60,22 +60,33 @@ export async function quitar(request, env, _jwks, [clave], ctx) {
   return json(null, 204);
 }
 
-// Al retirar la petición (peticiones.js): la orden que va con el borrado, y cómo avisar cuando ya está hecho.
-export async function alRetirar(env, peticion, yo) {
+// Al retirar la petición (peticiones.js) o darse de baja quien la escribió (baja.js y admin.js; A104): las órdenes que van
+// con el borrado, y cómo avisar cuando ya está hecho. «donde» es la condición sobre la petición, con el parámetro ?1.
+async function alBorrar(env, donde, valor, yo) {
   const hoy = hoyDe(env);
-  const n = await env.DB.prepare('SELECT n.* FROM novenas n JOIN peticiones p ON p.id = n.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(peticion, yo).first();
+  const { results: novenas } = await env.DB.prepare(`SELECT n.* FROM novenas n JOIN peticiones p ON p.id = n.peticion_id WHERE ${donde} AND p.autor_id = ?2`).bind(valor, yo).all();
   return {
     // Y si ya la seguía a solas, su aviso en espera («…tu petición sigue en La capilla») dejaría de ser verdad.
-    ordenes: () => [pasarASolas(env, peticion, yo, hoy, 'p.autor_id'), env.DB.prepare(`DELETE FROM avisos_pendientes WHERE usuario_id = ?1 AND destino IN (SELECT 'novena:' || s.clave
-      FROM novenas_a_solas s JOIN peticiones p ON p.id = s.peticion_id WHERE s.usuario_id = ?1 AND p.id = ?2 AND p.autor_id = ?1)`).bind(yo, peticion)],
-    decir: async unidos => {
-      if (!n) return;
-      await borrarCola(env, n.clave);
-      const m = momento(env, n, hoy);
-      await avisar(env, unidos.map(a => ({ a, nivel: 'mio', destino: `novena:${n.clave}`,
-        cuerpo: a === n.ofrece_id ? graciasPor('ofrecer', n, m) : graciasPor('unirte a', n, m) })));
+    ordenes: () => [pasarASolas(env, valor, yo, hoy, 'p.autor_id', donde), env.DB.prepare(`DELETE FROM avisos_pendientes WHERE usuario_id = ?2 AND destino IN (SELECT 'novena:' || s.clave
+      FROM novenas_a_solas s JOIN peticiones p ON p.id = s.peticion_id WHERE s.usuario_id = ?2 AND ${donde} AND p.autor_id = ?2)`).bind(valor, yo)],
+    // pasan: lo que devuelve la primera de esas órdenes, quién sigue cada novena a solas.
+    decir: async pasan => {
+      for (const n of novenas) {
+        await borrarCola(env, n.clave);
+        const m = momento(env, n, hoy);
+        await avisar(env, pasan.filter(x => x.novena === n.id).map(({ id: a }) => ({ a, nivel: 'mio', destino: `novena:${n.clave}`,
+          cuerpo: a === n.ofrece_id ? graciasPor('ofrecer', n, m) : graciasPor('unirte a', n, m) })));
+      }
     },
   };
+}
+export const alRetirar = (env, peticion, yo) => alBorrar(env, 'p.id = ?1', peticion, yo);
+export const alDarseDeBaja = (env, uid) => alBorrar(env, 'p.autor_id = ?1', uid, uid);
+
+// Tarea horaria: la intención de una novena a solas se borra a los siete días de terminar (Juan, 29 dic, A105).
+export async function limpiarIntencionesSolas(env) {
+  const hasta = new Date(Date.parse(hoyDe(env) + 'T00:00:00Z') - 7 * 864e5).toISOString().slice(0, 10);
+  await env.DB.prepare('UPDATE novenas_a_solas SET intencion = NULL, intencion_en = NULL WHERE hasta <= ? AND intencion IS NOT NULL').bind(hasta).run();
 }
 
 // Para la pregunta «¿Retirarla?»: en qué día va su novena, si hay alguien más unido a quien se avisará. Si no, null.

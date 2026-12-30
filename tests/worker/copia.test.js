@@ -181,6 +181,19 @@ describe('lo borrado a propósito no reaparece', () => {
     expect(await cuantas('novenas')).toBe(0); expect(await env.DB.prepare('SELECT renovada_en IS NOT NULL x FROM peticiones WHERE id = ?').bind(q).first('x')).toBe(1);
   });
 
+  it('un Rosario que se quitó: sin nada rezado no vuelve', async () => {
+    const { b, p } = await capilla(); await env.DB.prepare("UPDATE rosarios SET cierre_en = '2099-01-04T10:00:00.000Z'").run(); await hacerCopia(env);
+    expect((await pedir(b.cookie, '/api/rosarios/7', 'DELETE')).estado).toBe(204);
+    await desastre();
+    expect(await cuantas('rosarios')).toBe(0); expect(await env.DB.prepare('SELECT renovada_en IS NOT NULL x FROM peticiones WHERE id = ?').bind(p).first('x')).toBe(1);
+  });
+  it('un Rosario que se quitó con algo rezado vuelve cerrado, con lo rezado', async () => {
+    const { b } = await capilla(); await env.DB.prepare("UPDATE rosarios SET cierre_en = '2099-01-04T10:00:00.000Z'").run(); await env.DB.prepare("UPDATE rosario_misterios SET rezado_en = '2026-12-28T10:00:00.000Z'").run(); await hacerCopia(env);
+    expect((await pedir(b.cookie, '/api/rosarios/7', 'DELETE')).estado).toBe(204);
+    await desastre();
+    expect(await env.DB.prepare('SELECT cerrado_en IS NOT NULL x FROM rosarios').first('x')).toBe(1); expect(await cuantas('rosario_misterios')).toBe(1);
+  });
+
   it('quien se dio de baja, quien fue dado de baja y quien no fue admitido', async () => {
     const j = await miembro('cp-j', 'Juan'), a = await miembro('cp-x', 'Ana'), b = await miembro('cp-y', 'Bea'), c = await miembro('cp-z', 'Carlos');
     await env.DB.batch([env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(j.id), env.DB.prepare("UPDATE usuarios SET estado = 'pendiente' WHERE id = ?").bind(c.id)]);

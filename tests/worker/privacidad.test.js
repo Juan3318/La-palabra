@@ -27,7 +27,7 @@ const QUE_GUARDA = {
   rosario_hora_gente: ['rosario_id usuario_id unido_en intencion intencion_anonima intencion_en entro_en visto_en', 'Quien ve el Rosario', 'Hasta que se cierra: queda solo cuántos'],
   novenas: ['id clave tipo textos peticion_id desde hasta creada_en avisada_en de_otro ofrece_id', 'Quien ve la petición; las del calendario, la familia', 'Lo que la petición'],
   novena_miembros: ['novena_id usuario_id unido_en intencion intencion_anonima intencion_en', 'Cuántos, y las intenciones, quien ve la novena', 'Lo que la novena, o la baja'],
-  novenas_a_solas: ['novena_id usuario_id clave textos desde hasta peticion_id intencion intencion_en', 'Solo esa persona', 'Hasta la baja. Si se retira la petición, de ella no queda texto ni enlace'],
+  novenas_a_solas: ['novena_id usuario_id clave textos desde hasta peticion_id intencion intencion_en', 'Solo esa persona', 'La intención, siete días después de terminar; lo demás, hasta la baja. Si se retira la petición, de ella no queda texto ni enlace'],
   suscripciones: ['id usuario_id endpoint p256dh auth creada_en', 'Nadie', 'Hasta desactivar los avisos'],
   avisos_pendientes: ['id usuario_id cuerpo destino creado_en de_id', 'Quien lo recibe', 'Hasta las 8:00'],
   topes: ['usuario_id accion dia n', 'Nadie', 'Un día'],

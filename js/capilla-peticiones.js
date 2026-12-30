@@ -422,9 +422,13 @@ function capFormCambiar(p, hueco, volver) {
   hueco.replaceChildren(...[medias.nota, capCampo('capNuevoTexto', 'El texto', area), capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
-// Si su novena sigue en marcha y hay alguien más unido (novena_dia), se dice que se les avisará.
-const capTextoRetirar = p => 'Se borrará para todos, con sus velas. ' + (p.novena_dia === undefined ? ''
-  : `Se avisará a quienes se han unido a la novena${nvAcaba(p.novena_dia) ? '' : p.novena_dia === 0 ? ', que podrán rezarla a solas' : ', que podrán seguir a solas'}. `) + 'No se puede deshacer.';
+// Si su novena (novena_dia) o su Rosario (rosario_unidos) siguen en marcha y hay alguien más unido, se dice que se les avisará.
+function capTextoRetirar(p) {
+  const nov = p.novena_dia === undefined ? '' : `a quienes se han unido a la novena${nvAcaba(p.novena_dia) ? '' : p.novena_dia === 0 ? ', que podrán rezarla a solas' : ', que podrán seguir a solas'}`;
+  const ros = p.rosario_unidos ? 'a quienes se han unido al Rosario' : '';
+  const quienes = nov && ros ? `${nov}${nov.includes(',') ? ',' : ''} y ${ros}` : nov || ros;
+  return `Se borrará para todos, con sus velas. ${quienes && `Se avisará ${quienes}. `}No se puede deshacer.`;
+}
 // alRetirar: qué hacer después, en lugar de volver atrás (en la entrada no hay adónde volver).
 async function capRetirar(p, alRetirar = null) {
   if (!await capConfirmar('¿Retirarla?', capTextoRetirar(p), 'Retirarla')) return;

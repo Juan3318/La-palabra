@@ -15,10 +15,10 @@ CREATE TABLE novenas_a_solas (
 );
 CREATE INDEX novenas_a_solas_peticion ON novenas_a_solas(peticion_id);
 
--- Lo borrado a propósito admite dos tipos más. SQLite no deja cambiar un CHECK: se rehace la tabla con lo que hubiera.
+-- Lo borrado a propósito admite tres tipos más. SQLite no deja cambiar un CHECK: se rehace la tabla con lo que hubiera.
 CREATE TABLE borrados_nueva (
   id INTEGER PRIMARY KEY,
-  tipo TEXT NOT NULL CHECK (tipo IN ('usuario', 'peticion', 'grupo', 'novena', 'intencion-rosario', 'intencion-novena', 'intencion-hora', 'intencion-a-solas')),
+  tipo TEXT NOT NULL CHECK (tipo IN ('usuario', 'peticion', 'grupo', 'novena', 'rosario', 'intencion-rosario', 'intencion-novena', 'intencion-hora', 'intencion-a-solas')),
   a_id INTEGER NOT NULL,
   b_id INTEGER NOT NULL DEFAULT 0,
   creado_en TEXT NOT NULL,

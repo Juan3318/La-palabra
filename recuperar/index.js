@@ -10,6 +10,10 @@ const REPETIR = {       // cómo se vuelve a borrar cada cosa que alguien borró
   grupo: 'DELETE FROM grupos WHERE id = ?1 AND creado_en = ?3 AND ?2 = 0',
   // Al quitarla, el plazo de su petición empezó a contar de nuevo: si no, pasaría a reposo de golpe.
   novena: ["UPDATE peticiones SET renovada_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = (SELECT peticion_id FROM novenas WHERE id = ?1 AND creada_en = ?3 AND ?2 = 0)", 'DELETE FROM novenas WHERE id = ?1 AND creada_en = ?3 AND ?2 = 0'],
+  // Con algo rezado se cerró; sin nada, se borró. El plazo de su petición, igual que la novena.
+  rosario: ["UPDATE peticiones SET renovada_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = (SELECT peticion_id FROM rosarios WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0)",
+    "UPDATE rosarios SET cerrado_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0 AND cerrado_en IS NULL AND EXISTS (SELECT 1 FROM rosario_misterios m WHERE m.rosario_id = ?1 AND m.rezado_en IS NOT NULL)",
+    'DELETE FROM rosarios WHERE id = ?1 AND inicio_en = ?3 AND ?2 = 0 AND cerrado_en IS NULL'],
   'intencion-rosario': 'UPDATE rosario_unidos SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
   'intencion-hora': 'UPDATE rosario_hora_gente SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE rosario_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',
   'intencion-novena': 'UPDATE novena_miembros SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE novena_id = ?1 AND usuario_id = ?2 AND intencion_en = ?3',

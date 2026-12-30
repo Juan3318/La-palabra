@@ -6,6 +6,7 @@ import { sumar } from './resumen.js';
 import { cerrarRosario } from './rosarios.js';
 import { alQuitar } from './horas.js';
 import { alRetirar, diaConUnidos } from './novenas-solas.js';
+import { alRetirar as alRetirarRosario, hayUnidos } from './rosarios-quitar.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
 import { miembrosValidos } from './grupos.js';
@@ -196,6 +197,7 @@ export async function detalle(request, env, _jwks, [id]) {
       WHERE v.peticion_id = ? GROUP BY v.usuario_id ORDER BY cuando DESC`).bind(f.id).all();
     datos.quienes = results;
     if (datos.novena) { const dia = await diaConUnidos(env, f.id, usuario.id); if (dia !== null) datos.novena_dia = dia; }   // al retirarla, a quién se avisa
+    if (datos.rosario_id && await hayUnidos(env, f.id, usuario.id)) datos.rosario_unidos = true;
   }
   datos.novedades = await novedadesDe(env, f.id, usuario.id, datos.mia);
   datos.vista_en = await lineaDe(env, usuario, f.id);   // lo posterior se pinta como «Nuevo»; abrir no marca: eso es POST /vista
@@ -244,12 +246,14 @@ export async function retirar(request, env, _jwks, [id], ctx) {
   const hora = await env.DB.prepare('SELECT h.* FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.id = ? AND p.autor_id = ?').bind(Number(id), usuario.id).first();
   const decirHora = hora && await alQuitar(env, hora, usuario.id, 'capilla');   // quien iba a rezar a esa hora se entera
   const novena = await alRetirar(env, Number(id), usuario.id);   // quienes se unieron pueden seguir a solas
+  const decirRosario = await alRetirarRosario(env, Number(id), usuario.id);
   const [pasan, , { meta }] = await borrarAnotando(env, 'peticion', Number(id), usuario.id, () => [...novena.ordenes(), env.DB.prepare('DELETE FROM peticiones WHERE id = ? AND autor_id = ?').bind(Number(id), usuario.id)]);
   if (!meta.changes) return error('no-existe', 404);
   // Los avisos de esta petición (y de su Rosario; los de su novena, en decir) que esperaban a las 8:00 ya no tienen adónde llevar.
   await env.DB.prepare('DELETE FROM avisos_pendientes WHERE destino IN (?, ?)')
     .bind(`detalle:${Number(id)}`, ros ? `rosario:${ros.id}` : '').run();
-  await despues(ctx, novena.decir(pasan.results.map(x => x.id)));
+  await despues(ctx, novena.decir(pasan.results));
+  await despues(ctx, decirRosario());
   if (decirHora) await despues(ctx, decirHora());
   await sumar(env, 'retiradas');
   return json(null, 204);

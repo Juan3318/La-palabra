@@ -6768,6 +6768,83 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.emulateMedia({ colorScheme: 'dark' }); await auditar(page, 'unida noche');
   });
 
+  // ---------- Quitar un Rosario viviente (T75) ----------
+  const OFRECIDO = (extra = {}) => UNIDA({ mio: true, propia: false, de_otro: true, ofrece: 'Luis', peticion_id: 9, rezados: [1, 4], convoca: { quedan: 3, puede_ayuda: true, puede_alargar: true, otros: true }, ...extra });
+  const PIDE9 = { id: 9, estado: 'pide', texto: 'Por mi madre, que la operan el jueves', respuesta: null, autor: 'Ana', mia: false, para: { todos: true }, velas: 2, vela_hoy: false, creada_en: '2026-12-13T08:00:00Z', gracias_en: null, novedades: [], vista_en: null, rosario_id: 7, hora_id: null, novena: null };
+  const conRosario = (v, mas = {}) => ({ 'GET /api/rosarios/7': { estado: 200, datos: v }, 'GET /api/peticiones/9': { estado: 200, datos: PIDE9 }, 'POST /api/peticiones/9/vista': { estado: 204 }, ...mas });
+
+  test('quitar un Rosario: pregunta, «No, dejarlo» no hace nada, y al quitarlo te deja en la petición', async ({ page }) => {
+    const recibido = await servidor(page, conRosario(OFRECIDO(), { 'DELETE /api/rosarios/7': { estado: 204 } }));
+    await abrirRosarioViviente(page);
+    const quitar = page.getByRole('button', { name: 'Quitar este Rosario' }), ver = page.getByRole('button', { name: 'Ver la petición' });
+    await expect(quitar).toBeVisible();
+    const [a, b] = [await ver.boundingBox(), await quitar.boundingBox()];
+    expect(a.y + a.height).toBeLessThan(b.y); expect(b.height).toBeGreaterThanOrEqual(44);
+    await quitar.click();
+    const hoja = page.locator('#capConfirma');
+    await expect(hoja).toContainText('¿Quitar este Rosario?');
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. Lo ya rezado se guarda. La petición seguirá en La capilla.');
+    await auditar(page, 'quitar el Rosario');
+    await hoja.getByRole('button', { name: 'No, dejarlo' }).click();
+    await expect(hoja).toBeHidden();
+    expect(recibido.some(x => x.clave.startsWith('DELETE'))).toBe(false);
+    await quitar.click(); await hoja.getByRole('button', { name: 'Quitarlo' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('El Rosario ya no está en marcha. La petición sigue aquí.');
+    await expect(cap(page)).toContainText('Por mi madre, que la operan el jueves');
+    expect(recibido.filter(x => x.clave === 'DELETE /api/rosarios/7')).toHaveLength(1);
+  });
+
+  test('la pregunta de quitar un Rosario, y la de retirar la petición, solo dicen lo que es verdad', async ({ page }) => {
+    await servidor(page, conRosario(OFRECIDO())); await abrirRosarioViviente(page);
+    const texto = extra => page.evaluate(v => rosTextoQuitar(v), OFRECIDO(extra)), solo = { convoca: { quedan: 5, otros: false } };
+    expect(await texto({ rezados: [] })).toBe('Se avisará, sin decir tu nombre, a quien pidió oración y a quienes se han unido. La petición seguirá en La capilla.');
+    expect(await texto(solo)).toBe('Se avisará a quien pidió oración, sin decir tu nombre. Lo ya rezado se guarda. La petición seguirá en La capilla.');
+    expect(await texto({ de_otro: undefined, propia: true })).toBe('Se avisará a quienes se han unido, sin decir tu nombre. Lo ya rezado se guarda. La petición seguirá en La capilla.');
+    expect(await texto({ de_otro: undefined, propia: true, rezados: [], ...solo })).toBe('La petición seguirá en La capilla.');
+    const retirar = p => page.evaluate(x => capTextoRetirar(x), p);
+    expect(await retirar({})).toBe('Se borrará para todos, con sus velas. No se puede deshacer.');
+    expect(await retirar({ rosario_unidos: true })).toBe('Se borrará para todos, con sus velas. Se avisará a quienes se han unido al Rosario. No se puede deshacer.');
+    expect(await retirar({ novena_dia: 5, rosario_unidos: true })).toBe('Se borrará para todos, con sus velas. Se avisará a quienes se han unido a la novena, que podrán seguir a solas, y a quienes se han unido al Rosario. No se puede deshacer.');
+  });
+
+  test('quitar un Rosario: solo lo ve quien lo convocó y mientras dura; si falla, lo dice y no se mueve de ahí', async ({ page }) => {
+    let resp = 'cortar';
+    await servidor(page, conRosario(OFRECIDO(), { 'DELETE /api/rosarios/7': () => resp }));
+    await abrirRosarioViviente(page);
+    const quitar = page.getByRole('button', { name: 'Quitar este Rosario' }), tocar = async () => { await quitar.click(); await page.getByRole('button', { name: 'Quitarlo' }).click(); };
+    for (const [r, texto] of [['cortar', 'Sin conexión. Inténtalo al volver a tener red.'], [{ estado: 500 }, 'No se ha podido quitar. Inténtalo de nuevo.'], [{ estado: 409, datos: { error: 'cerrado' } }, 'Este Rosario ya ha terminado.']]) {
+      resp = r; await tocar(); await expect(page.locator('#capMsg')).toHaveText(texto);
+    }
+    for (const v of [UNIDA(), OFRECIDO({ abierto: false })]) {
+      await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), v);
+      await expect(cap(page)).toContainText('Lo inició'); await expect(quitar).toHaveCount(0); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(0);
+    }
+    await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), OFRECIDO());
+    resp = { estado: 404 }; await tocar();
+    await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya no está en La capilla.'); await expect(cap(page)).not.toContainText('La petición sigue aquí');
+  });
+
+  test('si lo quitan mientras rezas tu misterio, se dice que tu oración ha acompañado igual', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() }, 'POST /api/rosarios/7/rezado': { estado: 404, datos: { error: 'no-existe' } } });
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Rezar mi misterio' }).click();
+    for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
+    await page.locator('#rosRezado').click();
+    await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
+  });
+
+  test('quitar un Rosario, a 360 px, de noche y con la letra al máximo: cabe todo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await page.emulateMedia({ colorScheme: 'dark' });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await servidor(page, conRosario(OFRECIDO())); await abrirRosarioViviente(page);
+    const cabe = () => page.evaluate(() => { const c = document.querySelector('#capilla'); return c.scrollWidth <= c.clientWidth && document.documentElement.scrollWidth <= innerWidth; });
+    const quitar = page.getByRole('button', { name: 'Quitar este Rosario' });
+    await quitar.scrollIntoViewIfNeeded(); expect(await cabe()).toBe(true); await auditar(page, 'Rosario mío, de noche');
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/noche-1.png` });
+    await quitar.click(); await auditar(page, 'pregunta, de noche');
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/noche-2.png` });
+  });
+
   test('quién se ha unido: con más de tres, «Ver a todos» abre la lista y «Cerrar» la recoge', async ({ page }) => {
     const todos = ['Ana', 'Luis', 'Pedro', 'Carmen', 'Teresa'];
     const v = UNIDA({ unidos: { nombres: todos.slice(0, 3), mas: 2, todos } });
