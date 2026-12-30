@@ -871,7 +871,7 @@ test.describe('Compartir', () => {
       navigator.share = async d => { window.__compartido.push(d.files.map(f => [f.name, f.type])); };
     });
     const errores = await abrir(page);
-    expect(await page.getAttribute('#optWa', 'href')).toMatch(/^https:\/\/wa\.me\/\?text=.*La%20Palabra%20de%20hoy/);
+    expect(await page.getAttribute('#optWa', 'href')).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?text=.*La%20Palabra%20de%20hoy/);
     await page.click('#shareBtn');
     await expect(page.locator('#savePdf')).toBeEnabled({ timeout: 30_000 });
     await page.click('#savePdf');
@@ -1432,7 +1432,7 @@ test.describe('Orar', () => {
     for (let k = 0; k < 10; k++) await page.click('.rs-tap');
     await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
     await expect(page.locator('.rs-texto')).toContainText('María, Madre de gracia, Madre de piedad, amor y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');   // las palabras que eligió Juan (30 dic)
-    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu misericordia. Amén.', { useInnerText: false });
+    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu Divina Misericordia. Amén.', { useInnerText: false });
     await page.click('.rs-tap');
     await expect(page.locator('.rs-tap')).toBeDisabled();
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
@@ -2567,7 +2567,7 @@ test.describe('Mis eventos: pantallas', () => {
     await expect(boton).toHaveText('Compartir 2 por WhatsApp');
     await boton.click();
     const url = await page.evaluate(() => window.abierto[0]);
-    expect(url).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    expect(url).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?text=/);
     const texto = decodeURIComponent(url.split('text=')[1]);
     expect(texto).toContain('Juan te comparte 2 fechas');
     const enlace = texto.match(/https?:\S+/)[0];
@@ -2669,11 +2669,11 @@ test.describe('Mis eventos: pantallas', () => {
 
   test('si el móvil bloquea la ventana de WhatsApp, se abre en la misma', async ({ page }) => {
     await page.addInitScript(() => { localStorage.setItem('pl-eventos', JSON.stringify([{ id: 'a', tipo: 'cumple', nombre: 'Leo', fecha: '12-02' }])); localStorage.setItem('pl-mi-nombre', '"Juan"'); });
-    await page.route('https://wa.me/**', r => r.fulfill({ body: 'whatsapp', contentType: 'text/plain' }));
+    await page.route('https://api.whatsapp.com/**', r => r.fulfill({ body: 'whatsapp', contentType: 'text/plain' }));
     await abrir(page);
     await page.evaluate(() => { window.open = () => null; });   // ventana bloqueada
     await page.evaluate(() => compartirEventos(misEventos()));
-    await expect.poll(() => page.url()).toMatch(/^https:\/\/wa\.me\/\?text=/);
+    await expect.poll(() => page.url()).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?text=/);
   });
 
   test('añadir un evento desde la ficha de un día sin lecturas', async ({ page }) => {
@@ -6018,7 +6018,7 @@ test.describe('La capilla · peticiones', () => {
     const mensaje = async () => decodeURIComponent((await page.evaluate(() => window.__abierto)).split('text=')[1]);
     await wa.nth(1).click();
     const url = await page.evaluate(() => window.__abierto);
-    expect(url.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(url.startsWith('https://api.whatsapp.com/send?text=')).toBe(true);
     const segunda = [...DE_MARIA.novedades].sort((a, b) => b.creada_en.localeCompare(a.creada_en))[1];
     expect(await mensaje()).toBe(`❤️ Gracias por contarnos cómo va, María. He leído en La capilla lo que escribiste el ${dia(segunda.creada_en)}. Seguimos rezando contigo 🙏`);
     await wa.first().click();
@@ -7506,7 +7506,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
     await abrirMisterio(page); await page.getByRole('button', { name: 'Ver el texto' }).click(); await rezarTodas(page);
     await expect(page.locator('#rosTexto')).toContainText('defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');
-    await expect(page.locator('#rosTexto')).toContainText('las más necesitadas de tu misericordia. Amén.');
+    await expect(page.locator('#rosTexto')).toContainText('las más necesitadas de tu Divina Misericordia. Amén.');
   });
 
   test('al terminar se guarda una vez y tranquiliza', async ({ page }) => {

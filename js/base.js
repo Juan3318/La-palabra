@@ -9,6 +9,8 @@ const PDFJS_SOURCES = [
   new URL('vendor/pdfjs/legacy/pdf.min.mjs', location.href).href
 ];
 const $ = s => document.querySelector(s);
+// Abre WhatsApp con el texto ya escrito. No se usa la dirección corta (wa.me): al redirigir cambia los emojis por «�» (30 dic 2026).
+const enlaceWa = texto => 'https://api.whatsapp.com/send?text=' + encodeURIComponent(texto);
 // Colores litúrgicos en tonos serenos, todos con contraste suficiente para texto blanco encima (WCAG AA)
 const COLORS = { verde:['#4f6f4c','Verde'], morado:['#6b5a8e','Morado'], rojo:['#9a3a36','Rojo'], rosa:['#a8587a','Rosa'], blanco:['#8a6d24','Blanco'], azul:['#3f6690','Azul'] };
 // Los puntos de color (calendario, tira de días, cabecera y camino) llevan su propia paleta, más viva y con otra para la noche:

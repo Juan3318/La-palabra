@@ -5,7 +5,7 @@
 /* ---------- hoja de compartir ---------- */
 const sheet = $('#share');
 function updateWa() {
-  let h = 'https://wa.me/'; try { h += '?text=' + encodeURIComponent(whatsappText()); } catch {}
+  let h = 'https://wa.me/'; try { h = enlaceWa(whatsappText()); } catch {}
   $('#optWa').href = h;
 }
 let cardsTok = null;

@@ -219,7 +219,7 @@ function compartirEventos(evs) {
   const lineas = evs.map(e => `• ${tituloEvento(e)} · ${fechaLegible(e)}`).join('\n');
   const texto = `${de} te comparte ${evs.length === 1 ? 'una fecha' : evs.length + ' fechas'} para La Palabra de hoy:\n${lineas}\n\nToca el enlace para ${evs.length === 1 ? 'añadirla' : 'añadirlas'} a tu calendario:\n${enlaceEventos(de, evs)}`;
   contar('evento-compartido');
-  const url = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  const url = enlaceWa(texto);
   // Tras preguntar el nombre, el móvil puede bloquear la ventana nueva: entonces se abre en esta
   if (!window.open(url, '_blank')) location.href = url;
 }
