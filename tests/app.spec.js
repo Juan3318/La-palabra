@@ -2772,6 +2772,25 @@ test.describe('Mis intenciones: pantalla', () => {
     await hoja.getByRole('button', { name: 'Deshacer' }).click(); await fila('Luis'); await una.getByRole('button', { name: 'Seguir con el cambio' }).click(); await expect(page.locator('#in1N')).toHaveValue('Luis, ya en casa');
   });
 
+  test('la lista dice qué intención tiene un cambio sin guardar, también al volver a abrir la app', async ({ page }) => {
+    const LARGA = 'la salud de toda la familia de Pepa, que está pasando unos días muy difíciles en el hospital';
+    await conLista(page, [{ n: LARGA, m: '' }, { n: 'Luis', m: 'el examen' }]);
+    await abrir(page); await abrirLista(page);
+    const una = page.locator('#intencion'), filas = page.locator('#inPido button'), estado = page.locator('#inEstado'), SIN = 'Cambio sin guardar';
+    await expect(page.locator('#inPido')).not.toContainText(SIN);
+    await filas.nth(1).click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'Luis y Ana'); await page.click('#in1X');
+    await expect(filas.nth(1)).toContainText(SIN); await expect(filas.nth(0)).not.toContainText(SIN); await expect(filas.nth(1)).toBeFocused();   // se vuelve al mismo sitio
+    await page.reload(); await abrirLista(page); await expect(filas.nth(1)).toContainText(SIN); await expect(filas.nth(1)).toContainText('el examen');
+    // Lo primero que se ofrece es seguir con él
+    await filas.nth(1).click(); await expect(page.locator('#in1C button').first()).toHaveText('Seguir con el cambio');
+    await una.getByRole('button', { name: 'Seguir con el cambio' }).click(); await una.getByRole('button', { name: 'Dejarlo como estaba' }).click(); await page.click('#in1X');
+    await expect(page.locator('#inPido')).not.toContainText(SIN);
+    // Una frase larga se cita recortada: el aviso no tapa la lista
+    await filas.nth(0).click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'otra cosa'); await page.click('#in1X');
+    await expect(estado).toHaveText('El cambio en «la salud de toda la familia de Pepa, que…» sigue ahí, sin guardar.');
+    await filas.nth(0).click(); await una.getByRole('button', { name: 'Quitar' }).click(); await expect(estado).toContainText('Has quitado «la salud de toda la familia de Pepa, que…».');
+  });
+
   test('«Deshacer» no pierde lo escrito después, y dos con la misma frase conservan cada una lo suyo', async ({ page }) => {
     await abrir(page);
     const r = await page.evaluate(() => {
@@ -2952,7 +2971,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await abrirLista(page); await bien('#intenciones', 'lista');
     await page.locator('#inPido button').last().click(); await bien('#intencion', 'una intención');
     await page.getByRole('button', { name: 'Cambiar' }).click(); await bien('#intencion', 'cambiar');
-    await page.fill('#in1N', 'Las pruebas de Ana, que ya tienen fecha'); await page.click('#in1X');
+    await page.fill('#in1N', 'Las pruebas de Ana, que ya tienen fecha'); await page.click('#in1X'); await bien('#intenciones', 'la lista con un cambio sin guardar');
     await page.locator('#inPido button').last().click(); await bien('#intencion', 'con un cambio a medias');
     await page.getByRole('button', { name: 'Seguir con el cambio' }).click(); await bien('#intencion', 'seguir con el cambio'); await page.click('#in1X');
     await page.fill('#inN', 'la entrevista de Luis'); await page.click('#inX'); await abrirLista(page); await bien('#intenciones', 'con algo a medias');

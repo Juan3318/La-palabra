@@ -91,10 +91,13 @@ function pintarIntenciones(recien) {
 function filaIntencion(i, detalle) {
   const li = elx('li'), b = elx('button', 'in-fila'), tx = elx('span', 'in-tx'), fl = elx('span', 'in-flecha', '›');
   b.type = 'button'; tx.append(elx('b', null, i.n)); if (detalle) tx.append(' ', elx('small', null, detalle));
+  if (inBorradores()[inClave(i)]) tx.append(' ', elx('small', 'in-pendiente', 'Cambio sin guardar'));   // si se cerró la app a mitad, que no lo dé por perdido
   fl.setAttribute('aria-hidden', 'true'); b.append(tx, fl);
   b.addEventListener('click', () => abrirIntencion(i));
   li.append(b); return li;
 }
+// Al citarla en un aviso, una frase larga se recorta por una palabra: que no tape la lista
+const inCorta = n => n.length <= 44 ? n : (n.slice(0, 41).replace(/\s+\S*$/, '') || Array.from(n).slice(0, 40).join('')) + '…';
 // Lo que acaba de pasar, con «Deshacer» si se puede. Se queda hasta el siguiente cambio: no hay que darse prisa
 function decirIntencion(texto, antes, alDeshacer) {
   const e = $('#inEstado'); e.replaceChildren(); if (!texto) return;
@@ -129,18 +132,20 @@ function abrirIntencion(i) {
   const boton = (texto, clase, f) => { const b = elx('button', 'btn in-ancho ' + clase, texto); b.type = 'button'; b.addEventListener('click', f); nodos.push(b); };
   if (i.m) nodos.push(elx('p', 'sh-sub', i.m));
   if (medias) nodos.push(elx('p', 'note in-sigue', 'El cambio que estabas escribiendo sigue aquí, sin guardar.'));
+  const cambiar = () => boton(medias ? 'Seguir con el cambio' : 'Cambiar', '', () => { inCambiando = i; abrirHoja1(rotuloDe(i), [formIntencion({ id: 'in1N', de: i, alGuardar: () => {
+    inCambiando = null; in1Dlg.close(); pintarIntenciones(); decirIntencion('Cambio guardado.'); inDlg.scrollTop = 0; alaLista();
+  } })]); });
+  if (medias) cambiar();   // lo que dejó a medias, lo primero
   if (!i.g) boton('Ahora doy gracias por esto', 'in-dar', () => {
     const antes = misIntenciones(); if (!agradecerIntencion(clave)) return;
     const volver = inPasar(i, { ...i, g: todayISO() });
     contar('intencion-gracias'); in1Dlg.close(); pintarIntenciones(clave);
     decirIntencion('Está ahora en «Doy gracias por».', antes, volver); alaLista();
   });
-  boton(medias ? 'Seguir con el cambio' : 'Cambiar', '', () => { inCambiando = i; abrirHoja1(rotuloDe(i), [formIntencion({ id: 'in1N', de: i, alGuardar: () => {
-    inCambiando = null; in1Dlg.close(); pintarIntenciones(); decirIntencion('Cambio guardado.'); inDlg.scrollTop = 0; alaLista();
-  } })]); });
+  if (!medias) cambiar();
   boton('Quitar', 'in-quitar', () => {
     const antes = misIntenciones(); quitarIntencion(clave, !!i.g); const volver = inSoltar(i);
-    in1Dlg.close(); pintarIntenciones(); decirIntencion(`Has quitado «${i.n}».`, antes, volver); inDlg.scrollTop = 0; alaLista();
+    in1Dlg.close(); pintarIntenciones(); decirIntencion(`Has quitado «${inCorta(i.n)}».`, antes, volver); inDlg.scrollTop = 0; alaLista();
   });
   abrirHoja1(rotuloDe(i), nodos);
 }
@@ -241,7 +246,12 @@ in1Dlg.addEventListener('close', () => {
   const e = $('#inEstado'), aviso = e.querySelector('.in-aviso'); if (aviso) aviso.remove();
   if (inCambiando && inBorradores()[inClave(inCambiando)]) {
     if (!e.querySelector('.in-deshacer')) e.replaceChildren();
-    e.prepend(elx('span', 'in-aviso', `El cambio en «${inCambiando.n}» sigue ahí, sin guardar.`));
+    e.prepend(elx('span', 'in-aviso', `El cambio en «${inCorta(inCambiando.n)}» sigue ahí, sin guardar.`));
+  }
+  // La lista dice cuál tiene un cambio pendiente. Al repintarla se vuelve a la misma fila, no al principio
+  if (inCambiando) {
+    const filas = () => [...inDlg.querySelectorAll('.in-fila')], k = filas().indexOf(document.activeElement);
+    pintarIntenciones(); filas()[k]?.focus({ preventScroll: true });
   }
   inCambiando = null;
 });

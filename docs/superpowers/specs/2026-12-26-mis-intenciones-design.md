@@ -30,7 +30,8 @@ Lo encontraron Sesento y Ventio en su primera noche: si la app se cerraba, lo es
 - **Qué se guarda**: el texto, si es de pedir o de dar gracias, y la hora. En `pl-intencion-borrador`, uno para la intención nueva y otro por cada una que se está cambiando, con su frase de antes para saber cuál es.
 - **Dónde y cuánto**: solo en este móvil, siete días desde la última letra. Lo caducado, y lo de una intención que ya no existe, se quita al abrir la app y al volver a ella (cerrada, una web no puede borrar nada). No entra en la copia de seguridad ni se envía.
 - **Al volver a la nueva**: el texto en su caja y «Aquí sigue lo que estabas escribiendo.», con «Borrarlo».
-- **Al tocar una con un cambio a medias**: «El cambio que estabas escribiendo sigue aquí, sin guardar.» y el botón «Seguir con el cambio» en lugar de «Cambiar». Dentro, «Dejarlo como estaba».
-- **Al salir de un cambio sin guardarlo**: «El cambio en «…» sigue ahí, sin guardar.», para que no se dé por guardado (Sesento).
+- **Al tocar una con un cambio a medias**: «El cambio que estabas escribiendo sigue aquí, sin guardar.» y el botón «Seguir con el cambio» en lugar de «Cambiar», el primero. Dentro, «Dejarlo como estaba».
+- **Al salir de un cambio sin guardarlo**: «El cambio en «…» sigue ahí, sin guardar.», para que no se dé por guardado (Sesento). Las frases largas se citan recortadas, para que el aviso no tape la lista.
+- **En la lista**, debajo de esa intención: «Cambio sin guardar». Así se ve también si la app se cerró a mitad (Experiencio).
 - **Se quita** al guardar, al borrarlo o al quitar la intención, también desde Orar. Si se da gracias por ella, la acompaña. «Deshacer» devuelve las dos cosas.
 - Elegir «Doy gracias por» sin escribir nada no se recuerda.
