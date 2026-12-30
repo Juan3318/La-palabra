@@ -788,12 +788,12 @@ button.guardar:active svg{transform:scale(.9)}
 .in-lista li{position:relative;border-top:1px solid var(--line)}
 .in-fila{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 2px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .in-tx{flex:1;min-width:0;overflow-wrap:anywhere}
-.in-tx b{display:block;font-weight:600;font-size:17px}.in-tx small{font-size:15px;color:var(--mute)}
+.in-tx b{display:block;font-weight:600;font-size:17px}.in-tx small{font-size:15px;color:var(--mute)}.in-tx .in-pendiente{display:block;margin-top:2px;font-weight:600;color:var(--rub)}
 .in-flecha{flex:none;font-size:24px;line-height:1;color:var(--mute)}
 .in-gracias li{margin-top:6px;border:1px solid var(--in-oro-l);border-radius:12px;background:var(--in-oro-f)}
 .in-gracias .in-fila{padding:8px 12px}
 .btn.in-dar{border-color:var(--in-oro);background:transparent;color:var(--in-oro)}
-.in-dar+.btn{margin-top:14px}
+.in-dar+.btn,.btn+.in-dar{margin-top:14px}
 .btn.in-quitar{margin-top:10px;border-color:transparent;background:none;color:var(--rub)}
 .in-gracias .gracias-txt{right:36px;color:var(--in-oro)}
 /* Lo que acaba de pasar y «Deshacer»: siempre a la vista aunque la lista sea larga */
@@ -801,6 +801,7 @@ button.guardar:active svg{transform:scale(.9)}
 .in-estado:not(:empty){box-shadow:0 0 0 10px var(--bg)}
 .in-estado:empty{margin:0;padding:0;border:0}
 .in-estado span{padding:6px 0}
+.in-estado .in-aviso{flex:1 0 100%}
 .in-deshacer{min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:600 16px Inter,sans-serif;text-decoration:underline;cursor:pointer}
 .in-add{display:flex;flex-direction:column}
 .in-tipo{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;padding:4px;border:1px solid var(--line);border-radius:28px;background:var(--card)}
@@ -808,10 +809,12 @@ button.guardar:active svg{transform:scale(.9)}
 .in-tipo button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .in-frase{margin:4px 0 16px;font:400 21px/1.35 Fraunces,Georgia,serif;overflow-wrap:anywhere}
 .in-fallo{margin:4px 2px 0;font:600 16px/1.4 Inter,sans-serif;color:var(--rub)}.in-fallo:empty{margin:0}
-.in-add textarea{display:block;width:100%;min-height:84px;padding:14px;border:1px solid var(--mute);border-radius:14px;background:var(--card);color:var(--ink);font:400 20px/1.4 Fraunces,Georgia,serif;resize:none}
+.in-add textarea{display:block;width:100%;min-height:84px;padding:14px;border:1px solid var(--mute);border-radius:14px;background:var(--card);color:var(--ink);font:400 20px/1.4 Fraunces,Georgia,serif;resize:none;field-sizing:content}
 .in-add textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
 .in-add textarea::placeholder{color:var(--mute);opacity:1}
 .in-add .btn{margin-top:12px}
+.in-sigue{margin:0 2px 12px;font-size:16px;line-height:1.45}
+.in-add .in-sigue .btn{min-height:44px;margin:0}
 /* «Rezar ahora»: una intención cada vez */
 .ov-c.in-rezo{text-align:center;align-items:center}
 .in-rezo .ov-suave{margin-top:14px}

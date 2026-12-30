@@ -608,7 +608,7 @@ function rezoPor(c) {
       const li = elx('li', 'ov-quitada'), b = elx('button', 'ov-deshacer', 'Deshacer'); b.type = 'button';
       b.setAttribute('aria-label', `Deshacer: volver a poner ${quitada.n}`);
       b.addEventListener('click', () => {
-        guardarIntenciones(quitada.antes); pinta(); $('#ovLive').textContent = 'Vuelve a estar en la lista.';
+        guardarIntenciones(quitada.antes); quitada.volver(); pinta(); $('#ovLive').textContent = 'Vuelve a estar en la lista.';
         ul.querySelectorAll('.ov-quitar')[quitada.k]?.focus({ preventScroll: true });
       });
       li.append(elx('span', null, `Has quitado «${quitada.n}».`), b); ul.append(li);
@@ -618,7 +618,7 @@ function rezoPor(c) {
       if (quitada && quitada.k === k) hueco();
       const li = elx('li'), tx = elx('div'); tx.append(elx('b', null, p.n)); if (p.m) tx.append(elx('small', null, p.m));
       const x = elx('button', 'ov-quitar', '×'); x.setAttribute('aria-label', `Quitar de la lista: ${p.n}`);
-      x.addEventListener('click', () => { const antes = misIntenciones(); quitarIntencion(claveIntencion(p)); pinta({ n: p.n, k, antes }); });
+      x.addEventListener('click', () => { const antes = misIntenciones(); quitarIntencion(claveIntencion(p)); pinta({ n: p.n, k, antes, volver: inSoltar(p) }); });
       li.append(tx, x); ul.append(li);
     });
     if (quitada && quitada.k >= lista.length) hueco();
