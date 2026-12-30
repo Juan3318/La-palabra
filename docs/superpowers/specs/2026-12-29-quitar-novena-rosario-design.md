@@ -201,3 +201,10 @@ Hace falta una migración: la miran Versiono, Privadio y Segurio. Es un cambio m
 Boceto anterior, el que Juan aprobó en la A101. Donde difiera, manda el apartado de Experiencio:
 
 ![Boceto de los añadidos](img/boceto-quitar-novena-2.jpg)
+
+## Lo que cambió tras Experiencio, Textio, Privadio y Versiono (30 dic 2026)
+
+- **Quitar «Tu intención» a solas** pregunta antes, porque no se puede volver a escribir. Ya terminada la novena, la pregunta no dice que sigue.
+- **Un Rosario cerrado sin completar** dice «Este Rosario ha terminado», solo con las cuentas encendidas, y «Se unieron: …». Vale también para los que se cierran por su hora. El abierto no cambia («3 de 5», Juan, 23 dic).
+- **«Ver la petición» en el Rosario cerrado**, para quien pidió y para quien lo convocó. No sale si se viene de ella, ni a quien lo convocó si la petición reposa: el servidor no le manda el número.
+- **«Novena por una intención», a solas**: otra oración para empezar y otra línea el día 1 (campo `solas` de `data/novenas/por-una-intencion.json`). Sin petición ni intención que enseñar: «La intención por la que te uniste. Dios ya la conoce.» El párroco no ha visto estas tres frases; las decide Juan.
