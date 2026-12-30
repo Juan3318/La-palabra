@@ -148,6 +148,10 @@ Cada madrugada (4:47 en Madrid en invierno, 5:47 en verano) el servidor guarda u
 3. Ver las copias (`GET /`), ensayar (`POST /?copia=ID`) y, si las cifras cuadran, recuperar (`POST /?copia=ID&hacer=si`). Siempre con la cabecera `Authorization: Bearer <RECUPERAR_CLAVE>`.
 4. Borrar el servidor: `npx wrangler delete -c recuperar/wrangler.jsonc`. Cada persona tendrá que volver a entrar y a activar sus avisos.
 
+Si la base de destino es nueva, hay que crear antes sus tablas (`npx wrangler d1 migrations apply <base> --remote`) y poner su identificador en `recuperar/wrangler.jsonc`: sin tablas, la recuperación falla.
+
+**Para un ensayo no sirven estos pasos tal cual**: `recuperar/wrangler.jsonc` apunta a la base de verdad, y `hacer=si` la cambia. Ver `docs/superpowers/specs/2026-12-30-ensayo-recuperacion-design.md`.
+
 ## Instalarla en el móvil
 
 - **iPhone**: abre la dirección en **Safari** → botón Compartir → **Añadir a pantalla de inicio**. En iPhone solo funciona desde Safari.
