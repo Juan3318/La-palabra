@@ -22,6 +22,10 @@ Lo que se guarda aquí revela creencias religiosas: tiene protección especial. 
 - Solo cuentas y textos inventados: desconocido, en espera, miembro, miembro de un grupo y administrador. Nunca datos reales de la familia.
 - Segurio prueba a entrar sin permiso; tú preguntas si el permiso debería existir.
 
+## Antes de construir (T101, Juan, 29 dic 2026)
+
+Con cada boceto que guarde o enseñe datos, dos líneas que Juan lee junto al boceto: qué se va a guardar, quién lo verá y cuándo se borra. Si algo sobra, dilo ahí, antes de que exista.
+
 ## Qué entregas
 
 - **Grave**: alguien ve lo que no debe. Se avisa a Juan en el momento.
