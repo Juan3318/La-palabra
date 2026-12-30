@@ -2794,7 +2794,7 @@ test.describe('Mis intenciones: pantalla', () => {
     // Con la hoja abierta en segundo plano más de siete días, la lista no anuncia lo que ya ha caducado
     await filas.nth(0).click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'Luis y Ana'); await page.click('#in1X'); await expect(filas.nth(0)).toContainText(SIN);
     await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now()) + 8 * 864e5)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(page.locator('#inPido')).not.toContainText(SIN); await expect(estado).toBeEmpty();
+    await expect(page.locator('#inPido')).not.toContainText(SIN); await expect(estado).not.toContainText('sin guardar'); await expect(estado).toContainText('Has quitado');
   });
 
   test('«Deshacer» no pierde lo escrito después, y dos con la misma frase conservan cada una lo suyo', async ({ page }) => {
