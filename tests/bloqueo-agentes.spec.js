@@ -22,6 +22,7 @@ test('Bloqueo: quien revisa no puede cambiar la app ni publicar', async () => {
     'curl -sX POST https://lapalabradehoy.org/api/x', 'curl -sd a=1 https://lapalabradehoy.org/api/x', 'curl -sO https://ejemplo.es/sw.js', 'wget https://ejemplo.es/sw.js', 'wget -qO sw.js https://ejemplo.es',
     '(cd /tmp/copia && npm test); git checkout main', '(cd /tmp/copia && npm test); rm -rf js', 'npx wrangler@latest deploy', 'npm exec wrangler deploy', 'npm exec -- wrangler deploy', 'npx wrangler d1 delete copias', 'npx wrangler d1 time-travel restore DB',
     'unzip x.zip', 'tar xzf x.tgz', 'cp -t js /tmp/x', 'sed -i s/a/b/ js/orar.js /tmp/x/orar.js', 'timeout -s KILL 5 rm sw.js', 'git fetch origin main:main', 'git diff --output=sw.js', 'echo "git push" | bash', "bash <<'FIN'\ngit push\nFIN", 'rm /tmp/$X/../../casa/sw.js',
+    'npm exec --yes wrangler deploy', '[[ -f sw.js ]]&& rm sw.js', 'grep "[[" x | tee sw.js', '((cd js; ls); rm sw.js)', 'tar -C js -xf x.tar', 'cp --target-directory=js x', 'curl --output=sw.js https://ejemplo.es', 'curl -osw.js https://ejemplo.es', 'git diff --output sw.js',
   ]) expect(motivo(orden, en), orden).toBeTruthy();
 });
 
@@ -36,7 +37,7 @@ test('Bloqueo: quien revisa puede mirar, probar y trabajar en su copia', async (
     'gh api repos/a/b/pulls', 'gh api -X GET search/code -f q=x', 'curl -sI https://lapalabradehoy.org', 'curl -s -X POST -d a=1 http://localhost:8765/api', 'curl -so /dev/null https://lapalabradehoy.org',
     // Lo que estorbaba, según Versiono (30 dic 2026)
     'git clone --depth 1 . /tmp/c', 'git clone -b rama . /tmp/c', 'git worktree add -b x /tmp/c HEAD', 'for t in capilla rutas; do npx vitest run $t > /tmp/x/$t.log; done', 'echo x > /tmp/x/$(date +%s).txt', '[[ a > b ]] && ls', '(( 3 > 2 )) && ls',
-    'git config user.name', 'git tag -n', 'npm explain jose', 'npm --prefix /tmp/x install', 'patch -d /tmp/x -p1 < a', 'wget -q -O - https://ejemplo.es', 'curl -G -d a=1 https://ejemplo.es', '(cd /tmp/copia && git checkout x && rm sw.js)', 'tar tzf x.tgz', 'tar xzf x.tgz -C /tmp/x', "bash <<'FIN'\nls\nFIN", 'curl -fsSL https://ejemplo.es',
+    'git config user.name', 'git tag -n', 'npm explain jose', 'npm --prefix /tmp/x install', 'patch -d /tmp/x -p1 < a', 'wget -q -O - https://ejemplo.es', 'curl -G -d a=1 https://ejemplo.es', '(cd /tmp/copia && git checkout x && rm sw.js)', 'tar tzf x.tgz', 'tar xzf x.tgz -C /tmp/x', "bash <<'FIN'\nls\nFIN", 'curl -fsSL https://ejemplo.es', 'wget -O/tmp/x/a https://ejemplo.es', '(( (3 + 2) > 4 )) && ls', 'npm exec vitest run',
   ]) expect(motivo(orden, en), orden).toBeNull();
 });
 

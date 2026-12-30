@@ -73,7 +73,7 @@ export function partir(texto) {
       }
       continue;
     }
-    if (palabras.includes('[[') && !palabras.includes(']]') && '<>()&|'.includes(c)) { anade(c); i++; continue; }   // comparar no es escribir
+    if (palabras.find(x => !ANTES.has(x)) === '[[' && !palabras.includes(']]') && palabra !== ']]' && '<>()&|'.includes(c)) { anade(c); i++; continue; }   // comparar no es escribir
     if (c === '<' && texto[i + 1] === '<' && texto[i + 2] !== '<') {
       const m = /^<<-?\s*(['"\\]?)([\w.-]+)\1?/.exec(texto.slice(i));
       if (m) { if (/^\d$/.test(palabra ?? '')) palabra = null; aqui.push({ fin: m[2], expande: !m[1] }); i += m[0].length; continue; }
@@ -89,7 +89,7 @@ export function partir(texto) {
       continue;
     }
     if (c === ';' || c === '|' || c === '&') { cierraOrden(); i++; continue; }
-    if (c === '(' && texto[i + 1] === '(' && palabra === null) { const f = texto.indexOf('))', i); i = f < 0 ? texto.length : f + 2; continue; }   // ((cuentas))
+    if (c === '(' && texto[i + 1] === '(' && palabra === null && cierre(i + 1) === cierre(i) - 1) { i = cierre(i) + 1; continue; }   // ((cuentas))
     if (c === '(' || c === ')') { cierraOrden(); ordenes.push({ palabras: [c], salidas: [], parentesis: true }); i++; continue; }
     if (/\s/.test(c)) { cierraPalabra(); i++; continue; }
     anade(c); i++;
@@ -170,7 +170,8 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
         for (const t of cuerpos) { const m = dentroDe(t); if (m) return m; }
       }
     }
-    const tras = re => { const i = p.findIndex(x => re.test(x)); return i < 0 ? undefined : p[i + 1] ?? ''; };   // el valor que sigue a una opción
+    const tras = re => { const i = p.findIndex(x => re.test(x)); return i < 0 ? undefined : p[i + 1] ?? ''; };
+    p = p.flatMap(x => /^--(target-directory|output|output-document|output-dir|directory|directory-prefix)=/.test(x) ? [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)] : orden === 'curl' && /^-o./.test(x) ? ['-o', x.slice(2)] : orden === 'wget' && /^-O./.test(x) ? ['-O', x.slice(2)] : [x]);   // el valor que sigue a una opción
     if (ESCRIBEN[orden]) { const t = /^(cp|mv|ln|install)$/.test(orden) ? tras(/^(-t|--target-directory)$/) : undefined, m = revisa(t === undefined ? ESCRIBEN[orden](sueltas) : [t]); if (m) return m; }
     if (/^(sed|perl|gsed)$/.test(orden) && tiene(orden === 'perl' ? /^-\w*i/ : /^(-[a-zA-Z]*i|--in-place)/)) {
       const conGuion = tiene(/^(-\w*[ef]|--expression|--file)/), m = revisa(conGuion ? sueltas.slice(-1) : sueltas.length > 1 ? sueltas.slice(1) : ['.']); if (m) return m;
@@ -178,7 +179,7 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
     if (orden === 'dd') for (const x of a) if (x.startsWith('of=')) { const m = noEscribe(x.slice(3)); if (m) return m; }
     if (orden === 'patch' && !aqui && !temporal(sitio(tras(/^(-d|--directory)$/) ?? '.'))) return `${ADENTRO}: «patch» cambiaría el proyecto.`;
     if (orden === 'unzip' && !tiene(/^-\w*[lptvZ]/)) { const m = noEscribe(tras(/^-d$/) ?? '.'); if (m) return m; }
-    if (orden === 'tar' && (/^-?[a-zA-Z]*x/.test(a[0] ?? '') || tiene(/^--(extract|get)$/)) && !tiene(/^(-\w*O|--to-stdout)$/)) { const m = noEscribe(tras(/^(-C|--directory)$/) ?? '.'); if (m) return m; }
+    if (orden === 'tar' && (/^[a-zA-Z]*x/.test(a[0] ?? '') || tiene(/^(-[a-zA-Z]*x|--(extract|get)$)/)) && !tiene(/^(-\w*O|--to-stdout)$/)) { const m = noEscribe(tras(/^(-C|--directory)$/) ?? '.'); if (m) return m; }
     if (orden === 'find') {
       if (tiene(/^-delete$/)) { const m = noEscribe(sueltas[0] ?? '.'); if (m) return m; }
       const i = p.findIndex(x => /^-(exec|execdir|ok)$/.test(x));
@@ -194,8 +195,8 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
       if (que === 'clone' || (que === 'worktree' && libres[0] === 'add')) {
         const m = noEscribe(sitios[1] ?? '.'); if (m) return m; continue;
       }
-      const salida = /^--output=(.+)$/.exec(r.find(x => x.startsWith('--output=')) ?? '')?.[1];
-      if (salida) { const m = noEscribe(salida); if (m) return m; }
+      const salida = tras(/^--output$/);
+      if (salida !== undefined) { const m = noEscribe(salida); if (m) return m; }
       const mira = (GIT_MIRA.has(que) && !(que === 'fetch' && con(/:(?!refs\/remotes\/|\/\/)./) && !con(/^(https?|git@)/))) || (que === 'branch' && !libres.length && !con(/^(-[dDmMcCfu]|--(delete|move|copy|force|set-upstream|unset|edit))/)) || (que === 'branch' && con(/^(--list|-l|--contains|--merged|--no-merged|--points-at)/))
         || (que === 'tag' && (!r.length || con(/^(-l|-n|--list|--contains|--points-at|--sort)/))) || que === 'remote' || (que === 'config' && (con(/^(--get|--list|-l|get|list)/) || (libres.length === 1 && !con(/^--(unset|edit|remove|rename)/))))
         || (que === 'stash' && /^(list|show)$/.test(libres[0] ?? '')) || (que === 'worktree' && /^(list|prune)$/.test(libres[0] ?? ''))
@@ -222,7 +223,7 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
     if (/^(npm|pnpm|yarn)$/.test(orden)) {
       const donde = tras(/^(--prefix|-C|--dir|--cwd)$/), aqui = cwd !== null && temporal(donde === undefined ? cwd : sitio(donde));
       if (donde !== undefined) { const i = a.findIndex(x => /^(--prefix|-C|--dir|--cwd)$/.test(x)); a.splice(i, 2); }
-      if (['exec', 'x', 'dlx'].includes(a[0])) { const m = dentroDe(p.slice(p.findIndex(x => ['exec', 'x', 'dlx'].includes(x)) + 1).filter(x => x !== '--').join(' ')); if (m) return m; continue; }
+      if (['exec', 'x', 'dlx'].includes(a[0])) { const m = dentroDe(['npx', ...p.slice(p.findIndex(x => ['exec', 'x', 'dlx'].includes(x)) + 1)].join(' ')); if (m) return m; continue; }
       if (a[0] === 'publish') return `${AFUERA}: «${orden} publish» publica.`;
       if (!aqui && !/^(ci|test|t|run|run-script|ls|list|audit|outdated|view|explain|why|root|prefix|pack --dry-run|--version|-v)$/.test(a[0] ?? 'ls')) return `${ADENTRO}: «${orden} ${a[0]}» cambiaría las piezas del proyecto.`;
       if (!aqui && a[0] === 'audit' && a[1] === 'fix') return `${ADENTRO}: «npm audit fix» cambiaría las piezas del proyecto.`;
