@@ -4,13 +4,14 @@ Estado: **aprobado por Juan el 30 de diciembre de 2026 (A112) y construido, sin 
 
 ## Lo construido (30 dic 2026)
 
-Como en el cuarto boceto. Lo han mirado Versiono, Textio, Sesento y Fidelio. Sin nada grave. Lo que cambia respecto a los bocetos, y por qué:
+Como en el cuarto boceto. Lo han mirado Versiono, Textio, Sesento, Fidelio y Experiencio. Sin nada grave. Lo que cambia respecto a los bocetos, y por qué:
 
 | Qué | Quién | Qué se ha hecho |
 |---|---|---|
 | Si la Salve va primero, con «Terminar» fijo no se veía que faltaban las letanías | Sesento y Versiono | En ese orden, los dos botones siguen al final de la Salve, como hoy. «Terminar» queda fijo solo en la última Salve y en la pantalla del Papa |
 | Un toque doble en «Terminar» podía saltarse la despedida o abrir lo del Papa sin querer | Versiono | Los botones nuevos no responden durante algo más de medio segundo |
 | Con lector de pantalla no se oía que lo del Papa ha contado | Versiono | Se anuncia al volver |
+| Si la vela de la familia no llega, con la letra al máximo no se veían el aviso ni «Reintentar» | Experiencio | Solo en ese caso, van justo debajo de «Tu Rosario está rezado» |
 | «Lo lleva», después de rezar dos cosas | Textio y Fidelio | A la vuelta: «María lo lleva todo a su Hijo. Quédate en paz.» |
 | Abril y mayo suenan a folleto | Textio | «por el arte, un don que nos hace más humanos» y «para que todos tengan oportunidades de trabajo». No son el título literal. Del texto completo se ha leído un resumen, no el original |
 | La señal de la cruz pasa por un texto más | Fidelio | Debajo, «Se hace la señal de la cruz», cuando cabe |

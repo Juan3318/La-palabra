@@ -1636,6 +1636,7 @@ test.describe('Orar', () => {
     const b = await papa.boundingBox(), c = await page.locator('#ovC').boundingBox();
     expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height - 22);   // por encima del velo de abajo
     expect(b.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.rs-fin')).not.toContainText('Se hace la señal de la cruz');   // no cabe: antes, el botón
     await expect(page.getByRole('button', { name: 'Volver a Hoy' })).toBeInViewport({ ratio: 1 });
     await papa.click(); await revisar();
     await expect(page.getByRole('button', { name: 'Terminar' })).toBeInViewport({ ratio: 1 });
@@ -4701,6 +4702,26 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Reintentar' }).click();
     await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido').length).toBe(2);
+  });
+
+  test('T85: si la vela no llega, el aviso y «Reintentar» se ven sin bajar, también con la letra al máximo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    let red = false;
+    await servidor(page, { 'POST /api/rosario/ofrecido': () => (red ? { estado: 200, datos: { velas: 1, gracias: 0 } } : 'cortar') });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Por todo lo que pide la familia' }).click();
+    await saltarHastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    const otra = page.getByRole('button', { name: 'Reintentar' }), papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    await expect(page.locator('.rs-fin')).toContainText('Sin conexión: tu vela no ha llegado'); await page.waitForTimeout(1200);
+    const b = await otra.boundingBox(), c = await page.locator('#ovC').boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height - 22);
+    expect((await papa.boundingBox()).y).toBeGreaterThan(b.y + b.height);
+    red = true; await otra.click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    await papa.click(); await expect(page.locator('.rs-papa-int')).toBeVisible();
   });
 
   test('RU-10: «Rezarlo con la familia» lleva a «Rezar juntos»; sin La capilla, el Rosario empieza como siempre', async ({ page, browser }) => {
