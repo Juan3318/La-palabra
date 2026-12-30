@@ -1,0 +1,58 @@
+# Avisar antes de lo hecho con inteligencia artificial, y explicarlo (T84)
+
+Estado: **boceto, sin aprobar ni construir.** Juan pidió en el chat, el 31 de diciembre de 2026, avisar en todos los sitios y antes del texto (A128), y una página que explique cómo usamos la IA y por qué. Aprobar este boceto es otra decisión, en el panel.
+
+## Propuesta
+
+**1. El aviso, antes del texto.** Una línea que se toca entera: «Hecho con ayuda de inteligencia artificial. Saber más».
+
+| Dónde | Cómo |
+|---|---|
+| Meditación de «Orar» | Arriba, antes de «Escuchar». Se quita la línea del final |
+| «Escuchar» | La voz dice primero «Hecho con ayuda de inteligencia artificial», sin «Saber más» |
+| Meditaciones guardadas | Arriba, también en las antiguas: `itemPalabra` solo guarda el texto si `med.ia`, así que si hay texto, es de IA |
+| Santo del día | Bajo el nombre |
+| Novena | «Reflexiones hechas con…», una vez, al abrir el día |
+| Rosario | «Dibujos y peticiones, hechos con…», una vez, antes de la señal de la cruz; nunca entre misterios |
+
+**2. La página, «Cómo usamos la inteligencia artificial».** Se abre al tocar el aviso o desde «Mi perfil», al final, en «Sobre la app». Dentro de la app, también sin conexión. Al volver se sigue donde se estaba. El texto está en la lámina 1.
+
+No dice que la app «no va en contra» de la encíclica: dice cómo intentamos seguirla, y que no es una aprobación de la Iglesia.
+
+![Mi perfil, la página y la meditación](img/boceto-aviso-ia-1.jpg)
+![Santo, Rosario y novena](img/boceto-aviso-ia-2.jpg)
+![Letra al máximo, en 360 px](img/boceto-aviso-ia-3.jpg)
+
+## Lo que han dicho
+
+| Qué | Quién | Qué se ha hecho |
+|---|---|---|
+| **Importante.** Quién es Juan, y quién lee lo que no son meditaciones | Sesento y Nuevo | «Quién lo lee antes» |
+| **Importante.** Con la letra al máximo, el aviso llenaba media pantalla | Sesento | Una sola línea que se toca: 105 px de 760 |
+| «Cómo la usamos» no se entendía y llamaba demasiado | Sesento | «Saber más», del color del texto |
+| «Una persona responde» y «No queremos retenerte» confundían | Sesento y Nuevo | Fuera |
+| La flecha de volver va sola | Sesento | «Volver», también al final |
+| El aviso iba pegado a los botones del Rosario | Experiencio | 18 px |
+
+**No están de acuerdo** en «Una máquina no reza ni ha sufrido»: a Sesento es lo que más confianza le da; a Nuevo le chirría. Se queda, porque gana la mayor.
+
+Experiencio: adelante, con esos cambios. Contraste de 5,6 o más; se toca una zona de 54 px. Son simulaciones, no personas de la familia.
+
+## Antes de publicar
+
+- **Las meditaciones de diciembre:** no consta que se leyeran antes, y se pueden releer. Mientras estén, «Juan lee las meditaciones antes de publicarlas» no es verdad para ellas. Se retiran, o Juan las lee.
+- **Las peticiones del Rosario:** no consta quién las leyó. La página no lo dice; falta que Juan lo confirme.
+- **«Un sacerdote»:** aprobó las novenas y los dibujos el 25 de diciembre. Juan decide si se le menciona. Desde el 26 de diciembre no revisa textos.
+- Privadio confirma «Lo que escribes no va a ninguna inteligencia artificial». Textio, lo que se dice de la encíclica (n. 105 y 114).
+
+## Casos que hay que resolver al construir (Experiencio, leídos en el código, sin probar)
+
+- **El más serio:** al orar, `abrirCapa()` deja inerte todo menos la oración. La página saldría sin responder: hay que quitarle `inert` al abrirla y devolverlo al cerrarla.
+- **Volver:** `dialog.sheet`; «atrás» cierra solo la página. No redibujar el paso: siguen cuentas, vela, desplazamiento y lo escrito, y el foco vuelve al aviso.
+- **Voz:** «Escuchar» se para al abrir la página.
+- **Meditación:** el aviso solo si `med.ia`; el texto fijo no lo lleva.
+- **«Cerrar el día»** usa `med.noche`: si lo hizo la IA, necesita su aviso.
+- **Rosario a una hora** (`horaInicio`) y **Rosario viviente** (`rosRezar`) van por otro camino. En el primero, leer la página no quita la presencia.
+- **Novena en La capilla:** ponerlo en `nvDiaContenido`, que comparten las dos.
+- **Lector de pantalla:** un solo botón, antes del texto; al abrir la página, el foco en el título.
+- **Para que no se olvide:** una prueba que falle si un texto hecho con IA se enseña sin su aviso.
