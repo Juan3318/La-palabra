@@ -12,19 +12,28 @@
 
 1. En «Más», debajo de «Mis eventos», una fila: «¿Cuándo es mi santo?».
 2. Se escribe un nombre. Valen sin acentos y los familiares (Paco, Pepe, Lola).
-3. **Un santo:** nombre, día, una línea sobre quién fue y dos botones: «Guardar en Mis eventos» y «Ponerlo en el calendario del móvil». Debajo, «¿Lo celebras otro día? Poner yo la fecha».
-4. **Varios:** sale primero el más celebrado y se elige. «Ver otros» enseña el resto.
-5. **Ninguno:** «No tenemos ese nombre todavía», con «Usar el 1 de noviembre», «Poner yo la fecha» y «Buscarlo en internet», que avisa de que sale de la app.
-6. **Calendario del móvil:** se elige Google Calendar o el del iPhone. El mismo botón estaría en cada fecha de «Mis eventos», también en cumpleaños y aniversarios.
-
-«Guardar en Mis eventos» abre el formulario de siempre ya relleno, para poner de quién es.
+3. **Un santo:** nombre, día, una línea sobre quién fue y dos botones: «Guardar en Mis eventos» y «Lo celebra otro día».
+4. **Varios:** sale primero el más celebrado, y lo dice. «Ver más» enseña el resto.
+5. **Ninguno:** «Ese nombre no está en nuestra lista», con «Poner yo la fecha», «Usar el 1 de noviembre» y «Buscarlo en Google».
+6. **Guardado:** el botón guarda de verdad, con el nombre buscado, y lo confirma. Desde ahí se puede cambiar el nombre o ponerlo también en el calendario del móvil.
+7. **Calendario del móvil:** dice qué se guarda y quién lo verá, y se elige Google Calendar o el del iPhone.
 
 ## Datos
 
-- La lista va dentro de la app: funciona sin conexión y nadie sabe qué se busca. Lo que no se encuentra **no se guarda ni se envía**.
+- La lista va dentro de la app: funciona sin conexión y nadie sabe qué se busca. Lo que no se encuentra **no se guarda ni se envía**, tampoco a las estadísticas.
 - «Mis eventos» sigue solo en el móvil.
-- Al calendario del móvil pasan el nombre y el día, y solo si se toca el botón. Con Google Calendar llegan a la cuenta de Google de esa persona.
-- «Buscarlo en internet» envía el nombre al buscador, y solo si se toca.
+- Al calendario pasan **solo el nombre y el día**, nunca la dedicatoria, y solo si se toca el botón. Quedan en la cuenta de Google o en el iPhone (y en iCloud, si se usa) hasta que la persona los borre allí.
+- «Buscarlo en Google» envía el nombre a Google, y lo dice antes.
+- **A la vez que la función** se cambia la frase de privacidad en `index.html` y `privacidad/index.html`: «Se queda en tu móvil, salvo que lo compartas, lo pongas en tu calendario o lo busques en internet».
+- Se empieza solo por los santos. Cumpleaños y bodas pueden venir después. Los fallecimientos los decide Juan: el aviso podría salir en la pantalla bloqueada o en un calendario compartido.
+
+## Qué cambió tras la revisión (Sesento, Ventio, Nuevo, Tormento, Paz y Privadio)
+
+- Fuera «Te avisará cada año, aunque no abras la app»: no está comprobado.
+- «Guardar» abría un formulario; ahora guarda y lo confirma.
+- «Poner yo la fecha» era un enlace pequeño; ahora es un botón, y el principal cuando no hay santo.
+- Se dice qué sale del móvil, adónde va y que hay que borrarlo también allí.
+- No recogido: preguntar al guardar «¿Le llamas hoy?». Ese día no suele ser su santo; el botón para felicitar ya sale en la portada cuando llega.
 
 ## La lista corta
 
@@ -32,7 +41,7 @@
 
 ## Sin comprobar
 
-- Que el botón de Google Calendar deje la fecha para todos los años, y si avisa: depende de cómo tenga cada uno su calendario. Hasta probarlo, la frase «Te avisará cada año» no es segura.
+- Que el botón de Google Calendar deje la fecha para todos los años, y si avisa: depende de cómo tenga cada uno su calendario. Hasta probarlo, la app no lo promete.
 - Que el iPhone abra el archivo de calendario desde la app instalada.
 
 ## Descartado
