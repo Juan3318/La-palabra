@@ -39,6 +39,7 @@ const MISTERIOS = {
   ],
 };
 
+const SENAL_CRUZ = 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.';
 const ORACIONES = {
   padrenuestro: 'Padre nuestro, que estás en el cielo, santificado sea tu nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo. Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.',
   avemaria: 'Dios te salve, María, llena eres de gracia, el Señor es contigo. Bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.',
@@ -188,6 +189,13 @@ function rosarioComienzo(t) {
   });
 }
 
+// El botón de abajo, siempre a la vista. «Terminar» y «Volver a Hoy» caen en el mismo sitio: durante un momento no responde,
+// para que un toque doble no cierre la despedida sin haberla leído.
+function botonFijo(sig, texto, alTocar) {
+  sig.textContent = texto; sig.hidden = false; orar.alSeguir = alTocar;
+  sig.disabled = true; setTimeout(() => { sig.disabled = false; }, 600);
+}
+
 /* Lo llama paso() de orar.js para los pasos del Rosario. Con R.hora, el Rosario a una hora (capilla-hora.js) */
 function pasoRosario(p, c, sig, alt) {
   const R = orar.rosario, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
@@ -261,11 +269,15 @@ function pasoRosario(p, c, sig, alt) {
     $('#ovPaso').textContent = 'Salve';
     sig.classList.remove('rs-saltar');
     t('p', 'rs-salve', ORACIONES.salve);
-    t('p', 'ov-mute izq', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+    if (R.hora) t('p', 'ov-mute izq', SENAL_CRUZ);   // en el Rosario personal va en la despedida, para no decirla dos veces (T85)
     const bs = t('div', 'ov-btns'), faltan = !orar.pasos.includes('r-letanias');
     if (faltan) {
       const l = elx('button', 'ov-prim', 'Continuar con las letanías');
       l.addEventListener('click', () => { orar.pasos.push('r-letanias'); paso(orar.i + 1); }); bs.append(l);
+    }
+    if (!R.hora) {   // «Terminar», siempre a la vista: antes había que bajar a buscarlo (T85)
+      if (!faltan) bs.remove();
+      sig.classList.toggle('rs-saltar', faltan); botonFijo(sig, 'Terminar', terminarRosario); return;
     }
     const a = elx('button', faltan ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', terminarRosario); bs.append(a);
     sig.hidden = true;
@@ -301,14 +313,27 @@ function pasoRosario(p, c, sig, alt) {
   } else if (p === 'r-fin') {
     $('#ovPaso').textContent = '';
     if (R.hora) { horaFin(t, sig); return; }
-    const f = t('div', 'rs-fin');
-    f.append(elx('div', 'rs-fin-i', '🕯️'), elx('h2', null, 'Tu Rosario está rezado'), elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
-    f.firstChild.setAttribute('aria-hidden', 'true');
+    const f = t('div', 'rs-fin rs-fin-yo');
+    f.append(elx('p', 'rs-fin-paz', SENAL_CRUZ), elx('h2', null, 'Tu Rosario está rezado'));
+    if (R.papa) f.append(elx('p', 'rs-fin-paz', 'Has rezado también por las intenciones del Papa.'));
+    f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
+    if (!R.papa) {   // se ofrece a todos aquí, sin pedirlo: el Rosario ya está rezado (T85, A112)
+      const b = elx('button', 'ov-sec rs-papa-b', 'Rezar por las intenciones del Papa'); b.type = 'button';
+      b.addEventListener('click', () => { orar.pasos[orar.i] = 'r-papa'; paso(orar.i); });
+      f.append(b, elx('p', 'ov-mute rs-papa-que', 'Un Padrenuestro, un Avemaría y un Gloria.'));
+    }
     const res = elx('div', 'rs-fin-res'); res.id = 'rsFinRes'; res.setAttribute('aria-live', 'polite'); f.append(res);
     pintarFinFamilia(res);
-    const bs = t('div', 'ov-btns'), v = elx('button', 'ov-prim', 'Volver a Hoy');
-    v.addEventListener('click', () => cerrarOrar()); bs.append(v);
-    sig.hidden = true;
+    botonFijo(sig, 'Volver a Hoy', () => cerrarOrar());
+  } else if (p === 'r-papa') {
+    $('#ovPaso').textContent = 'Santo Rosario';
+    t('h2', 'ov-preg rs-tit', 'Por las intenciones del Papa');
+    t('p', 'rs-salve rs-papa-int', intencionPapa(orar.iso));
+    t('p', 'rs-salve', 'Aquí cabe también lo que hoy llevas o agradeces.');
+    [['Padrenuestro', 'padrenuestro'], ['Avemaría', 'avemaria'], ['Gloria', 'gloria']].forEach(([nombre, k]) => {
+      t('h3', 'k rs-let-or', nombre); t('p', 'rs-salve', ORACIONES[k]);
+    });
+    botonFijo(sig, 'Terminar', () => { R.papa = true; orar.pasos[orar.i] = 'r-fin'; paso(orar.i); });
   }
 }
 
@@ -454,7 +479,7 @@ function pintarFinFamilia(e) {
     e.append(b); return;
   }
   if (r.velas) e.append(elx('p', null, `Tu vela ya está encendida en ${rsPlural(r.velas, 'petición', 'peticiones')} de la familia.`));
-  if (r.gracias) e.append(elx('p', null, `${r.velas ? 'Y tu' : 'Tu'} «🙌 ¡Gracias a Dios!», en ${rsPlural(r.gracias, 'acción de gracias', 'acciones de gracias')}.`));
+  if (r.gracias) e.append(elx('p', null, `${r.velas ? 'Y tu' : 'Tu'} «¡Gracias a Dios!», en ${rsPlural(r.gracias, 'acción de gracias', 'acciones de gracias')}.`));
   if (r.velas) e.append(elx('p', 'ov-mute', 'Quien lo pidió lo verá en su petición, como cualquier vela.'));
   if (!r.velas && !r.gracias) e.append(elx('p', 'ov-mute', 'Lo que elegiste ya no está en La capilla.'));
 }

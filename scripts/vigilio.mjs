@@ -48,6 +48,12 @@ export async function rondaHecha(repo, token, ahora = new Date(), traer = fetch)
   } catch (e) { console.log(`No se sabe si la ronda está hecha, así que se mira: ${e.message}`); return false; }
 }
 
+// Las intenciones del Papa se publican cada año (T85). En diciembre se mira si ya está la lista del año que viene; el resto, la de este.
+export function papaQueFalta(hoy, texto) {
+  const toca = Number(hoy.slice(0, 4)) + (hoy.slice(5, 7) === '12' ? 1 : 0);
+  return texto && !new RegExp(`^\\s*${toca}: \\[`, 'm').test(texto) ? toca : null;
+}
+
 // ---- El juicio, aparte de la red, para poder probarlo ----
 export function juzgar(d) {
   const graves = [], avisos = [];
@@ -64,6 +70,7 @@ export function juzgar(d) {
   if (!d.capilla) graves.push('La capilla no responde.');
   else if (d.capilla.copia !== true) avisos.push('La copia de seguridad no está al día.');
   for (const [que, n] of Object.entries(d.quedan)) if (n < AVISAR_CON) avisos.push(`${que}: ${n ? n === 1 ? 'solo las de hoy' : `quedan ${n} días, contando hoy` : 'no hay para hoy'}.`);
+  if (d.papa) avisos.push(`Faltan las intenciones del Papa de ${d.papa}: hay que añadirlas a js/intenciones-papa.js.`);
   return { graves, avisos };
 }
 
@@ -186,9 +193,10 @@ export async function mirar(sha) {
   const { chromium } = await import('playwright');
   const navegador = await chromium.launch(), hoy = hoyEnMadrid();
   try {
-    const [f, dia1, dia2, capilla] = await Promise.all([ficheros(sha), abrir(navegador, hoy, 'Hoy'), abrir(navegador, mas(hoy, 1), 'Mañana'),
-      pedir('api/salud').then(r => (r.ok ? r.json() : null), () => null)]);
-    return { ...f, dias: [dia1, dia2], capilla, quedan: await quedan(hoy, dia1.dias || []) };
+    const [f, dia1, dia2, capilla, papa] = await Promise.all([ficheros(sha), abrir(navegador, hoy, 'Hoy'), abrir(navegador, mas(hoy, 1), 'Mañana'),
+      pedir('api/salud').then(r => (r.ok ? r.json() : null), () => null),
+      pedir('js/intenciones-papa.js').then(r => (r.ok ? r.text() : null), () => null)]);
+    return { ...f, dias: [dia1, dia2], capilla, papa: papaQueFalta(hoy, papa), quedan: await quedan(hoy, dia1.dias || []) };
   } finally { await navegador.close(); }
 }
 
