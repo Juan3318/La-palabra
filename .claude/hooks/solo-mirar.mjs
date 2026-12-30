@@ -154,7 +154,11 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
       if (!ANTES.has(n)) break;
       if (n === 'xargs') p.push('$LO_QUE_LLEGUE');                     // xargs añade al final lo que recibe: no se sabe qué
       p.shift();
-      while (p[0]?.startsWith('-') || CON_VALOR[n]?.test(p[0] ?? '')) if (VALOR_APARTE[n]?.test(p.shift())) p.shift();
+      while (p[0]?.startsWith('-') || CON_VALOR[n]?.test(p[0] ?? '')) {
+        const opcion = p.shift(), llama = n === 'npx' && /^(?:-\w*c|--call)(?:=([\s\S]*))?$/.exec(opcion);
+        if (llama) { const m = dentroDe([llama[1] ?? '', ...p].join(' ').replaceAll('\0', '$')); if (m) return m; p = []; }   // npx -c "orden": lo que sigue es otra orden
+        else if (VALOR_APARTE[n]?.test(opcion)) p.shift();
+      }
     }
     if (!p.length) continue;
     const orden = path.basename(abre(p[0])).replace(/(?!^)@.*$/, ''), a = p.slice(1).map(abre), sueltas = p.slice(1).filter(x => !x.startsWith('-'));
@@ -171,7 +175,7 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
       }
     }
     const tras = re => { const i = p.findIndex(x => re.test(x)); return i < 0 ? undefined : p[i + 1] ?? ''; };
-    p = p.flatMap(x => /^--(target-directory|output|output-document|output-dir|directory|directory-prefix)=/.test(x) ? [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)] : orden === 'curl' && /^-o./.test(x) ? ['-o', x.slice(2)] : orden === 'wget' && /^-O./.test(x) ? ['-O', x.slice(2)] : [x]);   // el valor que sigue a una opción
+    p = p.flatMap(x => /^--(target-directory|output|output-document|output-dir|directory|directory-prefix)=/.test(x) ? [x.slice(0, x.indexOf('=')), x.slice(x.indexOf('=') + 1)] : orden === 'curl' && /^-[sSfLkgGvNJ46]*o./.test(x) ? ['-o', x.slice(x.indexOf('o') + 1)] : /^(cp|mv|ln|install)$/.test(orden) && /^-t./.test(x) ? ['-t', x.slice(2)] : orden === 'wget' && /^-O./.test(x) ? ['-O', x.slice(2)] : [x]);   // el valor que sigue a una opción
     if (ESCRIBEN[orden]) { const t = /^(cp|mv|ln|install)$/.test(orden) ? tras(/^(-t|--target-directory)$/) : undefined, m = revisa(t === undefined ? ESCRIBEN[orden](sueltas) : [t]); if (m) return m; }
     if (/^(sed|perl|gsed)$/.test(orden) && tiene(orden === 'perl' ? /^-\w*i/ : /^(-[a-zA-Z]*i|--in-place)/)) {
       const conGuion = tiene(/^(-\w*[ef]|--expression|--file)/), m = revisa(conGuion ? sueltas.slice(-1) : sueltas.length > 1 ? sueltas.slice(1) : ['.']); if (m) return m;

@@ -23,6 +23,7 @@ test('Bloqueo: quien revisa no puede cambiar la app ni publicar', async () => {
     '(cd /tmp/copia && npm test); git checkout main', '(cd /tmp/copia && npm test); rm -rf js', 'npx wrangler@latest deploy', 'npm exec wrangler deploy', 'npm exec -- wrangler deploy', 'npx wrangler d1 delete copias', 'npx wrangler d1 time-travel restore DB',
     'unzip x.zip', 'tar xzf x.tgz', 'cp -t js /tmp/x', 'sed -i s/a/b/ js/orar.js /tmp/x/orar.js', 'timeout -s KILL 5 rm sw.js', 'git fetch origin main:main', 'git diff --output=sw.js', 'echo "git push" | bash', "bash <<'FIN'\ngit push\nFIN", 'rm /tmp/$X/../../casa/sw.js',
     'npm exec --yes wrangler deploy', '[[ -f sw.js ]]&& rm sw.js', 'grep "[[" x | tee sw.js', '((cd js; ls); rm sw.js)', 'tar -C js -xf x.tar', 'cp --target-directory=js x', 'curl --output=sw.js https://ejemplo.es', 'curl -osw.js https://ejemplo.es', 'git diff --output sw.js',
+    'npx -c "wrangler deploy"', "npx --call='wrangler deploy'", 'npx --yes --call "rm sw.js"', 'npm exec -c "wrangler deploy"', 'cp -tjs /tmp/x', 'curl -sosw.js https://ejemplo.es',
   ]) expect(motivo(orden, en), orden).toBeTruthy();
 });
 
@@ -31,6 +32,7 @@ test('Bloqueo: quien revisa puede mirar, probar y trabajar en su copia', async (
   for (const orden of [
     'git diff origin/main...HEAD', 'git log --oneline -5 | head', 'git fetch --unshallow', 'git show HEAD:sw.js > /tmp/x/sw.js', 'git branch -a', 'git status', 'git stash list', 'git --no-pager log -1', 'git grep -n "git push" -- docs',
     'grep -rn "a > b" js', "grep -n 'rm sw.js; git push' README.md", 'ls js 2>/dev/null', 'node x.js 2>&1 | tail -5', 'cat < sw.js', 'echo "coste: $5 > 3"', '# git push\nls', 'awk \'$1 > 3\' data/x', 'test 3 -gt 2 && echo si',
+    'npx -c "playwright test"', 'npx playwright test -c otra.config.js', 'cp -t/tmp/x js/orar.js', 'curl -so/tmp/x/a https://ejemplo.es',
     'npx vitest run tests/worker/seguridad.test.js', 'npm run test:worker', 'npm ci', 'npm audit', 'npx playwright test -g novena', 'python3 -c "print(1)"', 'npx wrangler deploy --dry-run',
     'git clone -q . /tmp/copia && cd /tmp/copia && git checkout -q x && sed -i s/a/b/ sw.js && rm js/orar.js', 'git worktree add --detach /tmp/copia HEAD', 'D=$(mktemp -d); cp -r js "$D/js"; echo x > "$D/js/orar.js"',
     'S=/tmp/guiones; mkdir -p $S && cat > $S/a.js <<\'FIN\'\nrm sw.js\ngit push\nFIN\nnode $S/a.js', 'mkdir -p /tmp/x/y', 'rm -rf /tmp/x',
