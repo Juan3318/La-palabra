@@ -148,7 +148,8 @@
   <section class="cal" aria-label="Calendario">
     <div class="cal-head"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calTitle"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
     <div class="cal-grid" id="calGrid"></div>
-    <ul class="cal-colores hidden" id="calColores" aria-label="Qué significa cada color"></ul>
+    <p class="cal-colores-t hidden" id="calColoresT">El color de cada día en la misa</p>
+    <ul class="cal-colores hidden" id="calColores" aria-labelledby="calColoresT"></ul>
     <div class="cal-quick"><button class="btn" id="goToday">Hoy</button><button class="btn primary" id="goSunday">Próximo domingo</button></div>
     <p class="note hidden" id="sundayNote"></p>
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>

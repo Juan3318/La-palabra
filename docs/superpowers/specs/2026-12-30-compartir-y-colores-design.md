@@ -1,6 +1,8 @@
 # Compartir al terminar de orar, y colores del calendario
 
-**Estado (30 dic 2026): bocetos, sin aprobar por Juan y sin construir.** Los pidió Juan a partir de lo que contó una persona que usa la app. Vistos por las seis personas y por Experiencio, que da el visto bueno a los dos.
+**Estado (30 dic 2026): bocetos aprobados por Juan (A120 y A121) y construidos (T116 y T117). Sin publicar.** Los pidió Juan a partir de lo que contó una persona que usa la app. Pruebas en `tests/compartir-colores.spec.js`.
+
+Al construir cambió un detalle: de noche, el aro del día elegido es oscuro y no blanco, para que se vea sobre el fondo claro de esa casilla.
 
 ## 1. Compartir al terminar de orar
 
