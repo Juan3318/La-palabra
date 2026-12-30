@@ -1,6 +1,6 @@
 # Rezar en La capilla sin distracciones (T104)
 
-Estado: **tercer boceto. Sin aprobar: lo decide Juan en el panel, en «Decidir».** Juan autorizó dibujarlo el 30 de diciembre de 2026. No se construye hasta que lo apruebe.
+Estado: **aprobado por Juan el 30 de diciembre de 2026 (A114), también el cambio de la vela. Construido en la rama `jefe/t104-construir`, sin publicar.**
 
 ## Propuesta
 
@@ -27,7 +27,7 @@ No se guarda ni se enseña ningún dato nuevo. El rato sigue sin contarse en nin
 ![Letra al máximo en un móvil de 360×640](img/boceto-sin-distracciones-3.jpg)
 ![Letra al máximo: el final, el misterio y la novena](img/boceto-sin-distracciones-4.jpg)
 
-**Cambia un acuerdo:** el diseño del 19 de diciembre puso la vela por todas como enlace. Aquí es un botón y va antes del de volver. Lo decide Juan.
+**Cambia un acuerdo:** el diseño del 19 de diciembre puso la vela por todas como enlace. Aquí es un botón y va antes del de volver. Juan lo aprobó el 30 de diciembre (A114).
 
 ## Lo que vieron las seis personas en el primer boceto (30 dic 2026)
 
@@ -67,3 +67,15 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 - **Los dos botones del final,** con 24 px o más entre ellos: que nadie encienda la vela sin querer (Experiencio).
 - **Petición larga:** probar varias longitudes con la letra al máximo y comprobar que siempre se nota que sigue.
 - **Por mirar ya construido:** el final con la vela y la letra al máximo, la novena de noche, y la pantalla encendida en un móvil de verdad.
+
+## Cómo se ha construido (30 dic 2026)
+
+- `capRezar` y `capDejarDeRezar` (`js/capilla-peticiones.js`) quitan y devuelven la barra, ponen «‹ Salir» y piden que la pantalla no se apague. Las usan las tres pantallas; sustituyen a lo que el misterio tenía por su cuenta.
+- El rato está en `js/capilla-entrada.js`. Al salir se va siempre a la entrada (`capVolverA`), venga de donde venga.
+
+**Detalles que el boceto no decidía**, por si Juan quiere cambiarlos:
+
+- Si el botón queda más abajo de lo que se ve, una flecha «↓» dice que el texto sigue. No se toca ni la lee el lector de pantalla.
+- Con una sola intención, el botón dice «Encender una vela», no «por todas».
+- Si solo hay intenciones mías, al terminar pone «Por lo que has puesto en manos de Dios».
+- Al empezar a rezar se para la lectura en voz alta, porque su botón de parar está en la barra que se quita.

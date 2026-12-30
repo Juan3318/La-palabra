@@ -233,25 +233,9 @@ function rosDespuesDeUnirse(v) {
    La escena del misterio (su dibujo y su frase del Evangelio), las 12 cuentas que se iluminan al tocarlas
    y las intenciones alrededor. Al terminar se guarda; si falla, nada se pierde y se puede volver a intentar. */
 const ROS_CUENTAS = ['Padrenuestro', ...Array.from({ length: 10 }, (_, k) => `Avemaría ${k + 1} de 10`), 'Gloria'];
-let rosLuz = null;   // la pantalla no se apaga mientras se reza
-let rosHueco = null;   // la pantalla del misterio que se está rezando; vacía al terminar o salir
-const rosApagar = () => { try { rosLuz && rosLuz.release(); } catch {} rosLuz = null; };
-const rosSoltarLuz = () => { rosHueco = null; rosApagar(); };
-function rosPedirLuz() {
-  const h = rosHueco, sigue = () => h && h === rosHueco && h.isConnected && capNav.pantalla === 'misterio';
-  if (!sigue() || !navigator.wakeLock) return;
-  try {
-    navigator.wakeLock.request('screen').then(l => {
-      if (!sigue()) { l.release().catch(() => {}); return; }   // ya se ha salido
-      rosApagar(); rosLuz = l;
-    }).catch(() => {});
-  } catch {}
-}
-// El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar.
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rosPedirLuz(); });
 
 CAP_PANTALLAS.misterio = d => {
-  const cab = capSubCab('Tu misterio', () => { rosSoltarLuz(); capAtras(); });
+  const cab = capSubCab('Tu misterio');
   const hueco = capEl('div', { clase: 'ros', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   (async () => {
     let r = null;
@@ -272,7 +256,6 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
       capBoton('Volver al Rosario', () => rosSustituir('rosario', { id: v.id }), false));
     return;
   }
-  rosHueco = hueco; rosPedirLuz();
   // Lo dejó a medias hoy: se pregunta antes, como en el Rosario y la oración
   const medias = aMedias('viviente');
   if (desde === null && medias && medias.id === v.id && medias.numero === numero && Number.isInteger(medias.n) && medias.n > 0 && medias.n <= 12) {
@@ -283,6 +266,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
     h.focus({ preventScroll: true });
     return;
   }
+  capRezar(hueco);   // sin la barra, con «Salir» siempre arriba y la pantalla encendida (capilla-peticiones.js)
   let hechas = desde || 0;
   const texto = capEl('div', { clase: 'ros-texto', id: 'rosTexto', hidden: '' });
   const ver = capEl('button', { type: 'button', clase: 'btn link ros-ver', 'aria-expanded': 'false', 'aria-controls': 'rosTexto', texto: 'Ver el texto' });
@@ -313,7 +297,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
     let r = null;
     try { r = await api(`/api/rosarios/${v.id}/rezado`, { metodo: 'POST', cuerpo: { numero } }); } catch {}
     guardar.disabled = false;
-    if (r && r.estado === 200) { dejarAMedias('viviente'); rosSoltarLuz(); rosRezadoCierre(r.datos, hueco); return; }
+    if (r && r.estado === 200) { dejarAMedias('viviente'); capDejarDeRezar(); rosRezadoCierre(r.datos, hueco); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir(rosYaNo(r) ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
   });

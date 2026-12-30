@@ -137,6 +137,9 @@ CAP_PANTALLAS.portada = () => {
   // Huecos para lo que llega del servidor. «Deja aquí lo que traes» va siempre primero (Juan, 25 dic): nada sube por encima, tampoco con novedades.
   const medio = capEl('div', { clase: 'cap-medio' }), abajo = capEl('div', { clase: 'cap-abajo' }, puertas);
   const despedida = capDespedidaDelDia();
+  // Quien sale a medias de «Un rato por todos» no se va sin una palabra. Se escribe un momento después, para que el lector de pantalla la diga.
+  const ratoAMedias = capNav.ratoAMedias ? capEstado('', 'cap-estado cap-rato-amedias') : null;
+  if (ratoAMedias) { capNav.ratoAMedias = false; requestAnimationFrame(() => { ratoAMedias.textContent = 'Lo que has rezado ya está en manos de Dios.'; }); }
   const nodos = [
     capFondo(), capSello(),
     capEl('header', { clase: 'cap-umbral' },
@@ -144,6 +147,7 @@ CAP_PANTALLAS.portada = () => {
       capEl('p', { clase: 'cap-presencia', texto: 'Dios está contigo, también aquí.' }),
       capEl('h1', { id: 'capT', clase: 'sr', texto: 'La capilla', tabindex: '-1' }),
       frase),
+    ratoAMedias,
     cap.aviso ? capEstado(cap.aviso, cap.avisoBien ? 'cap-estado' : 'cap-estado cap-error') : null,
     // Como «Orar» en Hoy (Juan, 23 dic): una línea pequeña, una pregunta y tres botones iguales.
     capEl('section', { clase: 'cap-traes', 'aria-labelledby': 'capTraesT' },
@@ -296,44 +300,82 @@ function capCierreRato(n) {
   pie.replaceChildren(...capPieCierre(capNav.datos));
 }
 
-/* ---------- «Un rato por todos»: intenciones de una en una, con principio y fin ---------- */
-CAP_PANTALLAS.rato = d => {
+/* ---------- «Un rato por todos»: intenciones de una en una, con principio y fin ----------
+   Empieza y termina con la señal de la cruz. No hay cuenta atrás y nada avanza solo: el ritmo lo pone quien reza. */
+const CAP_CRUZ = 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.';
+function capRatoAlEmpezar(otros, mias) {
+  if (!otros) return 'Vamos a poner lo tuyo en manos de Dios.';
+  const por = `Vamos a rezar por ${capPlural(otros, 'intención', 'intenciones')} de la familia`;
+  return mias ? `${por}, y al final por ${mias === 1 ? 'la tuya' : 'las tuyas'}.` : `${por}. Lo que tú traes también cabe aquí.`;
+}
+function capRatoAlTerminar(otros, mias) {
+  if (!otros) return 'Por lo que has puesto en manos de Dios';
+  if (mias) return 'Por todas estas intenciones de la familia';
+  return `${otros === 1 ? 'Por esta intención' : 'Por todas estas intenciones'}, y por lo que tú traes`;
+}
+CAP_PANTALLAS.rato = () => {
   const hueco = capEl('div', { clase: 'cap-rato', 'aria-busy': 'true' }, capLampara(), capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   let pintadoEn = 0;
-  const pintar = (lista, paso) => {
-    hueco.removeAttribute('aria-busy'); pintadoEn = performance.now();
-    if (paso < lista.length) {
-      const it = lista[paso], deOtros = lista.filter(x => !x.mia).length;
-      hueco.replaceChildren(capLampara(),
-        capEl('p', { clase: 'cap-rato-paso', texto: it.mia ? 'Lo tuyo' : `${paso + 1} de ${deOtros}` }),
-        capEl('h2', { id: 'capRatoP', tabindex: '-1', clase: 'cap-rato-quien', texto: it.mia ? 'Lo pones en manos de Dios' : `Por lo que pide ${it.autor || 'alguien de la familia'}` }),
-        capEl('p', { clase: 'cap-rato-texto', texto: it.texto }),
-        capBoton('Amén · Siguiente', () => { if (performance.now() - pintadoEn > 400) pintar(lista, paso + 1); }, true, 'capAmen'),   // un doble toque no salta una intención
-        capEl('button', { type: 'button', clase: 'btn link', texto: 'Salir', on: capAPortada }));
-    } else {
-      const ids = lista.filter(x => !x.mia).map(x => x.id), aviso = capEl('p', { clase: 'cap-msg cap-error', role: 'status' });
-      hueco.replaceChildren(capLampara(),
-        capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }),
-        capEl('h2', { id: 'capRatoP', tabindex: '-1', clase: 'cap-rato-quien', texto: 'Padre nuestro, por todas estas intenciones de la familia' }),
-        capBoton('Amén · Volver a la capilla', () => { if (performance.now() - pintadoEn > 400) capAPortada(); }, true, 'capAmenFin'),
-        ids.length ? capEl('button', { type: 'button', clase: 'btn link', id: 'capVelaTodas', texto: 'Encender una vela por todas', on: async ev => {
-          const b = ev.currentTarget; if (b.getAttribute('aria-disabled') === 'true') return;
-          b.setAttribute('aria-disabled', 'true');
-          let r = null;
-          try { r = await api('/api/rato/velas', { metodo: 'POST', cuerpo: { ids } }); } catch {}
-          b.removeAttribute('aria-disabled');
-          if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capCierre('todas', ''); return; }
-          if (r && r.estado === 401) { capSesionCaducada(); return; }
-          aviso.textContent = 'No se ha podido encender. Inténtalo de nuevo.';   // junto al botón, no arriba
-        } }) : null, aviso);
+  capNav.ratoEmpezado = false;
+  const sinPrisa = f => () => { if (performance.now() - pintadoEn > 400) f(); };   // un doble toque no salta una intención
+  const titulo = (texto, clase = 'cap-rato-quien') => capEl('h2', { id: 'capRatoP', tabindex: '-1', clase, texto });
+  const nota = texto => capEl('p', { clase: 'cap-rato-nota', texto });
+  // El texto va en medio y los botones abajo; si no cabe, van detrás del texto, para que nadie pase sin leerlo entero.
+  // Mientras el último botón no se ve, una flecha abajo dice que el texto sigue: con la letra grande podría parecer que acaba ahí.
+  let mirando = null;
+  const escena = (textos, ...botones) => {
+    const sigue = capEl('span', { clase: 'cap-rato-sigue', 'aria-hidden': 'true', hidden: '', texto: '↓' });
+    hueco.replaceChildren(capLampara(), capEl('div', { clase: 'cap-rato-medio' }, ...textos), capEl('div', { clase: 'cap-rato-pie' }, ...botones), sigue);
+    if (mirando) mirando.disconnect();
+    if ('IntersectionObserver' in window) {
+      mirando = new IntersectionObserver(es => { sigue.hidden = es.at(-1).intersectionRatio >= .6; }, { threshold: .6 });
+      mirando.observe(botones.at(-1));
     }
+    pintadoEn = performance.now(); scrollTo(0, 0);
     requestAnimationFrame(() => { const t = $('#capRatoP'); if (t) t.focus({ preventScroll: true }); });
+  };
+  const empezar = lista => {
+    const mias = lista.filter(x => x.mia).length;
+    capRezar(hueco);
+    escena([titulo(CAP_CRUZ, 'cap-rato-texto'), nota(capRatoAlEmpezar(lista.length - mias, mias)), nota('Puedes parar cuando quieras.')],
+      capBoton('Empezar', sinPrisa(() => { capNav.ratoEmpezado = true; pintar(lista, 0); }), true, 'capRatoEmpezar'));
+  };
+  const pintar = (lista, paso) => {
+    if (paso === lista.length) { terminar(lista); return; }
+    const it = lista[paso], otros = lista.filter(x => !x.mia).length;
+    escena([capEl('p', { clase: 'cap-rato-paso', texto: it.mia ? 'Lo tuyo' : `${paso + 1} de ${otros}` }),
+      titulo(it.mia ? 'Lo pones en manos de Dios' : `Por lo que pide ${it.autor || 'alguien de la familia'}`),
+      capEl('p', { clase: 'cap-rato-texto', texto: it.texto }),
+      nota(it.mia ? 'Déjalo aquí un momento. No lo llevas solo.' : 'Reza un momento en silencio.')],
+      capBoton('Amén · Siguiente', sinPrisa(() => pintar(lista, paso + 1)), true, 'capAmen'));
+  };
+  const terminar = lista => {
+    const ids = lista.filter(x => !x.mia).map(x => x.id), una = ids.length === 1;
+    const aviso = capEl('p', { clase: 'cap-msg cap-error', role: 'status' });
+    const vela = capBoton(una ? 'Encender una vela' : 'Encender una vela por todas', async () => {
+      if (vela.getAttribute('aria-disabled') === 'true') return;
+      vela.setAttribute('aria-disabled', 'true'); aviso.textContent = '';
+      let r = null;
+      try { r = await api('/api/rato/velas', { metodo: 'POST', cuerpo: { ids } }); } catch {}
+      vela.removeAttribute('aria-disabled');
+      if (!vela.isConnected) return;   // se ha salido mientras se encendía: no se cambia la pantalla en la que esté
+      if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capNav.ratoEmpezado = false; capCierre('todas', ''); return; }
+      if (r && r.estado === 401) { capSesionCaducada(); return; }
+      aviso.textContent = 'No se ha podido encender. Inténtalo de nuevo.';   // junto al botón, no arriba
+    }, false, 'capVelaTodas');
+    // La vela va antes del Amén, para que lo último sea el Amén (Juan, 30 dic 2026, A114)
+    escena([capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }), titulo(capRatoAlTerminar(ids.length, lista.length - ids.length)),
+      capEl('p', { clase: 'cap-rato-oracion', texto: ORACIONES.padrenuestro }), capEl('p', { clase: 'cap-rato-texto', texto: CAP_CRUZ })],
+      ...(ids.length ? [nota(una ? 'Si enciendes una vela, quien lo pidió verá tu nombre y sabrá que le acompañas.'
+        : 'Si enciendes una vela, quienes lo pidieron verán tu nombre y sabrán que los acompañas.'), vela, aviso] : []),
+      capBoton('Amén · Volver a la capilla', sinPrisa(() => { capNav.ratoEmpezado = false; capAPortada(); }), true, 'capAmenFin'));
   };
   const cargar = async () => {
     const r = await capTraer('/api/rato', hueco, cargar);
-    if (!r) return;
-    if (!r.intenciones.length) { hueco.removeAttribute('aria-busy'); hueco.replaceChildren(capLampara(), capEl('p', { clase: 'cap-vacio', texto: 'Ahora no hay intenciones que rezar. Puedes quedarte en silencio un momento.' }), capBoton('Volver a la capilla', capAPortada, false)); return; }
-    pintar(r.intenciones, 0);
+    if (!r || !hueco.isConnected) return;
+    hueco.removeAttribute('aria-busy');
+    if (!r.intenciones.length) { hueco.replaceChildren(capLampara(), capEl('p', { clase: 'cap-vacio', texto: 'Ahora no hay intenciones que rezar. Puedes quedarte en silencio un momento.' }), capBoton('Volver a la capilla', capAPortada, false)); return; }
+    empezar(r.intenciones);
   };
   cargar();
   return [capSubCab('Un rato por todos'), capMsg(), hueco];

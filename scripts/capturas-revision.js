@@ -144,7 +144,7 @@ const HORA = process.argv[3] || '2026-12-06T10:00';
       await ir('http://app.local/?capilla=1'); await p.evaluate(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
       await ir('http://app.local/?capilla=1'); await p.locator('#rindex button').first().waitFor({ timeout: 30000 });
       await p.click('#navCapilla'); await p.locator('.cap-puerta').first().waitFor(); await p.locator('.cap-acompana').waitFor(); await foto('24-capilla-portada', true);
-      await p.evaluate(() => capIr('rato')); await p.locator('.cap-rato-texto').waitFor(); await foto('24b-rato');
+      await p.evaluate(() => capIr('rato')); await p.locator('#capRatoEmpezar').waitFor(); await foto('24b-rato');
       await p.getByRole('button', { name: 'Salir' }).click(); await p.getByRole('button', { name: 'Encender una vela' }).click(); await p.locator('.cap-cierre').waitFor(); await foto('24c-cierre-vela');
       await p.getByRole('button', { name: 'Volver a la capilla' }).click(); await p.locator('.cap-puerta').first().waitFor();
       await p.locator('.cap-puerta').first().click(); await p.locator('.cap-tarjeta').first().waitFor(); await foto('25-peticiones', true);

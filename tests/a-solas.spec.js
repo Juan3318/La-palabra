@@ -198,7 +198,7 @@ test.describe('A solas con Él · el recorrido', () => {
     await page.click('#capSolas'); await llegar(page, 'En paz');
     await expect(page.locator('.as-btns button')).toHaveText(['Volver a mi día, en paz', 'Orar con el Evangelio de hoy', 'Rezar un rato por todos']);
     await boton(page, 'Rezar un rato por todos').click();
-    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#capilla .cap-rato')).toContainText('Por lo que pide Luis');
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#capilla .cap-rato')).toContainText('Vamos a rezar por 1 intención de la familia.');
     await page.goBack(); await expect(page.locator('#capSolas')).toBeVisible();
     expect(errores).toEqual([]);
   });

@@ -26,6 +26,12 @@ function capSustituir(pantalla, datos = {}, aviso = '') {
 function capVolverA(s) {
   capVelaEnviar();
   if (capNav.alLlegar && s && s.capilla) { const sigue = capNav.alLlegar; capNav.alLlegar = null; capNav.n = s.n || 0; sigue(); return; }   // tras enviar (capTrasEnviar)
+  // «Un rato por todos» sale siempre a la entrada, también si se llegó desde «Ya no lo llevas solo», que invitaría otra vez al rato
+  if (capNav.pantalla === 'rato') {
+    if (capNav.ratoEmpezado) { capNav.ratoEmpezado = false; capNav.ratoAMedias = true; }   // lo dice la entrada, una vez
+    capNav.aEntrada = true;
+    if (s.n) { capNav.n = s.n; capNav.pantalla = 'cierre'; history.go(-s.n); return; }
+  }
   if (capNav.siguiente && s && s.capilla) {
     const { pantalla, datos, aviso } = capNav.siguiente; capNav.siguiente = null;
     s = { ...s, pantalla, datos };
@@ -88,10 +94,44 @@ function capDecir(texto, error = false) {
 // Un aviso de error se tiene que ver: si queda fuera de la pantalla o debajo de la barra, se trae al centro.
 // En los formularios largos no hace falta: el aviso va en el pie fijo, junto al botón que ha fallado.
 function capALaVista(m) {
+  const fija = document.querySelector('.cap-salir'), techo = fija ? fija.getBoundingClientRect().bottom : 0;   // «Salir», mientras se reza
   const r = m.getBoundingClientRect(), barra = document.querySelector('.tabbar');
   const suelo = barra && barra.offsetHeight ? barra.getBoundingClientRect().top : innerHeight;
-  if (r.top < 0 || r.bottom > suelo) m.scrollIntoView({ block: 'center' });
+  if (r.top < techo || r.bottom > suelo) m.scrollIntoView({ block: 'center' });
 }
+
+/* ---------- rezar sin distracciones (T104) ----------
+   Mientras se reza («Un rato por todos», el misterio y el día de la novena) se quita la barra de abajo, «Salir» queda fijo arriba
+   y la pantalla no se apaga. Se llama cuando ya hay algo que rezar: cargando, vacío o con error, la barra sigue. */
+let capRezo = null;   // lo que se está rezando; vacío al terminar o salir
+let capLuz = null;
+const capApagarLuz = () => { const l = capLuz; capLuz = null; try { l?.release()?.catch?.(() => {}); } catch {} };
+function capRezar(hueco) {
+  if (capRezo === hueco || !hueco.isConnected) return;
+  capRezo = hueco;
+  pararVoz();   // su botón de parar está en la barra que se quita
+  document.body.classList.add('cap-rezando');
+  $('#capIn .cap-sub').before(capEl('div', { clase: 'cap-salir' },
+    capEl('button', { type: 'button', on: capAtras }, capEl('span', { 'aria-hidden': 'true', texto: '‹ ' }), 'Salir')));
+  capPedirLuz();
+}
+function capDejarDeRezar() {
+  capRezo = null; capApagarLuz();
+  document.body.classList.remove('cap-rezando');
+  $('#capIn .cap-salir')?.remove();
+}
+function capPedirLuz() {
+  const h = capRezo, sigue = () => h && h === capRezo && h.isConnected;
+  if (!sigue() || !navigator.wakeLock) return;
+  try {
+    navigator.wakeLock.request('screen').then(l => {
+      if (!sigue()) { l.release().catch(() => {}); return; }   // ya se ha salido
+      capApagarLuz(); capLuz = l;
+    }).catch(() => {});
+  } catch {}
+}
+// El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') capPedirLuz(); });
 
 // Pide algo al servidor y pinta lo que toque si falla. Devuelve los datos o null.
 async function capTraer(ruta, hueco, reintentar) {
@@ -119,8 +159,6 @@ function capSesionCaducada() {
 /* ---------- vista de miembro: elige la pantalla ---------- */
 const CAP_PANTALLAS = {};
 function vistaMiembro() {
-  // Fuera de la pantalla de rezar, la pantalla del móvil ya puede apagarse (capilla-rosario.js).
-  if (capNav.pantalla !== 'misterio' && typeof rosSoltarLuz === 'function') rosSoltarLuz();
   const f = CAP_PANTALLAS[capNav.pantalla] || CAP_PANTALLAS.portada;
   const nodos = f(capNav.datos);
   // Un aviso que deja la pantalla anterior («Compartido con…», «Grupo guardado.») se dice aquí.
