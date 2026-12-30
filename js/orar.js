@@ -494,7 +494,6 @@ function tarjetaAlegria(c) {
 /* ---------- compartir al terminar de orar (T116, boceto aprobado por Juan, 30 dic 2026) ----------
    Ningún mensaje lleva la dirección de la app (Juan, 27 dic). */
 const REGALO = 'Hoy he rezado con esta palabra. Te la regalo.';
-const enlaceWa = texto => 'https://wa.me/?text=' + encodeURIComponent(texto);
 const textoFrase = med => `«${med.frase}» (${med.cita})\n\n${REGALO}`;
 // La dedicatoria va al principio: al final de un texto largo, WhatsApp la esconde detrás de «Leer más»
 function textoEvangelio(iso, ev) {

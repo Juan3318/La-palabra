@@ -63,7 +63,7 @@ function capBotonWhatsApp(nombre, texto) {
   const svg = $('#optWa svg'); if (svg) icono.append(svg.cloneNode(true));
   const b = capEl('button', { type: 'button', clase: 'cap-wa', 'aria-label': `Decírselo a ${nombre} por WhatsApp` },
     icono, capEl('span', { texto: `Decírselo a ${nombre}` }));
-  b.addEventListener('click', () => { contar('capilla-whatsapp'); window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); });
+  b.addEventListener('click', () => { contar('capilla-whatsapp'); window.open(enlaceWa(texto), '_blank', 'noopener'); });
   return b;
 }
 // Textos de 7.6: dicen a qué se responde y de qué día, pero nunca copian lo que escribió la otra persona
