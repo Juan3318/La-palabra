@@ -1,12 +1,18 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio, Fidelio, Sesento, Ventio y Tormento (29 dic 2026). Faltan Nuevo, Paz y Experiencio. Después va a «Decidir», en el panel.
+Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio y las seis personas (29 y 30 dic 2026). Falta Experiencio, y que Textio lea tres frases nuevas. Después va a «Decidir», en el panel.
 
 ## Qué pidió Juan (29 dic 2026)
 
 Al terminar el Rosario, la app mira en qué mes estamos, dice la intención del Papa de ese mes y se reza un Padrenuestro, un Avemaría y un Gloria.
 
-![Boceto](img/boceto-intenciones-papa.jpg)
+Segundo boceto, del 30 de diciembre, con lo que dijeron Ventio y Tormento:
+
+![Segundo boceto](img/boceto-intenciones-papa-2.jpg)
+
+El primero, con la despedida:
+
+![Primer boceto](img/boceto-intenciones-papa.jpg)
 
 ## Propuesta
 
@@ -55,7 +61,7 @@ Títulos de 2027, de la [Conferencia Episcopal](https://www.conferenciaepiscopal
 
 ### Segunda mirada: Ventio y Tormento (29 dic 2026, noche)
 
-Ninguno ve nada grave. Ventio lo rezaría casi siempre. **Está sin pasar al dibujo.**
+Ninguno ve nada grave. Ventio lo rezaría casi siempre. Está en el segundo boceto, menos la frase de Ventio, que espera a Textio.
 
 | Qué | Quién | Propuesta |
 |---|---|---|
@@ -66,7 +72,18 @@ Ninguno ve nada grave. Ventio lo rezaría casi siempre. **Está sin pasar al dib
 
 **No están de acuerdo** en la frase «Un Padrenuestro, un Avemaría y un Gloria.» dentro de la pantalla nueva: a Tormento le suena a lista de tarea y a Ventio le ayuda a decidir. Propuesta: decirla en el botón y quitarla de dentro.
 
-Falta por definir y dibujar: el final de la pantalla nueva, la versión de día, qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X termina con el Rosario contado como rezado, sin preguntas.
+### Tercera mirada: Nuevo y Paz (30 dic 2026)
+
+Sobre el segundo boceto. Ninguno ve nada grave ni importante; los dos prefieren los botones con el mismo peso.
+
+| Qué (todo leve) | Quién | Propuesta |
+|---|---|---|
+| «Las intenciones del Papa» no se entiende hasta que se entra | Nuevo | Bajo el botón: «Lo que él nos pide rezar este mes. Un Padrenuestro, un Avemaría y un Gloria.» Hay que ver cuánto ocupa con la letra al máximo |
+| «El descubrimiento de la fuerza de la oración» se atraganta | Nuevo y Paz, como Ventio | Ya son tres: que Textio diga si vale «para que descubramos la fuerza de la oración» |
+| «Lo que tú llevas» suena a carga si se llega contenta | Paz | «Y por lo que tú llevas hoy, o agradeces.» Que la lean Tormento y Textio |
+| La despedida no recoge que se ha rezado con la Iglesia | Paz | Opcional: «Has rezado con la Iglesia por las intenciones del Papa.» Recomendación: no ponerla. Quien termina antes vería una despedida distinta |
+
+Falta por definir: qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X cierra sin preguntas, con el Rosario contado como rezado. Al volver no debe salir «Aquí sigue tu Rosario». Esta pantalla es siempre oscura, como el resto del Rosario: no hay versión de día.
 
 Dudas para un sacerdote, que no frenan el boceto: si decir «las intenciones del Papa» o «la persona e intenciones del Santo Padre», y qué decir si no hay Papa.
 
