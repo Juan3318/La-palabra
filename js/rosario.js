@@ -189,11 +189,13 @@ function rosarioComienzo(t) {
   });
 }
 
-// El botón de abajo, siempre a la vista. «Terminar» y «Volver a Hoy» caen en el mismo sitio: durante un momento no responde,
-// para que un toque doble no cierre la despedida sin haberla leído.
+// Al cambiar de pantalla, el botón nuevo puede caer justo donde se ha tocado: durante un momento no responde, para que un
+// toque doble en «Terminar» no se salte la despedida.
+const esperarToque = b => { b.disabled = true; setTimeout(() => { b.disabled = false; }, 600); };
+// El botón de abajo, siempre a la vista
 function botonFijo(sig, texto, alTocar) {
   sig.textContent = texto; sig.hidden = false; orar.alSeguir = alTocar;
-  sig.disabled = true; setTimeout(() => { sig.disabled = false; }, 600);
+  esperarToque(sig);
 }
 
 /* Lo llama paso() de orar.js para los pasos del Rosario. Con R.hora, el Rosario a una hora (capilla-hora.js) */
@@ -275,10 +277,9 @@ function pasoRosario(p, c, sig, alt) {
       const l = elx('button', 'ov-prim', 'Continuar con las letanías');
       l.addEventListener('click', () => { orar.pasos.push('r-letanias'); paso(orar.i + 1); }); bs.append(l);
     }
-    if (!R.hora) {   // «Terminar», siempre a la vista: antes había que bajar a buscarlo (T85)
-      if (!faltan) bs.remove();
-      sig.classList.toggle('rs-saltar', faltan); botonFijo(sig, 'Terminar', terminarRosario); return;
-    }
+    // Si es la última oración, «Terminar» está siempre a la vista: antes había que bajar a buscarlo (T85). Con las letanías por
+    // rezar se queda al final, junto a «Continuar con las letanías»: fijo, taparía que faltan (lo vio Sesento, 30 dic 2026).
+    if (!R.hora && !faltan) { bs.remove(); botonFijo(sig, 'Terminar', terminarRosario); return; }
     const a = elx('button', faltan ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', terminarRosario); bs.append(a);
     sig.hidden = true;
   } else if (p === 'r-letanias') {
@@ -314,16 +315,18 @@ function pasoRosario(p, c, sig, alt) {
     $('#ovPaso').textContent = '';
     if (R.hora) { horaFin(t, sig); return; }
     const f = t('div', 'rs-fin rs-fin-yo');
-    f.append(elx('p', 'rs-fin-paz', SENAL_CRUZ), elx('h2', null, 'Tu Rosario está rezado'));
+    const cruz = elx('p', 'rs-fin-paz', SENAL_CRUZ), gesto = elx('small', null, 'Se hace la señal de la cruz'); cruz.append(gesto);
+    f.append(cruz, elx('h2', null, 'Tu Rosario está rezado'));
     if (R.papa) f.append(elx('p', 'rs-fin-paz', 'Has rezado también por las intenciones del Papa.'));
-    f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
+    f.append(elx('p', 'rs-fin-paz', `María lo lleva ${R.papa ? 'todo ' : ''}a su Hijo. Quédate en paz.`));
     if (!R.papa) {   // se ofrece a todos aquí, sin pedirlo: el Rosario ya está rezado (T85, A112)
       const b = elx('button', 'ov-sec rs-papa-b', 'Rezar por las intenciones del Papa'); b.type = 'button';
-      b.addEventListener('click', () => { orar.pasos[orar.i] = 'r-papa'; paso(orar.i); });
+      b.addEventListener('click', () => { orar.pasos[orar.i] = 'r-papa'; paso(orar.i); }); esperarToque(b);
       f.append(b, elx('p', 'ov-mute rs-papa-que', 'Un Padrenuestro, un Avemaría y un Gloria.'));
     }
     const res = elx('div', 'rs-fin-res'); res.id = 'rsFinRes'; res.setAttribute('aria-live', 'polite'); f.append(res);
     pintarFinFamilia(res);
+    if (c.scrollHeight > c.clientHeight) gesto.remove();   // con la letra grande, antes que esto se ve el botón
     botonFijo(sig, 'Volver a Hoy', () => cerrarOrar());
   } else if (p === 'r-papa') {
     $('#ovPaso').textContent = 'Santo Rosario';
@@ -333,7 +336,8 @@ function pasoRosario(p, c, sig, alt) {
     [['Padrenuestro', 'padrenuestro'], ['Avemaría', 'avemaria'], ['Gloria', 'gloria']].forEach(([nombre, k]) => {
       t('h3', 'k rs-let-or', nombre); t('p', 'rs-salve', ORACIONES[k]);
     });
-    botonFijo(sig, 'Terminar', () => { R.papa = true; orar.pasos[orar.i] = 'r-fin'; paso(orar.i); });
+    botonFijo(sig, 'Terminar', () => { R.papa = true; orar.pasos[orar.i] = 'r-fin'; paso(orar.i);
+      $('#ovLive').textContent = 'Has rezado también por las intenciones del Papa.'; });   // quien no ve la pantalla también sabe que ha contado
   }
 }
 

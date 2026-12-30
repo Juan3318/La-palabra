@@ -1,6 +1,21 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **sin aprobar. Lo decide Juan en el panel, en «Decidir».** Lo han mirado las seis personas, Textio y Experiencio (29 y 30 dic 2026). El cuarto boceto, el que se propone, lo han visto Sesento y Fidelio: los dos dicen «adelante».
+Estado: **aprobado por Juan el 30 de diciembre de 2026 (A112) y construido, sin publicar.** Lo han mirado las seis personas, Textio y Experiencio (29 y 30 dic 2026). El cuarto boceto, el que se propone, lo han visto Sesento y Fidelio: los dos dicen «adelante».
+
+## Lo construido (30 dic 2026)
+
+Como en el cuarto boceto. Lo han mirado Versiono, Textio, Sesento y Fidelio. Sin nada grave. Lo que cambia respecto a los bocetos, y por qué:
+
+| Qué | Quién | Qué se ha hecho |
+|---|---|---|
+| Si la Salve va primero, con «Terminar» fijo no se veía que faltaban las letanías | Sesento y Versiono | En ese orden, los dos botones siguen al final de la Salve, como hoy. «Terminar» queda fijo solo en la última Salve y en la pantalla del Papa |
+| Un toque doble en «Terminar» podía saltarse la despedida o abrir lo del Papa sin querer | Versiono | Los botones nuevos no responden durante algo más de medio segundo |
+| Con lector de pantalla no se oía que lo del Papa ha contado | Versiono | Se anuncia al volver |
+| «Lo lleva», después de rezar dos cosas | Textio y Fidelio | A la vuelta: «María lo lleva todo a su Hijo. Quédate en paz.» |
+| Abril y mayo suenan a folleto | Textio | «por el arte, un don que nos hace más humanos» y «para que todos tengan oportunidades de trabajo». No son el título literal. Del texto completo se ha leído un resumen, no el original |
+| La señal de la cruz pasa por un texto más | Fidelio | Debajo, «Se hace la señal de la cruz», cuando cabe |
+
+Sin tocar: en las letanías, si van las últimas, hay que bajar para ver «Terminar», como hoy (Sesento, leve). Septiembre, «una conversión ecológica integral», se queda literal; Textio propone mirarlo antes de septiembre.
 
 ## Cuarto boceto: lo que se propone (30 dic 2026)
 
@@ -25,7 +40,7 @@ Leve, para cuando se construya:
 - Quitar el dibujo 🙌 junto a la despedida (Fidelio).
 - Mirar ya construido qué se ve al bajar y la pantalla del Papa con la letra al máximo (Sesento).
 
-**Sin hacer: cotejar los doce títulos** con la página de la Conferencia Episcopal. El 30 de diciembre se intentó y la página no se pudo abrir desde aquí. Es obligatorio antes de publicar.
+**Cotejados los doce títulos** el 30 de diciembre de 2026 con la página de la Conferencia Episcopal, que esta vez sí se abrió. Los doce coinciden con la tabla de abajo.
 
 ## Tercer boceto (30 dic 2026)
 
@@ -54,7 +69,6 @@ Regla para los demás meses: el título oficial, salvo que se atragante al leerl
 
 ### Lo que queda por mirar
 
-- Los doce títulos siguen sin cotejar con la página de la Conferencia Episcopal.
 - Para un sacerdote, sin frenar el boceto: si importa que en la misma oración se ponga lo propio cuando se busca la indulgencia.
 
 ### Las opciones para Juan
@@ -93,7 +107,7 @@ El Rosario cuenta como rezado igual que ahora, al terminar el quinto misterio.
 - Si falta la lista del año: «Rezamos por las intenciones que el Papa confía a la Iglesia.»
 - Las tres oraciones son las que ya usa la app (`ORACIONES`, `js/rosario.js`).
 
-Títulos de 2027, de la [Conferencia Episcopal](https://www.conferenciaepiscopal.es/papa-intenciones-de-oracion-2027/). **Hay que cotejarlos uno a uno con la página antes de publicar:** Textio no pudo abrirla.
+Títulos de 2027, de la [Conferencia Episcopal](https://www.conferenciaepiscopal.es/papa-intenciones-de-oracion-2027/). Cotejados el 30 de diciembre de 2026.
 
 | Mes | Por… |
 |---|---|
