@@ -55,7 +55,8 @@ export async function vistaDe(env, r, p, yo) {
   }
   const abierto = !r.cerrado_en;
   const v = {
-    id: r.id, peticion_id: r.peticion_id, autor: p.anonima ? null : p.autor_nombre, mio, propia,
+    // En reposo solo la ve su autor: a los demás no se les dice adónde ir, que encontrarían «ya no está».
+    id: r.id, peticion_id: p.reposo && !propia ? null : r.peticion_id, autor: p.anonima ? null : p.autor_nombre, mio, propia,
     misterios: r.n_misterios, serie: r.serie, cierre_en: r.cierre_en, abierto, completo: rezados.length === r.n_misterios,
     rezados, unidos: { nombres: otros.slice(0, 3), mas: Math.max(0, otros.length - 3), ...(otros.length > 3 ? { todos: otros } : {}) }, unido: us.some(u => u.usuario_id === yo),
     mis, intenciones,

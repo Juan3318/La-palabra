@@ -32,6 +32,17 @@ async function rezar(m, id) { const { mis } = (await ver(m, id)).datos; const r 
 const quitar = (m, id, mas) => pedir(m, 'DELETE', `/api/rosarios/${id}`, undefined, mas);
 const GRACIAS = 'Gracias por unirte al Rosario viviente, que termina aquí';
 
+describe('ya cerrado, volver a la petición', () => {
+  it('si la petición reposa, quien lo convocó no recibe adónde ir: solo quien pidió', async () => {
+    const { p, id } = await ofrecido([luis], [luis]); await quitar(bea, id);
+    for (const m of [ana, bea]) expect((await ver(m, id)).datos.peticion_id).toBe(p);
+    const antes = '2026-10-01T08:00:00.000Z';
+    await env.DB.batch([env.DB.prepare('UPDATE peticiones SET creada_en = ?, renovada_en = ? WHERE id = ?').bind(antes, antes, p), env.DB.prepare('UPDATE rosarios SET inicio_en = ?, cierre_en = ?, cerrado_en = ? WHERE id = ?').bind(antes, antes, antes, id)]);
+    expect((await pedir(ana, 'GET', `/api/peticiones/${p}`)).datos.reposo).toBe(true);
+    expect((await ver(bea, id)).datos.peticion_id).toBe(null); expect((await ver(ana, id)).datos.peticion_id).toBe(p);
+  });
+});
+
 describe('quién puede quitarlo', () => {
   it('solo quien lo convocó; para los demás, como si no existiera', async () => {
     const { id } = await ofrecido([luis, ana]);
