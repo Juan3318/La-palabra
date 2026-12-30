@@ -98,6 +98,8 @@ Cada respuesta de Juan en el panel pone en marcha una ronda del jefe de proyecto
 2. Una tarea no está hecha hasta que está probada, publicada, con su rama borrada y documentada.
 3. Cada lunes dice a Juan cuántas ramas quedan abiertas y de qué son.
 
+Además (Juan, 30 dic 2026, T108): **el panel se pone al día en cada paso de una publicación**, no al final. Al recibir el permiso, al empezar a publicar y cuando Vigilio la ha visto en la app.
+
 ## Sin tiempos muertos (regla de Juan, 27 dic 2026)
 
 Mientras queden tareas aprobadas en el plan, siempre hay una en marcha. Si una espera a Juan o a una publicación, se empieza la siguiente, en el orden aprobado. No cambia lo demás: nada se publica sin su visto bueno, y lo que no está aprobado no se construye.
