@@ -64,6 +64,19 @@ test.describe('compartir al terminar de orar', () => {
     await expect(page.locator('#home')).toBeVisible();
   });
 
+  for (const [ancho, alto, letra] of [[390, 844], [390, 664], [360, 640], [360, 640, '26']]) test(`un doble toque solo abre la hoja, no elige por nadie (${ancho}×${alto}${letra ? ', letra máxima' : ''})`, async ({ page, context }) => {
+    await context.route('https://wa.me/**', r => r.fulfill({ body: 'wa' }));
+    await abrir(page, { ancho, alto, letra }); await terminarDeOrar(page);
+    await boton(page).scrollIntoViewIfNeeded();
+    const b = await boton(page).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.click(x, y); await page.waitForTimeout(120); await page.mouse.click(x, y);
+    await page.waitForTimeout(600);
+    await expect(page.locator('#orarCompartir')).toBeVisible();
+    expect(context.pages()).toHaveLength(1);
+    await page.getByRole('button', { name: 'Ahora no' }).click();   // pasado ese momento, responde
+    await expect(page.locator('#orarCompartir')).toHaveCount(0);
+  });
+
   test('al elegir se abre WhatsApp aparte y la hoja se cierra', async ({ page, context }) => {
     await abrir(page); await context.route('https://wa.me/**', r => r.fulfill({ body: 'wa' }));
     await terminarDeOrar(page); await boton(page).click();
@@ -128,6 +141,21 @@ test.describe('los colores de la misa', () => {
     expect(b).toEqual(['rgb(255, 255, 255)', 'solid', 13]);
     await page.keyboard.press('Escape');
     await expect(page.locator('#pill i')).toHaveAttribute('data-lit', 'morado');
-    await expect(page.locator('.day i[data-lit]').first()).toBeVisible();
+  });
+
+  test('la tira de días y el camino llevan el color de cada día', async ({ page }) => {
+    await abrir(page);
+    const RGB = { verde: 'rgb(58, 122, 54)', morado: 'rgb(106, 63, 163)', rojo: 'rgb(208, 31, 31)', rosa: 'rgb(214, 86, 143)', azul: 'rgb(44, 108, 180)', blanco: 'rgb(255, 255, 255)' };
+    const tira = await page.evaluate(() => [...document.querySelectorAll('.day')].map(b => {
+      const dia = allDays().find(d => longDate(d.date) === b.getAttribute('aria-label').replace(', hoy', ''));
+      return [dia.masses[0].color, getComputedStyle(b.querySelector('i')).backgroundColor];
+    }));
+    expect(tira.length).toBeGreaterThan(3);
+    for (const [color, visto] of tira) expect(visto, color).toBe(RGB[color]);
+    const tramos = () => page.locator('.cm-t').evaluateAll(l => l.map(b => { b.style.setProperty('--p', 1); const i = b.querySelector('i'); return [i.dataset.lit, getComputedStyle(i).backgroundImage]; }));
+    const mira = async colores => { const t = await tramos(); expect(t.map(x => x[0])).toEqual(colores); for (const [c, fondo] of t) expect(fondo, c).toContain(RGB[c]); };
+    await mira(['morado', 'morado', 'rosa', 'morado']);
+    await page.evaluate(() => pintarCamino({ date: '2027-03-10' }));   // Cuaresma: aún no hay PDF, se pinta con una fecha de entonces
+    await mira(['morado', 'morado', 'morado', 'morado', 'rosa', 'morado', 'rojo']);
   });
 });

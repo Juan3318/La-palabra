@@ -522,6 +522,8 @@ function abrirQueCompartir() {
     opcion(iso === todayISO() ? 'El Evangelio de hoy' : `El Evangelio del ${d.getDate()} de ${MESES[d.getMonth()]}`, (ev.ref ? shortRef(ev.ref) + ', completo' : 'Completo'), textoEvangelio(iso, ev)),
     opcion(delEvangelio ? 'Solo una frase del Evangelio' : 'Solo una frase', `«${med.frase}» (${med.cita})`, textoFrase(med)), no);
   g.append(caja); g.addEventListener('close', () => g.remove());
+  // Un doble toque en el botón caía en la opción que se abre justo debajo del dedo: medio segundo sin atender toques (Versiono)
+  caja.style.pointerEvents = 'none'; setTimeout(() => { caja.style.pointerEvents = ''; }, 500);
   document.body.append(g); g.showModal();
 }
 
