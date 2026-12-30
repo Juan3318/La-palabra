@@ -57,7 +57,6 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
 | `santos.js` | Los nombres y santos de «¿Cuándo es mi santo?», y cómo se buscan. |
 | `santos-ui.js` | Pantallas del buscador de santos. |
-| `calendario.js` | Llevar un santo a Google Calendar o al calendario del iPhone. |
 | `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
 | `intenciones-ui.js` | La hoja «Mis intenciones», «Rezar ahora», su fila en el bloque «Orar» y la animación de gratitud. |
 | `intenciones-papa.js` | La intención del Papa de cada mes, que se ofrece al terminar el Rosario. La lista se añade cada año; en diciembre Vigilio avisa si falta. |

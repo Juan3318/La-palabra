@@ -1727,7 +1727,4 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 #santosQ::-webkit-search-cancel-button{display:none}   /* la hoja ya tiene su «×» para cerrar: dos juntas confunden */
 #santos .opt .santos-q{color:var(--ink)}
 .santos-espera{pointer-events:none}
-#calendario a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
-#calendario .opt .ev-fila-ir{margin-left:auto}
-#calendario .note{margin:0 0 14px}
 #santosCampo{margin-top:12px}
