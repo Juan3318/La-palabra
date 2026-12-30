@@ -94,6 +94,16 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 | Si la vela fallaba, el aviso escondía el Amén | Tormento | La pantalla baja hasta que se ven los dos |
 | La flecha no hacía nada al tocarla | Sesento | Al tocarla, baja |
 
+**Cómo queda:** Versiono, en verde hasta 48e521b. Experiencio, en verde: se puede publicar. Textio, nada grave. Privadio y Segurio no la miran: no se guarda ni se enseña ningún dato nuevo, y no cambian la entrada, los permisos ni el servidor.
+
+**Pruebas:** la batería entera, con la 155 ya dentro, dio 824 bien y 1 mal. La que falló está arreglada y las 201 que tocan estas pantallas pasan. **Falta repetir la batería entera** al juntarla con lo que se publique antes.
+
+**Queda leve:** un doble toque muy rápido en «Rezado», con el botón pegado abajo, puede llevar a la entrada sin leer «Tu misterio está rezado». El misterio queda guardado (Versiono).
+
+![El rato, de principio a fin](img/sin-distracciones-construido-1.jpg)
+![Misterio y novena](img/sin-distracciones-construido-2.jpg)
+![Letra al máximo, en 360×640](img/sin-distracciones-construido-3.jpg)
+
 **Propuestas, sin aprobar:**
 
 - Decir también una frase al terminar el rato sin encender la vela; hoy solo se dice al salir a medias (Tormento).
