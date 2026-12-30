@@ -16,6 +16,10 @@ Como en el cuarto boceto. Lo han mirado Versiono, Textio, Sesento, Fidelio y Exp
 | Abril y mayo suenan a folleto | Textio | «por el arte, un don que nos hace más humanos» y «para que todos tengan oportunidades de trabajo». No son el título literal. Del texto completo se ha leído un resumen, no el original |
 | La señal de la cruz pasa por un texto más | Fidelio | Debajo, «Se hace la señal de la cruz», cuando cabe |
 
+Excepción: a 360×640 con la letra al máximo, si además la vela no ha llegado, hay que bajar para ver el botón del Papa. Experiencio y Versiono lo ven bien.
+
+Falta para publicar, detrás de la 156: traerla, poner el número (157), repetir las pruebas y que Versiono mire la unión. Con la 155 ya está junta y las 826 pruebas pasan. Por oír en un iPhone de verdad: que VoiceOver lea «Has rezado también…» y el aviso de la vela.
+
 Sin tocar: en las letanías, si van las últimas, hay que bajar para ver «Terminar», como hoy (Sesento, leve). Septiembre, «una conversión ecológica integral», se queda literal; Textio propone mirarlo antes de septiembre.
 
 ## Cuarto boceto: lo que se propone (30 dic 2026)
