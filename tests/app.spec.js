@@ -6833,6 +6833,29 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
   });
 
+  test('si lo quitan mientras escribes tu intención, se dice la verdad y lo escrito sigue a la vista', async ({ page }) => {
+    let resp;
+    await servidor(page, conRosario(UNIDA(), { 'PUT /api/rosarios/7/intencion': () => resp, 'POST /api/rosarios/7/otro': { estado: 404, datos: { error: 'no-existe' } } }));
+    await abrirRosarioViviente(page);
+    await page.getByRole('button', { name: 'Añadir mi intención' }).click(); await page.locator('#rosIntencion').fill('Por mi hermana');
+    for (const r of [{ estado: 404, datos: { error: 'no-existe' } }, { estado: 400, datos: { error: 'cerrado' } }]) {
+      resp = r; await page.getByRole('button', { name: 'Guardar mi intención' }).click();
+      await expect(page.locator('#capMsg')).toHaveText(/^Este Rosario ya ha terminado .*Puedes copiar lo escrito/); await expect(page.locator('#rosIntencion')).toHaveValue('Por mi hermana');
+    }
+    await page.evaluate(v => rosPintar(v, document.querySelector('#capT').parentElement, document.querySelector('.ros')), UNIDA({ rezados: [3], mis: [{ numero: 3, rezado: true, con: [], ya_rezado_por: null }] }));
+    await page.getByRole('button', { name: 'Rezar otro misterio' }).click(); await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado.');
+  });
+
+  test('quitarlo viniendo de la petición: «atrás» no la enseña dos veces', async ({ page }) => {
+    await servidor(page, conRosario(OFRECIDO(), { 'DELETE /api/rosarios/7': { estado: 204 } }));
+    await comoMiembro(page); await abrir(page, { ruta: '/?aviso=detalle%3A9', esperar: false });
+    await page.getByRole('button', { name: /Rosario de la familia/ }).click();
+    const n = await page.evaluate(() => capNav.n);
+    await page.getByRole('button', { name: 'Quitar este Rosario' }).click(); await page.getByRole('button', { name: 'Quitarlo' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('El Rosario ya no está en marcha. La petición sigue aquí.');
+    expect(await page.evaluate(() => [capNav.pantalla, capNav.n])).toEqual(['detalle', n - 1]);
+  });
+
   test('quitar un Rosario, a 360 px, de noche y con la letra al máximo: cabe todo', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 }); await page.emulateMedia({ colorScheme: 'dark' });
     await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));

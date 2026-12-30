@@ -585,7 +585,7 @@ async function abrirAdmin() {
   cargarAdmin();
 }
 async function darmeDeBaja() {
-  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido.', 'Darme de baja')) return;
+  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido. Si alguien reza contigo por lo que pides, sabrá que termina, sin decir por qué.', 'Darme de baja')) return;
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }

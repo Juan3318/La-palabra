@@ -12,15 +12,17 @@ import { cookieCaducada, leerSesion } from './sesion.js';
 // Quienes seguían su novena la conservan a solas. La usan «Darme de baja» y la administración.
 // Si algo de esto falla, la baja sigue adelante sin aviso: irse no puede depender de ello.
 // Devuelve null si no había a quién borrar.
-export async function borrarPersona(env, uid, extra = [], soloMiembro = false) {
+// «antes»: órdenes que van con el borrado, justo delante.
+export async function borrarPersona(env, uid, antes = [], soloMiembro = false) {
   const fallo = e => { console.warn('baja', e && e.message); return null; };
-  const decirHoras = await horas(env, uid), nov = await novenas(env, uid).catch(fallo), decirRosarios = await rosarios(env, uid).catch(fallo);
-  const borrar = antes => borrarAnotando(env, 'usuario', uid, 0, () => [...antes(), borrarColaDeAutor(env, uid),
-    env.DB.prepare(`DELETE FROM usuarios WHERE id = ?${soloMiembro ? " AND estado = 'aprobado'" : ''}`).bind(uid), ...extra]);
-  let pasan = [], r;
-  try { r = await borrar(nov ? nov.ordenes : () => []); if (nov) pasan = r[0].results; } catch (e) { if (!nov) throw e; fallo(e); r = await borrar(() => []); }
-  if (!r.at(-1 - extra.length).meta.changes) return null;   // con dos bajas a la vez, avisa la que borra
-  return () => Promise.all([decirHoras(), nov && nov.decir(pasan), decirRosarios && decirRosarios()].map(p => Promise.resolve(p).catch(fallo)));
+  const decirHoras = await horas(env, uid), nov = await novenas(env, uid).catch(fallo), ros = rosarios(env, uid);
+  const borrar = con => borrarAnotando(env, 'usuario', uid, 0, () => [...(con ? [...nov.ordenes(), ...ros.ordenes()] : []), borrarColaDeAutor(env, uid), ...antes,
+    env.DB.prepare(`DELETE FROM usuarios WHERE id = ?${soloMiembro ? " AND estado = 'aprobado'" : ''}`).bind(uid)]);
+  let r = nov && await borrar(true).catch(fallo);
+  const con = !!r;
+  r ||= await borrar(false);
+  if (!r.at(-1).meta.changes) return null;   // con dos bajas a la vez, avisa la que borra
+  return () => Promise.all([decirHoras(), con && nov.decir(r[0].results), con && ros.decir(r[2].results)].map(p => Promise.resolve(p).catch(fallo)));
 }
 
 // DELETE /api/yo
@@ -28,12 +30,14 @@ export async function darmeDeBaja(request, env, _jwks, _p, ctx) {
   const usuario = await leerSesion(env, request);
   if (!usuario) return error('sin-sesion', 401);
   // Juan se entera: solo queda su nombre y la fecha, y se borra al verlo (o a los 30 días).
-  const avisos = usuario.es_admin === 1 ? [] : [env.DB.prepare('INSERT INTO avisos_admin (tipo, nombre, creado_en) VALUES (?, ?, ?)')
-    .bind(usuario.estado === 'aprobado' ? 'baja' : 'retira', usuario.nombre, new Date().toISOString())];
-  // Solo cuenta como baja quien ya era miembro; retirar una solicitud no es una baja.
-  const total = usuario.estado === 'aprobado' ? [sumarSql(env, 'bajas')] : [];
-  const decir = await borrarPersona(env, usuario.id, [...avisos, ...total]);
-  if (decir) await despues(ctx, decir());
-  if (usuario.estado === 'aprobado' && usuario.es_admin !== 1) await despues(ctx, avisarBaja(env, usuario.nombre));
+  const avisos = usuario.es_admin === 1 ? [] : [env.DB.prepare('INSERT INTO avisos_admin (tipo, nombre, creado_en) SELECT ?, nombre, ? FROM usuarios WHERE id = ?')
+    .bind(usuario.estado === 'aprobado' ? 'baja' : 'retira', new Date().toISOString(), usuario.id)];
+  const decir = await borrarPersona(env, usuario.id, avisos);
+  if (decir) {   // varias veces a la vez cuenta y avisa una sola
+    await despues(ctx, decir());
+    // Solo cuenta como baja quien ya era miembro; retirar una solicitud no es una baja.
+    if (usuario.estado === 'aprobado') await sumarSql(env, 'bajas').run().catch(() => {});
+    if (usuario.estado === 'aprobado' && usuario.es_admin !== 1) await despues(ctx, avisarBaja(env, usuario.nombre));
+  }
   return json(null, 204, { 'Set-Cookie': cookieCaducada() });
 }

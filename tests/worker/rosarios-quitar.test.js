@@ -150,7 +150,25 @@ describe('si se retira la petición entera (A104)', () => {
   });
 });
 
+describe('de noche, primero se quita y luego se retira la petición o se va quien pidió', () => {
+  it('los unidos conservan su aviso, que ya no lleva a la petición; el de quien pidió desaparece', async () => {
+    for (const rezan of [[], [luis]]) for (const ruta of ['peticion', 'baja']) {
+      const m = await miembro(`rq-x${n}${ruta}${rezan.length}`, 'Marta'); ana = m;
+      const { p, id } = await ofrecido([luis, ana], rezan); await quitar(bea, id); expect(await avisos(ana)).toHaveLength(1);
+      expect((await pedir(ana, 'DELETE', ruta === 'baja' ? '/api/yo' : `/api/peticiones/${p}`)).estado).toBe(204);
+      expect(await avisos(luis)).toEqual([{ cuerpo: `${GRACIAS}${rezan.length ? '. Entre todos habéis rezado 1 misterio' : ''} 📿`, destino: 'capilla' }]);
+      expect(await avisos(ana)).toEqual([]);
+    }
+  });
+});
+
 describe('las bajas (A104)', () => {
+  it('varias bajas a la vez de la misma persona cuentan y avisan una sola vez', async () => {
+    await ofrecido([luis]); await env.DB.prepare('DELETE FROM avisos_admin').run();
+    const admin = await miembro(`rq-k${n}`, 'Juan'); await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(admin.id).run();
+    await Promise.all(Array.from({ length: 6 }, () => pedir(ana, 'DELETE', '/api/yo')));
+    expect(await cuantas('avisos_admin')).toBe(1); expect(await avisos(admin)).toHaveLength(1); expect(await avisos(luis)).toHaveLength(1);
+  });
   const novena = async p => { const r = await pedir(bea, 'POST', '/api/novenas', { peticion: p, textos: 'san-jose', empieza: '2026-12-18' }); await pedir(luis, 'PUT', `/api/novenas/${r.datos.clave}/intencion`, { texto: 'Por mi hermana' }); return r.datos.clave; };
   const sola = async (m, clave) => (await pedir(m, 'GET', '/api/novenas?solas=1')).datos.find(x => x.clave === clave);
   it('si se va quien pidió, se avisa sin decir por qué, y la novena se puede seguir a solas', async () => {
@@ -176,7 +194,7 @@ describe('las bajas (A104)', () => {
   });
   it('si preparar los avisos falla, la baja sigue adelante', async () => {
     const { p } = await ofrecido([luis]); await novena(p);
-    const DB = new Proxy(env.DB, { get(t, k) { const v = t[k]; return k === 'prepare' ? q => t.prepare(/INTO novenas_a_solas|r\.ofrece_id FROM/.test(q) ? 'SELECT * FROM no_existe WHERE a = ? AND b = ? AND c = ?' : q) : typeof v === 'function' ? v.bind(t) : v; } });
+    const DB = new Proxy(env.DB, { get(t, k) { const v = t[k]; return k === 'prepare' ? q => t.prepare(/INTO novenas_a_solas|r\.ofrece_id AS ofrecio/.test(q) ? 'SELECT * FROM no_existe WHERE a = ? AND b = ? AND c = ?' : q) : typeof v === 'function' ? v.bind(t) : v; } });
     expect((await pedir(ana, 'DELETE', '/api/yo', undefined, { DB })).estado).toBe(204);
     expect(await env.DB.prepare('SELECT 1 FROM usuarios WHERE id = ?').bind(ana.id).first()).toBe(null);
   });

@@ -47,19 +47,26 @@ export async function quitar(request, env, _jwks, [id], ctx) {
   return json(null, 204);
 }
 
-// Antes de retirar una petición, o de la baja de quien la escribió: el Rosario se borra con ella (A104).
-// Devuelve cómo decírselo a los unidos cuando ya esté hecho. «donde» es la condición sobre la petición, con un solo «?».
-async function alBorrar(env, donde, valor, yo) {
-  const { results } = await env.DB.prepare(`SELECT r.id, r.ofrece_id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE ${donde} AND p.autor_id = ? AND r.cerrado_en IS NULL`).bind(valor, yo).all();
-  const listas = [];
-  for (const r of results) {
-    const [unidos, rezados] = await env.DB.batch([unidosDe(env, r.id), rezadosDe(env, r.id)]), n = rezados.results[0].n;
-    listas.push({ id: r.id, avisos: unidos.results.map(u => u.id).filter(a => a !== yo).map(a => ({ a, nivel: 'mio', destino: 'capilla', cuerpo: graciasPor(a === r.ofrece_id ? 'ofrecer el' : 'unirte al', n) })) });
-  }
-  return async () => { for (const x of listas) { await borrarCola(env, x.id).run(); await avisar(env, x.avisos); } };
-}
-export const alRetirar = (env, peticion, yo) => alBorrar(env, 'p.id = ?', peticion, yo);
-export const alDarseDeBaja = (env, uid) => alBorrar(env, 'p.autor_id = ?', uid, uid);
+// Al retirar una petición, o en la baja de quien la escribió: el Rosario se borra con ella (A104).
+// Las órdenes van con el borrado, y «decir», cuando ya está hecho, recibe lo que devuelve la primera: a quién se avisa.
+// «donde» es la condición sobre la petición, con el parámetro ?1.
+const alBorrar = (env, donde, valor, yo) => ({
+  ordenes: () => [
+    env.DB.prepare(`SELECT u.usuario_id AS a, r.id AS rosario, u.usuario_id = r.ofrece_id AS ofrecio,
+        (SELECT COUNT(DISTINCT m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.rezado_en IS NOT NULL) AS n
+      FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id JOIN rosario_unidos u ON u.rosario_id = r.id
+      WHERE ${donde} AND p.autor_id = ?2 AND r.cerrado_en IS NULL AND u.usuario_id != ?2 ORDER BY r.id, u.unido_en, u.usuario_id`).bind(valor, yo),
+    // Si se quitó antes, esta misma noche, su «Gracias por unirte…» sigue esperando a las 8:00: se conserva, pero ya no puede llevar a la petición.
+    env.DB.prepare(`UPDATE avisos_pendientes SET destino = 'capilla' WHERE instr(cuerpo, ?3) = 1 AND destino IN (
+      SELECT 'detalle:' || p.id FROM peticiones p WHERE ${donde} AND p.autor_id = ?2
+      UNION SELECT 'rosario:' || r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE ${donde} AND p.autor_id = ?2)`).bind(valor, yo, graciasPor('unirte al', 0).slice(0, -3))],
+  decir: async filas => {
+    for (const id of new Set(filas.map(f => f.rosario))) await borrarCola(env, id).run();
+    await avisar(env, filas.map(f => ({ a: f.a, nivel: 'mio', destino: 'capilla', cuerpo: graciasPor(f.ofrecio ? 'ofrecer el' : 'unirte al', f.n) })));
+  },
+});
+export const alRetirar = (env, peticion, yo) => alBorrar(env, 'p.id = ?1', peticion, yo);
+export const alDarseDeBaja = (env, uid) => alBorrar(env, 'p.autor_id = ?1', uid, uid);
 
 // Para la pregunta «¿Retirarla?»: si su Rosario sigue abierto y hay alguien más unido, a quien se avisará.
 export const hayUnidos = async (env, peticion, yo) => !!await env.DB.prepare(`SELECT 1 FROM rosarios r JOIN rosario_unidos u ON u.rosario_id = r.id

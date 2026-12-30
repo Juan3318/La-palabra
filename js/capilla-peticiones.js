@@ -39,6 +39,10 @@ function capVolverA(s) {
   if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta) scrollTo(0, 0); }); }
 }
 const capAtras = () => history.back();
+// Tras quitar un Rosario o una novena: a su petición. Si se venía de ella, se vuelve atrás: si no, «atrás» la enseñaría dos veces.
+function capAPeticion(id, aviso) {
+  if (capNav.datos.de === id) { capNav.aviso = aviso; capAtras(); } else capSustituir('detalle', { id }, aviso);
+}
 
 /* ---------- pequeñas piezas ---------- */
 // En cada pestaña, dos filtros: lo de los demás que me llega y lo mío.

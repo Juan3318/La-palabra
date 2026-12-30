@@ -1,6 +1,6 @@
 # Quitar una novena o un Rosario viviente (T75)
 
-Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A101, «Sí, las tres», 29 dic 2026). Lo han mirado las seis personas y Experiencio, que da el visto bueno para construir con las correcciones de «Lo que corrige Experiencio». Donde ese apartado difiera del resto, manda él. La parte de la novena está construida en la rama `jefe/t75-novena` (29 dic, por la noche); falta el Rosario viviente. Se publican juntas.
+Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A101, «Sí, las tres», 29 dic 2026). Lo han mirado las seis personas y Experiencio, que da el visto bueno para construir con las correcciones de «Lo que corrige Experiencio». Donde ese apartado difiera del resto, manda él. Las dos partes están construidas en la rama `jefe/t75-viviente` (30 dic). Se publican juntas.
 
 ## Cómo se ha construido la novena
 
@@ -13,6 +13,22 @@ Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A1
 - Por decidir (Juan): cuándo se borra la intención de una novena a solas. Hoy se queda hasta que la persona la quita o se da de baja.
 - Las bajas siguen como estaban, hasta que Juan conteste la A104.
 - Si se recupera una copia de antes de quitarla, la novena no reaparece, pero quienes se habían unido tampoco la tienen a solas.
+
+## Cómo se ha construido el Rosario viviente (30 dic 2026)
+
+- Servidor: `worker/rosarios-quitar.js`. Pruebas: `tests/worker/rosarios-quitar.test.js` y las de «La capilla · Rosario viviente».
+- El número de un Rosario nuevo también es al azar, por lo mismo que el de la novena. Como mucho, seis convocados al día por persona.
+- Con algo rezado se cierra; sin nada, se borra. Lo decide la base al hacerlo: si alguien reza un instante antes, se cierra y su misterio cuenta.
+- **A104**: si se va quien pidió oración (o la da de baja la administración), su novena y su Rosario se tratan como los de una petición retirada. Si se va quien los ofreció, siguen y no se avisa. Al retirar la petición se borra su Rosario, también lo rezado.
+- **A105**: la tarea horaria borra la intención de una novena a solas a los siete días de terminar.
+- Si de noche se quita el Rosario y después se retira la petición, el «Gracias por unirte…» que esperaba a las 8:00 se conserva y lleva a La capilla.
+- Textos que no estaban escritos y hay que mirar: «El Rosario ya no está en marcha. La petición sigue aquí.»; a quien ofreció el Rosario de una petición retirada, «Gracias por ofrecer el Rosario viviente, que termina aquí 📿»; y en la baja, «Si alguien reza contigo por lo que pides, sabrá que termina, sin decir por qué.»
+
+**Queda por decidir o por hacer** (de Privadio y Segurio)
+
+1. Si quien se da de baja había pedido «sin mi nombre» y el administrador rezaba con ella, le llegan a la vez «Gracias por unirte…» y «Ana se ha dado de baja»: puede deducir quién pidió. Lo decide Juan.
+2. En un Rosario ya cerrado nadie puede retirar su intención. Ya pasaba; propuesta aparte.
+3. Publicar y retirar peticiones sin parar no tiene tope. Ya pasaba (T78).
 
 ## Lo que corrige Experiencio (29 dic 2026, por la tarde)
 

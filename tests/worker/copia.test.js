@@ -188,7 +188,8 @@ describe('lo borrado a propósito no reaparece', () => {
     expect(await cuantas('rosarios')).toBe(0); expect(await env.DB.prepare('SELECT renovada_en IS NOT NULL x FROM peticiones WHERE id = ?').bind(p).first('x')).toBe(1);
   });
   it('un Rosario que se quitó con algo rezado vuelve cerrado, con lo rezado', async () => {
-    const { b } = await capilla(); await env.DB.prepare("UPDATE rosarios SET cierre_en = '2099-01-04T10:00:00.000Z'").run(); await env.DB.prepare("UPDATE rosario_misterios SET rezado_en = '2026-12-28T10:00:00.000Z'").run(); await hacerCopia(env);
+    const { b } = await capilla(); await env.DB.prepare("UPDATE rosarios SET cierre_en = '2099-01-04T10:00:00.000Z'").run(); await env.DB.prepare("UPDATE rosario_misterios SET rezado_en = '2026-12-28T10:00:00.000Z'").run();
+    await env.DB.prepare("INSERT INTO rosario_misterios (rosario_id, numero, usuario_id, asignado_en) VALUES (7, 2, ?, '2026-12-28T10:00:00.000Z')").bind(b.id).run(); await hacerCopia(env);
     expect((await pedir(b.cookie, '/api/rosarios/7', 'DELETE')).estado).toBe(204);
     await desastre();
     expect(await env.DB.prepare('SELECT cerrado_en IS NOT NULL x FROM rosarios').first('x')).toBe(1); expect(await cuantas('rosario_misterios')).toBe(1);

@@ -174,7 +174,7 @@ function nvQuitar(v) {
     b.disabled = false;
     // 404: ya no estaba. Puede que se retirara la petición entera, así que de ella no se dice nada.
     if (r && r.estado === 404) { capSustituir('juntos', {}, 'Esta novena ya no está en La capilla.'); return; }
-    if (r && r.estado === 204) { nvVistas.delete(v.clave); capSustituir('detalle', { id: v.peticion }, `La novena ya no está. La ${v.gracias ? 'acción de gracias' : 'petición'} sigue aquí.`); return; }
+    if (r && r.estado === 204) { nvVistas.delete(v.clave); capAPeticion(v.peticion, `La novena ya no está. La ${v.gracias ? 'acción de gracias' : 'petición'} sigue aquí.`); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
     capDecir(!r ? 'Sin conexión. Inténtalo al volver a tener red.' : r.estado === 409 ? 'Esta novena ya ha terminado.' : 'No se ha podido quitar. Inténtalo de nuevo.', true);
   } });
