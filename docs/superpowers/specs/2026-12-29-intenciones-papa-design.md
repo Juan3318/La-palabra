@@ -1,10 +1,35 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **borrador. Juan no lo ha visto ni aprobado.** Las seis personas, Textio y Experiencio han mirado los dos primeros bocetos (29 y 30 dic 2026). El tercero, que es el bueno, solo lo ha visto Tormento: faltan Sesento, y Fidelio por la señal de la cruz. Después va a «Decidir», en el panel.
+Estado: **sin aprobar. Lo decide Juan en el panel, en «Decidir».** Lo han mirado las seis personas, Textio y Experiencio (29 y 30 dic 2026). El cuarto boceto, el que se propone, lo han visto Sesento y Fidelio: los dos dicen «adelante».
 
-## Tercer boceto: lo que se propone ahora (30 dic 2026)
+## Cuarto boceto: lo que se propone (30 dic 2026)
 
-Donde contradiga a lo de más abajo, vale este apartado.
+Es el tercero con lo que encontraron Sesento y Fidelio. Donde contradiga a lo de más abajo, vale este apartado.
+
+![Cuarto boceto](img/boceto-intenciones-papa-4.jpg)
+
+| Qué (importante) | Quién | Qué se hace |
+|---|---|---|
+| Con la letra al máximo y velas de la familia, lo del Papa no se veía | Sesento | El texto se centra si cabe y, si no, empieza arriba. Las velas de la familia van debajo de lo del Papa. A 360×640 y letra al máximo, el botón se ve entero |
+| Al volver de rezar por el Papa salía la misma pantalla: «¿ha contado?» | Sesento | Solo a la vuelta: «Has rezado también por las intenciones del Papa.» |
+| La señal de la cruz saldría dos veces seguidas si sigue al final de la Salve | Fidelio | Se quita de la Salve **solo en el Rosario personal** y va en la despedida |
+| El Rosario a una hora usa la misma Salve y su despedida no lleva la señal de la cruz | Fidelio | Allí la Salve se queda como está, con una prueba que lo compruebe |
+
+- **La señal de la cruz sale las dos veces** en la despedida: una cierra el Rosario y otra, la oración por el Papa. Sesento dudaba; con la frase nueva ya no le confunde.
+- **Cambia una recomendación anterior.** Se había dicho que no a una frase parecida de Paz, para que la despedida fuera igual para todos. Ahora se pone porque sin ella no se sabe si ha contado. Quien no reza por el Papa no ve nada distinto ni que le falte algo.
+
+Leve, para cuando se construya:
+
+- A la vuelta, quizá «María lo lleva todo a su Hijo. Quédate en paz.» Que lo mire Textio, junto con la frase nueva, que él no ha visto.
+- «Se hace la señal de la cruz», en pequeño, si cabe (Fidelio).
+- Quitar el dibujo 🙌 junto a la despedida (Fidelio).
+- Mirar ya construido qué se ve al bajar y la pantalla del Papa con la letra al máximo (Sesento).
+
+**Sin hacer: cotejar los doce títulos** con la página de la Conferencia Episcopal. El 30 de diciembre se intentó y la página no se pudo abrir desde aquí. Es obligatorio antes de publicar.
+
+## Tercer boceto (30 dic 2026)
+
+Sigue valiendo en todo lo que no cambia el cuarto. Donde contradiga a lo de más abajo, vale este apartado.
 
 ![Tercer boceto](img/boceto-intenciones-papa-3.jpg)
 
@@ -29,8 +54,6 @@ Regla para los demás meses: el título oficial, salvo que se atragante al leerl
 
 ### Lo que queda por mirar
 
-- Sesento y Fidelio, sobre este tercer boceto. Fidelio, además, si la señal de la cruz se repite al volver de rezar por el Papa.
-- Con la letra al máximo en un móvil pequeño, la oferta queda cortada o hay que bajar para verla. La salida se ve siempre.
 - Los doce títulos siguen sin cotejar con la página de la Conferencia Episcopal.
 - Para un sacerdote, sin frenar el boceto: si importa que en la misma oración se ponga lo propio cuando se busca la indulgencia.
 
