@@ -213,12 +213,13 @@ test('quien cierra en las letanías ya lo ha rezado', async ({ page }) => {
   await expect(cap(page)).toContainText('Ya lo has rezado. Quédate en paz.');
 });
 
-test('el Rosario a una hora sigue como estaba: la señal de la cruz al final de la Salve y sin lo del Papa (T85)', async ({ page }) => {
+test('el Rosario a una hora lleva letanías y Salve, con la señal de la cruz al final y sin lo del Papa (T85 y T129)', async ({ page }) => {
   await preparar(page, { 'GET /api/horas/4': [200, YA()], 'POST /api/horas/4/presente': [200, { rezan: { nombres: ['Luis'], mas: 0 }, rezaron: 2 }] });
   await page.click('#horaEntrar'); await expect(page.locator('.hora-con')).toBeVisible();
-  await page.evaluate(() => { ponerConclusion('salve'); paso(orar.pasos.indexOf('r-salve')); });
+  await page.evaluate(() => { paso(orar.pasos.indexOf('r-letanias')); });
+  await expect(page.locator('#ovAlt')).toHaveText('Terminar aquí'); await expect(page.locator('#ovSig')).toHaveText('Salve');   // sin lo del Papa en medio
+  await page.click('#ovSig');
   await expect(page.locator('#ovC')).toContainText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
-  await expect(page.locator('#ovSig')).toBeHidden();
   await page.getByRole('button', { name: 'Terminar' }).click();
   await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('#ovC')).not.toContainText('Papa');
   await expect(page.getByRole('button', { name: 'Volver a mi día, en paz' })).toBeVisible();

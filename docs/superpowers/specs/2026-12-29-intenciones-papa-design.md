@@ -1,6 +1,28 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **aprobado por Juan el 30 de diciembre de 2026 (A112) y construido, sin publicar.** Lo han mirado las seis personas, Textio y Experiencio (29 y 30 dic 2026). El cuarto boceto, el que se propone, lo han visto Sesento y Fidelio: los dos dicen «adelante».
+Estado: **publicado con la versión 157 y sustituido el 31 de diciembre de 2026 por el orden nuevo (T129), construido y sin publicar.** Donde lo de más abajo contradiga a este apartado, vale este.
+
+## El orden del final (Juan, 31 dic 2026, T129)
+
+**Cinco misterios, letanías, intenciones del Papa (Padrenuestro, Avemaría y Gloria), Salve y despedida.**
+
+![El final del Rosario, en el orden nuevo](img/boceto-rosario-orden.jpg)
+
+- El orden es fijo: ya no se elige entre empezar por las letanías o por la Salve. Lo que se eligió en versiones anteriores no se tiene en cuenta.
+- Lo del Papa deja de ofrecerse en la despedida (era la A112, del 30 de diciembre).
+- Se puede terminar antes, con «Terminar aquí», en las letanías y en lo del Papa. El Rosario cuenta como rezado desde el quinto misterio, como antes.
+- La oración que cierra las letanías pasa a la traducción que eligió Juan: «Te pedimos, Señor, nos concedas a nosotros, tus siervos…». Textio la da por buena.
+- El Rosario a una hora lleva letanías y Salve, también en orden fijo, y sigue sin lo del Papa.
+
+| Qué se vio en el boceto | Quién | Qué se ha hecho |
+|---|---|---|
+| «Terminar» solo se encontraba bajando del todo, y los botones cambiaban de nombre y de sitio | Sesento | Van siempre abajo: a la izquierda, «Terminar aquí»; a la derecha, el nombre de lo que sigue |
+| «Terminar aquí» respondía en una franja mucho mayor que sus letras, y no hay vuelta atrás | Experiencio | Tiene forma de botón y solo responde donde se ve |
+| La pantalla del Papa decía arriba «Santo Rosario» | Experiencio | Dice «Intenciones del Papa» |
+
+Propuesta sin hacer (Fidelio y Experiencio, leve): en la Salve, separar «Ruega por nosotros, santa Madre de Dios» de su respuesta, como en las letanías.
+
+## Cómo quedó en la versión 157
 
 ## Lo construido (30 dic 2026)
 

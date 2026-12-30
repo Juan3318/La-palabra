@@ -175,7 +175,7 @@ function horaRezar(v, presentes) {
   const H = { id: v.id, v, ...presentes, red: true, conOtros: presentes.rezan.nombres.length > 0 };
   Object.assign(orar, { min: 20, noche: false, novena: null, iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO(),
     rosario: { tipo: v.serie, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined, hora: H } });
-  ponerConclusion(finalElegido());
+  ponerPasosRosario();
   const m = horaMedias(v.id), empezar = () => { dejarAMedias('hora'); contar('capilla-hora-rezar'); orar.t0 = Date.now(); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
