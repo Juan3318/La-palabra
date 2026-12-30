@@ -1456,7 +1456,7 @@ test.describe('Orar', () => {
     await page.getByRole('button', { name: 'Seguir con la Salve' }).click();
     await expect(page.locator('.rs-salve')).toContainText('Dios te salve, Reina y Madre de misericordia');
     await expect(page.getByRole('button', { name: 'Continuar con las letanías' })).toHaveCount(0);
-    await expect(page.locator('#ovSig')).toBeHidden();
+    await expect(page.locator('#ovSig')).toHaveText('Terminar');                              // siempre a la vista (T85)
     await page.getByRole('button', { name: 'Terminar' }).click();
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();                        // la despedida, siempre (A38)
     await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
@@ -1528,6 +1528,119 @@ test.describe('Orar', () => {
     await expect(page.locator('.rs-fin')).toContainText('Tu Rosario está rezado'); await expect(page.locator('.rs-fin')).toContainText('María lo lleva a su Hijo. Quédate en paz.');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
     await expect(page.locator('#orar')).toBeHidden(); expect(errores).toEqual([]);
+  });
+
+  // ---------- T85 (A112, 30 dic 2026): el Rosario termina ofreciendo rezar por las intenciones del Papa ----------
+  const CRUZ = 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.';
+  const hastaElFinal = async page => { await page.click('.orar-rosario'); for (let k = 0; k < 6; k++) await page.click('#ovSig'); };
+
+  test('T85: en la despedida se ofrece rezar por el Papa, y al volver se sabe que ha contado', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    await page.evaluate(() => { orar.iso = '2027-01-05'; });
+    await page.getByRole('button', { name: 'Terminar' }).click();                             // desde las letanías, sin pasar por la Salve
+    const fin = page.locator('.rs-fin'), papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    await expect(fin.locator('p').first()).toHaveText(CRUZ + 'Se hace la señal de la cruz');
+    await expect(fin).toContainText('Un Padrenuestro, un Avemaría y un Gloria.'); await expect(fin).not.toContainText('Has rezado también');
+    const puntos = await page.locator('#ovDots i').count();
+    await papa.click();
+    await expect(page.locator('#ovC h2')).toHaveText('Por las intenciones del Papa');
+    await expect(page.locator('.rs-papa-int')).toHaveText('En enero, el Papa nos invita a rezar para que descubramos la fuerza de la oración.');
+    await expect(page.locator('#ovC h3')).toHaveText(['Padrenuestro', 'Avemaría', 'Gloria']);
+    await expect(page.locator('#ovAtras')).toBeHidden(); await expect(page.locator('#ovDots i')).toHaveCount(puntos);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    await expect(fin).toContainText('Has rezado también por las intenciones del Papa.'); await expect(fin).toContainText('María lo lleva todo a su Hijo. Quédate en paz.');
+    await expect(page.locator('#ovLive')).toHaveText('Has rezado también por las intenciones del Papa.');
+    await expect(papa).toHaveCount(0);                                                        // no se vuelve a ofrecer
+    await page.getByRole('button', { name: 'Volver a Hoy' }).click();
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    expect(errores).toEqual([]);
+  });
+
+  test('T85: la señal de la cruz sale una vez, se acabe en la Salve o en las letanías, y «Terminar» se ve sin bajar', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => { localStorage.setItem('pl-rosario-final', '"salve"'); localStorage.setItem('pl-fs', '26'); });
+    const errores = await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    await expect(page.locator('#ovPaso')).toHaveText('Salve'); await expect(page.locator('#ovC')).not.toContainText(CRUZ);
+    await expect(page.locator('#ovSig')).toBeHidden();                                        // fijo, «Terminar» taparía que faltan las letanías
+    await page.getByRole('button', { name: 'Continuar con las letanías' }).click();
+    await expect(page.locator('#ovC')).not.toContainText(CRUZ);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    expect((await page.locator('#ovC').textContent()).split(CRUZ).length).toBe(2);
+    await page.click('#ovX');
+    await page.evaluate(() => guardar('pl-rosario-final', 'letanias')); await hastaElFinal(page);
+    await page.getByRole('button', { name: 'Seguir con la Salve' }).click(); await expect(page.locator('#ovC')).not.toContainText(CRUZ);
+    await expect(page.getByRole('button', { name: 'Terminar' })).toBeInViewport({ ratio: 1 });   // la última oración: sin bajar
+    expect(errores).toEqual([]);
+  });
+
+  test('T85: un toque doble en «Terminar» no cierra la despedida', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-rosario-final', '"salve"'));
+    await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).dblclick();
+    await expect(page.locator('.rs-fin')).toBeVisible();
+    await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click();
+    await page.getByRole('button', { name: 'Terminar' }).dblclick();
+    await expect(page.locator('.rs-fin')).toContainText('Has rezado también');
+  });
+
+  test('T85: un toque doble en «Terminar» de las letanías no abre lo del Papa sin querer', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page, { hoy: DOMINGO });
+    await hastaElFinal(page);
+    const b = page.getByRole('button', { name: 'Terminar' }); await page.waitForTimeout(1200); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    const c = await b.boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2;
+    await page.mouse.click(x, y); await page.waitForTimeout(150); await page.mouse.click(x, y);
+    await page.waitForTimeout(800);
+    await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('.rs-papa-int')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click(); await expect(page.locator('.rs-papa-int')).toBeVisible();
+  });
+
+  test('T85: salir con la X o con «atrás» cierra del todo y el Rosario queda rezado', async ({ page }) => {
+    const errores = await abrir(page, { hoy: DOMINGO });
+    for (const salir of [() => page.click('#ovX'), () => page.goBack()]) {
+      await hastaElFinal(page);
+      await page.getByRole('button', { name: 'Terminar' }).click();
+      await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click();
+      await expect(page.locator('.rs-papa-int')).toBeVisible();
+      await salir();
+      await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('.orar-rosario')).toContainText('Rezado hoy');
+    }
+    expect(errores).toEqual([]);
+  });
+
+  test('T85: la frase de cada mes, el año sin lista y el Rosario que pasa de medianoche', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    const r = await page.evaluate(() => ({ meses: INTENCIONES_PAPA[2027].length, bien: INTENCIONES_PAPA[2027].every(x => /^(por|para que) .*[^.]$/.test(x)),
+      dic: intencionPapa('2027-12-31'), sin: intencionPapa('2026-12-31') }));
+    expect(r).toEqual({ meses: 12, bien: true, dic: 'En diciembre, el Papa nos invita a rezar por la vocación cristiana de la familia.', sin: 'Rezamos por las intenciones que el Papa confía a la Iglesia.' });
+    await hastaElFinal(page);
+    await page.evaluate(() => { orar.iso = '2027-01-31'; terminarRosario(); });                // se empezó el 31 de enero: sigue siendo la de enero
+    await page.getByRole('button', { name: 'Rezar por las intenciones del Papa' }).click();
+    await expect(page.locator('.rs-papa-int')).toContainText('En enero,');
+  });
+
+  test('T85: letra al máximo y 360 px: el botón del Papa y los de abajo se ven enteros, y pasa accesibilidad', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const errores = await abrir(page, { hoy: DOMINGO });
+    const revisar = async () => { await page.waitForTimeout(1200);
+      expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#orar').analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]);
+      expect(await page.locator('#ovC').evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true); };
+    await hastaElFinal(page); await page.evaluate(() => { orar.iso = '2027-06-05'; });
+    await page.getByRole('button', { name: 'Terminar' }).click(); await revisar();
+    const papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    const b = await papa.boundingBox(), c = await page.locator('#ovC').boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height - 22);   // por encima del velo de abajo
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.rs-fin')).not.toContainText('Se hace la señal de la cruz');   // no cabe: antes, el botón
+    await expect(page.getByRole('button', { name: 'Volver a Hoy' })).toBeInViewport({ ratio: 1 });
+    await papa.click(); await revisar();
+    await expect(page.getByRole('button', { name: 'Terminar' })).toBeInViewport({ ratio: 1 });
+    expect(errores).toEqual([]);
   });
 
   test('«A solas con Él» se abre desde Hoy, sin estar en La capilla, y al salir el foco vuelve (A38)', async ({ page }) => {
@@ -4679,7 +4792,7 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Terminar' }).click();
     await expect(page.locator('.rs-fin h2')).toHaveText('Tu Rosario está rezado');
     await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
-    await expect(page.locator('.rs-fin')).toContainText('Y tu «🙌 ¡Gracias a Dios!», en 1 acción de gracias.');
+    await expect(page.locator('.rs-fin')).toContainText('Y tu «¡Gracias a Dios!», en 1 acción de gracias.');
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido')).toEqual([{ pide: [5], gracias: [9] }]);
     await auditar(page, 'rosario: final con la familia');
     await page.getByRole('button', { name: 'Volver a Hoy' }).click();
@@ -4737,6 +4850,26 @@ test.describe('La capilla · peticiones', () => {
     await page.getByRole('button', { name: 'Reintentar' }).click();
     await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
     expect(cuerpoDe(recibido, 'POST /api/rosario/ofrecido').length).toBe(2);
+  });
+
+  test('T85: si la vela no llega, el aviso y «Reintentar» se ven sin bajar, también con la letra al máximo', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    let red = false;
+    await servidor(page, { 'POST /api/rosario/ofrecido': () => (red ? { estado: 200, datos: { velas: 1, gracias: 0 } } : 'cortar') });
+    await abrirRosarioHoy(page);
+    await page.getByRole('button', { name: /^Rezarlo yo/ }).click();
+    await page.getByRole('radio', { name: 'Por todo lo que pide la familia' }).click();
+    await saltarHastaElFinal(page);
+    await page.getByRole('button', { name: 'Terminar' }).click();
+    const otra = page.getByRole('button', { name: 'Reintentar' }), papa = page.getByRole('button', { name: 'Rezar por las intenciones del Papa' });
+    await expect(page.locator('.rs-fin')).toContainText('Sin conexión: tu vela no ha llegado'); await page.waitForTimeout(1200);
+    const b = await otra.boundingBox(), c = await page.locator('#ovC').boundingBox();
+    expect(b.y + b.height).toBeLessThanOrEqual(c.y + c.height - 22);
+    expect((await papa.boundingBox()).y).toBeGreaterThan(b.y + b.height);
+    red = true; await otra.click();
+    await expect(page.locator('.rs-fin')).toContainText('Tu vela ya está encendida en 1 petición de la familia.');
+    await papa.click(); await expect(page.locator('.rs-papa-int')).toBeVisible();
   });
 
   test('RU-10: «Rezarlo con la familia» lleva a «Rezar juntos»; sin La capilla, el Rosario empieza como siempre', async ({ page, browser }) => {

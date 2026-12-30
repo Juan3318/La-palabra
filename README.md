@@ -23,6 +23,7 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `.claude/agents/segurio.md` y `tests/worker/seguridad.test.js` | **Segurio**: los ataques de quien quiere entrar sin permiso, contra una copia con personas inventadas. Se repiten en cada publicación y, si uno funciona, no se publica. Salen de la lista de direcciones del servidor (`RUTAS`): al añadir una, la prueba falla hasta que se apunta de quién es (`DE_QUIEN`). |
 | `.claude/agents/privadio.md` y `tests/worker/privacidad.test.js` | **Privadio**: la tabla de qué guarda el servidor, quién lo ve y cuánto dura. Un dato nuevo hace fallar la prueba hasta que se apunta (`QUE_GUARDA`). Comprueba también que una baja no deja nada. |
 | `.claude/agents/documentio.md` | **Documentio**: compara la app, los documentos y el panel, cada semana y después de cada publicación. |
+| `.claude/settings.json` y `.claude/hooks/solo-mirar.mjs` | **El bloqueo de los agentes**: pueden mirar y probar, pero no cambiar la app ni publicar. Solo escriben en la carpeta temporal. Lo comprueba `tests/bloqueo-agentes.spec.js`. |
 | `wrangler.jsonc` | Configuración de la copia en Cloudflare (`lapalabradehoy.org`). Ver «Dónde se publica». |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
 | `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF que falta (primero el del mes en curso, por si llegó tarde; si no, el del mes siguiente) y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
@@ -56,6 +57,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
 | `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
 | `intenciones-ui.js` | La hoja «Mis intenciones», «Rezar ahora», su fila en el bloque «Orar» y la animación de gratitud. |
+| `intenciones-papa.js` | La intención del Papa de cada mes, que se ofrece al terminar el Rosario. La lista se añade cada año; en diciembre Vigilio avisa si falta. |
 | `capilla-reposo.js` | «¿Seguimos rezando por esto?» a los 14 días y las peticiones en reposo, que solo ve su autor. El plazo lo decide el servidor (`worker/peticiones.js`). |
 | `a-solas.js` | «A solas con Él», en La capilla: cómo llegas, la hoja, el silencio y la Palabra. **Lo escrito no se guarda ni se envía nunca.** Está para todos, también sin cuenta y sin conexión. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |

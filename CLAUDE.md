@@ -67,7 +67,8 @@ Sus instrucciones están en `.claude/agents/`. Si no pasa nada de esto, no se ll
 
 | Qué pasa | A quién |
 |---|---|
-| Un cambio que la familia nota y que no viene de Experiencio | Experiencio y sus seis personas miran el boceto **antes** de construir |
+| Un cambio pequeño que la familia nota y que no viene de Experiencio | Miran el boceto **antes** de construir Sesento, una o dos personas afectadas y después Experiencio (A117, 30 dic 2026) |
+| Un cambio grande que la familia nota y que no viene de Experiencio. Si hay duda, es grande | Las seis personas y después Experiencio, también antes de construir |
 | Un boceto que guarda o enseña datos | También Privadio, antes de construir: qué se guarda, quién lo ve y cuándo se borra (T101) |
 | Una versión está terminada | Versiono, siempre. Si después se arregla algo, vuelve a mirar ese arreglo **antes** de pedir permiso a Juan (T96) |
 | La versión cambia qué se guarda o quién ve algo | También Privadio |
@@ -80,7 +81,11 @@ Sus instrucciones están en `.claude/agents/`. Si no pasa nada de esto, no se ll
 | El primer lunes de mes | Segurio y Privadio |
 | Vigilio avisa de un fallo | A nadie: se busca la causa y se prepara el arreglo |
 
-Un fallo urgente no espera al boceto ni a las seis personas: lo miran después. Las pruebas y Versiono no se saltan nunca.
+Un fallo urgente no espera al boceto ni a las personas: lo miran después. Las pruebas y Versiono no se saltan nunca.
+
+**Las seis personas miran los bocetos con el modelo más barato** (A119, 30 dic 2026): al llamarlas para un boceto se pone `model: "sonnet"`. Cuando recorren la app (una versión terminada, el cierre de una fase, las noches de Experiencio) siguen con el modelo de siempre. Experiencio, Versiono, Segurio, Privadio, Textio y Documentio no cambian.
+
+**Los agentes miran, no cambian** (A115, 30 dic 2026). Un bloqueo (`.claude/hooks/solo-mirar.mjs`) les impide subir, publicar o enviar nada, y escribir fuera de la carpeta temporal. Vale para todos los de `.claude/agents/`, también para uno nuevo. Si un agente necesita estropear algo para probarlo, lo hace en una copia en la carpeta temporal. No es una caja fuerte: un programa puede escaparse, y entonces el bloqueo avisa de que el proyecto ha cambiado. Ese aviso llega a Juan.
 
 ## Una ronda cada vez, por turnos (Juan, A109, 30 dic 2026)
 

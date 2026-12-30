@@ -1504,6 +1504,9 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rs-fam-listo{width:100%;margin-top:16px}
 .rs-fin{text-align:center;padding-top:24px}
 .rs-fin-i{font-size:44px;line-height:1}
+.rs-papa-b{width:100%;margin-top:22px;padding:8px 16px;line-height:1.3}.rs-fin .rs-papa-que{margin-top:10px}   /* por el Papa: se ofrece, sin competir con «Volver a Hoy» */
+.rs-fin-yo{padding-top:0}.rs-fin-yo small{display:block;margin-top:2px;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}.rs-fin-yo .rs-fin-paz:first-child{margin-top:0}.rs-fin-yo h2+.rs-fin-paz{margin-top:0}
+.rs-papa-int{margin-top:18px}
 .rs-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
 .rs-fin-res p{margin:8px 0;font:400 17px/1.45 Inter,sans-serif}
 .rs-fin-res .ov-sec{width:100%;margin-top:12px}
