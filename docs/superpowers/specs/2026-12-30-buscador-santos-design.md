@@ -1,6 +1,6 @@
 # «¿Cuándo es mi santo?» y llevar la fecha al calendario del móvil (T119 y T120)
 
-**Estado (30 dic 2026): buscador aprobado (A123, A124) y construido y apartado: se recupera deshaciendo con `git revert` el último commit que lo aparta. El botón del calendario (T120) está construido y apartado: la repetición anual está probada en un iPhone y un Android (A125, A126), y el 1 de enero se ve si el aviso suena. Para recuperarlo hay que deshacer el commit 4f77e43 con `git revert`; volver a juntar su rama no lo trae.** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
+**Estado (30 dic 2026): buscador (A123, A124) publicado en la versión 159. El botón del calendario (T120) está construido y apartado: la repetición anual está probada en un iPhone y un Android (A125, A126), y el 1 de enero se ve si el aviso suena. Se recupera con `git revert` del último commit titulado «Aparta otra vez el botón del calendario (T120)»; volver a juntar su rama no lo trae.** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
 
 **Para qué:** recuperar la costumbre de felicitar por el santo. Empuja hacia fuera: a llamar o escribir a alguien.
 
