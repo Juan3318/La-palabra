@@ -1684,3 +1684,17 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 /* ---------- «¿Qué quieres compartir?» al terminar de orar (T116): siempre oscura, como la oración ---------- */
 dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79c;--line:rgba(241,226,201,.14);--soft:#2a211a;background:#1b1511;color:#f1e2c9}
 .oscura .btn{width:100%;min-height:52px}
+/* «¿Cuándo es mi santo?» */
+.santos-caja{margin-top:16px}
+.santos-caja .btn{width:100%}
+.santos-caja>.btn+.btn,.santos-caja>.opt+.btn,.santos-nombres+.btn{margin-top:8px}
+.santos-r{display:grid;gap:10px;padding:18px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.santos-r h3{margin:0;font:500 23px/1.2 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.santos-r p{margin:0;font:400 16px/1.45 Inter,sans-serif}
+.santos-r .note{margin-top:6px;font-size:14px}
+.santos-r a.btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.santos-r .santos-d{font:600 19px Inter,sans-serif;color:var(--lit-t)}
+.santos-t{margin:0 0 12px;font:400 16px/1.45 Inter,sans-serif}
+.santos-nombres{display:grid;gap:8px}
+#santos .opt .ev-fila-ir{margin-left:auto}
+#santosQ::-webkit-search-cancel-button{display:none}   /* la hoja ya tiene su «×» para cerrar: dos juntas confunden */

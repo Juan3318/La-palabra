@@ -1,6 +1,6 @@
 # Buscador de santos: volcado y prueba de 50 nombres (T119)
 
-**Estado (30 dic 2026): material de trabajo, sin revisar. No está en la app.** Juan aprobó el volcado y la prueba, no el buscador.
+**Estado (30 dic 2026): los volcados son material de trabajo y no van en la app.** La lista revisada está en `js/santos.js`; `lista-corta.py` comprueba sus fechas contra los volcados.
 
 | Fuente | Qué trae | Aciertos de 50 |
 |---|---|---|

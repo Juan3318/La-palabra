@@ -15,7 +15,7 @@ const CAMPOS_TIPO = {
   otra: { nombre: '¿Qué se celebra?', ej: 'Por ejemplo, el bautizo de Leo', texto: 'Unas palabras (opcional)' },
 };
 const evDlg = $('#evento');
-const fe = { ev: null, tipo: 'cumple', ella: false };   // lo que se está editando (null: uno nuevo)
+const fe = { ev: null, tipo: 'cumple', ella: false, inicio: null };   // lo que se está editando (null: uno nuevo; «inicio»: lo que trae puesto el buscador de santos)
 
 /* Botones de tipo, con su icono */
 ORDEN_FORM.forEach(tipo => {
@@ -69,7 +69,7 @@ $('#evDia').addEventListener('change', pintarPrevia);
 /* Lo escrito sin guardar no se pierde al cerrar la hoja (Juan, 29 dic 2026): queda en este móvil, siete días como mucho,
    y vuelve al abrir el mismo evento (o «Añadir un evento»). Se quita al guardar, al borrar el evento o con «Borrarlo». */
 const EV_BORRADOR = 'pl-evento-borrador', EV_BORRADOR_DIAS = 7;
-const evClave = () => fe.ev ? fe.ev.id : 'nuevo';   // cada evento guarda lo suyo; el que se está añadiendo es «nuevo»
+const evClave = () => fe.ev ? fe.ev.id : fe.inicio ? 'santo' : 'nuevo';   // cada evento guarda lo suyo; el que se está añadiendo es «nuevo», y el que viene del buscador, «santo»
 function evBorradores() {
   const x = guardado(EV_BORRADOR, {}), bueno = b => b && typeof b.cuando === 'number' && Date.now() - b.cuando < EV_BORRADOR_DIAS * 864e5 &&
     ORDEN_FORM.includes(b.tipo) && /^\d\d-\d\d$/.test(b.fecha) && [b.nombre, b.santo, b.texto].every(t => typeof t === 'string');
@@ -90,23 +90,25 @@ function evApuntar() {
 const evHecho = () => { fe.hecho = true; evPoner(null); };
 $('#evForm').addEventListener('input', evApuntar); $('#evForm').addEventListener('change', evApuntar);
 $('#evForm').addEventListener('click', e => { if (e.target.closest('.ev-tipo, [data-ella]')) evApuntar(); });
-$('#evSigue').querySelector('button').addEventListener('click', () => { evPoner(null); evRellenar(fe.ev, fe.fecha); $('#evNombre').focus(); });
+$('#evSigue').querySelector('button').addEventListener('click', () => { evPoner(null); evRellenar(fe.ev, fe.fecha, fe.inicio); $('#evNombre').focus(); });
 
-function abrirFormEvento(ev, fecha) {
-  evRellenar(ev, fecha);
+function abrirFormEvento(ev, fecha, inicio) {
+  evRellenar(ev, fecha, inicio);
   evDlg.showModal();
   if (!ev) $('#evNombre').focus();
 }
-function evRellenar(ev, fecha) {
-  fe.hecho = false; fe.ev = ev || null; fe.fecha = fecha; fe.tipo = ev ? ev.tipo : 'cumple'; fe.ella = !!(ev && ev.ella);
+function evRellenar(ev, fecha, inicio) {
+  fe.hecho = false; fe.ev = ev || null; fe.inicio = inicio || null; fe.fecha = fecha; fe.tipo = ev ? ev.tipo : inicio ? 'santo' : 'cumple'; fe.ella = !!(ev && ev.ella);
   const poner = f => { $('#evMes').value = String(Number(f.slice(0, 2))); $('#evDia').value = '1'; diasDelMes(); $('#evDia').value = String(Number(f.slice(3))); };
   poner((ev && ev.fecha) || fecha || todayISO().slice(5));
-  $('#evNombre').value = ev ? ev.nombre : ''; $('#evSanto').value = (ev && ev.santo) || ''; $('#evTexto').value = (ev && ev.texto) || '';
+  const de = ev || inicio || {};
+  $('#evNombre').value = de.nombre || ''; $('#evSanto').value = de.santo || ''; $('#evTexto').value = (ev && ev.texto) || '';
   fe.antes = JSON.stringify(evEscrito());
-  const b = evBorradores()[evClave()];
+  let b = evBorradores()[evClave()];
+  if (b && inicio && !(b.nombre === inicio.nombre && b.santo === (inicio.santo || ''))) b = null;   // lo escrito era para otro nombre
   if (b) {
     fe.tipo = b.tipo; fe.ella = !!b.ella; $('#evNombre').value = b.nombre; $('#evSanto').value = b.santo; $('#evTexto').value = b.texto;
-    if (!fecha) poner(b.fecha);   // si se ha tocado un día del calendario, manda ese día
+    if (!fecha || inicio) poner(b.fecha);   // si se ha tocado un día del calendario, manda ese día
   }
   $('#evSigue').classList.toggle('hidden', !b);
   $('#evSigue').querySelector('button').textContent = ev ? 'Dejarlo como estaba' : 'Borrarlo';
@@ -145,7 +147,7 @@ $('#evAnadir').addEventListener('click', () => abrirFormEvento());
 /* ---------- Lista «Mis eventos» ---------- */
 const evLista = $('#eventos');
 const lst = { marcar: false, sel: new Set() };
-const fechaLegible = e => e.movil ? 'Fiesta móvil (Santísima Trinidad)' : diaMes(e.fecha);
+const fechaLegible = e => e.movil ? `Fiesta móvil (${MOVILES[e.movil].nombre})` : diaMes(e.fecha);
 const ordenados = () => misEventos().sort((a, b) => (a.movil ? '05-99' : a.fecha).localeCompare(b.movil ? '05-99' : b.fecha) || ordenTipo(a, b));
 /* La fila del calendario: «Mis eventos · 2 fechas» */
 function pintarAccesoEventos() {

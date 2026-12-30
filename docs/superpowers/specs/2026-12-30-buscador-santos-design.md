@@ -1,6 +1,6 @@
 # «¿Cuándo es mi santo?» y llevar la fecha al calendario del móvil (T119 y T120)
 
-**Estado (30 dic 2026): boceto revisado, a la espera de Juan (A123). Sin construir.** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
+**Estado (30 dic 2026): buscador aprobado (A123) y construido, sin publicar. El botón del calendario espera a probarse en un Android y un iPhone (T120).** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
 
 **Para qué:** recuperar la costumbre de felicitar por el santo. Empuja hacia fuera: a llamar o escribir a alguien.
 
@@ -66,3 +66,14 @@ Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se
 - Permiso para escribir en el calendario de Google: asusta y Google exige revisión.
 - Leer los contactos del teléfono.
 - Guardar los nombres que no se encuentran.
+
+## Cómo quedó construido (30 dic 2026)
+
+- `js/santos.js`: la lista (123 nombres, 141 fechas, una línea por santo) y la búsqueda. `js/santos-ui.js`: las pantallas. `tests/santos.spec.js`: las pruebas. `docs/santos/lista-corta.py` contrasta las fechas con los volcados.
+- La lista de santos es la primera hoja, y el santo elegido, la segunda: así «Atrás» vuelve a la lista sin hacer nada especial.
+- A medio escribir salen hasta cinco nombres parecidos («¿Es uno de estos?»).
+- Dos nombres juntos («Mari Carmen», «Juan Carlos») enseñan los santos de los dos; María va la última.
+- El Rocío es la segunda fiesta móvil de la app: lunes de Pentecostés (`MOVILES`, en `js/recuerdos.js`). Una app antigua que reciba ese evento por enlace no lo entiende y no lo añade.
+- A las estadísticas solo va `santo-guardado`, nunca el nombre.
+- Sin fecha confirmada y por eso fuera: Consuelo, Eva, Raúl y Víctor.
+- Cambios tras leerlo Textio: «La más celebrada» pasa a «La más habitual»; se añaden Almudena, Laura, Juan Pablo, Francisca, Micaela, Rafaela, Vicente Ferrer, Guadalupe de Extremadura y el 24 de octubre de San Rafael.

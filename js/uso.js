@@ -10,7 +10,7 @@ const USO_URL = 'https://lapalabrs.goatcounter.com/count';
 const USO_ACCIONES = new Set([
   'leer', 'escuchar', 'orar-2', 'orar-5', 'orar-10', 'orar-noche', 'orar-terminada',
   'rosario', 'rosario-terminado', 'letanias', 'novena', 'compartir', 'compartir-whatsapp', 'guardar', 'copia',
-  'evento-nuevo', 'evento-editado', 'evento-compartido', 'evento-recibido', 'intencion-nueva', 'intencion-gracias',
+  'evento-nuevo', 'evento-editado', 'evento-compartido', 'evento-recibido', 'santo-guardado', 'intencion-nueva', 'intencion-gracias',
   // La capilla: solo que la acción ocurrió, nunca qué se pidió, por quién ni quién lo hizo.
   'capilla', 'capilla-solicitud', 'capilla-pedir', 'capilla-dar-gracias', 'capilla-respuesta', 'capilla-vela', 'capilla-presente',
   'capilla-novedad', 'capilla-reaccion', 'capilla-whatsapp', 'capilla-novena-unirme', 'capilla-novena-proponer',
