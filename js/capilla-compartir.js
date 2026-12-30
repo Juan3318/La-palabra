@@ -204,7 +204,8 @@ function capPedirPaso2(estado) {
   const anon = capEl('p', { clase: 'cap-aviso-anon', texto: 'En un grupo pequeño, lo que escribes puede dar pistas de quién eres.' });
   const subGrupos = capEl('div', { clase: 'cap-sub-opc', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
   const subPersonas = capEl('div', { clase: 'cap-sub-opc', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-opc-sub', texto: 'Un momento…' }));
-  const fallo = { grupos: false, familia: false };   // si no llegan, se dice; nunca «no hay nadie», que no sería verdad
+  // Mientras cargan, o si no llegan, se dice; nunca «no hay nadie», que no sería verdad
+  const falta = { grupos: 'Un momento…', familia: 'Un momento…' };
   const tipo = () => b.para.todos ? 'todos' : 'grupo' in b.para ? 'grupo' : 'personas';
   const actualizar = () => {
     subGrupos.hidden = tipo() !== 'grupo'; subPersonas.hidden = tipo() !== 'personas'; anon.hidden = !b.anonima;
@@ -218,7 +219,7 @@ function capPedirPaso2(estado) {
         capOpcion('radio', 'capGrupo', `capG${g.id}`, g.nombre, b.para.grupo === g.id,
           () => { b.para = { grupo: g.id }; actualizar(); }, capPlural(g.miembros.length, 'persona', 'personas')),
         capEl('button', { type: 'button', clase: 'btn cap-cambiar', texto: 'Cambiar', 'aria-label': `Cambiar el grupo «${g.nombre}»`, on: () => capIr('grupo', { id: g.id, volver: 'pedir' }) })))
-        : [capEl('p', { clase: 'cap-opc-sub', texto: fallo.grupos ? CAP_NO_LLEGA : 'Aún no tienes grupos.' })]),
+        : [capEl('p', { clase: 'cap-opc-sub', texto: falta.grupos || 'Aún no tienes grupos.' })]),
       capEl('button', { type: 'button', clase: grupos.length ? 'btn link' : 'btn primary cap-crear', texto: '+ Crear un grupo', on: () => capIr('grupo', { volver: 'pedir' }) }));
   };
   const pintarPersonas = () => {
@@ -227,7 +228,7 @@ function capPedirPaso2(estado) {
     subPersonas.replaceChildren(...(familia.length ? familia.map(f => capOpcion('checkbox', 'capPersona', `capP${f.id}`, f.nombre, elegidas().includes(f.id), si => {
       const ids = elegidas().filter(x => x !== f.id); if (si) ids.push(f.id);
       b.para = { personas: ids }; actualizar();
-    })) : [capEl('p', { clase: 'cap-opc-sub', texto: fallo.familia ? CAP_NO_LLEGA : 'Aún no hay nadie más en La capilla.' })]));
+    })) : [capEl('p', { clase: 'cap-opc-sub', texto: falta.familia || 'Aún no hay nadie más en La capilla.' })]));
   };
   const quien = (valor, texto) => capOpcion('radio', 'capQuien', `capQ-${valor}`, texto, tipo() === valor, () => {
     b.para = valor === 'todos' ? { todos: true } : valor === 'grupo' ? { grupo: grupos.length === 1 ? grupos[0].id : null } : { personas: [] };
@@ -237,7 +238,7 @@ function capPedirPaso2(estado) {
   });
   // Los grupos y la familia llegan del servidor; sin ellos, «Toda la familia» sigue sirviendo.
   Promise.all([api('/api/grupos').catch(() => null), api('/api/familia').catch(() => null)]).then(([g, f]) => {
-    fallo.grupos = !(g && g.estado === 200); fallo.familia = !(f && f.estado === 200);
+    falta.grupos = g && g.estado === 200 ? '' : CAP_NO_LLEGA; falta.familia = f && f.estado === 200 ? '' : CAP_NO_LLEGA;
     if (g && g.estado === 200) grupos = g.datos;
     if (f && f.estado === 200) {
       familia = f.datos;

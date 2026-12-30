@@ -53,12 +53,12 @@ test('al reintentar se ve que está cargando, y dos toques no lo piden dos veces
   await expect(page.locator('#capilla')).toContainText('Un momento…'); await expect(otra).toHaveCount(0);
 });
 
-test('al pedir oración, si la familia no llega se dice; nunca «no hay nadie más»', async ({ page }) => {
-  await entrar(page, { familia: 'cortada' });
+for (const [que, familia, dice] of [['no llega', 'cortada', 'No se ha podido cargar la lista.'], ['está cargando', 'colgar', 'Un momento…']]) test(`al pedir oración, si la familia ${que} se dice; nunca «no hay nadie más»`, async ({ page }) => {
+  await entrar(page, { familia });
   await page.getByRole('button', { name: 'Pedir oración' }).click();
   await page.locator('#capTexto').fill('Por un amigo'); await page.getByRole('button', { name: 'Siguiente' }).click();
   await page.getByRole('radio', { name: 'Elegir personas' }).click();
-  await expect(page.locator('#capilla')).toContainText('No se ha podido cargar la lista.');
+  await expect(page.locator('#capilla')).toContainText(dice);
   await expect(page.locator('#capilla')).not.toContainText('Aún no hay nadie más');
 });
 
