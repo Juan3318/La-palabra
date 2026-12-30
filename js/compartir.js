@@ -5,10 +5,10 @@
 /* ---------- guardar y compartir ---------- */
 /* Abre el menú de compartir del móvil (WhatsApp, Fotos, Archivos…).
    Si el navegador no lo permite (por ejemplo, en un ordenador), descarga el archivo. */
-async function shareFile(filename, data) {
+async function shareFile(filename, data, title = 'La Palabra de hoy') {
   const file = new File([data], filename, { type: data.type });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'La Palabra de hoy' }); return 'shared'; }
+    try { await navigator.share({ files: [file], title }); return 'shared'; }
     catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; console.warn('share', e); }
   }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: filename });
