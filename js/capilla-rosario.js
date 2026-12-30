@@ -276,6 +276,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
   };
   ver.addEventListener('click', () => { const abrir = texto.hidden; texto.hidden = !abrir; ver.setAttribute('aria-expanded', String(abrir)); if (abrir) pintarTexto(); });
   const guardar = capBoton('Rezado', null, true, 'rosRezado'); guardar.hidden = true;
+  const aviso = capEl('p', { clase: 'cap-msg cap-error', role: 'status', id: 'rosAviso' });
   const cuentas = ROS_CUENTAS.map((nombre, k) => {
     const b = capEl('button', { type: 'button', clase: 'ros-cuenta-btn' + (k === 0 || k === 11 ? ' grande' : ''), 'aria-label': nombre, 'aria-pressed': 'false' });
     b.addEventListener('click', () => {
@@ -293,13 +294,17 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
   if (hechas) { cuentas.slice(0, hechas).forEach(b => b.setAttribute('aria-pressed', 'true')); decirPaso(); guardar.hidden = hechas < 12; }
   guardar.addEventListener('click', async () => {
     if (guardar.disabled) return;
-    guardar.disabled = true; capDecir('');
+    guardar.disabled = true; aviso.textContent = '';
     let r = null;
     try { r = await api(`/api/rosarios/${v.id}/rezado`, { metodo: 'POST', cuerpo: { numero } }); } catch {}
     guardar.disabled = false;
-    if (r && r.estado === 200) { dejarAMedias('viviente'); capDejarDeRezar(); rosRezadoCierre(r.datos, hueco); return; }
-    if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir(rosYaNo(r) ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
+    const medias = aMedias('viviente');   // si la respuesta tarda y ya se reza otro, lo de ese otro no se toca
+    if (r && r.estado === 200 && medias && medias.id === v.id && medias.numero === numero) dejarAMedias('viviente');
+    if (!hueco.isConnected) return;   // se ha salido mientras se guardaba: no se toca lo que esté rezando ahora
+    if (r && r.estado === 200) { capDejarDeRezar(); rosRezadoCierre(r.datos, hueco); return; }
+    if (r && r.estado === 401) { capSesionCaducada('Para guardarlo, tienes que volver a entrar. Lo que has rezado no se pierde.'); return; }
+    aviso.textContent = rosYaNo(r) ? 'Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.' : 'No se ha podido guardar. Inténtalo de nuevo.';
+    aviso.scrollIntoView({ block: 'nearest' });   // junto al botón: arriba, la pantalla saltaba y el botón se perdía de vista (Sesento y Fidelio)
   });
   hueco.replaceChildren(...[
     capEl('section', { clase: 'ros-escena ros-misterio' },
@@ -310,7 +315,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
     mio && mio.con.length ? capEl('p', { clase: 'ros-mio-con', texto: `Rezas el ${rosOrdinal(numero)} misterio junto con ${capNombres({ nombres: mio.con, mas: 0 })}` }) : null,
     mio && mio.ya_rezado_por ? capEl('p', { clase: 'ros-mio-con', texto: `Este misterio ya lo ha rezado ${mio.ya_rezado_por}; puedes rezarlo igualmente o elegir otro` }) : null,
     capEl('section', { clase: 'ros-rezo', 'aria-label': 'Las cuentas del misterio' },
-      capEl('div', { clase: 'ros-decena' }, ...cuentas), estado, ver, texto, capEl('div', { clase: 'cap-acciones' }, guardar)),
+      capEl('div', { clase: 'ros-decena' }, ...cuentas), estado, ver, texto, capEl('div', { clase: 'cap-acciones' }, guardar), aviso),
     capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-label': 'Por qué rezamos' }, rosCorona(v.intenciones))].filter(Boolean));
 }
 

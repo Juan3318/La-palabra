@@ -6196,7 +6196,7 @@ test.describe('La capilla · peticiones', () => {
     await expect(page.locator('#capilla h1')).toHaveCount(1);
     await page.getByRole('button', { name: 'Encender una vela por todas' }).click();
     await expect(page.locator('#capT')).toHaveText('Tu vela está encendida');
-    await expect(page.locator('#capilla')).toContainText('Por todas las intenciones de la familia.');
+    await expect(page.locator('#capilla')).toContainText('Por todas las intenciones que has rezado.');
     expect(cuerpos(recibido, 'POST /api/rato/velas')).toEqual([{ ids: [1, 2] }]);
     await page.getByRole('button', { name: 'Volver a la capilla' }).click();
     await expect(page.getByRole('button', { name: /^Peticiones/ })).toBeVisible();
@@ -6243,6 +6243,28 @@ test.describe('La capilla · peticiones', () => {
       r = otra; await page.evaluate(() => capIr('rato')); await expect(page.locator('.cap-rato .btn')).toBeVisible(); await expect(barra).toBeVisible(); expect(await encendidas(page)).toBe(0);
       await page.goBack(); await expect(page.locator('.cap-puerta').first()).toBeVisible();
     }
+  });
+
+  test('al empezar a rezar se calla la lectura en voz alta, y no vuelve sola (T104, Versiono)', async ({ page }) => {
+    await page.addInitScript(() => { window.dicho = 0; window.SpeechSynthesisUtterance = function (t) { this.text = t; };   // como el navegador: al cortar, avisa de que se ha interrumpido
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speaking: false, pending: false, getVoices: () => [], pause() {}, resume() {},
+        speak(u) { window.dicho++; this.speaking = true; this.u = u; u.onstart && u.onstart(); }, cancel() { const u = this.u; this.speaking = false; this.u = null; if (u) setTimeout(() => u.onerror && u.onerror({ error: 'interrupted' })); } } }); });
+    await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
+    await entrarEnCapilla(page);
+    await page.evaluate(() => startReading()); await expect.poll(() => page.evaluate(() => window.dicho)).toBe(1);
+    await page.evaluate(() => capIr('rato')); await expect(page.locator('#capRatoEmpezar')).toBeVisible();
+    await page.waitForTimeout(700); expect(await page.evaluate(() => [window.dicho, audio.state, speechSynthesis.speaking])).toEqual([1, 'idle', false]);
+  });
+
+  test('«Salir»: 44 px también con la letra pequeña, y dos toques seguidos no retroceden dos pantallas (T104, Versiono)', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '16'));
+    await servidor(page, { 'GET /api/rato': { estado: 200, datos: { intenciones: RATO } } });
+    await entrarEnCapilla(page);
+    await page.evaluate(() => capIr('rato')); const salir = page.getByRole('button', { name: 'Salir' });
+    expect(await page.evaluate(() => +getComputedStyle(document.documentElement).getPropertyValue('--fsk'))).toBeLessThan(1);
+    expect((await salir.boundingBox()).height).toBeGreaterThanOrEqual(43.9);
+    await page.evaluate(() => { const b = document.querySelector('.cap-salir button'); b.click(); b.click(); });
+    await page.waitForTimeout(400); await expect(page.locator('.cap-puerta').first()).toBeVisible();
   });
 
   test('el rato, desde «Ya no lo llevas solo»: «Salir» y «atrás» llevan a la entrada (T104)', async ({ page }) => {
@@ -6359,6 +6381,7 @@ test.describe('La capilla · peticiones', () => {
     for (let i = 0; i < 3; i++) { await page.waitForTimeout(450); await page.getByRole('button', { name: 'Amén · Siguiente' }).click(); }
     await page.getByRole('button', { name: 'Encender una vela por todas' }).click();
     await expect(page.locator('.cap-rato')).toContainText('No se ha podido encender. Inténtalo de nuevo.');
+    await expect(page.locator('#capAmenFin')).toBeInViewport({ ratio: 1 }); await expect(page.locator('.cap-rato-sigue')).toBeHidden();   // el aviso no esconde el Amén
   });
 
   test('repaso: el día de la frase de las velas, sin velas no se repite la de mañana', async ({ page }) => {
@@ -6928,7 +6951,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Rezar mi misterio' }).click();
     for (let k = 0; k < 12; k++) await page.locator('.ros-cuenta-btn').nth(k).click();
     await page.locator('#rosRezado').click();
-    await expect(page.locator('#capMsg')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
+    await expect(page.locator('#rosAviso')).toHaveText('Este Rosario ya se ha cerrado. Tu oración ha acompañado igual.');
   });
 
   test('si lo quitan mientras escribes tu intención, se dice la verdad y lo escrito sigue a la vista', async ({ page }) => {
@@ -7161,6 +7184,20 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Rezar mi misterio' }).click(); await rezarTodas(page); await expect(barra).toBeHidden();
     await page.getByRole('button', { name: 'Rezado' }).click(); await expect(page.locator('.ros-cierre-escena')).toBeVisible();
     await expect(barra).toBeVisible(); await expect(salir).toHaveCount(0); await expect(page.getByRole('button', { name: 'Volver', exact: true })).toBeVisible();
+  });
+
+  test('si «Rezado» falla, el aviso sale junto al botón; si tarda y ya se reza otra cosa, no la toca (T104)', async ({ page }) => {
+    let soltar, resp = { estado: 500, datos: {} };
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() }, 'GET /api/rato': { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }] } },
+      'POST /api/rosarios/7/rezado': async () => { if (resp === 'tarde') { await new Promise(x => { soltar = x; }); return { estado: 200, datos: UNIDA({ rezados: [3] }) }; } return resp; } });
+    await abrirMisterio(page); await rezarTodas(page);
+    const rezado = page.getByRole('button', { name: 'Rezado' });
+    await rezado.click(); await expect(page.locator('#rosAviso')).toHaveText('No se ha podido guardar. Inténtalo de nuevo.');
+    await expect(page.locator('#rosAviso')).toBeInViewport({ ratio: 1 }); await expect(rezado).toBeInViewport({ ratio: 1 });
+    resp = 'tarde'; await rezado.click(); await expect.poll(() => !!soltar).toBe(true);
+    await page.evaluate(() => capIr('rato')); await expect(page.locator('#capRatoEmpezar')).toBeVisible();
+    soltar(); await page.waitForTimeout(400);
+    await expect(page.locator('#bar')).toBeHidden(); await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible(); await expect(page.locator('#capRatoEmpezar')).toBeVisible();
   });
 
   test('las cuentas se iluminan al tocarlas y el texto está a un toque', async ({ page }) => {

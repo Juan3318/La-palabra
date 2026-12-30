@@ -1309,7 +1309,7 @@ body.cap-rezando .bar,body.cap-rezando .cap-sub .pa-atras{display:none}
 body.cap-rezando .wrap{padding-bottom:0}
 body.cap-rezando .capilla{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .cap-salir{--arriba:calc(env(safe-area-inset-top)/var(--fsk,1));position:sticky;top:0;z-index:4;margin:calc(-1*var(--arriba)) -18px 0;padding:var(--arriba) 8px 0;background:var(--cap)}
-.cap-salir button{min-height:44px;min-width:44px;padding:0 10px;border:0;background:none;color:var(--cap-ink);font:600 16px Inter,sans-serif;cursor:pointer}
+.cap-salir button{min-height:max(44px,calc(44px/var(--fsk,1)));min-width:44px;padding:0 10px;border:0;background:none;color:var(--cap-ink);font:600 16px Inter,sans-serif;cursor:pointer}
 .cap-salir+.cap-sub{margin-top:0}
 .cap-salir+.cap-sub .cap-sitio{margin-top:4px}
 html:has(body.cap-rezando){scroll-padding-top:calc(52px*var(--fsk,1) + env(safe-area-inset-top))}   /* lo que recibe el foco no queda debajo de «Salir» */
@@ -1330,8 +1330,8 @@ html:has(body.cap-rezando){scroll-padding-top:calc(52px*var(--fsk,1) + env(safe-
 .cap-rato-medio{flex:1 0 auto;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .cap-rato-pie{flex:none;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:14px}
 .cap-rato-pie #capAmenFin:not(:first-child){margin-top:26px}   /* separados: que nadie encienda la vela sin querer */
-/* «El texto sigue»: solo mientras el botón queda más abajo. No ocupa sitio ni se toca. */
-.cap-rato-sigue{position:sticky;bottom:0;z-index:2;flex:none;width:100%;height:52px;margin-top:-52px;padding-top:20px;box-sizing:border-box;font:600 22px/1.2 Inter,sans-serif;color:#e9c48f;background:linear-gradient(rgba(18,13,9,0),#120d09 55%);pointer-events:none}
+/* «El texto sigue»: solo mientras el botón queda más abajo. No ocupa sitio; al tocarla, baja. */
+.cap-rato-sigue{position:sticky;bottom:0;z-index:2;flex:none;width:100%;height:52px;margin-top:-52px;padding-top:20px;box-sizing:border-box;font:600 22px/1.2 Inter,sans-serif;color:#e9c48f;background:linear-gradient(rgba(18,13,9,0),#120d09 55%);cursor:pointer}
 .cap-rato-sigue[hidden]{display:none}
 /* Rezando, la penumbra llega hasta abajo de la pantalla */
 body.cap-rezando .capilla:has(.cap-rato){padding-bottom:0}

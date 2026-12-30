@@ -109,10 +109,11 @@ const capApagarLuz = () => { const l = capLuz; capLuz = null; try { l?.release()
 function capRezar(hueco) {
   if (capRezo === hueco || !hueco.isConnected) return;
   capRezo = hueco;
-  pararVoz();   // su botón de parar está en la barra que se quita
+  if (audio.state !== 'idle') stopReading();   // las lecturas en voz alta: su botón de parar está en la barra que se quita (voz.js)
+  let saliendo = false;   // dos toques seguidos no retroceden dos pantallas
   document.body.classList.add('cap-rezando');
   $('#capIn .cap-sub').before(capEl('div', { clase: 'cap-salir' },
-    capEl('button', { type: 'button', on: capAtras }, capEl('span', { 'aria-hidden': 'true', texto: '‹ ' }), 'Salir')));
+    capEl('button', { type: 'button', on: () => { if (saliendo) return; saliendo = true; capAtras(); } }, capEl('span', { 'aria-hidden': 'true', texto: '‹ ' }), 'Salir')));
   capPedirLuz();
 }
 function capDejarDeRezar() {
@@ -150,8 +151,8 @@ async function capTraer(ruta, hueco, reintentar) {
   return null;
 }
 // Sesión caducada mientras se escribía: se avisa sin tocar el formulario, para no perder nada.
-function capSesionCaducada() {
-  capDecir('Tienes que volver a entrar. Lo que has escrito no se pierde: estará aquí al volver.', true);
+function capSesionCaducada(texto = 'Tienes que volver a entrar. Lo que has escrito no se pierde: estará aquí al volver.') {
+  capDecir(texto, true);
   const m = $('#capMsg');
   if (m && !m.querySelector('button')) m.append(' ', capEl('button', { type: 'button', clase: 'btn link', texto: 'Volver a entrar', on: () => { cap.vista = 'volver'; pintarCapilla(); } }));
 }

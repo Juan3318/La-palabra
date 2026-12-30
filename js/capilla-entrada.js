@@ -324,7 +324,8 @@ CAP_PANTALLAS.rato = () => {
   // Mientras el último botón no se ve, una flecha abajo dice que el texto sigue: con la letra grande podría parecer que acaba ahí.
   let mirando = null;
   const escena = (textos, ...botones) => {
-    const sigue = capEl('span', { clase: 'cap-rato-sigue', 'aria-hidden': 'true', hidden: '', texto: '↓' });
+    const sigue = capEl('span', { clase: 'cap-rato-sigue', 'aria-hidden': 'true', hidden: '', texto: '↓',
+      on: () => scrollBy({ top: innerHeight * .55, behavior: menosMovimiento() ? 'auto' : 'smooth' }) });
     hueco.replaceChildren(capLampara(), capEl('div', { clase: 'cap-rato-medio' }, ...textos), capEl('div', { clase: 'cap-rato-pie' }, ...botones), sigue);
     if (mirando) mirando.disconnect();
     if ('IntersectionObserver' in window) {
@@ -359,9 +360,10 @@ CAP_PANTALLAS.rato = () => {
       try { r = await api('/api/rato/velas', { metodo: 'POST', cuerpo: { ids } }); } catch {}
       vela.removeAttribute('aria-disabled');
       if (!vela.isConnected) return;   // se ha salido mientras se encendía: no se cambia la pantalla en la que esté
-      if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capNav.ratoEmpezado = false; capCierre('todas', ''); return; }
-      if (r && r.estado === 401) { capSesionCaducada(); return; }
+      if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capNav.ratoEmpezado = false; capCierre('todas', '', { base: una ? 'Por la intención que has rezado.' : 'Por todas las intenciones que has rezado.' }); return; }
+      if (r && r.estado === 401) { capSesionCaducada('Para encender la vela, tienes que volver a entrar.'); return; }
       aviso.textContent = 'No se ha podido encender. Inténtalo de nuevo.';   // junto al botón, no arriba
+      scrollTo(0, document.documentElement.scrollHeight);   // el aviso empuja el Amén: que se vean los dos
     }, false, 'capVelaTodas');
     // La vela va antes del Amén, para que lo último sea el Amén (Juan, 30 dic 2026, A114)
     escena([capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }), titulo(capRatoAlTerminar(ids.length, lista.length - ids.length)),

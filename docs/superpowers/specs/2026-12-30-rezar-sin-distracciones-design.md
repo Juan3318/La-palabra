@@ -75,7 +75,25 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 
 **Detalles que el boceto no decidía**, por si Juan quiere cambiarlos:
 
-- Si el botón queda más abajo de lo que se ve, una flecha «↓» dice que el texto sigue. No se toca ni la lee el lector de pantalla.
+- Si el botón queda más abajo de lo que se ve, una flecha «↓» dice que el texto sigue. Al tocarla, baja un poco. El lector de pantalla no la lee.
 - Con una sola intención, el botón dice «Encender una vela», no «por todas».
 - Si solo hay intenciones mías, al terminar pone «Por lo que has puesto en manos de Dios».
 - Al empezar a rezar se para la lectura en voz alta, porque su botón de parar está en la barra que se quita.
+- Al encender la vela, el cierre dice «Por todas las intenciones que has rezado», o «Por la intención que has rezado» (Textio). Antes decía «Por todas las intenciones de la familia», y el rato trae diez como mucho.
+
+## Revisión de lo construido (30 dic 2026)
+
+| Qué | Quién | Qué se ha hecho |
+|---|---|---|
+| **Grave.** La lectura en voz alta volvía a sonar y no se podía parar | Versiono | Se para del todo |
+| Si «Rezado» fallaba, la pantalla saltaba arriba y el botón se perdía | Sesento y Fidelio | El aviso sale junto al botón |
+| Un «Rezado» que llega tarde devolvía la barra en medio de otro rezo | Versiono | Ya no toca lo que se reza |
+| «Salir» medía menos de 44 px con la letra pequeña, y dos toques seguidos retrocedían dos pantallas | Versiono | Arreglado |
+| Si la vela fallaba, el aviso escondía el Amén | Tormento | La pantalla baja hasta que se ven los dos |
+| La flecha no hacía nada al tocarla | Sesento | Al tocarla, baja |
+
+**Propuestas, sin aprobar:**
+
+- Decir también una frase al terminar el rato sin encender la vela; hoy solo se dice al salir a medias (Tormento).
+- Que el Padrenuestro final nombre lo mío cuando he pedido algo (Tormento y Fidelio). Textio da por buena la frase aprobada.
+- En el misterio, «Seguir desde ahí» lleva directo a las cuentas (Sesento), y que la última cuenta no mueva la pantalla durante el Gloria (Fidelio). Ya pasaba antes.
