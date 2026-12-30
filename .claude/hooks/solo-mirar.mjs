@@ -23,14 +23,15 @@ const TEMPORALES = [...new Set(['/tmp', '/var/tmp', os.tmpdir()].map(real))];
 const dentro = (p, carpeta) => p === carpeta || p.startsWith(carpeta + path.sep);
 
 /** ¿Es uno de los agentes del proyecto? Uno nuevo queda dentro del bloqueo sin hacer nada más. */
-export const esAgente = tipo => !!tipo && fs.readdirSync(path.join(AQUI, '..', 'agents')).includes(`${tipo}.md`);
+export const esAgente = tipo => { try { return !!tipo && fs.readdirSync(path.join(AQUI, '..', 'agents')).includes(`${tipo}.md`); } catch { return false; } };
 
 // ---- Leer la orden -------------------------------------------------------------------------------
 
 /** Parte una orden de terminal en órdenes sueltas: { palabras, salidas (a qué ficheros escribe) }.
- *  Las órdenes metidas dentro de otra, como $(…) o `…`, se guardan aparte, en «internas». */
+ *  Las órdenes metidas dentro de otra, como $(…) o `…`, se guardan aparte, en «internas»;
+ *  y los textos de un «<<FIN», en «cuerpos». */
 export function partir(texto) {
-  const ordenes = [], internas = [];
+  const ordenes = [], internas = [], cuerpos = [];
   let palabra = null, palabras = [], salidas = [], esperaSalida = false, aqui = [];
   const cierraPalabra = () => {
     if (palabra === null) return;
@@ -67,10 +68,12 @@ export function partir(texto) {
       for (const { fin, expande } of aqui.splice(0)) {               // el texto de un «<<FIN» no son órdenes
         const cuerpo = [];
         while (i < texto.length) { const f = texto.indexOf('\n', i), h = f < 0 ? texto.length : f, l = texto.slice(i, h); i = h + 1; if (l.trim() === fin) break; cuerpo.push(l); }
+        cuerpos.push(cuerpo.join('\n'));
         if (expande) for (const m of cuerpo.join('\n').matchAll(/\$\(([^()]*)\)|`([^`]*)`/g)) internas.push(m[1] ?? m[2]);
       }
       continue;
     }
+    if (palabras.includes('[[') && !palabras.includes(']]') && '<>()&|'.includes(c)) { anade(c); i++; continue; }   // comparar no es escribir
     if (c === '<' && texto[i + 1] === '<' && texto[i + 2] !== '<') {
       const m = /^<<-?\s*(['"\\]?)([\w.-]+)\1?/.exec(texto.slice(i));
       if (m) { if (/^\d$/.test(palabra ?? '')) palabra = null; aqui.push({ fin: m[2], expande: !m[1] }); i += m[0].length; continue; }
@@ -86,12 +89,13 @@ export function partir(texto) {
       continue;
     }
     if (c === ';' || c === '|' || c === '&') { cierraOrden(); i++; continue; }
-    if ((c === '(' || c === ')')) { cierraOrden(); i++; continue; }
+    if (c === '(' && texto[i + 1] === '(' && palabra === null) { const f = texto.indexOf('))', i); i = f < 0 ? texto.length : f + 2; continue; }   // ((cuentas))
+    if (c === '(' || c === ')') { cierraOrden(); ordenes.push({ palabras: [c], salidas: [], parentesis: true }); i++; continue; }
     if (/\s/.test(c)) { cierraPalabra(); i++; continue; }
     anade(c); i++;
   }
   cierraOrden();
-  return { ordenes, internas };
+  return { ordenes, internas, cuerpos };
 }
 
 // ---- Qué puede hacer cada orden --------------------------------------------------------------------
@@ -101,10 +105,11 @@ const GIT_MIRA = new Set(`archive blame cat-file check-ignore cherry count-objec
   fsck grep help log ls-files ls-remote ls-tree merge-base merge-tree name-rev range-diff reflog rev-list rev-parse shortlog show show-branch show-ref
   status symbolic-ref var verify-commit version whatchanged --version`.split(/\s+/));
 // Órdenes que escriben, y cuáles de sus palabras son lo que cambian
-const ultima = a => a.slice(-1), todas = a => a;
+const ultima = a => a.slice(-1), todas = a => a, menosPrimera = a => a.slice(1);
 const ESCRIBEN = { rm: todas, rmdir: todas, unlink: todas, mv: todas, touch: todas, mkdir: todas, truncate: todas, tee: todas, shred: todas, cp: ultima, ln: ultima, install: ultima, rsync: ultima,
-  chmod: a => a.slice(1), chown: a => a.slice(1) };
+  chmod: menosPrimera, chown: menosPrimera };
 const ANTES = new Set(['env', 'sudo', 'nohup', 'time', 'command', 'exec', 'builtin', 'then', 'do', 'else', 'if', 'elif', 'while', 'until', '!', '{', '}', 'timeout', 'nice', 'stdbuf', 'xargs', 'setsid', 'npx']);
+const VALOR_APARTE = { timeout: /^-[sk]$/, xargs: /^-[InPLdEs]$/, nice: /^-n$/, env: /^-[uC]$/, sudo: /^-[ugD]$/, npx: /^(-p|--package)$/, stdbuf: /^-[ioe]$/ };
 const CON_VALOR = { timeout: /^\d/, xargs: /^(\d+|\{\}|%)$/, nice: /^-?\d+$/ };
 
 const AFUERA = 'Quien revisa puede leer fuera, pero no enviar ni publicar nada';
@@ -113,12 +118,17 @@ const ADENTRO = 'Quien revisa solo puede escribir en la carpeta temporal';
 /** Devuelve por qué no se puede dar esta orden, o null si se puede. */
 export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} }, hondo = 0) {
   if (hondo > 6) return 'La orden tiene demasiadas órdenes dentro de otras: dala por partes.';
-  const { ordenes, internas } = partir(texto);
+  const { ordenes, internas, cuerpos } = partir(texto), vuelta = [];
   vars = { ...vars };
   const abre = s => s.replace(/\$\(\s*mktemp\b[^)]*\)/g, path.join(TEMPORALES[0], 'nueva'))
     .replace(/\$\{?(\w+)\}?/g, (todo, n) => vars[n] ?? entorno[n] ?? todo).replaceAll('\0', '$').replace(/^~(?=\/|$)/, os.homedir());
   // null: no se sabe a qué sitio se refiere
-  const sitio = s => { const a = abre(s); return /[$`]/.test(a) || (cwd === null && !path.isAbsolute(a)) ? null : path.resolve(cwd ?? '/', a); };
+  const sitio = s => {
+    let a = abre(s);
+    const fijo = /^[^$`]*\//.exec(a)?.[0] ?? '';                       // /tmp/x/$t.log: el nombre no se sabe, pero la carpeta sí
+    if (/[$`]/.test(a) && !a.includes('..') && TEMPORALES.some(t => fijo.startsWith(t + '/'))) a = a.replace(/\$\(.*\)|\$\{[^}]*\}|\$\w+/g, 'nombre');
+    return /[$`]/.test(a) || (cwd === null && !path.isAbsolute(a)) ? null : path.resolve(cwd ?? '/', a);
+  };
   const temporal = p => {
     if (!p) return false;
     let base = p, resto = [];                                       // un enlace en la carpeta temporal puede llevar al proyecto
@@ -127,11 +137,13 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
     return TEMPORALES.some(t => dentro(r, t) && r !== t) && !(proyecto && dentro(r, real(proyecto)));
   };
   const vale = s => /^\/dev\/(null|stdout|stderr|tty|fd\/\d+)$/.test(abre(s)) || temporal(sitio(s));
-  const noEscribe = s => vale(s) ? null : `${ADENTRO}, y «${abre(s)}» está fuera o no se sabe dónde está.`;
+  const noEscribe = s => vale(s) ? null : sitio(s) === null ? `${ADENTRO}, y no se sabe dónde está «${abre(s).replace('$LO_QUE_LLEGUE', 'lo que recibe xargs')}»: escribe la ruta entera` : `${ADENTRO}, y «${abre(s)}» está fuera`;
+  const revisa = lista => { for (const s of lista) { const m = noEscribe(s); if (m) return m; } return null; };
   const dentroDe = t => motivo(t, { cwd, proyecto, entorno, vars }, hondo + 1);
 
   for (const t of internas) { const m = dentroDe(t); if (m) return m; }
-  for (const { palabras, salidas } of ordenes) {
+  for (const { palabras, salidas, parentesis } of ordenes) {
+    if (parentesis) { if (palabras[0] === '(') vuelta.push([cwd, { ...vars }]); else if (vuelta.length) [cwd, vars] = vuelta.pop(); continue; }   // al cerrar, la terminal vuelve a donde estaba
     for (const s of salidas) { const m = noEscribe(s); if (m) return m; }
     let p = [...palabras];
     if (['export', 'local', 'declare', 'readonly'].includes(p[0])) p.shift();
@@ -142,10 +154,10 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
       if (!ANTES.has(n)) break;
       if (n === 'xargs') p.push('$LO_QUE_LLEGUE');                     // xargs añade al final lo que recibe: no se sabe qué
       p.shift();
-      while (p[0]?.startsWith('-') || CON_VALOR[n]?.test(p[0] ?? '')) p.shift();
+      while (p[0]?.startsWith('-') || CON_VALOR[n]?.test(p[0] ?? '')) if (VALOR_APARTE[n]?.test(p.shift())) p.shift();
     }
     if (!p.length) continue;
-    const orden = path.basename(abre(p[0])), a = p.slice(1).map(abre), sueltas = p.slice(1).filter(x => !x.startsWith('-'));
+    const orden = path.basename(abre(p[0])).replace(/(?!^)@.*$/, ''), a = p.slice(1).map(abre), sueltas = p.slice(1).filter(x => !x.startsWith('-'));
     const tiene = re => a.some(x => re.test(x)), aqui = cwd !== null && temporal(cwd);
 
     if (orden === 'for' || orden === 'case' || orden === 'select') { delete vars[p[1]]; continue; }
@@ -153,13 +165,20 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
     if (['bash', 'sh', 'zsh', 'dash', 'eval'].includes(orden)) {
       const i = p.findIndex(x => /^-\w*c$/.test(x)), dicho = orden === 'eval' ? p.slice(1).join(' ') : i > 0 ? p[i + 1] : '';
       const m = dicho && dentroDe(dicho.replaceAll('\0', '$')); if (m) return m;
+      if (!dicho && !sueltas.length && !tiene(/^--version$/)) {        // lee las órdenes de otro sitio
+        if (!cuerpos.length) return `${orden} recibiría órdenes que no se pueden leer antes: escríbelas directamente`;
+        for (const t of cuerpos) { const m = dentroDe(t); if (m) return m; }
+      }
     }
-    if (ESCRIBEN[orden]) for (const s of ESCRIBEN[orden](sueltas)) { const m = noEscribe(s); if (m) return m; }
+    const tras = re => { const i = p.findIndex(x => re.test(x)); return i < 0 ? undefined : p[i + 1] ?? ''; };   // el valor que sigue a una opción
+    if (ESCRIBEN[orden]) { const t = /^(cp|mv|ln|install)$/.test(orden) ? tras(/^(-t|--target-directory)$/) : undefined, m = revisa(t === undefined ? ESCRIBEN[orden](sueltas) : [t]); if (m) return m; }
     if (/^(sed|perl|gsed)$/.test(orden) && tiene(orden === 'perl' ? /^-\w*i/ : /^(-[a-zA-Z]*i|--in-place)/)) {
-      const m = sueltas.length ? noEscribe(sueltas.at(-1)) : ADENTRO; if (m) return m;
+      const conGuion = tiene(/^(-\w*[ef]|--expression|--file)/), m = revisa(conGuion ? sueltas.slice(-1) : sueltas.length > 1 ? sueltas.slice(1) : ['.']); if (m) return m;
     }
     if (orden === 'dd') for (const x of a) if (x.startsWith('of=')) { const m = noEscribe(x.slice(3)); if (m) return m; }
-    if (orden === 'patch' && !aqui) return `${ADENTRO}: «patch» cambiaría el proyecto.`;
+    if (orden === 'patch' && !aqui && !temporal(sitio(tras(/^(-d|--directory)$/) ?? '.'))) return `${ADENTRO}: «patch» cambiaría el proyecto.`;
+    if (orden === 'unzip' && !tiene(/^-\w*[lptvZ]/)) { const m = noEscribe(tras(/^-d$/) ?? '.'); if (m) return m; }
+    if (orden === 'tar' && (/^-?[a-zA-Z]*x/.test(a[0] ?? '') || tiene(/^--(extract|get)$/)) && !tiene(/^(-\w*O|--to-stdout)$/)) { const m = noEscribe(tras(/^(-C|--directory)$/) ?? '.'); if (m) return m; }
     if (orden === 'find') {
       if (tiene(/^-delete$/)) { const m = noEscribe(sueltas[0] ?? '.'); if (m) return m; }
       const i = p.findIndex(x => /^-(exec|execdir|ok)$/.test(x));
@@ -169,14 +188,16 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
     if (orden === 'git') {
       let donde = cwd, q = p.slice(1);
       while (q[0]?.startsWith('-') && q[0] !== '--version') { const o = q.shift(); if (o === '-C') donde = sitio(q.shift() ?? '.'); else if (o === '-c' || o === '--git-dir' || o === '--work-tree') q.shift(); }
-      const que = abre(q.shift() ?? 'help'), r = q.map(abre), libres = r.filter(x => !x.startsWith('-')), con = re => r.some(x => re.test(x));
+      const que = abre(q.shift() ?? 'help'), r = q.map(abre), libres = r.filter(x => !x.startsWith('-')), con = re => r.some(x => re.test(x)), valor = /^(-[bBcoju]|--(branch|depth|origin|config|jobs|reference|filter|shallow-since|upload-pack|template|reason))$/;
+      const sitios = q.filter((x, i) => !x.startsWith('-') && !valor.test(q[i - 1] ?? ''));
       if (que === 'push' || que === 'send-pack' || (que === 'remote' && /^(add|set-url|remove|rename)$/.test(libres[0] ?? ''))) return `${AFUERA}: «git ${que}» subiría cambios.`;
       if (que === 'clone' || (que === 'worktree' && libres[0] === 'add')) {
-        const destino = que === 'clone' ? libres[1] ?? '.' : q.filter((x, i) => !x.startsWith('-') && !/^-[bB]$/.test(q[i - 1] ?? ''))[1] ?? '.';
-        const m = noEscribe(destino); if (m) return m; continue;
+        const m = noEscribe(sitios[1] ?? '.'); if (m) return m; continue;
       }
-      const mira = GIT_MIRA.has(que) || (que === 'branch' && !libres.length && !con(/^(-[dDmMcCfu]|--(delete|move|copy|force|set-upstream|unset|edit))/)) || (que === 'branch' && con(/^(--list|-l|--contains|--merged|--no-merged|--points-at)/))
-        || (que === 'tag' && (!r.length || con(/^(-l|--list|--contains|--points-at)/))) || que === 'remote' || (que === 'config' && con(/^(--get|--list|-l|get|list)/))
+      const salida = /^--output=(.+)$/.exec(r.find(x => x.startsWith('--output=')) ?? '')?.[1];
+      if (salida) { const m = noEscribe(salida); if (m) return m; }
+      const mira = (GIT_MIRA.has(que) && !(que === 'fetch' && con(/:(?!refs\/remotes\/|\/\/)./) && !con(/^(https?|git@)/))) || (que === 'branch' && !libres.length && !con(/^(-[dDmMcCfu]|--(delete|move|copy|force|set-upstream|unset|edit))/)) || (que === 'branch' && con(/^(--list|-l|--contains|--merged|--no-merged|--points-at)/))
+        || (que === 'tag' && (!r.length || con(/^(-l|-n|--list|--contains|--points-at|--sort)/))) || que === 'remote' || (que === 'config' && (con(/^(--get|--list|-l|get|list)/) || (libres.length === 1 && !con(/^--(unset|edit|remove|rename)/))))
         || (que === 'stash' && /^(list|show)$/.test(libres[0] ?? '')) || (que === 'worktree' && /^(list|prune)$/.test(libres[0] ?? ''))
         || (que === 'worktree' && libres[0] === 'remove' && libres[1] && temporal(sitio(libres[1])));
       if (!mira && !(donde !== null && temporal(donde))) return `${ADENTRO}: «git ${que}» cambiaría el proyecto. Haz antes una copia allí.`;
@@ -188,17 +209,22 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
     }
     if (orden === 'curl' || orden === 'wget') {
       const local = a.filter(x => /^(https?:\/\/|localhost|127\.)/.test(x)).every(x => /^(https?:\/\/)?(localhost|127\.0\.0\.1)([:/]|$)/.test(x)) && tiene(/localhost|127\.0\.0\.1/);
-      const i = a.findIndex(x => /^(-X|--request|--method)/.test(x)), metodo = i < 0 ? '' : (a[i].replace(/^(-X|--request|--method)=?/, '') || a[i + 1] || '').toUpperCase();
-      if (!local && ((metodo && !['GET', 'HEAD', 'OPTIONS'].includes(metodo)) || tiene(orden === 'curl' ? /^(-[dFT]|--(data|form|json|upload-file))/ : /^--(post|body)-/))) return `${AFUERA}: esa orden manda datos a otra web.`;
-      for (let j = 0; j < p.length; j++) if (orden === 'curl' ? /^(-\w*o|--output)$/.test(p[j]) : /^(-O|--output-document)$/.test(p[j])) { const m = noEscribe(p[j + 1] ?? ''); if (m) return m; }
+      const i = a.findIndex(x => /^(-[a-zA-Z]*X|--request|--method)/.test(x)), metodo = i < 0 ? '' : (a[i].replace(/^(-[a-zA-Z]*X|--request|--method)=?/, '') || a[i + 1] || '').toUpperCase();
+      if (!local && ((metodo && !['GET', 'HEAD', 'OPTIONS'].includes(metodo)) || (tiene(orden === 'curl' ? /^(-[a-zA-Z]*[dFT]|--(data|form|json|upload-file))/ : /^--(post|body)-/) && !tiene(/^(-[a-zA-Z]*G|--get)$/)))) return `${AFUERA}: esa orden manda datos a otra web.`;
+      const fichero = tras(orden === 'curl' ? /^(-[a-zA-Z]*o|--output)$/ : /^(-[a-zA-Z]*O|--output-document)$/), carpeta = tras(orden === 'curl' ? /^--output-dir$/ : /^(-P|--directory-prefix)$/) ?? '.';
+      if (fichero !== undefined) { if (fichero !== '-') { const m = noEscribe(fichero); if (m) return m; } }
+      else if (orden === 'curl' ? tiene(/^(-[a-zA-Z]*O[a-zA-Z]*|--remote-name)$/) : !tiene(/^(-\w*O-|--spider|--version)$/)) { const m = noEscribe(carpeta); if (m) return m; }
     }
     if (orden === 'wrangler') {
       const seco = tiene(/^--dry-run$/), lejos = tiene(/^--remote$/);
-      if (lejos || !(seco || ['dev', 'types', 'd1', '--version', '--help'].includes(a[0]))) return `${AFUERA}: «wrangler ${a[0] ?? ''}» toca la app publicada.`;
+      if (lejos || !(seco || ['dev', 'types', '--version', '--help'].includes(a[0]) || (a[0] === 'd1' && ['execute', 'migrations'].includes(a[1])))) return `${AFUERA}: «wrangler ${a[0] ?? ''}» toca la app publicada.`;
     }
     if (/^(npm|pnpm|yarn)$/.test(orden)) {
+      const donde = tras(/^(--prefix|-C|--dir|--cwd)$/), aqui = cwd !== null && temporal(donde === undefined ? cwd : sitio(donde));
+      if (donde !== undefined) { const i = a.findIndex(x => /^(--prefix|-C|--dir|--cwd)$/.test(x)); a.splice(i, 2); }
+      if (['exec', 'x', 'dlx'].includes(a[0])) { const m = dentroDe(p.slice(p.findIndex(x => ['exec', 'x', 'dlx'].includes(x)) + 1).filter(x => x !== '--').join(' ')); if (m) return m; continue; }
       if (a[0] === 'publish') return `${AFUERA}: «${orden} publish» publica.`;
-      if (!aqui && !/^(ci|test|t|run|run-script|ls|list|audit|outdated|view|exec|--version|-v)$/.test(a[0] ?? 'ls')) return `${ADENTRO}: «${orden} ${a[0]}» cambiaría las piezas del proyecto.`;
+      if (!aqui && !/^(ci|test|t|run|run-script|ls|list|audit|outdated|view|explain|why|root|prefix|pack --dry-run|--version|-v)$/.test(a[0] ?? 'ls')) return `${ADENTRO}: «${orden} ${a[0]}» cambiaría las piezas del proyecto.`;
       if (!aqui && a[0] === 'audit' && a[1] === 'fix') return `${ADENTRO}: «npm audit fix» cambiaría las piezas del proyecto.`;
     }
     if (p.some(x => /(^|\/)nueva-version\.py$/.test(x)) && !aqui && /^(python3?|nueva-version\.py)$/.test(orden)) return `${ADENTRO}: poner el número de versión es de quien publica.`;
@@ -210,17 +236,27 @@ export function motivo(texto, { cwd, proyecto, entorno = process.env, vars = {} 
 
 function huella(carpeta) {
   const git = (...a) => execFileSync('git', ['-C', carpeta, ...a], { maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } });
-  try { return createHash('sha256').update(git('rev-parse', 'HEAD')).update(git('status', '--porcelain')).update(git('diff', 'HEAD')).digest('hex'); } catch { return ''; }
+  try {
+    const h = createHash('sha256').update(git('rev-parse', 'HEAD')).update(git('for-each-ref', 'refs/heads', 'refs/tags')).update(git('status', '--porcelain')).update(git('diff', 'HEAD'));
+    for (const f of git('ls-files', '-oz', '--exclude-standard').toString().split('\0').filter(Boolean)) { const s = fs.lstatSync(path.join(carpeta, f)); h.update(`${f} ${s.size} ${s.mtimeMs}`); }
+    return h.digest('hex');
+  } catch { return ''; }
+}
+/** El proyecto y sus otras copias de trabajo, menos las de la carpeta temporal, que son de los agentes. */
+function copias(proyecto) {
+  try { return execFileSync('git', ['-C', proyecto, 'worktree', 'list', '--porcelain'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n').filter(l => l.startsWith('worktree ')).map(l => l.slice(9)).filter(c => !TEMPORALES.some(t => dentro(real(c), t))); } catch { return []; }
 }
 const nota = d => path.join(os.tmpdir(), `solo-mirar-${createHash('sha256').update(`${d.session_id}${d.agent_id}${d.tool_use_id}`).digest('hex').slice(0, 24)}`);
 
 function atender(d) {
   if (!esAgente(d.agent_type)) return null;
   const proyecto = process.env.CLAUDE_PROJECT_DIR || path.join(AQUI, '..', '..'), cwd = d.cwd || proyecto;
-  const carpetas = [...new Set([proyecto, cwd].map(real))], ahora = () => JSON.stringify(carpetas.map(huella));
-  if (d.hook_event_name === 'PostToolUse') {
+  const carpetas = [...new Set([proyecto, ...copias(proyecto)].map(real))], ahora = () => JSON.stringify(carpetas.map(huella));
+  if (d.hook_event_name !== 'PreToolUse') {
     let antes; try { antes = fs.readFileSync(nota(d), 'utf8'); fs.unlinkSync(nota(d)); } catch { return null; }
-    return antes === ahora() ? null : { decision: 'block', reason: 'El proyecto ha cambiado mientras se ejecutaba esta orden. Puede haber sido otra sesión. Si has sido tú, no sigas por ahí. En los dos casos, dilo lo primero en tu informe, con la orden que has dado.' };
+    if (antes === ahora()) return null;
+    const aviso = 'El proyecto ha cambiado mientras se ejecutaba esta orden. Puede haber sido otra sesión. Si has sido tú, no sigas por ahí. En los dos casos, dilo lo primero en tu informe, con la orden que has dado.';
+    return d.hook_event_name === 'PostToolUse' ? { decision: 'block', reason: aviso } : { hookSpecificOutput: { hookEventName: d.hook_event_name, additionalContext: aviso } };
   }
   const porque = d.tool_name === 'Bash' ? motivo(d.tool_input?.command ?? '', { cwd, proyecto })
     : motivo(`touch '${String(d.tool_input?.file_path ?? d.tool_input?.notebook_path ?? '').replaceAll("'", '')}'`, { cwd, proyecto });
@@ -237,7 +273,9 @@ if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.
     d = JSON.parse(fs.readFileSync(0, 'utf8'));
     const r = atender(d);
     if (r) console.log(JSON.stringify(r));
-  } catch (e) {   // si el bloqueo falla, un agente no pasa; el resto de las sesiones sigue trabajando
-    if (d.agent_type && d.hook_event_name !== 'PostToolUse') console.log(JSON.stringify(no(`El bloqueo ha fallado: ${e.message}`)));
+  } catch (e) {
+    // Si falla al leer una orden, un agente no pasa. Las sesiones normales siguen siempre, también si este fichero
+    // falta o está roto; en ese caso los agentes tampoco tienen bloqueo, y lo dice la prueba.
+    if (esAgente(d.agent_type) && d.hook_event_name === 'PreToolUse') console.log(JSON.stringify(no(`El bloqueo ha fallado: ${e.message}`)));
   }
 }

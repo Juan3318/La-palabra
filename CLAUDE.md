@@ -68,7 +68,7 @@ Sus instrucciones están en `.claude/agents/`. Si no pasa nada de esto, no se ll
 | Qué pasa | A quién |
 |---|---|
 | Un cambio pequeño que la familia nota y que no viene de Experiencio | Miran el boceto **antes** de construir Sesento, una o dos personas afectadas y después Experiencio (A117, 30 dic 2026) |
-| Un cambio grande que la familia nota y que no viene de Experiencio | Las seis personas y después Experiencio, también antes de construir |
+| Un cambio grande que la familia nota y que no viene de Experiencio. Si hay duda, es grande | Las seis personas y después Experiencio, también antes de construir |
 | Un boceto que guarda o enseña datos | También Privadio, antes de construir: qué se guarda, quién lo ve y cuándo se borra (T101) |
 | Una versión está terminada | Versiono, siempre. Si después se arregla algo, vuelve a mirar ese arreglo **antes** de pedir permiso a Juan (T96) |
 | La versión cambia qué se guarda o quién ve algo | También Privadio |
