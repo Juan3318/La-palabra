@@ -35,10 +35,12 @@ function diasDelMes() {
   sel.value = String(Math.min(antes, n));
 }
 
+/* Una fiesta móvil, al editarla o al guardar desde el buscador la de otra persona: la fecha la calcula la app */
+const evEsMovil = () => fe.tipo === 'santo' && !!(fe.ev || fe.inicio || {}).movil;
 /* El evento tal como está en el formulario (sin validar) */
 function eventoDelForm() {
   const x = { tipo: fe.tipo, nombre: $('#evNombre').value, texto: $('#evTexto').value };
-  if (fe.ev && fe.ev.movil && fe.tipo === 'santo') x.movil = fe.ev.movil;
+  if (evEsMovil()) x.movil = (fe.ev || fe.inicio).movil;
   else x.fecha = `${$('#evMes').value.padStart(2, '0')}-${$('#evDia').value.padStart(2, '0')}`;
   if (fe.tipo === 'santo') x.santo = $('#evSanto').value;
   if (fe.tipo === 'aniv') x.ella = fe.ella;
@@ -52,7 +54,7 @@ function pintarForm() {
   $('#evSantoC').classList.toggle('hidden', fe.tipo !== 'santo');
   $('#evEllaC').classList.toggle('hidden', fe.tipo !== 'aniv');
   $('#evEllaC').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.ella === '1') === fe.ella)));
-  const movil = !!(fe.ev && fe.ev.movil && fe.tipo === 'santo');
+  const movil = evEsMovil();
   $('#evMovil').classList.toggle('hidden', !movil); $('#evFechaC').querySelector('.ev-fecha').classList.toggle('hidden', movil);
   pintarPrevia();
 }
@@ -143,11 +145,14 @@ $('#evForm').addEventListener('submit', ev => {
   if (lista.some(o => o.id !== id && claveEvento(o) === claveEvento(e))) return errorForm('Ya tienes esta fecha en «Mis eventos».', $('#evNombre'));
   if (id) { e.id = id; guardarMisEventos(lista.map(o => o.id === id ? e : o)); }
   else { e.id = nuevoId(); guardarMisEventos([...lista, e]); }
+  // Si el móvil no tiene sitio no se dice «Guardado», y lo escrito sigue en la hoja
+  if (!misEventos().some(o => o.id === e.id && JSON.stringify(o) === JSON.stringify(normalizarEvento(e)))) return errorForm('No se ha podido guardar en este móvil. Puede que no quede espacio.');
+  fe.dice = id ? 'Cambios guardados.' : 'Guardado en «Mis eventos».';
   evHecho();
   contar(id ? 'evento-editado' : 'evento-nuevo');
   evDlg.close();
   repintarDia();
-  msg(id ? 'Cambios guardados.' : 'Guardado en «Mis eventos».');
+  msg(fe.dice);
 });
 $('#evX').addEventListener('click', () => evDlg.close());
 evDlg.addEventListener('click', e => { if (e.target === evDlg) evDlg.close(); });
@@ -231,7 +236,7 @@ $('#evCompartir').addEventListener('click', () => { if (fe.ev) compartirEventos(
 $('#evBorrar').addEventListener('click', () => {
   if (!fe.ev || !confirm(`¿Borrar «${tituloEvento(fe.ev)}»?\n\nSe borra solo de este móvil.`)) return;
   guardarMisEventos(misEventos().filter(o => o.id !== fe.ev.id));
-  evHecho(); evDlg.close(); repintarDia(); msg('Borrado.');
+  fe.dice = 'Borrado.'; evHecho(); evDlg.close(); repintarDia(); msg(fe.dice);
 });
 /* Al cerrar el formulario, la lista y el calendario se ponen al día */
 evDlg.addEventListener('close', () => { if (evLista.open) pintarMisEventos(); pintarAccesoEventos(); });

@@ -157,10 +157,44 @@ test('ya guardado: lo dice y lleva a «Mis eventos»; no se duplica', async ({ p
 
 test('el Rocío es fiesta móvil: se calcula cada año, se guarda y viaja en el enlace', async ({ page }) => {
   await abrir(page); await buscar(page, 'Rocío');
-  await expect(page.locator('#santosRes')).toContainText('25 de mayo este año');
+  await expect(page.locator('#santosRes')).toContainText('17 de mayo de 2027');
   await boton(page, 'Guardar en Mis eventos').click();
   const r = await page.evaluate(() => { const e = misEventos()[0]; return [fechaEvento(e, 2026), fechaEvento(e, 2027), leerEventosDe(codificarEventos('J', [e])).eventos[0].movil, fechaLegible(e), normalizarEvento({ tipo: 'santo', nombre: 'x', movil: 'toString' })]; });
   expect(r).toEqual(['05-25', '05-17', 'rocio', 'Fiesta móvil (lunes de Pentecostés)', null]);
+});
+
+test('el Rocío de otra persona también se calcula cada año', async ({ page }) => {
+  await abrir(page, { eventos: [{ id: 'a', tipo: 'santo', nombre: 'Rocío', movil: 'rocio' }] }); await buscar(page, 'Rocío');
+  await boton(page, 'Guardar el de otra persona').click();
+  await expect(page.locator('#evMovil')).toBeVisible(); await page.fill('#evNombre', 'Rocío, mi vecina');
+  await page.locator('#evento').getByRole('button', { name: 'Guardar' }).click(); await expect(page.locator('#santos')).toBeHidden();
+  expect((await guardados(page))[1]).toEqual({ tipo: 'santo', nombre: 'Rocío, mi vecina', movil: 'rocio', santo: 'Nuestra Señora del Rocío' });
+});
+
+test('un doble toque no elige un santo ni se salta el «Guardado»', async ({ page }) => {
+  await abrir(page);
+  for (const [n, i] of [['Teresa', 0], ['Teresa', 1], ['Juan', 1], ['Mari Carmen', 2]]) {
+    await buscar(page, n); const c = await page.locator('#santosRes .opt').nth(i).boundingBox(), x = c.x + c.width / 2, y = c.y + c.height / 2;
+    await page.touchscreen.tap(x, y); await page.waitForTimeout(150); await page.touchscreen.tap(x, y); await page.waitForTimeout(700);
+    expect(await guardados(page), n).toEqual([]); await expect(page.locator('#santoFicha')).toBeVisible();
+    await page.goBack(); await expect(page.locator('#santoFicha')).toBeHidden();
+  }
+  await buscar(page, 'César'); const b = await boton(page, 'Guardar en Mis eventos').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.touchscreen.tap(x, y); await page.waitForTimeout(150); await page.touchscreen.tap(x, y); await page.waitForTimeout(700);
+  await expect(page.locator('#santosT')).toHaveText('Guardado'); await expect(page.locator('#santos')).toBeVisible();
+});
+
+test('solo dice «Guardado» si lo está: al borrar, dice «Borrado»; sin espacio, avisa y conserva lo escrito', async ({ page }) => {
+  page.on('dialog', d => d.accept());
+  await abrir(page); await buscar(page, 'César'); await boton(page, 'Guardar en Mis eventos').click();
+  await boton(page, 'Cambiar el nombre').click(); await page.click('#evBorrar');
+  await expect(page.locator('#santos')).toBeHidden(); await expect(page.locator('#toast')).toHaveText('Borrado.'); expect(await guardados(page)).toEqual([]);
+  await page.click('#verSantos'); await buscar(page, 'César'); await boton(page, 'Elegir otro día').click();
+  await page.evaluate(() => { const f = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'pl-eventos') throw new DOMException('x', 'QuotaExceededError'); return f.call(this, k, v); }; });
+  await page.selectOption('#evMes', '8'); await page.selectOption('#evDia', '27');
+  await page.locator('#evento').getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.locator('#evError')).toContainText('No se ha podido guardar'); await expect(page.locator('#evento')).toBeVisible();
+  await expect(page.locator('#evNombre')).toHaveValue('César'); expect(await page.evaluate(() => localStorage.getItem('pl-evento-borrador'))).toContain('08-27');
 });
 
 test('lo que se busca no sale del móvil, ni sin conexión deja de funcionar', async ({ page, context }) => {

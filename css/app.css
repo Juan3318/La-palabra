@@ -1699,3 +1699,4 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 #santos .opt .ev-fila-ir{margin-left:auto}
 #santosQ::-webkit-search-cancel-button{display:none}   /* la hoja ya tiene su «×» para cerrar: dos juntas confunden */
 #santos .opt .santos-q{color:var(--ink)}
+.santos-espera{pointer-events:none}

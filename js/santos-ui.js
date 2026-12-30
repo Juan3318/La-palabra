@@ -7,7 +7,14 @@
 const sanDlg = $('#santos'), sanFicha = $('#santoFicha');
 const san = { hecho: false, avisa: 0 };   // hecho: ya se ha guardado, y al cerrar se vuelve a «Más»
 const sanBoton = (texto, clase, fn) => { const b = elx('button', clase, texto); b.type = 'button'; b.addEventListener('click', fn); return b; };
-const sanDia = s => s.movil ? diaMes(fechaOnom(s, Number(todayISO().slice(0, 4)))) + ' este año' : diaMes(s.fecha);
+// Una fiesta móvil dice la próxima vez que toca, con su año
+function sanDia(s) {
+  if (!s.movil) return diaMes(s.fecha);
+  const hoy = todayISO(); let y = Number(hoy.slice(0, 4)); if (fechaOnom(s, y) < hoy.slice(5)) y++;
+  return `${diaMes(fechaOnom(s, y))} de ${y}`;
+}
+/* Un doble toque no elige por nadie: lo que aparece bajo el dedo tarda medio segundo en atender toques (como en «Orar») */
+function sanEspera(caja) { caja.classList.add('santos-espera'); setTimeout(() => caja.classList.remove('santos-espera'), 500); }
 
 /* Cerrar una hoja y esperar a que se deshaga su paso en el historial: si no, el «atrás» pendiente se llevaría lo siguiente */
 async function sanCerrar(d) {
@@ -42,9 +49,9 @@ function sanPintar() {
     dice = `Nombres parecidos: ${r.parecidos.join(', ')}`;
     caja.append(elx('p', 'santos-t', '¿Es uno de estos?'));
     const g = elx('div', 'santos-nombres');
-    r.parecidos.forEach(n => g.append(sanBoton(n, 'btn', () => { $('#santosQ').value = n; sanPintar(); $('#santosQ').focus(); })));
+    r.parecidos.forEach(n => g.append(sanBoton(n, 'btn', () => { $('#santosQ').value = n; sanPintar(); sanEspera(caja); $('#santosQ').focus(); })));
     caja.append(g);
-    if (r.nombre.length > 2) caja.append(sanBoton('No, es otro nombre', 'btn', () => { caja.innerHTML = ''; sanNoEsta(caja, r.nombre).focus(); }));
+    if (r.nombre.length > 2) caja.append(sanBoton('No, es otro nombre', 'btn', () => { caja.innerHTML = ''; sanNoEsta(caja, r.nombre).focus(); sanEspera(caja); }));
   } else { sanNoEsta(caja, r.nombre); dice = 'Ese nombre no está en nuestra lista'; }
   // El lector de pantalla lo dice al dejar de escribir, no en cada letra
   clearTimeout(san.avisa); san.avisa = setTimeout(() => { $('#santosDice').textContent = dice; }, 600);
@@ -59,16 +66,21 @@ function sanCaja(caja, nombre, s, sinTitulo) {
   if (!sinTitulo) c.append(elx('h3', null, s.santo));
   c.append(elx('p', 'santos-d', sanDia(s)));
   // Para otra persona, el mismo santo y el mismo día; «otro día» se abre sin fecha, para elegirla
-  const otro = n => abrirFormEvento(null, n ? null : s.fecha || fechaOnom(s, Number(todayISO().slice(0, 4))), { nombre: n, santo: n ? '' : e.santo || '' });
+  const otro = n => abrirFormEvento(null, n ? null : s.fecha || fechaOnom(s, Number(todayISO().slice(0, 4))), n ? { nombre: n } : { nombre: '', santo: e.santo || '', movil: s.movil });
   if (ya) c.append(elx('p', null, 'Ya lo tienes en «Mis eventos».'),
     sanBoton('Verlo en Mis eventos', 'btn primary', async () => { await sanSalir(); abrirMisEventos(); }), sanBoton('Guardar el de otra persona', 'btn', () => otro('')));
-  else c.append(elx('p', null, s.quien), sanBoton('Guardar en Mis eventos', 'btn primary', () => sanGuardar(e)), sanBoton('Elegir otro día', 'btn', () => otro(nombre)));
+  else {
+    const tiene = misEventos().find(o => o.tipo === 'santo' && claveNombre(o.nombre) === claveNombre(nombre));
+    c.append(elx('p', null, s.quien));
+    if (tiene) c.append(elx('p', null, `Ya tienes un santo de ${tiene.nombre} en «Mis eventos»: ${sanDia(tiene)}.`));
+    c.append( sanBoton('Guardar en Mis eventos', 'btn primary', () => sanGuardar(e)), sanBoton('Elegir otro día', 'btn', () => otro(nombre)));
+  }
   caja.append(c);
 }
 function sanAbrirFicha(nombre, s) {
   $('#santoFichaT').textContent = s.santo; $('#santoFichaRes').innerHTML = '';
   sanCaja($('#santoFichaRes'), nombre, s, true);
-  sanFicha.showModal();
+  sanFicha.showModal(); sanEspera($('#santoFichaRes'));
 }
 
 /* El nombre no está en la lista */
@@ -98,7 +110,7 @@ function sanGuardar(e) {
   c.append(elx('h3', null, tituloEvento(guardada)), elx('p', 'santos-d', guardada.movil ? sanDia(guardada) : diaMes(guardada.fecha)),
     elx('p', null, 'Lo tienes en «Mis eventos». Ese día lo verás en la app, con un botón para felicitar. El móvil no avisa.'),
     sanBoton('Listo', 'btn primary', sanSalir), sanBoton('Cambiar el nombre', 'btn', () => abrirFormEvento(guardada)));
-  caja.append(c); h.focus();
+  caja.append(c); h.focus(); sanEspera(caja);
 }
 
 $('#verSantos').addEventListener('click', abrirSantos);
@@ -109,4 +121,4 @@ $('#santoFichaX').addEventListener('click', () => sanFicha.close());
 [sanDlg, sanFicha].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 sanFicha.addEventListener('close', async () => { if (san.hecho) { await sanCerrar(sanFicha); await sanCerrar(sanDlg); } });   // guardado: no se vuelve a la lista
 /* Al guardar desde el formulario se vuelve a «Más»; si se cierra sin guardar, el buscador sigue donde estaba */
-evDlg.addEventListener('close', async () => { if (sanDlg.open && fe.hecho) { await sanCerrar(evDlg); await sanSalir(); msg('Guardado en «Mis eventos».'); } });
+evDlg.addEventListener('close', async () => { if (sanDlg.open && fe.hecho) { await sanCerrar(evDlg); await sanSalir(); msg(fe.dice); } });
