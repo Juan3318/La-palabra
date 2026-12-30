@@ -1431,7 +1431,8 @@ test.describe('Orar', () => {
     await expect(page.locator('.rs-tap b')).toHaveText('Avemaría 1 de 10');
     for (let k = 0; k < 10; k++) await page.click('.rs-tap');
     await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
-    await expect(page.locator('.rs-texto')).toContainText('Oh Jesús mío, perdona nuestros pecados', { useInnerText: false });
+    await expect(page.locator('.rs-texto')).toContainText('María, Madre de gracia, Madre de piedad, amor y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');   // las palabras que eligió Juan (30 dic)
+    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu misericordia. Amén.', { useInnerText: false });
     await page.click('.rs-tap');
     await expect(page.locator('.rs-tap')).toBeDisabled();
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
@@ -7501,6 +7502,13 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.getByRole('button', { name: 'Rezado' })).toHaveCount(0);
   });
 
+  test('la última cuenta trae el Gloria y las dos oraciones, cada una con su «Amén»', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirMisterio(page); await page.getByRole('button', { name: 'Ver el texto' }).click(); await rezarTodas(page);
+    await expect(page.locator('#rosTexto')).toContainText('defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');
+    await expect(page.locator('#rosTexto')).toContainText('las más necesitadas de tu misericordia. Amén.');
+  });
+
   test('al terminar se guarda una vez y tranquiliza', async ({ page }) => {
     let veces = 0;
     const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() },
@@ -9013,8 +9021,10 @@ test.describe('Orar: «Y cómo estás»', () => {
       await op(page, 'Con alegría').click(); await page.getByLabel('Con alegría').fill('volver a casa');
       await alFinal(page);
       await expect(tarjeta(page).locator('h2, p')).toHaveText(['Hoy das gracias por', 'mi hija y su examen', 'Hoy te alegra', 'volver a casa', 'Él se alegra contigo.']);
-      const wa = decodeURIComponent(await page.locator('.ov-btns a').getAttribute('href'));
-      expect(wa).toContain('Hoy he rezado con esta palabra'); expect(wa).not.toMatch(/examen|volver a casa/);
+      await page.locator('.ov-btns').getByText('Compartir por WhatsApp').click();   // desde la T116 se elige: ninguno de los dos mensajes lleva lo escrito
+      const enlaces = await page.locator('#orarCompartir a').evaluateAll(l => l.map(a => decodeURIComponent(a.getAttribute('href'))));
+      expect(enlaces).toHaveLength(2);
+      for (const wa of enlaces) { expect(wa).toContain('Hoy he rezado con esta palabra'); expect(wa).not.toMatch(/examen|volver a casa/); }
       expect(errores).toEqual([]);
     });
     test('sin nada escrito, una sola frase', async ({ page }) => {

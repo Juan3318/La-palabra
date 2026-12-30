@@ -74,7 +74,7 @@ function renderCal() {
   for (let d = 1; d <= n; d++) {
     const iso = `${cal.key}-${String(d).padStart(2, '0')}`, day = days.get(iso);
     const b = elx('button', 'cal-day'); b.append(elx('b', null, String(d)));
-    const dot = elx('i'); if (day) dot.style.background = (COLORS[day.masses[0].color] || COLORS.verde)[0]; b.append(dot);
+    const dot = elx('i'); if (day) dot.dataset.lit = litDe(day.masses[0].color); b.append(dot);
     if (!day) b.classList.add('nolect');
     if (new Date(y, m - 1, d).getDay() === 0) b.classList.add('sun');
     if (iso === t) b.classList.add('today');
@@ -91,8 +91,8 @@ function renderCal() {
     grid.append(b);
   }
   const col = $('#calColores'), sig = significadoColores([...days.values()].map(x => x.masses[0])); col.innerHTML = '';
-  sig.forEach(([c, txt]) => { const li = elx('li'), p = elx('i'); p.style.background = COLORS[c][0]; p.setAttribute('aria-hidden', 'true'); li.append(p, `${COLORS[c][1]}: ${txt}`); col.append(li); });
-  col.classList.toggle('hidden', !sig.length);
+  sig.forEach(([c, txt]) => { const li = elx('li'), p = elx('i'); p.dataset.lit = c; p.setAttribute('aria-hidden', 'true'); li.append(p, `${COLORS[c][1]}: ${txt}`); col.append(li); });
+  col.classList.toggle('hidden', !sig.length); $('#calColoresT').classList.toggle('hidden', !sig.length);
   renderEventosMes(y, m);
   if (cal.sel && cal.sel.startsWith(cal.key)) renderDiaCal(cal.sel); else { $('#calDia').classList.add('hidden'); cal.sel = null; }
   // Accesos rápidos (siempre activos: si el día no tiene lecturas, se muestra su ficha)

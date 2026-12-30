@@ -18,8 +18,9 @@ function repintarDia() {
   if ($('#more').open) renderCal();
 }
 
-/* Onomásticas: fecha fija (MM-DD) o fiesta móvil. La Santísima Trinidad es el domingo después
-   de Pentecostés: 56 días después del domingo de Pascua (cálculo gregoriano de Meeus). */
+/* Onomásticas: fecha fija (MM-DD) o fiesta móvil, a tantos días del domingo de Pascua (cálculo gregoriano de Meeus).
+   La Santísima Trinidad es el domingo después de Pentecostés, y el Rocío, el lunes de Pentecostés. */
+const MOVILES = { trinidad: { dias: 56, nombre: 'Santísima Trinidad' }, rocio: { dias: 50, nombre: 'lunes de Pentecostés' } };
 function pascua(y) {
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
   const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
@@ -27,8 +28,8 @@ function pascua(y) {
   return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
 }
 function fechaOnom(o, y) {
-  if (o.movil !== 'trinidad') return o.fecha;
-  const p = pascua(y), t = new Date(p.getFullYear(), p.getMonth(), p.getDate() + 56);
+  if (!Object.keys(MOVILES).includes(o.movil)) return o.fecha;
+  const p = pascua(y), t = new Date(p.getFullYear(), p.getMonth(), p.getDate() + MOVILES[o.movil].dias);
   return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 }
 const mayus = t => t[0].toUpperCase() + t.slice(1);

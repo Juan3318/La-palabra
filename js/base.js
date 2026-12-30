@@ -11,6 +11,9 @@ const PDFJS_SOURCES = [
 const $ = s => document.querySelector(s);
 // Colores litúrgicos en tonos serenos, todos con contraste suficiente para texto blanco encima (WCAG AA)
 const COLORS = { verde:['#4f6f4c','Verde'], morado:['#6b5a8e','Morado'], rojo:['#9a3a36','Rojo'], rosa:['#a8587a','Rosa'], blanco:['#8a6d24','Blanco'], azul:['#3f6690','Azul'] };
+// Los puntos de color (calendario, tira de días, cabecera y camino) llevan su propia paleta, más viva y con otra para la noche:
+// está en css/app.css, [data-lit]. COLORS sigue para los botones con letra blanca y las tarjetas (T117).
+const litDe = color => COLORS[color] ? color : 'verde';
 // Tiempo litúrgico a partir del texto del PDF: decide la paleta de fondo de toda la app (css: html[data-tiempo])
 const tiempoDe = season => { const s = (season || '').toLowerCase(); return /advien/.test(s) ? 'adviento' : /navidad/.test(s) ? 'navidad' : /cuaresma|semana santa|triduo/.test(s) ? 'cuaresma' : /pascua/.test(s) ? 'pascua' : 'ordinario'; };
 /* Modo noche: automático (lo que diga el móvil), siempre claro o siempre noche (html[data-theme]) */
@@ -27,7 +30,7 @@ let pdfjsLib = null;
 
 let toastT = null;
 // Avisos: duran 6 segundos (tiempo para leerlos con calma) y se cierran al tocarlos
-const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#recibir', '#eventos', '#intencion', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
+const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#santoFicha', '#santos', '#recibir', '#eventos', '#intencion', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
 $('#toast').addEventListener('click', () => msg(''));
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };

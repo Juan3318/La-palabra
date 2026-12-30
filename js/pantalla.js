@@ -37,7 +37,7 @@ function render() {
     $('#cele').textContent = `${wd}, ${longDate(day.date)}`;
   }
   $('#felicita').textContent = (fiesta && fiesta.felicitacion) || ''; $('#felicita').classList.toggle('hidden', !(fiesta && fiesta.felicitacion));
-  $('#pill').classList.toggle('hidden', !!day.falta); $('#pill span').textContent = `${tNom}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`; $('#pill').title = 'Color litúrgico: ' + col[1];
+  $('#pill').classList.toggle('hidden', !!day.falta); $('#pill span').textContent = `${tNom}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`; $('#pill i').dataset.lit = litDe(mass.color); $('#pill').title = 'Color litúrgico: ' + col[1];
   // La frase del Evangelio del día, bajo la luz de la portada
   const ev = visSecs(mass).find(s => s.name.startsWith('Evangelio'));
   $('#frase').classList.toggle('hidden', !(ev && ev.title));
@@ -53,7 +53,7 @@ function render() {
     b.setAttribute('aria-label', longDate(d.date) + (d.date === t ? ', hoy' : ''));
     const w = document.createElement('span'); w.textContent = d.date === t ? 'hoy' : DIAS[dd.getDay()].slice(0, 3);
     const n = document.createElement('b'); n.textContent = dd.getDate();
-    const i = document.createElement('i'); i.style.background = (COLORS[d.masses[0].color] || COLORS.verde)[0];
+    const i = document.createElement('i'); i.dataset.lit = litDe(d.masses[0].color);
     b.append(w, n, i);
     b.addEventListener('click', () => { state.date = d.date; state.mass = 0; state.alt = false; render(); });
     strip.append(b);

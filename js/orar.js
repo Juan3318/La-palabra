@@ -399,8 +399,10 @@ function paso(i) {
     const bs = t('div', 'ov-btns');
     const a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.addEventListener('click', () => cerrarOrar());
     const g = typeof botonGuardar === 'function' ? botonGuardar('p:' + orar.iso, () => itemPalabra(orar.iso), 'esta palabra', true) : '';
-    const w = elx('a', 'ov-sec', 'Compartir la palabra por WhatsApp'); w.target = '_blank'; w.rel = 'noopener';
-    w.href = 'https://wa.me/?text=' + encodeURIComponent(`«${med.frase}» (${med.cita})\n\nHoy he rezado con esta palabra. Te la regalo.`);
+    // Con Evangelio se pregunta qué se envía (T116): quien toca aquí suele esperar el Evangelio, no solo la frase
+    const w = elx(orar.ev ? 'button' : 'a', 'ov-sec', 'Compartir por WhatsApp');
+    if (orar.ev) { w.type = 'button'; w.addEventListener('click', abrirQueCompartir); }
+    else { w.href = enlaceWa(textoFrase(med)); w.target = '_blank'; w.rel = 'noopener'; }
     bs.append(a, g, w); sig.hidden = true;
   } else if (p === 'noche') {
     t('h2', 'ov-preg', med.noche || '¿Dónde has visto hoy a Dios?');
@@ -487,6 +489,42 @@ function tarjetaAlegria(c) {
   if (!dichas.length) caja.append(elx('h2', null, 'Gracias, Señor, por lo bueno de hoy'));
   caja.append(elx('p', 'ov-alegria-c', 'Él se alegra contigo.'));
   c.append(caja);
+}
+
+/* ---------- compartir al terminar de orar (T116, boceto aprobado por Juan, 30 dic 2026) ----------
+   Ningún mensaje lleva la dirección de la app (Juan, 27 dic). */
+const REGALO = 'Hoy he rezado con esta palabra. Te la regalo.';
+const enlaceWa = texto => 'https://wa.me/?text=' + encodeURIComponent(texto);
+const textoFrase = med => `«${med.frase}» (${med.cita})\n\n${REGALO}`;
+// La dedicatoria va al principio: al final de un texto largo, WhatsApp la esconde detrás de «Leer más»
+function textoEvangelio(iso, ev) {
+  const d = parseISO(iso);
+  return [REGALO, '', ...lecturaTexto(ev, `*${ev.name}* · ${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`), 'Lecturas: Archidiócesis de Madrid'].join('\n');
+}
+function abrirQueCompartir() {
+  const { ev, med, iso } = orar, d = parseISO(iso);
+  // Se crea al abrirla y se quita al cerrarla: mientras se ora, todo lo demás de la página está inerte
+  const g = elx('dialog', 'sheet oscura'); g.id = 'orarCompartir'; g.setAttribute('aria-labelledby', 'orarCompartirT');
+  const caja = elx('div', 'sh-in'), cab = elx('div', 'sh-head'), h = elx('h2', null, '¿Qué quieres compartir?'), x = elx('button', 'x', '×');
+  h.id = 'orarCompartirT'; h.tabIndex = -1; h.autofocus = true; x.type = 'button'; x.setAttribute('aria-label', 'Cerrar');
+  cab.append(h, x);
+  const opcion = (titulo, texto, mensaje) => {
+    const a = elx('a', 'opt wa'), t = elx('span'); a.href = enlaceWa(mensaje); a.target = '_blank'; a.rel = 'noopener';
+    t.append(elx('b', null, titulo), elx('small', null, texto)); a.append($('#optWa .ico').cloneNode(true), t);
+    a.addEventListener('click', () => setTimeout(() => g.close()));   // al volver de WhatsApp espera la oración, no la hoja
+    return a;
+  };
+  // Sin meditación preparada, la frase es el título de la lectura: entonces no se dice que sea del Evangelio
+  const delEvangelio = med.ia && /^(Mateo|Marcos|Lucas|Juan) \d/.test(med.cita || '');
+  const no = elx('button', 'btn', 'Ahora no'); no.type = 'button';
+  [x, no].forEach(b => b.addEventListener('click', () => g.close()));
+  caja.append(elx('div', 'sh-grab'), cab, elx('p', 'sh-sub', 'Se abrirá WhatsApp para que elijas a quién.'),
+    opcion(iso === todayISO() ? 'El Evangelio de hoy' : `El Evangelio del ${d.getDate()} de ${MESES[d.getMonth()]}`, (ev.ref ? shortRef(ev.ref) + ', completo' : 'Completo'), textoEvangelio(iso, ev)),
+    opcion(delEvangelio ? 'Solo una frase del Evangelio' : 'Solo una frase', `«${med.frase}» (${med.cita})`, textoFrase(med)), no);
+  g.append(caja); g.addEventListener('close', () => g.remove());
+  // Un doble toque en el botón caía en la opción que se abre justo debajo del dedo: medio segundo sin atender toques (Versiono)
+  caja.style.pointerEvents = 'none'; setTimeout(() => { caja.style.pointerEvents = ''; }, 500);
+  document.body.append(g); g.showModal();
 }
 
 /* La Palabra: la frase y, debajo, el Evangelio entero. En 10 minutos ya está abierto; en 2 y 5 lo abre un botón.
@@ -665,4 +703,4 @@ $('#ovFsUp').addEventListener('click', () => $('#fsUp').click());
 $('#ovFin').addEventListener('click', () => { $('#ovFin').hidden = true; orar.finCerrado = true;   // cerrado, no vuelve a salir en esta oración, tampoco al seguirla después (T86)
   const m = aMedias('orar'); if (m) dejarAMedias('orar', { ...m, fin: true });
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden) cerrarOrar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden && !$('#orarCompartir')) cerrarOrar(); });   // con la hoja abierta, Escape cierra solo la hoja

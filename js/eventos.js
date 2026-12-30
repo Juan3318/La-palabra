@@ -2,7 +2,7 @@
    bodas y otras celebraciones), guardadas solo en este móvil, sin año.
    Aquí están los datos y los enlaces para compartirlas; las pantallas están en eventos-ui.js
    y las tarjetas de la portada, en recuerdos.js.
-   Un evento: {id, tipo, nombre, fecha 'MM-DD' | movil: 'trinidad', santo?, ella?, texto?}.
+   Un evento: {id, tipo, nombre, fecha 'MM-DD' | movil: 'trinidad' o 'rocio' (MOVILES, en recuerdos.js), santo?, ella?, texto?}.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
 
@@ -12,6 +12,8 @@ const fechaValida = f => {
   const m = typeof f === 'string' && /^(\d\d)-(\d\d)$/.exec(f);
   return !!m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= DIAS_MES[+m[1] - 1];
 };
+
+const esMovil = m => Object.keys(MOVILES).includes(m);
 
 /* Comprueba que algo tiene forma de evento y lo deja limpio; si no encaja, null.
    No inventa el id: lo pone anadirEventos() al guardar. */
@@ -23,7 +25,7 @@ function normalizarEvento(x) {
   const e = {};
   if (typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id)) e.id = x.id;
   e.tipo = x.tipo; e.nombre = nombre;
-  if (x.tipo === 'santo' && x.movil === 'trinidad') e.movil = 'trinidad';
+  if (x.tipo === 'santo' && esMovil(x.movil)) e.movil = x.movil;
   else if (fechaValida(x.fecha)) e.fecha = x.fecha;
   else return null;
   if (x.tipo === 'santo' && santo) e.santo = santo;
@@ -75,7 +77,7 @@ function eventosDelMes(anio, mes) {
    Los eventos viajan en el propio enlace, en base64url (solo letras, números, «-» y «_», que
    WhatsApp no corta). Van dos veces: tras «#», que no sale del móvil, y tras «?», por si el
    enlace llega sin lo de «#» (pasa a veces en iPhone). Formato compacto:
-   {"d": quien lo comparte, "e": [[tipo, nombre, fecha|"trinidad", santo|"", ella?1:0, texto|""], …]} */
+   {"d": quien lo comparte, "e": [[tipo, nombre, fecha|fiesta móvil, santo|"", ella?1:0, texto|""], …]} */
 function aBase64url(texto) {
   const bytes = new TextEncoder().encode(texto); let bin = '';
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -102,7 +104,7 @@ function leerEventosDe(texto) {
   try { o = JSON.parse(deBase64url(t)); } catch { return null; }
   if (!o || typeof o !== 'object' || !Array.isArray(o.e) || o.e.length > 200) return null;
   const eventos = o.e.filter(Array.isArray).map(([tipo, nombre, fecha, santo, ella, texto]) =>
-    normalizarEvento({ tipo, nombre, ...(fecha === 'trinidad' ? { movil: 'trinidad' } : { fecha }), santo, ella: ella === 1, texto })).filter(Boolean);
+    normalizarEvento({ tipo, nombre, ...(esMovil(fecha) ? { movil: fecha } : { fecha }), santo, ella: ella === 1, texto })).filter(Boolean);
   if (!eventos.length) return null;
   return { de: typeof o.d === 'string' ? o.d.trim().slice(0, 40) : '', eventos };
 }
