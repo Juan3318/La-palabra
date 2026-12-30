@@ -108,8 +108,9 @@ function sanGuardar(e) {
   h.textContent = r.anadidos ? 'Guardado' : 'Ya lo tenías guardado'; caja.innerHTML = '';
   const c = elx('div', 'santos-r');
   c.append(elx('h3', null, tituloEvento(guardada)), elx('p', 'santos-d', guardada.movil ? sanDia(guardada) : diaMes(guardada.fecha)),
-    elx('p', null, 'Lo tienes en «Mis eventos». Ese día lo verás en la app, con un botón para felicitar. El móvil no avisa.'),
-    sanBoton('Listo', 'btn primary', sanSalir), sanBoton('Cambiar el nombre', 'btn', () => abrirFormEvento(guardada)));
+    elx('p', null, 'Lo tienes en «Mis eventos». Ese día lo verás en la app, con un botón para felicitar. La app no te avisa.'),
+    sanBoton('Listo', 'btn primary', sanSalir),
+    ...(calSirve(guardada) ? [sanBoton('Ponerlo también en el calendario del móvil', 'btn', () => llevarAlCalendario(guardada))] : []), sanBoton('Cambiar el nombre', 'btn', () => abrirFormEvento(guardada)));
   caja.append(c); h.focus(); sanEspera(caja);
 }
 

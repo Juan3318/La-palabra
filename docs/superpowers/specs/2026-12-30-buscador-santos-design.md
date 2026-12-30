@@ -1,6 +1,6 @@
 # «¿Cuándo es mi santo?» y llevar la fecha al calendario del móvil (T119 y T120)
 
-**Estado (30 dic 2026): buscador aprobado (A123) y construido, sin publicar. El botón del calendario espera a probarse en un Android y un iPhone (T120).** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
+**Estado (30 dic 2026): buscador (A123, A124) y botón del calendario (T120) construidos, sin publicar.** Juan probó la repetición anual en un iPhone y un Android (A125, A126). Que el aviso suene se ve el 1 de enero, así que la app no lo promete. Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
 
 **Para qué:** recuperar la costumbre de felicitar por el santo. Empuja hacia fuera: a llamar o escribir a alguien.
 
@@ -77,3 +77,10 @@ Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se
 - A las estadísticas solo va `santo-guardado`, nunca el nombre.
 - Sin fecha confirmada y por eso fuera: Consuelo, Eva, Raúl y Víctor.
 - Cambios tras leerlo Textio: «La más celebrada» pasa a «La más habitual»; se añaden Almudena, Laura, Juan Pablo, Francisca, Micaela, Rafaela, Vicente Ferrer, Guadalupe de Extremadura y el 24 de octubre de San Rafael.
+
+## Cómo quedó construido el calendario (T120)
+
+- `js/calendario.js`: Google Calendar se abre con el título, el día y «todos los años»; para el iPhone se comparte un archivo `.ics`.
+- En un iPhone sale primero su calendario, con una línea de ayuda. En los demás móviles, primero Google.
+- No se ofrece en las fiestas que cambian de día (Rocío) ni el 29 de febrero.
+- **Sin comprobar:** que el menú de compartir del iPhone enseñe «Calendario» desde la app instalada. Juan probó el archivo, no el botón. Si no sale, la ayuda dice cómo hacerlo por correo.

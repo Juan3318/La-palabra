@@ -141,7 +141,7 @@
   <h3>Cómo se protegen</h3><p>Conexión cifrada, texto de peticiones y acciones de gracias cifrado en el servidor, cifrado del proveedor, sesiones guardadas solo como huella y miembros admitidos uno a uno.</p>
   <h3>Tus derechos</h3><p>Puedes pedir acceso, corrección, borrado, limitación, oposición o portabilidad, y retirar tu consentimiento, hablando con Juan. Lo más rápido para borrarlo todo es «Más» → «Darme de baja y borrar lo mío». Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
   <h3>«A solas con Él»</h3><p>«A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.</p>
-  <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app la puede usar cualquiera. Lo que escribes en ella se queda en tu móvil, salvo que lo compartas o lo busques en internet. Solo se cuenta, de forma anónima, qué partes se usan.</p>
+  <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app la puede usar cualquiera. Lo que escribes en ella se queda en tu móvil, salvo que lo compartas, lo pongas en tu calendario o lo busques en internet. Solo se cuenta, de forma anónima, qué partes se usan.</p>
 </div></dialog>
 <dialog class="sheet pantalla-mas" id="more" aria-labelledby="moreT"><div class="sh-in">
   <div class="sh-head cal-cab"><h2 id="moreT" tabindex="-1">Calendario</h2><div class="cal-acc"><button class="perfil-btn" id="perfilBtn" aria-label="Mi perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="perfilNombre">Mi perfil</span></button><button class="ajustes-btn" id="ajustesBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
@@ -388,6 +388,12 @@
   <div class="sh-head"><h2 id="santoFichaT" tabindex="-1" autofocus></h2><button class="x" id="santoFichaX" aria-label="Cerrar">×</button></div>
   <div class="santos-caja" id="santoFichaRes"></div>
 </div></dialog>
+<!-- Llevar una fecha al calendario del móvil: Google Calendar o el del iPhone -->
+<dialog class="sheet" id="calendario" aria-labelledby="calT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="calT" tabindex="-1" autofocus>¿En qué calendario?</h2><button class="x" id="calX" aria-label="Cerrar">×</button></div>
+  <div class="santos-caja" id="calRes"></div>
+</div></dialog>
 <!-- «Añadir un evento» / editarlo: se guarda solo en este móvil -->
 <dialog class="sheet" id="evento" aria-labelledby="evT"><div class="sh-in">
   <div class="sh-grab"></div>
@@ -456,6 +462,7 @@
 <script defer src="js/eventos-ui.js?v=158"></script>
 <script defer src="js/santos.js?v=158"></script>
 <script defer src="js/santos-ui.js?v=158"></script>
+<script defer src="js/calendario.js?v=158"></script>
 <script defer src="js/guardadas.js?v=158"></script>
 <script defer src="js/capilla.js?v=158"></script>
 <script defer src="js/capilla-peticiones.js?v=158"></script>
