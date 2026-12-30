@@ -1,6 +1,6 @@
 # «¿Cuándo es mi santo?» y llevar la fecha al calendario del móvil (T119 y T120)
 
-**Estado (30 dic 2026): boceto, sin aprobar por Juan y sin construir.** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
+**Estado (30 dic 2026): boceto revisado, a la espera de Juan (A123). Sin construir.** Idea de una persona que usa la app: su hermano nunca sabe qué día es su santo, y le gustaría que el móvil le avisara para felicitar a sus amigos.
 
 **Para qué:** recuperar la costumbre de felicitar por el santo. Empuja hacia fuera: a llamar o escribir a alguien.
 
@@ -13,10 +13,11 @@
 1. En «Más», debajo de «Mis eventos», una fila: «¿Cuándo es mi santo?».
 2. Se escribe un nombre. Valen sin acentos y los familiares (Paco, Pepe, Lola).
 3. **Un santo:** nombre, día, una línea sobre quién fue y dos botones: «Guardar en Mis eventos» y «Lo celebra otro día».
-4. **Varios:** sale primero el más celebrado, y lo dice. «Ver más» enseña el resto.
+4. **Varios:** sale primero el más celebrado, y lo dice. Se ven todos (tres como mucho), con «Lo celebra otro día» debajo.
 5. **Ninguno:** «Ese nombre no está en nuestra lista», con «Poner yo la fecha», «Usar el 1 de noviembre» y «Buscarlo en Google».
-6. **Guardado:** el botón guarda de verdad, con el nombre buscado, y lo confirma. Desde ahí se puede cambiar el nombre o ponerlo también en el calendario del móvil.
-7. **Calendario del móvil:** dice qué se guarda y quién lo verá, y se elige Google Calendar o el del iPhone.
+6. **Ya guardado:** «Ya lo tienes en Mis eventos», con «Verlo en Mis eventos» y «Guardar el de otra persona».
+7. **Guardado:** el botón guarda de verdad, con el nombre buscado, y lo confirma. Desde ahí se puede cambiar el nombre o ponerlo también en el calendario del móvil.
+8. **Calendario del móvil:** dice qué se guarda y quién lo verá, y se elige Google Calendar o el del iPhone.
 
 ## Datos
 
@@ -35,13 +36,23 @@
 - Se dice qué sale del móvil, adónde va y que hay que borrarlo también allí.
 - No recogido: preguntar al guardar «¿Le llamas hoy?». Ese día no suele ser su santo; el botón para felicitar ya sale en la portada cuando llega.
 
+## Al construir (Experiencio)
+
+- «Poner yo la fecha» y «Lo celebra otro día» abren el formulario en «Santo» y con el nombre puesto. Hoy se abre en «Cumpleaños», y un borrador anterior taparía el nombre (`js/eventos-ui.js`).
+- Se guarda también qué santo es: sale en la felicitación.
+- «Atrás»: de un santo a la lista; después de guardar, a «Más», sin duplicar.
+- La frase «Se guarda solo en este móvil» (`index.html`) también cambia.
+- Sin conexión el buscador funciona; «Buscarlo en Google» lo dice.
+- Probar con el teclado abierto.
+- Si el calendario no repite la fecha cada año, ese botón no sale.
+
 ## La lista corta
 
 `docs/santos/lista-corta.json`: 119 nombres y 130 fechas. 119 fechas coinciden con Romcal o con Wikipedia; 74, con las dos. **Diez siguen sin contrastar:** Begoña, Consuelo, Diego (las fuentes dan el 12 de noviembre, no el 13), Eduardo (dan el 5 de enero), Eva, Laura, Raquel, Raúl, Sara y Víctor. El Rocío es fiesta móvil: la fecha se calcula cada año.
 
 Fidelio propuso quitar Gloria y Manuel, que no tienen un santo claro con ese nombre: quitados. También dudaba de Borja; las dos fuentes confirman el 3 de octubre. De Rafael hay que decidir si se añade el 24 de octubre, que él recuerda de algunos calendarios españoles.
 
-Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se contrasten no entran. Antes de publicar la leen Textio y Juan.
+Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se contrasten no entran. **Falta escribir** los nombres familiares (Paco, Pepe, Lola) y la línea sobre quién fue cada santo. Antes de publicar la leen Textio y Juan.
 
 ## Sin comprobar
 
