@@ -20,12 +20,12 @@ test('Google Calendar se abre con el santo, el día y todos los años; «atrás�
   await context.route('https://calendar.google.com/**', r => r.fulfill({ status: 200, body: 'ok' }));
   await guardar(page, 'César'); await poner(page).click();
   await expect(page.locator('#calRes')).toContainText('«Santo de César», 15 de abril, todos los años');
-  await expect(page.locator('#calRes')).not.toContainText('En el iPhone, elige');
+  await expect(page.locator('#calRes')).not.toContainText('iPhone');
   await page.waitForTimeout(600);
   const [otra] = await Promise.all([context.waitForEvent('page'), page.locator('#calRes a').click()]);
   const q = new URL(otra.url()).searchParams;
   expect([q.get('text'), q.get('dates'), q.get('recur'), q.get('details')]).toEqual(['Santo de César', '20270415/20270416', 'RRULE:FREQ=YEARLY', null]);
-  await expect(page.locator('#calRes').getByRole('button', { name: 'Listo' })).toBeVisible();
+  await expect(page.locator('#calRes').getByRole('button', { name: 'Cerrar' })).toBeVisible();
   await page.goBack(); await expect(page.locator('#calendario')).toBeHidden(); await expect(page.locator('#santosT')).toHaveText('Guardado');
 });
 
@@ -42,7 +42,7 @@ test('el archivo del iPhone: bien escrito, sin dedicatoria, y con el cambio de a
     largo: calArchivo({ id: 'x2', tipo: 'santo', nombre: 'Ñ'.repeat(40), fecha: '01-01' }),
     f: ['12-01', '12-02', '12-31'].map(fecha => calFechas({ fecha }, '2026-12-02')), no: [{ fecha: '02-29' }, { movil: 'rocio' }, null].map(calSirve) }));
   expect(r.a).toContain('SUMMARY:Santo de Ana\\, María\\; José\r\n'); expect(r.a).toContain('DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101\r\nRRULE:FREQ=YEARLY');
-  expect(r.a).not.toContain('Privado');
+  expect(r.a).not.toContain('Privado'); expect(r.a).not.toMatch(/palabra|x1/i);
   for (const l of r.largo.split('\r\n')) expect(Buffer.byteLength(l)).toBeLessThanOrEqual(75);
   expect(r.largo.replace(/\r\n /g, '')).toContain('Ñ'.repeat(40));
   expect(r.f).toEqual([['20271201', '20271202'], ['20261202', '20261203'], ['20261231', '20270101']]); expect(r.no).toEqual([false, false, false]);
@@ -52,8 +52,38 @@ test('una fiesta que cambia de día cada año no ofrece el calendario', async ({
   await guardar(page, 'Rocío'); await expect(poner(page)).toHaveCount(0);
 });
 
+test('quien dijo «Ahora no» lo encuentra al volver a buscarlo', async ({ page }) => {
+  await guardar(page, 'César'); await page.locator('#santosRes').getByRole('button', { name: 'Listo' }).click();
+  await expect(page.locator('#santos')).toBeHidden(); await page.waitForTimeout(600);
+  await page.click('#verSantos'); await page.locator('#santosQ').fill('César'); await poner(page).click();
+  await expect(page.locator('#calRes')).toContainText('«Santo de César»');
+});
+
+const dosToques = async (page, l, ms = 150) => { const b = await l.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.touchscreen.tap(x, y); await page.waitForTimeout(ms); await page.touchscreen.tap(x, y); await page.waitForTimeout(700); };
+test('un doble toque al cerrar no pulsa lo de debajo, ni abre Google dos veces', async ({ page, context }) => {
+  await context.route('https://calendar.google.com/**', r => r.fulfill({ status: 200, body: 'ok' }));
+  await guardar(page, 'César');
+  for (const [b, ms] of [['Ahora no', 60], ['Ahora no', 300], ['Cerrar', 150]]) {
+    await poner(page).click(); await page.waitForTimeout(600);
+    await dosToques(page, page.locator('#calendario').getByRole('button', { name: b }).last(), ms);
+    await expect(page.locator('#calendario')).toBeHidden(); await expect(page.locator('#evento')).toBeHidden(); await expect(page.locator('#santosT')).toHaveText('Guardado');
+  }
+  await poner(page).click(); await page.waitForTimeout(600);
+  await page.locator('#calRes a').evaluate(a => { a.click(); a.click(); }); await page.waitForTimeout(500); expect(context.pages()).toHaveLength(2);
+});
+
 test.describe('en un iPhone', () => {
   test.use({ userAgent: IPHONE });
+  test('un doble toque con el menú abierto no descarga nada ni lo da por hecho', async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = () => true; let dentro = false; window.veces = 0;
+      navigator.share = () => { window.veces++; if (dentro) return Promise.reject(new DOMException('x', 'InvalidStateError')); dentro = true; return new Promise((_, no) => setTimeout(() => { dentro = false; no(new DOMException('x', 'AbortError')); }, 500)); };
+    });
+    await guardar(page, 'César'); await poner(page).click(); await page.waitForTimeout(600);
+    await dosToques(page, page.locator('#calRes button.opt'));
+    expect(await page.evaluate(() => window.veces)).toBe(1);
+    await expect(page.locator('#calRes').getByRole('button', { name: 'Ahora no' })).toBeVisible(); await expect(page.locator('#toast')).not.toContainText('descargas');
+  });
   test('sale primero su calendario, y comparte el archivo; si se cierra el menú, no dice que esté hecho', async ({ page }) => {
     await page.addInitScript(() => {
       window.compartido = []; navigator.canShare = () => true;
@@ -61,11 +91,11 @@ test.describe('en un iPhone', () => {
     });
     await guardar(page, 'César'); await poner(page).click(); await page.waitForTimeout(600);
     await expect(page.locator('#calRes .opt').first()).toContainText('Calendario del iPhone');
-    await expect(page.locator('#calRes')).toContainText('elige «Calendario» en el menú');
+    await expect(page.locator('#calRes')).toContainText('elige «Calendario»');
     await page.evaluate(() => { window.cancela = true; }); await page.locator('#calRes button.opt').click();
     await expect(page.locator('#calRes').getByRole('button', { name: 'Ahora no' })).toBeVisible();
     await page.evaluate(() => { window.cancela = false; }); await page.locator('#calRes button.opt').click();
-    await expect(page.locator('#calRes').getByRole('button', { name: 'Listo' })).toBeVisible();
+    await expect(page.locator('#calRes').getByRole('button', { name: 'Cerrar' })).toBeVisible();
     const [n, t, x] = (await page.evaluate(() => window.compartido))[0];
     expect([n, t]).toEqual(['santo.ics', 'text/calendar']); expect(x).toContain('SUMMARY:Santo de César');
   });

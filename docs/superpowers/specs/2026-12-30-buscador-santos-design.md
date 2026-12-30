@@ -56,7 +56,7 @@ Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se
 
 ## Sin comprobar
 
-- Que el botón de Google Calendar deje la fecha para todos los años, y si avisa: depende de cómo tenga cada uno su calendario. Hasta probarlo, la app no lo promete.
+- Si el aviso suena: se ve el 1 de enero. Depende de cómo tenga cada uno su calendario, y la app no lo promete. La repetición anual está comprobada (A125, A126).
 - Que el iPhone abra el archivo de calendario desde la app instalada.
 
 ## Descartado
@@ -81,6 +81,8 @@ Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se
 ## Cómo quedó construido el calendario (T120)
 
 - `js/calendario.js`: Google Calendar se abre con el título, el día y «todos los años»; para el iPhone se comparte un archivo `.ics`.
-- En un iPhone sale primero su calendario, con una línea de ayuda. En los demás móviles, primero Google.
+- En un iPhone o iPad sale primero su calendario, con una línea de ayuda, y después Google. En los demás, solo Google: a Sesento le confundía ver «Calendario del iPhone» en un Android (cambia el boceto).
+- Se ofrece al guardar y también al volver a buscar un santo ya guardado.
+- El archivo no dice de qué app sale (Privadio).
 - No se ofrece en las fiestas que cambian de día (Rocío) ni el 29 de febrero.
 - **Sin comprobar:** que el menú de compartir del iPhone enseñe «Calendario» desde la app instalada. Juan probó el archivo, no el botón. Si no sale, la ayuda dice cómo hacerlo por correo.
