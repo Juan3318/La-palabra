@@ -22,15 +22,22 @@ const capGuardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : lo
 
 /* ---------- servidor ---------- */
 // Devuelve { estado, datos }. Si no hay red, lanza Error('sin-conexion').
+// Al leer hay un límite de espera: con mala cobertura, «Un momento…» acaba en «Reintentar» y no se queda para siempre.
+// Al enviar no lo hay: el servidor puede haberlo guardado ya, y repetirlo lo mandaría dos veces.
 // alSalir: la petición sigue aunque se cierre la app mientras se envía.
+const ESPERA_LEER = 15_000;
 async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
-  if (metodo === 'GET' && typeof capVela !== 'undefined' && capVela.enCurso) try { await capVela.enCurso; } catch {}   // la vela, antes de leer
+  const leer = metodo === 'GET';
+  // La vela, antes de leer. Si no termina de enviarse, no se la espera más de cinco segundos
+  if (leer && typeof capVela !== 'undefined' && capVela.enCurso) try { await Promise.race([capVela.enCurso, new Promise(ok => setTimeout(ok, 5000))]); } catch {}
   let r;
   try {
     r = await fetch(ruta, { method: metodo, credentials: 'same-origin', keepalive: alSalir,
-      headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+      headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      signal: leer ? AbortSignal.timeout(ESPERA_LEER) : undefined });
   } catch { throw new Error('sin-conexion'); }
-  let datos = null; try { datos = await r.json(); } catch {}
+  let datos = null;
+  try { datos = await r.json(); } catch { if (leer && r.status === 200) throw new Error('sin-conexion'); }   // la respuesta ha llegado cortada
   return { estado: r.status, datos };
 }
 
