@@ -1432,8 +1432,7 @@ test.describe('Orar', () => {
     for (let k = 0; k < 10; k++) await page.click('.rs-tap');
     await expect(page.locator('.rs-tap b')).toHaveText('Gloria');
     await expect(page.locator('.rs-texto')).toContainText('María, Madre de gracia, Madre de piedad, amor y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');   // las palabras que eligió Juan (30 dic)
-    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu Divina Misericordia. Amén.');   // como en su hoja del Rosario (31 dic)
-    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu misericordia. Amén.', { useInnerText: false });
+    await expect(page.locator('.rs-texto')).toContainText('especialmente a las más necesitadas de tu Divina Misericordia. Amén.', { useInnerText: false });
     await page.click('.rs-tap');
     await expect(page.locator('.rs-tap')).toBeDisabled();
     await expect(page.locator('#ovSig')).toHaveText('Siguiente misterio');
@@ -7507,7 +7506,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
     await abrirMisterio(page); await page.getByRole('button', { name: 'Ver el texto' }).click(); await rezarTodas(page);
     await expect(page.locator('#rosTexto')).toContainText('defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.');
-    await expect(page.locator('#rosTexto')).toContainText('las más necesitadas de tu misericordia. Amén.');
+    await expect(page.locator('#rosTexto')).toContainText('las más necesitadas de tu Divina Misericordia. Amén.');
   });
 
   test('al terminar se guarda una vez y tranquiliza', async ({ page }) => {
