@@ -89,6 +89,8 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 | Si «Rezado» fallaba, la pantalla saltaba arriba y el botón se perdía | Sesento y Fidelio | El aviso sale junto al botón |
 | Un «Rezado» que llega tarde devolvía la barra en medio de otro rezo | Versiono | Ya no toca lo que se reza |
 | «Salir» medía menos de 44 px con la letra pequeña, y dos toques seguidos retrocedían dos pantallas | Versiono | Arreglado |
+| Con un doble toque en «Salir» o en el Amén se pulsaba lo que aparecía debajo | Versiono | El segundo toque, en el mismo sitio, no cuenta |
+| Un aviso viejo se quedaba en el misterio tras volver a intentarlo | Experiencio | Se borra |
 | Si la vela fallaba, el aviso escondía el Amén | Tormento | La pantalla baja hasta que se ven los dos |
 | La flecha no hacía nada al tocarla | Sesento | Al tocarla, baja |
 
@@ -97,3 +99,7 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 - Decir también una frase al terminar el rato sin encender la vela; hoy solo se dice al salir a medias (Tormento).
 - Que el Padrenuestro final nombre lo mío cuando he pedido algo (Tormento y Fidelio). Textio da por buena la frase aprobada.
 - En el misterio, «Seguir desde ahí» lleva directo a las cuentas (Sesento), y que la última cuenta no mueva la pantalla durante el Gloria (Fidelio). Ya pasaba antes.
+
+**Para probar en un móvil de verdad:** que la pantalla no se apague, que la lectura en voz alta se calle al empezar y que a quien pidió le llegue el aviso de la vela.
+
+**Aparte, ya estaba publicado:** con «Escuchar» sonando, al abrir «Orar» o «A solas con Él» la voz vuelve a leer y su botón de parar queda tapado. Lo ha comprobado Versiono con una voz simulada. Va en su propia tarea.

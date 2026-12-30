@@ -294,7 +294,7 @@ function rosRezar(v, numero, cab, hueco, desde = null) {
   if (hechas) { cuentas.slice(0, hechas).forEach(b => b.setAttribute('aria-pressed', 'true')); decirPaso(); guardar.hidden = hechas < 12; }
   guardar.addEventListener('click', async () => {
     if (guardar.disabled) return;
-    guardar.disabled = true; aviso.textContent = '';
+    guardar.disabled = true; aviso.textContent = ''; capDecir('');
     let r = null;
     try { r = await api(`/api/rosarios/${v.id}/rezado`, { metodo: 'POST', cuerpo: { numero } }); } catch {}
     guardar.disabled = false;

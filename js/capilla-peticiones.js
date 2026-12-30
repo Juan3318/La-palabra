@@ -116,7 +116,15 @@ function capRezar(hueco) {
     capEl('button', { type: 'button', on: () => { if (saliendo) return; saliendo = true; capAtras(); } }, capEl('span', { 'aria-hidden': 'true', texto: '‹ ' }), 'Salir')));
   capPedirLuz();
 }
+// Al salir o terminar, la barra y el «‹» de siempre aparecen justo bajo el dedo: el segundo toque de un doble toque, en el mismo sitio, no cuenta.
+const capToque = { x: 0, y: 0, hasta: 0 };
+document.addEventListener('click', e => {
+  if (!e.detail) return;   // con el teclado o el lector de pantalla no hay dedo
+  if (performance.now() < capToque.hasta && Math.hypot(e.clientX - capToque.x, e.clientY - capToque.y) < 40) { e.preventDefault(); e.stopPropagation(); return; }
+  capToque.x = e.clientX; capToque.y = e.clientY;
+}, true);
 function capDejarDeRezar() {
+  if (capRezo) capToque.hasta = performance.now() + 400;
   capRezo = null; capApagarLuz();
   document.body.classList.remove('cap-rezando');
   $('#capIn .cap-salir')?.remove();

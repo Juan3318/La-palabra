@@ -6231,6 +6231,7 @@ test.describe('La capilla · peticiones', () => {
     await page.waitForTimeout(450); await page.click('#capRatoEmpezar');
     // Una petición larga: el botón va detrás del texto, y al bajar «Salir» no se va
     const amen = page.locator('#capAmen'), sigue = page.locator('.cap-rato-sigue'); await expect(amen).not.toBeInViewport(); await expect(sigue).toBeVisible();
+    await sigue.click(); await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);   // al tocar la flecha, baja
     await amen.scrollIntoViewIfNeeded(); await expect(sigue).toBeHidden(); await expect(salir).toBeInViewport({ ratio: 1 });
     expect((await salir.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await page.waitForTimeout(450); await amen.click();
@@ -8271,6 +8272,23 @@ test.describe('La capilla · Novenas', () => {
     await salir.click(); await expect(page.locator('.nv-rezo')).toHaveCount(0); await expect(barra).toBeVisible(); await expect.poll(() => encendidas(page)).toBe(0);
     await rezar(); await amen.click(); await expect(page.locator('#capMsg')).toContainText('Día 5 rezado.'); await expect(barra).toBeVisible(); await expect.poll(() => encendidas(page)).toBe(0);
     await page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 12 })); await expect(cap(page)).toContainText('Ahora no se puede rezar este día.'); await expect(barra).toBeVisible();
+  });
+
+  test('dos toques seguidos en «Salir» o en el Amén no pulsan lo que aparece debajo (T104, Versiono)', async ({ page }) => {
+    await servidor(page, conNovena(SOLA(), { 'GET /api/rato': { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }] } } }), CON_SJ); await abrirNovena(page, 'int-9');
+    const dosToques = async (sel, dx) => { const b = page.locator(sel); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(450); const c = await b.boundingBox(), x = c.x + c.width * dx, y = c.y + c.height / 2;
+      await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y); await page.waitForTimeout(500); };
+    const sitio = () => page.evaluate(() => [cap.abierta, capNav.pantalla]), rezar = () => page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 5 }));
+    await rezar(); await page.locator('.nv-amen').waitFor(); await dosToques('.cap-salir button', .5); expect(await sitio()).toEqual([true, 'novena']);
+    for (const dx of [.08, .5, .92]) {
+      await rezar(); await page.locator('.nv-amen').waitFor(); await page.evaluate(() => scrollTo(0, 99999)); await dosToques('.nv-amen .btn', dx);
+      expect(await sitio()).toEqual([true, 'novena']); await expect(page.locator('#capMsg')).toContainText('Día 5 rezado.');
+      await page.evaluate(() => capIr('rato')); await page.waitForTimeout(500); await page.click('#capRatoEmpezar'); await page.waitForTimeout(450); await page.click('#capAmen');
+      await page.locator('#capAmenFin').waitFor(); await page.evaluate(() => scrollTo(0, 99999)); await dosToques('#capAmenFin', dx);
+      expect(await sitio()).toEqual([true, 'portada']); await expect(page.locator('#sheetMas, dialog[open]')).toHaveCount(0);
+      await page.locator('#navCapilla').click();   // un toque a propósito, en otro sitio, sí cuenta
+      await page.evaluate(() => capIr('novena', { clave: 'int-9' })); await expect(cap(page)).toContainText('Día 5 de 9');
+    }
   });
 
   test('a solas: sin la petición, sin nombre, sin empezar o ya acabada', async ({ page }) => {
