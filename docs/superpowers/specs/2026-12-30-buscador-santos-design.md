@@ -37,7 +37,11 @@
 
 ## La lista corta
 
-`docs/santos/lista-corta.json`: 121 nombres y 132 fechas. 121 fechas coinciden con Romcal o con Wikipedia; 74, con las dos. **Quedan 11 sin contrastar:** Begoña, Consuelo, Diego, Eduardo, Eva, Laura, Manuel, Raquel, Raúl, Sara y Víctor. Qué santo va primero en cada nombre es una propuesta, no un dato. Antes de publicar la leen Textio y Juan.
+`docs/santos/lista-corta.json`: 119 nombres y 130 fechas. 119 fechas coinciden con Romcal o con Wikipedia; 74, con las dos. **Diez siguen sin contrastar:** Begoña, Consuelo, Diego (las fuentes dan el 12 de noviembre, no el 13), Eduardo (dan el 5 de enero), Eva, Laura, Raquel, Raúl, Sara y Víctor. El Rocío es fiesta móvil: la fecha se calcula cada año.
+
+Fidelio propuso quitar Gloria y Manuel, que no tienen un santo claro con ese nombre: quitados. También dudaba de Borja; las dos fuentes confirman el 3 de octubre. De Rafael hay que decidir si se añade el 24 de octubre, que él recuerda de algunos calendarios españoles.
+
+Qué santo va primero en cada nombre es una propuesta, no un dato. Los que no se contrasten no entran. Antes de publicar la leen Textio y Juan.
 
 ## Sin comprobar
 

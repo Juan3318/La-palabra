@@ -55,7 +55,7 @@
  "Álvaro": [
   {
    "dia": "02-19",
-   "santo": "San Álvaro de Córdoba",
+   "santo": "Beato Álvaro de Córdoba",
    "fuentes": [
     "wikipedia"
    ],
@@ -374,7 +374,7 @@
  "Eduardo": [
   {
    "dia": "10-13",
-   "santo": "San Eduardo, rey",
+   "santo": "San Eduardo el Confesor, rey",
    "fuentes": [],
    "contrastada": false
   }
@@ -515,16 +515,6 @@
   {
    "dia": "04-11",
    "santo": "Santa Gema Galgani",
-   "fuentes": [
-    "wikipedia"
-   ],
-   "contrastada": true
-  }
- ],
- "Gloria": [
-  {
-   "dia": "05-13",
-   "santo": "Santa Gliceria",
    "fuentes": [
     "wikipedia"
    ],
@@ -851,14 +841,6 @@
     "romcal"
    ],
    "contrastada": true
-  }
- ],
- "Manuel": [
-  {
-   "dia": "01-01",
-   "santo": "Emmanuel, el Señor",
-   "fuentes": [],
-   "contrastada": false
   }
  ],
  "Marcos": [

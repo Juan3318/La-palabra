@@ -14,7 +14,7 @@ Agustín|08-28|San Agustín|agustin
 Alberto|11-15|San Alberto Magno|alberto magno
 Alejandro|02-26|San Alejandro de Alejandría|alejandro
 Alfonso|08-01|San Alfonso María de Ligorio|alfonso
-Álvaro|02-19|San Álvaro de Córdoba|alvaro
+Álvaro|02-19|Beato Álvaro de Córdoba|alvaro
 Ana|07-26|Santa Ana, madre de la Virgen María|\\bana\\b
 Andrea|11-30|San Andrés, apóstol|andres
 Andrés|11-30|San Andrés, apóstol|andres
@@ -45,7 +45,7 @@ David|12-29|San David, rey|david
 Diego|11-13|San Diego de Alcalá|diego
 Dolores|09-15|Nuestra Señora de los Dolores|dolores
 Domingo|08-08|Santo Domingo de Guzmán|domingo
-Eduardo|10-13|San Eduardo, rey|eduardo
+Eduardo|10-13|San Eduardo el Confesor, rey|eduardo
 Elena|08-18|Santa Elena|elena
 Emilio|05-28|San Emilio, mártir|emilio
 Enrique|07-13|San Enrique|enrique
@@ -60,7 +60,6 @@ Francisco|12-03|San Francisco Javier|javier
 Francisco|01-24|San Francisco de Sales|francisco de sales
 Gabriel|09-29|San Gabriel, arcángel|gabriel
 Gema|04-11|Santa Gema Galgani|gema
-Gloria|05-13|Santa Gliceria|gliceria
 Gonzalo|01-10|San Gonzalo de Amarante|gonzalo
 Gregorio|09-03|San Gregorio Magno|gregorio
 Guadalupe|12-12|Nuestra Señora de Guadalupe|guadalupe
@@ -92,7 +91,6 @@ Luis|06-21|San Luis Gonzaga|luis
 Luis|08-25|San Luis, rey de Francia|luis
 Luisa|03-15|Santa Luisa de Marillac|luisa
 Magdalena|07-22|Santa María Magdalena|magdalena
-Manuel|01-01|Emmanuel, el Señor|emmanuel|manuel
 Marcos|04-25|San Marcos, evangelista|marcos
 Margarita|11-16|Santa Margarita de Escocia|margarita
 María|09-12|El Dulce Nombre de María|nombre de maria
