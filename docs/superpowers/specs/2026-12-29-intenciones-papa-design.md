@@ -1,6 +1,6 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio, Fidelio, Sesento, Ventio y Tormento (29 dic 2026). Faltan Nuevo, Paz y Experiencio. Después va a «Decidir», en el panel.
+Estado: **borrador. Juan no lo ha visto ni aprobado.** Lo han mirado Textio, Fidelio, Sesento, Ventio y Tormento (29 dic 2026) y Nuevo (30 dic). Faltan Paz y Experiencio. Después va a «Decidir», en el panel.
 
 ## Qué pidió Juan (29 dic 2026)
 
@@ -66,7 +66,17 @@ Ninguno ve nada grave. Ventio lo rezaría casi siempre. **Está sin pasar al dib
 
 **No están de acuerdo** en la frase «Un Padrenuestro, un Avemaría y un Gloria.» dentro de la pantalla nueva: a Tormento le suena a lista de tarea y a Ventio le ayuda a decidir. Propuesta: decirla en el botón y quitarla de dentro.
 
-Falta por definir y dibujar: el final de la pantalla nueva, la versión de día, qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X termina con el Rosario contado como rezado, sin preguntas.
+### Tercera mirada: Nuevo (30 dic 2026)
+
+Nada grave. Coincide con Ventio y Tormento en decir en el botón cuánto es, en quitarlo de dentro y en el título de enero; y con Tormento en que los dos botones pesen lo mismo. **Está sin pasar al dibujo.**
+
+| Qué | Propuesta |
+|---|---|
+| No sabe si ya ha acabado o le falta algo | Encima de los botones: «Tu Rosario ya está completo. Si quieres, reza también por el Papa.» La revisa Textio |
+| Dentro no ve cómo parar sin perder lo rezado | La X lleva a la despedida, con el Rosario contado |
+| En el botón, «intenciones del Papa» puede entenderse como «lo que piensa hacer» | «Rezar con el Papa este mes», solo si Textio lo ve fiel. Es una sola opinión: Fidelio no lo echó en falta |
+
+Falta por definir y dibujar: el final de la pantalla nueva, la versión de día, qué hace «atrás» y qué pasa al cerrar con la X. Propuesta: «atrás» vuelve a la última oración, y la X lleva a la despedida, con el Rosario contado como rezado y sin preguntas.
 
 Dudas para un sacerdote, que no frenan el boceto: si decir «las intenciones del Papa» o «la persona e intenciones del Santo Padre», y qué decir si no hay Papa.
 
