@@ -64,3 +64,6 @@ Leve, para Textio al construir: en «Para terminar», si no he pedido nada, «Po
 - **«Atrás» del móvil y «‹ Salir» hacen lo mismo.** En el rato llevan a la entrada, también cuando se llega desde «Ya no lo llevas solo» (hoy se vuelve a ese cierre, que invita otra vez al rato). En el misterio y la novena vuelven al Rosario o a la novena, como hoy.
 - **Volver de otra app:** se sigue donde se estaba, sin barra, y se vuelve a pedir que no se apague la pantalla.
 - **Lector de pantalla:** la cabecera fija no tapa lo que recibe el foco.
+- **Los dos botones del final,** con 24 px o más entre ellos: que nadie encienda la vela sin querer (Experiencio).
+- **Petición larga:** probar varias longitudes con la letra al máximo y comprobar que siempre se nota que sigue.
+- **Por mirar ya construido:** el final con la vela y la letra al máximo, la novena de noche, y la pantalla encendida en un móvil de verdad.
