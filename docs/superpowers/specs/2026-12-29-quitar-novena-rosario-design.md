@@ -26,8 +26,8 @@ Estado: boceto aprobado por Juan (A100, 29 dic 2026), con los tres añadidos (A1
 
 **Queda por decidir o por hacer** (de Privadio y Segurio)
 
-1. Si quien se da de baja había pedido «sin mi nombre» y el administrador rezaba con ella, le llegan a la vez «Gracias por unirte…» y «Ana se ha dado de baja»: puede deducir quién pidió. Lo decide Juan.
-2. En un Rosario ya cerrado nadie puede retirar su intención. Ya pasaba; propuesta aparte.
+1. Si quien se da de baja había pedido «sin mi nombre» y el administrador rezaba con ella, le llegan a la vez «Gracias por unirte…» y «Ana se ha dado de baja»: puede deducir quién pidió. **Juan decide dejarlo como está (A110, 30 dic).**
+2. En un Rosario ya cerrado nadie puede retirar su intención. Ya pasaba; propuesta aparte (T109).
 3. Publicar y retirar peticiones sin parar no tiene tope. Ya pasaba (T78).
 
 ## Lo que corrige Experiencio (29 dic 2026, por la tarde)
