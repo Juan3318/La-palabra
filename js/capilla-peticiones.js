@@ -143,7 +143,9 @@ function capPedirLuz() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') capPedirLuz(); });
 
 // Pide algo al servidor y pinta lo que toque si falla. Devuelve los datos o null.
-async function capTraer(ruta, hueco, reintentar) {
+async function capTraer(ruta, hueco, repetir) {
+  // Al reintentar vuelve «Un momento…»: se ve que está cargando y no se puede tocar dos veces
+  const reintentar = () => { hueco.replaceChildren(capEl('p', { clase: 'cap-estado', role: 'status', texto: 'Un momento…' })); repetir(); };
   try {
     const r = await api(ruta);
     if (r.estado === 200) return r.datos;
