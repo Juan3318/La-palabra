@@ -161,6 +161,13 @@ const FORMAS = new Map();
 for (const s of SANTOS) for (const f of [s.nombre, ...s.otros]) if (!FORMAS.has(claveNombre(f))) FORMAS.set(claveNombre(f), { forma: f, nombre: s.nombre });
 const santosDe = nombre => SANTOS.filter(s => s.nombre === nombre);
 
+const empiezanPor = k => [...new Set([...FORMAS].filter(([f]) => f.startsWith(k)).map(([, v]) => v.nombre))].slice(0, 5);
+/* Una letra de más, de menos o cambiada: «Cesr» → «César» */
+function casiIgual(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  return [[1, 1], [1, 0], [0, 1]].some(([x, y]) => a.slice(i + x) === b.slice(i + y));
+}
 /* Nombres que son dos en uno: se guarda el corto y se buscan los dos */
 const JUNTOS = { juanjo: 'Juan José', juanma: 'Juan Manuel', josema: 'José María', josemari: 'José María', chema: 'José María', maribel: 'María Isabel', maricarmen: 'María Carmen' };
 
@@ -170,16 +177,19 @@ function buscarSantos(texto) {
   const k = claveNombre(texto), limpio = texto.trim().replace(/\s+/g, ' ');
   if (!k) return { nombre: '', santos: [] };
   const uno = FORMAS.get(k);
-  if (uno) return { nombre: uno.forma, santos: santosDe(uno.nombre) };
+  if (uno) return { nombre: uno.forma, santos: santosDe(uno.nombre), ...(claveNombre(uno.forma).includes(claveNombre(uno.nombre)) ? {} : { como: uno.nombre }) };
   if (Object.keys(JUNTOS).includes(k)) return { ...buscarSantos(JUNTOS[k]), nombre: mayus(limpio.toLowerCase()) };
   const trozos = limpio.split(' ').filter(t => !/^(del?|las?|los|y)$/i.test(t)), hay = trozos.map(t => FORMAS.get(claveNombre(t)));
   const nombre = limpio.split(' ').map((t, i) => { const f = FORMAS.get(claveNombre(t)); return f ? f.forma : i && /^(del?|las?|los|y)$/i.test(t) ? t.toLowerCase() : mayus(t); }).join(' ');
   if (trozos.length > 1 && hay.some(Boolean)) {
+    // «Juan Carl»: el segundo, a medio escribir, si solo puede ser uno
+    const fin = hay.at(-1) ? [] : empiezanPor(claveNombre(trozos.at(-1)));
+    if (fin.length === 1) return { nombre, santos: [], parecidos: fin.map(n => nombre.split(' ').slice(0, -1).join(' ') + ' ' + n) };
     const nombres = [...new Set(hay.filter(Boolean).map(f => f.nombre))].sort((a, b) => (a === 'María') - (b === 'María'));
     return { nombre, compuesto: true, santos: nombres.flatMap(santosDe).filter((s, i, t) => t.findIndex(o => o.santo === s.santo) === i) };
   }
-  const parecidos = [...new Set([...FORMAS].filter(([f]) => f.startsWith(k)).map(([, v]) => v.nombre))].slice(0, 5);
-  return { nombre, santos: [], parecidos };
+  const parecidos = empiezanPor(k);
+  return { nombre, santos: [], parecidos: parecidos.length || k.length < 4 ? parecidos : [...new Set([...FORMAS].filter(([f]) => casiIgual(f, k)).map(([, v]) => v.forma))].slice(0, 5) };
 }
 /* El evento que se guarda. El santo solo se pone si puede ir en «Que … interceda por ti»: un santo o la Virgen,
    no «Santos Ángeles Custodios» ni «El Santísimo Nombre de Jesús». */

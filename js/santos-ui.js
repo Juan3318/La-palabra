@@ -27,16 +27,17 @@ function sanPintar() {
   $('#santosT').textContent = '¿Cuándo es mi santo?'; $('#santosCampo').classList.remove('hidden'); caja.innerHTML = '';
   let dice = '';
   if (!r.nombre) caja.append(elx('p', 'note', 'Prueba con César, Carmen o Paco.'));
-  else if (r.santos.length === 1) { sanCaja(caja, r.nombre, r.santos[0]); dice = `${r.santos[0].santo}, ${sanDia(r.santos[0])}`; }
+  else if (r.santos.length === 1) { sanComo(caja, r); sanCaja(caja, r.nombre, r.santos[0]); dice = `${r.santos[0].santo}, ${sanDia(r.santos[0])}`; }
   else if (r.santos.length) {
     dice = `${r.santos.length} fechas para ${r.nombre}`;
-    caja.append(elx('p', 'santos-t', 'Hay más de una fecha para este nombre. Elige la tuya.'));
+    sanComo(caja, r);
+    caja.append(elx('p', 'santos-t', r.compuesto ? 'Son dos nombres, y cada uno tiene su día. Elige el que celebráis.' : 'Hay más de una fecha para este nombre. Elige la que celebráis.'));
     r.santos.forEach((s, i) => {
       const b = sanBoton('', 'opt', () => sanAbrirFicha(r.nombre, s)), t = elx('span'), ir = elx('span', 'ev-fila-ir', '›'); ir.setAttribute('aria-hidden', 'true');
-      t.append(elx('b', null, s.santo), elx('small', null, sanDia(s) + (!i && !r.compuesto ? ' · La más habitual' : '')));
+      t.append(elx('b', null, s.santo), elx('small', null, sanDia(s) + (!i && !r.compuesto ? ' · La más habitual' : '')), elx('small', 'santos-q', s.quien));
       b.append(t, ir); caja.append(b);
     });
-    caja.append(sanBoton('Lo celebra otro día', 'btn', () => abrirFormEvento(null, null, { nombre: r.nombre })));
+    caja.append(sanBoton('Elegir otro día', 'btn', () => abrirFormEvento(null, null, { nombre: r.nombre })));
   } else if (r.parecidos.length) {
     dice = `Nombres parecidos: ${r.parecidos.join(', ')}`;
     caja.append(elx('p', 'santos-t', '¿Es uno de estos?'));
@@ -49,15 +50,19 @@ function sanPintar() {
   clearTimeout(san.avisa); san.avisa = setTimeout(() => { $('#santosDice').textContent = dice; }, 600);
 }
 
+/* «Lola se celebra como Dolores»: para que se entienda por qué sale ese santo */
+function sanComo(caja, r) { if (r.como) caja.append(elx('p', 'santos-t', `${r.nombre} se celebra como ${r.como}.`)); }
+
 /* Un santo: su día, quién fue y guardarlo. Si ya está guardado, se dice. */
 function sanCaja(caja, nombre, s, sinTitulo) {
   const e = eventoDeSanto(nombre, s), ya = misEventos().some(o => claveEvento(o) === claveEvento(e)), c = elx('div', 'santos-r');
   if (!sinTitulo) c.append(elx('h3', null, s.santo));
   c.append(elx('p', 'santos-d', sanDia(s)));
-  const otro = n => abrirFormEvento(null, s.fecha || fechaOnom(s, Number(todayISO().slice(0, 4))), { nombre: n, santo: e.santo || '' });
+  // Para otra persona, el mismo santo y el mismo día; «otro día» se abre sin fecha, para elegirla
+  const otro = n => abrirFormEvento(null, n ? null : s.fecha || fechaOnom(s, Number(todayISO().slice(0, 4))), { nombre: n, santo: n ? '' : e.santo || '' });
   if (ya) c.append(elx('p', null, 'Ya lo tienes en «Mis eventos».'),
     sanBoton('Verlo en Mis eventos', 'btn primary', async () => { await sanSalir(); abrirMisEventos(); }), sanBoton('Guardar el de otra persona', 'btn', () => otro('')));
-  else c.append(elx('p', null, s.quien), sanBoton('Guardar en Mis eventos', 'btn primary', () => sanGuardar(e)), sanBoton('Lo celebra otro día', 'btn', () => otro(nombre)));
+  else c.append(elx('p', null, s.quien), sanBoton('Guardar en Mis eventos', 'btn primary', () => sanGuardar(e)), sanBoton('Elegir otro día', 'btn', () => otro(nombre)));
   caja.append(c);
 }
 function sanAbrirFicha(nombre, s) {
@@ -91,7 +96,7 @@ function sanGuardar(e) {
   h.textContent = r.anadidos ? 'Guardado' : 'Ya lo tenías guardado'; caja.innerHTML = '';
   const c = elx('div', 'santos-r');
   c.append(elx('h3', null, tituloEvento(guardada)), elx('p', 'santos-d', guardada.movil ? sanDia(guardada) : diaMes(guardada.fecha)),
-    elx('p', null, 'Ese día lo verás al abrir la app, con un botón para felicitar.'),
+    elx('p', null, 'Lo tienes en «Mis eventos». Ese día lo verás en la app, con un botón para felicitar. El móvil no avisa.'),
     sanBoton('Listo', 'btn primary', sanSalir), sanBoton('Cambiar el nombre', 'btn', () => abrirFormEvento(guardada)));
   caja.append(c); h.focus();
 }
@@ -104,4 +109,4 @@ $('#santoFichaX').addEventListener('click', () => sanFicha.close());
 [sanDlg, sanFicha].forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 sanFicha.addEventListener('close', async () => { if (san.hecho) { await sanCerrar(sanFicha); await sanCerrar(sanDlg); } });   // guardado: no se vuelve a la lista
 /* Al guardar desde el formulario se vuelve a «Más»; si se cierra sin guardar, el buscador sigue donde estaba */
-evDlg.addEventListener('close', async () => { if (sanDlg.open && fe.hecho) { await sanCerrar(evDlg); await sanSalir(); } });
+evDlg.addEventListener('close', async () => { if (sanDlg.open && fe.hecho) { await sanCerrar(evDlg); await sanSalir(); msg('Guardado en «Mis eventos».'); } });

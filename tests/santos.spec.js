@@ -69,6 +69,10 @@ test('nombres familiares, compuestos y a medio escribir', async ({ page }) => {
   expect((await santos('Juan Pablo'))[1]).toEqual(['San Juan Pablo II']);
   expect((await santos('inmaculada concepcion'))[1]).toHaveLength(1);
   expect((await santos('JUANJO'))).toEqual(['Juanjo', ['San Juan Bautista', 'San Juan, apóstol', 'San José'], []]);
+  expect((await santos('juan carl'))[2]).toEqual(['Juan Carlos']);
+  expect((await santos('cesr'))[2]).toEqual(['César']); expect((await santos('yeray'))[2]).toEqual([]);
+  await buscar(page, 'Lola'); await expect(page.locator('#santosRes')).toContainText('Lola se celebra como Dolores.');
+  await buscar(page, 'Juan Carlos'); await expect(page.locator('#santosRes')).toContainText('Son dos nombres');
   expect((await santos('constructor'))[1]).toEqual([]);
   expect((await santos('maría de los ángeles'))[1][0]).toBe('Nuestra Señora de los Ángeles');
   expect((await santos('ces'))[2]).toEqual(['César']);
@@ -103,13 +107,33 @@ test('no está: poner la fecha conserva el nombre y no toca otro borrador', asyn
   await boton(page, 'Poner yo la fecha').click();
   const f = page.locator('#evento');
   await expect(f.getByLabel('¿De quién?')).toHaveValue('Yeray'); await expect(f.getByLabel('¿Qué santo?')).toBeVisible();
+  await expect(f.locator('#evMes')).toBeFocused(); await expect(f.locator('#evDia')).toHaveValue('0');   // no se pone hoy sin querer
+  await f.getByRole('button', { name: 'Guardar' }).click();
+  await expect(f.locator('#evError')).toHaveText('Elige el día y el mes para guardarlo.'); expect(await guardados(page)).toEqual([]);
   await f.getByLabel('Mes').selectOption({ label: 'Marzo' }); await f.getByLabel('Día').selectOption('9');
   await page.click('#evX'); await expect(page.locator('#santos')).toBeVisible();          // sin guardar, el buscador sigue ahí
   await boton(page, 'Poner yo la fecha').click(); await expect(f.getByLabel('Día')).toHaveValue('9');   // y lo escrito, también
   await f.getByRole('button', { name: 'Guardar' }).click();
   await expect(f).toBeHidden(); await expect(page.locator('#santos')).toBeHidden(); await expect(page.locator('#more')).toBeVisible();
+  await expect(page.locator('#toast')).toBeVisible(); await expect(page.locator('#toast')).toContainText('Guardado en «Mis eventos»');
   expect(await guardados(page)).toEqual([{ tipo: 'santo', nombre: 'Yeray', fecha: '03-09' }]);
+  await page.click('#evAnadir'); await expect(f.locator('#evMes option')).toHaveCount(12);   // un evento normal sigue trayendo la fecha de hoy
   expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('pl-evento-borrador'))))).toEqual(['nuevo']);
+});
+
+test('un borrador del buscador vuelve aunque se cambie el nombre, y los caducados se borran', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('puesto')) { sessionStorage.setItem('puesto', '1'); localStorage.setItem('pl-evento-borrador', JSON.stringify({ viejo: { tipo: 'cumple', ella: false, nombre: 'Marta', santo: '', texto: '', fecha: '05-05', cuando: Date.parse('2026-11-01T10:00:00Z') } })); } });
+  await abrir(page);
+  expect(await page.evaluate(() => localStorage.getItem('pl-evento-borrador'))).toBeNull();
+  await buscar(page, 'Yeray'); await boton(page, 'Poner yo la fecha').click();
+  await page.fill('#evNombre', 'Yeray, mi primo'); await page.fill('#evTexto', 'Un abrazo'); await page.click('#evX');
+  await buscar(page, 'Ainhoa'); await boton(page, 'Poner yo la fecha').click();
+  await expect(page.locator('#evNombre')).toHaveValue('Ainhoa'); await expect(page.locator('#evTexto')).toHaveValue(''); await page.click('#evX');
+  await buscar(page, 'yeray'); await boton(page, 'Poner yo la fecha').click();
+  await expect(page.locator('#evNombre')).toHaveValue('Yeray, mi primo'); await expect(page.locator('#evTexto')).toHaveValue('Un abrazo');
+  await page.getByRole('button', { name: 'Borrarlo' }).click();
+  await expect(page.locator('#evNombre')).toHaveValue('Yeray');
+  expect(await page.evaluate(() => localStorage.getItem('pl-evento-borrador'))).toBeNull();
 });
 
 test('no está: el 1 de noviembre se guarda sin inventar un santo', async ({ page }) => {
