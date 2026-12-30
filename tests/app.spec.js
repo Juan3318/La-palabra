@@ -8544,7 +8544,7 @@ test.describe('La capilla · Novenas', () => {
 
   test('el día de la novena, sin la barra y con la pantalla encendida; al salir o decir amén, vuelve todo (T104)', async ({ page }) => {
     await luzFalsa(page);
-    await servidor(page, conNovena(SOLA()), CON_SJ); await abrirNovena(page, 'int-9');
+    await servidor(page, conNovena(SOLA()), CON_SJ); await abrirNovena(page, 'int-9'); await expect(cap(page)).toContainText('Día 5 de 9');
     const barra = page.locator('#bar'), salir = page.getByRole('button', { name: 'Salir' }), rezar = () => page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 5 }));
     await rezar(); await expect(barra).toBeHidden(); await expect.poll(() => encendidas(page)).toBe(1);
     await otraApp(page); await expect.poll(() => encendidas(page)).toBe(1);
@@ -8556,7 +8556,7 @@ test.describe('La capilla · Novenas', () => {
   });
 
   test('dos toques seguidos en «Salir» o en el Amén no pulsan lo que aparece debajo (T104, Versiono)', async ({ page }) => {
-    await servidor(page, conNovena(SOLA(), { 'GET /api/rato': { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }] } } }), CON_SJ); await abrirNovena(page, 'int-9');
+    await servidor(page, conNovena(SOLA(), { 'GET /api/rato': { estado: 200, datos: { intenciones: [{ id: 1, texto: 'Por Luis', autor: 'Luis', mia: false }] } } }), CON_SJ); await abrirNovena(page, 'int-9'); await expect(cap(page)).toContainText('Día 5 de 9');
     const dosToques = async (sel, dx) => { const b = page.locator(sel); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(450); const c = await b.boundingBox(), x = c.x + c.width * dx, y = c.y + c.height / 2;
       await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y); await page.waitForTimeout(500); };
     const sitio = () => page.evaluate(() => [cap.abierta, capNav.pantalla]), rezar = () => page.evaluate(() => capIr('nv-dia', { clave: 'int-9', dia: 5 }));
