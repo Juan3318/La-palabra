@@ -15,11 +15,13 @@ function nvTextos(id) {
   return nv.textos[id];
 }
 // Una novena por una intención se reza en cualquier fecha: si sus textos hablan de la fiesta, trae otros en «libre».
-function nvLibre(t) {
-  if (!t || !t.libre) return t;
-  const { dias = {}, ...resto } = t.libre;
+function nvLibre(t, cual = 'libre') {
+  if (!t || !t[cual]) return t;
+  const { dias = {}, ...resto } = t[cual];
   return { ...t, ...resto, dias: t.dias.map((d, i) => dias[i + 1] ? { ...d, linea: dias[i + 1] } : d) };
 }
+// Y si se quitó y se sigue a solas, lo que decía «juntos» ya no es verdad: esas frases vienen en «solas» (T75).
+const nvSolas = t => nvLibre(t, 'solas');
 const nvRezadas = () => { const g = guardado('pl-novenas', {}); return g && typeof g === 'object' && !Array.isArray(g) ? g : {}; };
 const nvClave = n => `${n.id}-${n.desde.slice(0, 4)}`;
 const nvHechos = n => { const l = nvRezadas()[nvClave(n)]; return Array.isArray(l) ? l : []; };
@@ -67,7 +69,7 @@ function nvGuardarRezado(clave, dia) {
   if (!l.includes(dia)) { r[clave] = [...l, dia].sort((a, b) => a - b); guardar('pl-novenas', r); }
 }
 // El rezo de un día: también lo usa La capilla (capilla-novenas.js), con las intenciones de la familia.
-function nvDiaContenido(c, tx, dia, intenciones, nivel = 'h3', titulo = 'Rezamos por') {
+function nvDiaContenido(c, tx, dia, intenciones, nivel = 'h3', titulo = 'Rezamos por', sinNada = '') {
   const d = tx.dias[dia - 1], t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
   t('p', 'nv-tema', d.tema);
   nvPlegable(c, 'Oración para empezar', tx.inicio);
@@ -76,7 +78,7 @@ function nvDiaContenido(c, tx, dia, intenciones, nivel = 'h3', titulo = 'Rezamos
   if (intenciones && intenciones.length) {
     const f = t('div', 'ov-tema nv-fam'); f.append(elx(nivel, 'k', titulo));
     const ul = elx('ul'); intenciones.forEach(x => ul.append(elx('li', null, `«${x}»`))); f.append(ul);
-  }
+  } else if (sinNada) t('div', 'ov-tema').append(elx(nivel, 'k', titulo), elx('p', null, sinNada));   // sin comillas: no son palabras de nadie
   const tu = t('div', 'ov-tema'); tu.append(elx(nivel, 'k', 'Lo tuyo'), elx('p', null, 'En silencio, pon en manos de Dios lo que llevas hoy.'));
   nvPlegable(c, 'Padre nuestro · Ave María · Gloria', [ORACIONES.padrenuestro, ORACIONES.avemaria, ORACIONES.gloria].join('\n\n'));
   t('p', 'nv-final', tx.final);

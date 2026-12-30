@@ -63,10 +63,10 @@ function rosFilaCuentas(n, total, clase = 'ros-cuentas') {
     ...Array.from({ length: total }, (_, k) => capEl('span', { clase: k < n ? 'ros-cuenta' : 'ros-cuenta apagada' })));
 }
 function rosCuentas(rezados, completo, abierto = true, total = 5) {
-  const n = rezados.length;
+  const n = rezados.length, acabado = !abierto && !completo;   // acabado sin completar: ni «2 de 5» ni cuentas apagadas, que señalarían lo que faltó
   // Sin ninguno rezado no se dice «0 de 5»: sería señalar lo que falta.
-  const texto = completo ? '¡Rosario completo!' : n ? `${n} de ${total} misterios rezados` : abierto ? 'El Rosario acaba de empezar' : 'Rosario de la familia';
-  const fila = rosFilaCuentas(n, total);
+  const texto = completo ? '¡Rosario completo!' : acabado ? 'Este Rosario ha terminado' : n ? `${n} de ${total} misterios rezados` : 'El Rosario acaba de empezar';
+  const fila = rosFilaCuentas(n, acabado ? n : total);
   if (completo) fila.append(capEl('span', { clase: 'ros-cruz' }));
   return capEl('div', { clase: 'ros-crece' }, fila, capEl('p', { clase: 'ros-crece-txt', texto }));
 }
@@ -120,7 +120,7 @@ function rosPintar(v, cab, hueco, op = {}) {
   const serie = v.serie ? ` · misterios ${v.serie}` : ' · los 20 misterios';
   const nodos = [
     capEl('p', { clase: 'ros-lo-inicio', texto: `Lo inició ${rosOfrece(v)}${serie}` }),
-    capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v)),
+    capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v, v.abierto ? undefined : 'Se unieron')),
   ];
   if (!v.abierto) nodos.push(capEl('p', { clase: 'ros-fin', texto: v.completo ? 'Entre todos habéis rezado el Rosario completo por vuestras intenciones.'
     : v.rezados.length ? `Entre todos habéis rezado ${capPlural(v.rezados.length, 'misterio', 'misterios')} por vuestras intenciones.` : 'Gracias por uniros en oración.' }));
@@ -133,6 +133,8 @@ function rosPintar(v, cab, hueco, op = {}) {
   nodos.push(rosMiIntencion(v, cab, hueco, op.ofrecer, { clave: `rosario:${v.id}` }));
   // Abajo del todo y solo para quien lo convocó, uno debajo del otro, como en la novena.
   if (v.mio && v.abierto) nodos.push(capEl('div', { clase: 'nv-pie' }, nvVerPeticion(v.peticion_id), rosQuitar(v)));
+  // Ya cerrado, quien pidió y quien lo convocó pueden volver a la petición. Si se viene de ella, ya está «atrás».
+  if (!v.abierto && (v.mio || rosPropia(v)) && v.peticion_id && capNav.datos.de !== v.peticion_id) nodos.push(capEl('div', { clase: 'nv-pie' }, nvVerPeticion(v.peticion_id)));
   hueco.replaceChildren(...nodos.filter(Boolean));
 }
 

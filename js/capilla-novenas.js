@@ -204,9 +204,13 @@ function nvPintarSola(v, cab, hueco) {
   }
   if (v.intencion) nodos.push(seccion('nvTuyaT', 'Tu intención', v.intencion, 'Desde ahora solo la ves tú', capEl('span', { clase: 'nv-int-acc' },
     capEl('button', { type: 'button', clase: 'btn', 'aria-label': 'Quitar mi intención', texto: 'Quitar', on: async () => {
+      // A solas no se puede escribir otra: se pregunta antes, y al quitarla se sube para que se lea el aviso.
+      const queda = v.terminada ? 'Se borrará y no podrás escribir otra.' : 'Se borrará, y en esta novena no podrás escribir otra. La novena sigue.';
+      if (await capPreguntar('¿Quitar tu intención?', queda, 'Quitarla', 'No, dejarla', true) !== 'si') return;
+      await capSinHoja();
       let r = null;
       try { r = await api(`/api/novenas/${v.clave}/intencion`, { metodo: 'DELETE' }); } catch {}
-      if (r && r.estado === 200 && r.datos) { nvPintar(r.datos, cab, hueco); capDecir('Intención quitada.'); return; }
+      if (r && r.estado === 200 && r.datos) { nvPintar(r.datos, cab, hueco); capDecir('Intención quitada.'); scrollTo(0, 0); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       capDecir('No se ha podido. Inténtalo de nuevo.', true);
     } }))));
@@ -283,13 +287,15 @@ CAP_PANTALLAS['nv-dia'] = d => {
   (async () => {
     let v = nvVistas.get(d.clave);
     if (!v) { const x = await nvCargar(d.clave); v = x.v; }
-    const crudo = v && await nvTextos(v.textos), t = v && v.tipo !== 'calendario' ? nvLibre(crudo) : crudo;
+    const crudo = v && await nvTextos(v.textos), comun = v && v.tipo !== 'calendario' ? nvLibre(crudo) : crudo;
+    const t = v && nvSola(v) ? nvSolas(comun) : comun;
     if (!hueco.isConnected) return;
     hueco.removeAttribute('aria-busy');
     if (!v || !t || !(d.dia >= 1 && d.dia <= 9)) { hueco.replaceChildren(capEstado('Ahora no se puede rezar este día.'), capBoton('Volver a la novena', () => capSustituir('novena', { clave: d.clave }), false)); return; }
     hueco.replaceChildren(capEl('p', { clase: 'nv-sub', texto: v.nombre }));
     const sola = nvSola(v);
-    nvDiaContenido(hueco, t, d.dia, sola ? [v.peticion?.texto, v.intencion].filter(Boolean) : v.intenciones.map(x => x.texto), 'h2', sola ? 'Rezas por' : 'Rezamos por');
+    nvDiaContenido(hueco, t, d.dia, sola ? [v.peticion?.texto, v.intencion].filter(Boolean) : v.intenciones.map(x => x.texto), 'h2', sola ? 'Rezas por' : 'Rezamos por',
+      sola ? 'La intención por la que te uniste. Dios ya la conoce.' : '');
     const amen = capBoton(`Amén · Día ${d.dia} rezado`, () => {
       nvGuardarRezado(v.clave, d.dia);
       capSustituir('novena', { clave: v.clave }, `Día ${d.dia} rezado. ${sola ? 'Queda en manos de Dios.' : 'Gracias por rezar con la familia.'}`);

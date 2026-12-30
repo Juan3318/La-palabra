@@ -6842,7 +6842,7 @@ test.describe('La capilla · Rosario viviente', () => {
     }
     for (const v of [UNIDA(), OFRECIDO({ abierto: false })]) {
       await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), v);
-      await expect(cap(page)).toContainText('Lo inició'); await expect(quitar).toHaveCount(0); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(0);
+      await expect(cap(page)).toContainText('Lo inició'); await expect(quitar).toHaveCount(0); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(v.abierto ? 0 : 1);
     }
     await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), OFRECIDO());
     resp = { estado: 404 }; await tocar();
@@ -6879,6 +6879,23 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Quitar este Rosario' }).click(); await page.getByRole('button', { name: 'Quitarlo' }).click();
     await expect(page.locator('#capMsg')).toHaveText('El Rosario ya no está en marcha. La petición sigue aquí.');
     expect(await page.evaluate(() => [capNav.pantalla, capNav.n])).toEqual(['detalle', n - 1]);
+  });
+
+  test('Rosario cerrado: dice que ha terminado, sin señalar lo que faltó, y quien pidió o lo convocó vuelve a la petición', async ({ page }) => {
+    const cerrado = extra => OFRECIDO({ abierto: false, unidos: { nombres: ['Luis', 'Pedro'], mas: 0 }, ...extra });
+    await servidor(page, conRosario(cerrado())); await abrirRosarioViviente(page);
+    const ver = page.getByRole('button', { name: 'Ver la petición' }), pintar = v => page.evaluate(x => rosPintar(x, document.querySelector('#capT').parentElement, document.querySelector('.ros')), v);
+    await expect(cap(page)).toContainText('Este Rosario ha terminado'); await expect(cap(page)).toContainText('Entre todos habéis rezado 2 misterios por vuestras intenciones.');
+    await expect(cap(page)).not.toContainText(/2 de 5|Rezan contigo/); await expect(cap(page)).toContainText('Se unieron: Luis y Pedro');
+    await expect(cap(page).locator('.ros-cuenta')).toHaveCount(2); await expect(cap(page).locator('.ros-cuenta.apagada')).toHaveCount(0);
+    await expect(ver).toBeVisible(); await auditar(page, 'Rosario cerrado');
+    await pintar(cerrado({ mio: false, propia: true, convoca: undefined })); await expect(ver).toBeVisible();      // quien pidió
+    await pintar(cerrado({ mio: false, propia: false, convoca: undefined })); await expect(ver).toHaveCount(0);    // los demás
+    await pintar(cerrado({ rezados: [] })); await expect(cap(page)).toContainText('Este Rosario ha terminado'); await expect(cap(page).locator('.ros-cuenta')).toHaveCount(0);
+    await pintar(cerrado({ completo: true, rezados: [1, 2, 3, 4, 5] })); await expect(cap(page)).toContainText('¡Rosario completo!'); await expect(cap(page).locator('.ros-cuenta')).toHaveCount(5);
+    await pintar(cerrado()); await ver.click(); await expect(cap(page)).toContainText('Por mi madre, que la operan el jueves');
+    await page.getByRole('button', { name: /Rosario de la familia/ }).click(); await expect(cap(page)).toContainText('Este Rosario ha terminado');
+    await expect(ver).toHaveCount(0);   // viniendo de la petición, «atrás» ya lleva a ella
   });
 
   test('quitar un Rosario, a 360 px, de noche y con la letra al máximo: cabe todo', async ({ page }) => {
@@ -8069,7 +8086,56 @@ test.describe('La capilla · Novenas', () => {
     await expect(cap(page)).toContainText('Hoy ya has rezado el día 5.');
     await expect(cap(page)).not.toContainText(/con la familia|entre todos|la rezan|juntos/i);
     await page.getByRole('button', { name: 'Quitar mi intención' }).click();
+    await page.getByRole('button', { name: 'Quitarla' }).click();
     await expect(cap(page)).not.toContainText('Tu intención');
+  });
+
+  test('a solas: quitar tu intención pregunta antes, porque no se puede volver a escribir, y al quitarla se lee arriba', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 560 });
+    await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    let resp = { estado: 200, datos: SOLA({ intencion: null }) };
+    const recibido = await servidor(page, conNovena(SOLA(), { 'DELETE /api/novenas/int-9/intencion': () => resp }), CON_SJ);
+    await abrirNovena(page, 'int-9');
+    const quitar = page.getByRole('button', { name: 'Quitar mi intención' }), hoja = page.locator('#capConfirma');
+    await quitar.click();
+    await expect(hoja).toContainText('¿Quitar tu intención?');
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se borrará, y en esta novena no podrás escribir otra. La novena sigue.');
+    await auditar(page, 'quitar mi intención');
+    await hoja.getByRole('button', { name: 'No, dejarla' }).click();
+    await expect(hoja).toBeHidden(); await expect(cap(page)).toContainText('Por mi hermana');
+    expect(recibido.some(x => x.clave.startsWith('DELETE'))).toBe(false);
+    resp = 'cortar'; await quitar.click(); await hoja.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('No se ha podido. Inténtalo de nuevo.'); await expect(cap(page)).toContainText('Por mi hermana');
+    resp = { estado: 200, datos: SOLA({ intencion: null }) }; await quitar.click(); await hoja.getByRole('button', { name: 'Quitarla' }).click();
+    await expect(page.locator('#capMsg')).toHaveText('Intención quitada.'); await expect(page.locator('#capMsg')).toBeInViewport();
+    await expect(cap(page)).not.toContainText('Por mi hermana');
+  });
+
+  test('a solas, ya terminada: la pregunta no dice que la novena sigue', async ({ page }) => {
+    await servidor(page, conNovena(SOLA({ dia: null, terminada: true })), CON_SJ); await abrirNovena(page, 'int-9');
+    await page.getByRole('button', { name: 'Quitar mi intención' }).click();
+    await expect(page.locator('#capConfirmaTxt')).toHaveText('Se borrará y no podrás escribir otra.');
+  });
+
+  test('a solas, la «Novena por una intención» no dice que se reza juntos, y sin nada que enseñar lo dice con calma', async ({ page }) => {
+    const real = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/novenas/por-una-intencion.json'), 'utf8'));
+    const v = SOLA({ textos: 'por-una-intencion', nombre: 'Novena por una intención', dia: 1 });
+    let datos = v;
+    await servidor(page, { ...conNovena(v), 'GET /api/novenas': () => ({ estado: 200, datos: [datos] }) }, CON_SJ);
+    await page.route('**/data/novenas/por-una-intencion.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(real) }));
+    await abrirNovena(page, 'int-9');
+    await page.getByRole('button', { name: 'Rezar el día 1' }).click();
+    const rezo = page.locator('.nv-rezo');
+    await expect(rezo).toContainText('Señor Jesús, vengo a rezar por esta intención. Tú conoces lo que pido mejor que yo. Te lo confío con fe, sabiendo que me escuchas y que nunca nos dejas solos.');
+    await expect(rezo).toContainText('Señor, recibe a quien llega cansado, y danos a todos tu descanso.');
+    await expect(rezo).not.toContainText(/juntos|nos ha pedido/); await expect(rezo).toContainText('«Por mi hermana»');
+    datos = { ...v, peticion: null, intencion: null };   // se retiró la petición y no dejó intención
+    await page.evaluate(() => { nvVistas.clear(); capIr('nv-dia', { clave: 'int-9', dia: 2 }); });
+    await expect(rezo).toContainText('Rezas por'); await expect(rezo).toContainText('La intención por la que te uniste. Dios ya la conoce.'); await expect(rezo).not.toContainText('«La intención');
+    await expect(rezo).toContainText(real.dias[1].linea); await auditar(page, 'rezar a solas sin intención');
+    datos = INT({ dia: 1, textos: 'por-una-intencion' });   // en común no cambia nada
+    await page.evaluate(() => { nvVistas.clear(); capIr('nv-dia', { clave: 'int-9', dia: 1 }); });
+    await expect(rezo).toContainText('nos unimos para rezar juntos'); await expect(rezo).toContainText('quien nos ha pedido esta oración');
   });
 
   test('a solas: sin la petición, sin nombre, sin empezar o ya acabada', async ({ page }) => {
