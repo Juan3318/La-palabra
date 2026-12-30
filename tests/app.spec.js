@@ -2789,6 +2789,12 @@ test.describe('Mis intenciones: pantalla', () => {
     await filas.nth(0).click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'otra cosa'); await page.click('#in1X');
     await expect(estado).toHaveText('El cambio en «la salud de toda la familia de Pepa, que…» sigue ahí, sin guardar.');
     await filas.nth(0).click(); await una.getByRole('button', { name: 'Quitar' }).click(); await expect(estado).toContainText('Has quitado «la salud de toda la familia de Pepa, que…».');
+    // Ni un emoji partido ni una cita casi vacía
+    expect(await page.evaluate(() => ['🙏'.repeat(60), 'y ' + 'x'.repeat(60), 'corta'].map(inCorta))).toEqual(['🙏'.repeat(41) + '…', 'y ' + 'x'.repeat(39) + '…', 'corta']);
+    // Con la hoja abierta en segundo plano más de siete días, la lista no anuncia lo que ya ha caducado
+    await filas.nth(0).click(); await una.getByRole('button', { name: 'Cambiar' }).click(); await page.fill('#in1N', 'Luis y Ana'); await page.click('#in1X'); await expect(filas.nth(0)).toContainText(SIN);
+    await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now()) + 8 * 864e5)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('#inPido')).not.toContainText(SIN); await expect(estado).toBeEmpty();
   });
 
   test('«Deshacer» no pierde lo escrito después, y dos con la misma frase conservan cada una lo suyo', async ({ page }) => {

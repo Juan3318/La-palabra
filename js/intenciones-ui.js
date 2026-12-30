@@ -96,8 +96,16 @@ function filaIntencion(i, detalle) {
   b.addEventListener('click', () => abrirIntencion(i));
   li.append(b); return li;
 }
+function repintarFilas() {
+  const filas = () => [...inDlg.querySelectorAll('.in-fila')], k = filas().indexOf(document.activeElement);
+  pintarIntenciones(); filas()[k]?.focus({ preventScroll: true });
+}
 // Al citarla en un aviso, una frase larga se recorta por una palabra: que no tape la lista
-const inCorta = n => n.length <= 44 ? n : (n.slice(0, 41).replace(/\s+\S*$/, '') || Array.from(n).slice(0, 40).join('')) + '…';
+function inCorta(n) {
+  const l = Array.from(n); if (l.length <= 44) return n;   // por letras enteras: un emoji no se parte
+  const c = l.slice(0, 41).join(''), entera = c.replace(/\s+\S*$/, '');
+  return (entera.length > 20 ? entera : c.trimEnd()) + '…';
+}
 // Lo que acaba de pasar, con «Deshacer» si se puede. Se queda hasta el siguiente cambio: no hay que darse prisa
 function decirIntencion(texto, antes, alDeshacer) {
   const e = $('#inEstado'); e.replaceChildren(); if (!texto) return;
@@ -234,7 +242,12 @@ function rezarUna(lista, k) {
 // Al abrir la app y al volver a ella (puede quedarse días en segundo plano): lo que ha pasado de siete días o ya no tiene intención.
 // Si la hoja está abierta no se toca lo que se está viendo: sigue ahí y se volverá a apuntar si se escribe
 inLimpiar();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') inLimpiar(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  inLimpiar(); if (!inDlg.open || in1Dlg.open) return;
+  // Que ni la lista ni el aviso anuncien un cambio que ya ha caducado
+  repintarFilas(); if (!inDlg.querySelector('.in-pendiente')) $('#inEstado').querySelector('.in-aviso')?.remove();
+});
 
 $('#inX').addEventListener('click', () => inDlg.close());
 $('#in1X').addEventListener('click', () => in1Dlg.close());
@@ -249,9 +262,6 @@ in1Dlg.addEventListener('close', () => {
     e.prepend(elx('span', 'in-aviso', `El cambio en «${inCorta(inCambiando.n)}» sigue ahí, sin guardar.`));
   }
   // La lista dice cuál tiene un cambio pendiente. Al repintarla se vuelve a la misma fila, no al principio
-  if (inCambiando) {
-    const filas = () => [...inDlg.querySelectorAll('.in-fila')], k = filas().indexOf(document.activeElement);
-    pintarIntenciones(); filas()[k]?.focus({ preventScroll: true });
-  }
+  if (inCambiando) repintarFilas();
   inCambiando = null;
 });
