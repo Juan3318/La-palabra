@@ -2702,6 +2702,27 @@ test.describe('Mis intenciones: pantalla', () => {
     await page.locator('#inN').pressSequentially('la salud de Ana'); expect(await medias(page)).not.toBeNull();
     await page.keyboard.press('Enter'); await expect(hoja.locator('#inEstado')).toContainText('Guardada'); expect(await medias(page)).toBeNull();
     await page.click('#inX'); await abrirLista(page); await expect(page.locator('#inN')).toHaveValue('');
+    // El teclado del iPhone puede reponer el texto al soltar la caja, y también un poco después
+    for (const cuando of ['blur', 'despues']) {
+      await page.locator('#inN').pressSequentially('por ' + cuando); await page.click('#inX'); await abrirLista(page); await expect(hoja.getByText(SIGUE)).toBeVisible(); await page.waitForTimeout(450);
+      await page.evaluate(c => {
+        const t = document.querySelector('#inN'), v = t.value, reponer = () => { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); };
+        t.focus(); if (c === 'blur') t.addEventListener('blur', reponer, { once: true });
+        t.form.requestSubmit(); if (c === 'despues') reponer();
+      }, cuando);
+      await expect(page.locator('#inN')).toHaveValue(''); expect(await medias(page)).toBeNull(); await expect(hoja.getByText(SIGUE)).toBeHidden();
+    }
+    // Cambiar a «Doy gracias por» con texto se recuerda; y si se borra a mano, la nota se va
+    await page.locator('#inN').pressSequentially('el sol'); await gracias.click(); expect((await medias(page)).nueva.gracias).toBe(true);
+    await page.click('#inX'); await abrirLista(page); await expect(hoja.getByText(SIGUE)).toBeVisible();
+    await page.fill('#inN', ''); await expect(hoja.getByText(SIGUE)).toBeHidden();
+  });
+
+  test('un doble toque al entrar no guarda lo que estaba a medias', async ({ page }) => {
+    await abrir(page); await abrirLista(page); await page.fill('#inN', 'la salud de An'); await page.click('#inX');
+    await page.evaluate(() => { abrirIntenciones(); document.querySelector('#inEscribir form').requestSubmit(); });
+    expect(await guardadas(page)).toBeNull(); await expect(page.locator('#inN')).toHaveValue('la salud de An');
+    await page.waitForTimeout(450); await page.locator('#intenciones').getByRole('button', { name: 'Guardar' }).click(); await expect(page.locator('#inPido li')).toHaveCount(1);
   });
 
   test('un cambio sin guardar vuelve en su intención, y no en otra ni en la lista', async ({ page }) => {
@@ -2712,11 +2733,12 @@ test.describe('Mis intenciones: pantalla', () => {
     await abrirla(0); await boton('Cambiar').click(); await expect(caja).toHaveValue('Mamá, La operación');
     await page.click('#in1X'); expect(await medias(page)).toBeNull();   // mirarla no deja nada
     await abrirla(0); await boton('Cambiar').click(); await caja.fill('Mamá, que ya está en casa'); await page.goBack(); await expect(una).toBeHidden();
+    await expect(page.locator('#inEstado')).toHaveText('El cambio en «Mamá» sigue ahí, sin guardar.');   // que no se dé por guardado
     await page.reload(); await abrirLista(page);
     expect(await guardadas(page)).toEqual(TRES); await expect(page.locator('#inN')).toHaveValue('');
     await abrirla(1); await expect(boton('Cambiar')).toBeVisible(); await page.click('#in1X');
     await abrirla(0); await expect(una).toContainText('El cambio que estabas escribiendo sigue aquí, sin guardar.');
-    await boton('Seguir con el cambio').click(); await expect(caja).toHaveValue('Mamá, que ya está en casa'); await expect(una).toContainText(SIGUE);
+    await boton('Seguir con el cambio').click(); await expect(caja).toHaveValue('Mamá, que ya está en casa'); await expect(una.getByText(SIGUE)).toBeVisible();
     await boton('Dejarlo como estaba').click(); await expect(caja).toHaveValue('Mamá, La operación'); expect(await medias(page)).toBeNull();
     await caja.fill('Mamá, en casa'); await boton('Guardar').click(); await expect(una).toBeHidden(); expect(await medias(page)).toBeNull();
     expect((await guardadas(page))[0]).toEqual({ n: 'Mamá, en casa', m: '' });
@@ -2733,11 +2755,32 @@ test.describe('Mis intenciones: pantalla', () => {
     await hoja.getByRole('button', { name: 'Deshacer' }).click(); expect(await claves()).toEqual(['pido:luis|']);
   });
 
+  test('«Deshacer» no pierde lo escrito después, y dos con la misma frase conservan cada una lo suyo', async ({ page }) => {
+    await abrir(page);
+    const r = await page.evaluate(() => {
+      const L = { n: 'Luis', m: '' }, G = { ...L, g: '2026-12-02' }, b = t => ({ texto: t, gracias: false, cuando: Date.now() }), ver = () => Object.fromEntries(Object.entries(inBorradores()).map(([k, x]) => [k, x.texto]));
+      const caso = (antes, despues) => { localStorage.removeItem(IN_BORRADOR); for (const [i, t] of antes) inApuntar(inClave(i), b(t)); const volver = inPasar(L, G), medio = ver(); if (despues !== undefined) inApuntar(inClave(G), despues && b(despues)); volver(); return [medio, ver()]; };
+      return [caso([], 'nuevo'), caso([[L, 'viejo']], 'nuevo'), caso([[L, 'viejo']], null), caso([[L, 'uno'], [G, 'otro']]), caso([[G, 'otro']])];
+    });
+    expect(r).toEqual([[{}, { 'pido:luis|': 'nuevo' }], [{ 'gracias:luis|': 'viejo' }, { 'pido:luis|': 'nuevo' }], [{ 'gracias:luis|': 'viejo' }, {}],
+      [{ 'gracias:luis|': 'uno' }, { 'pido:luis|': 'uno', 'gracias:luis|': 'otro' }], [{ 'gracias:luis|': 'otro' }, { 'gracias:luis|': 'otro' }]]);
+  });
+
+  test('al quitarla desde Orar también se va su cambio a medias, y «Deshacer» lo devuelve', async ({ page }) => {
+    await conLista(page, [{ n: 'Luis', m: '' }]);
+    await abrir(page); await page.evaluate(() => inApuntar('pido:luis|', { texto: 'Luis y Ana', gracias: false, cuando: Date.now() }));
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await page.getByRole('button', { name: 'Quitar de la lista: Luis' }).click(); expect(await medias(page)).toBeNull();
+    await page.locator('.ov-deshacer').click(); expect(Object.keys(await medias(page))).toEqual(['pido:luis|']);
+  });
+
   test('lo que está a medias se quita a los siete días, aunque no se abra la hoja, y no entra en la copia de seguridad', async ({ page }) => {
     const HOY = new Date('2026-12-02T10:00:00+01:00').getTime(), poner = x => page.addInitScript(v => { if (!sessionStorage.getItem('ya')) { sessionStorage.setItem('ya', '1'); localStorage.setItem('pl-intencion-borrador', JSON.stringify(v)); } }, x);
-    await poner({ nueva: { texto: 'de hace ocho días', gracias: false, cuando: HOY - 8 * 864e5 }, 'pido:luis|': { texto: 'de ayer', gracias: false, cuando: HOY - 864e5 }, roto: 3 });
+    await poner({ nueva: { texto: 'de hace ocho días', gracias: false, cuando: HOY - 8 * 864e5 }, 'pido:luis|': { texto: 'de ayer', gracias: false, cuando: HOY - 864e5 },
+      'pido:ana|': { texto: 'con el reloj adelantado', gracias: false, cuando: HOY + 9 * 864e5 }, 'gracias:leo|': { texto: 'de una que ya no está', gracias: true, cuando: HOY }, roto: 3 });
+    await conLista(page, [{ n: 'Luis', m: '' }, { n: 'Ana', m: '' }]);
     await abrir(page);
-    expect(Object.keys(await medias(page))).toEqual(['pido:luis|']);
+    const queda = await medias(page); expect(Object.keys(queda)).toEqual(['pido:luis|', 'pido:ana|']); expect(queda['pido:ana|'].cuando).toBeLessThanOrEqual(HOY);
     expect(await page.evaluate(() => COPIA_CLAVES.includes('pl-intencion-borrador'))).toBe(false);
     await abrirLista(page); await expect(page.locator('#inN')).toHaveValue('');
   });

@@ -808,7 +808,7 @@ button.guardar:active svg{transform:scale(.9)}
 .in-tipo button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .in-frase{margin:4px 0 16px;font:400 21px/1.35 Fraunces,Georgia,serif;overflow-wrap:anywhere}
 .in-fallo{margin:4px 2px 0;font:600 16px/1.4 Inter,sans-serif;color:var(--rub)}.in-fallo:empty{margin:0}
-.in-add textarea{display:block;width:100%;min-height:84px;padding:14px;border:1px solid var(--mute);border-radius:14px;background:var(--card);color:var(--ink);font:400 20px/1.4 Fraunces,Georgia,serif;resize:none}
+.in-add textarea{display:block;width:100%;min-height:84px;padding:14px;border:1px solid var(--mute);border-radius:14px;background:var(--card);color:var(--ink);font:400 20px/1.4 Fraunces,Georgia,serif;resize:none;field-sizing:content}
 .in-add textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
 .in-add textarea::placeholder{color:var(--mute);opacity:1}
 .in-add .btn{margin-top:12px}
