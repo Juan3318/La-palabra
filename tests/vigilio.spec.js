@@ -200,3 +200,14 @@ for (const [que, estropear] of [
     }) });
     expect(r).toMatchObject({ lecturas: false, dias: [], errores: [] });
   });
+
+test('Vigilio: en diciembre avisa si faltan las intenciones del Papa del año que viene (T85)', async () => {
+  const { papaQueFalta, juzgar } = await vigilio(), texto = require('fs').readFileSync(path.join(__dirname, '..', 'js', 'intenciones-papa.js'), 'utf8');
+  expect(papaQueFalta('2026-12-30', texto)).toBe(null);
+  expect(papaQueFalta('2027-11-30', texto)).toBe(null);
+  expect(papaQueFalta('2027-12-01', texto)).toBe(2028);
+  expect(papaQueFalta('2028-01-02', texto)).toBe(2028);
+  expect(papaQueFalta('2027-12-01', null)).toBe(null);   // sin red no se inventa un aviso
+  const j = juzgar({ ...bien, papa: 2028 });
+  expect(j.graves).toEqual([]); expect(j.avisos[0]).toContain('intenciones del Papa de 2028');
+});
