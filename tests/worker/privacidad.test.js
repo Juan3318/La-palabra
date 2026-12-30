@@ -27,6 +27,7 @@ const QUE_GUARDA = {
   rosario_hora_gente: ['rosario_id usuario_id unido_en intencion intencion_anonima intencion_en entro_en visto_en', 'Quien ve el Rosario', 'Hasta que se cierra: queda solo cuántos'],
   novenas: ['id clave tipo textos peticion_id desde hasta creada_en avisada_en de_otro ofrece_id', 'Quien ve la petición; las del calendario, la familia', 'Lo que la petición'],
   novena_miembros: ['novena_id usuario_id unido_en intencion intencion_anonima intencion_en', 'Cuántos, y las intenciones, quien ve la novena', 'Lo que la novena, o la baja'],
+  novenas_a_solas: ['novena_id usuario_id clave textos desde hasta peticion_id intencion intencion_en', 'Solo esa persona', 'La intención, siete días después de terminar; lo demás, hasta la baja. Si se retira la petición, de ella no queda texto ni enlace'],
   suscripciones: ['id usuario_id endpoint p256dh auth creada_en', 'Nadie', 'Hasta desactivar los avisos'],
   avisos_pendientes: ['id usuario_id cuerpo destino creado_en de_id', 'Quien lo recibe', 'Hasta las 8:00'],
   topes: ['usuario_id accion dia n', 'Nadie', 'Un día'],
@@ -68,6 +69,9 @@ beforeAll(async () => {
   await hecho(berta, 'POST', `/api/horas/${h}/unirse`);
   const v = (await hecho(ana, 'POST', '/api/novenas', { peticion: p, empieza: HOY })).clave;
   await hecho(berta, 'POST', `/api/novenas/${v}/unirme`); await hecho(berta, 'PUT', `/api/novenas/${v}/intencion`, { texto: 'PRIVADO de Berta', anonima: true });
+  // Otra novena, que Ana quitó y Berta sigue a solas.
+  const s = (await hecho(ana, 'POST', '/api/novenas', { texto: 'PRIVADO novena quitada', para, anonima: false, empieza: HOY })).clave;
+  await hecho(berta, 'PUT', `/api/novenas/${s}/intencion`, { texto: 'PRIVADO de Berta', anonima: true }); await hecho(ana, 'DELETE', `/api/novenas/${s}`);
   // Y tiene lo suyo.
   await hecho(berta, 'POST', '/api/peticiones', { estado: 'pide', texto: 'PRIVADO suyo', para: { todos: true } }); await hecho(berta, 'POST', '/api/grupos', { nombre: 'PRIVADO', miembros: [caro.id] });
   await env.DB.prepare('INSERT INTO suscripciones (usuario_id, endpoint, p256dh, auth, creada_en) VALUES (?, ?, ?, ?, ?)').bind(berta.id, 'https://fcm.googleapis.com/fcm/send/pri-berta', 'x', 'y', HOY).run();

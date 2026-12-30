@@ -1663,3 +1663,8 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .hora-con.acompanado b::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:#f2c46d;box-shadow:0 0 10px #f2c46d}
 .hora-int{margin:6px 0 0;font:400 18px/1.45 Fraunces,Georgia,serif;color:#efdfc4}
 .hora-fin-t{margin:12px 0 0;font:400 18px/1.5 Inter,sans-serif;color:#efdfc4}
+.cap-confirma.apilados .copia-btns{grid-template-columns:1fr}
+/* La novena: «Ver la petición» y «Quitar esta novena», uno debajo del otro (T75) */
+.nv-pie{display:flex;flex-direction:column;gap:14px;margin:20px 0 8px}
+.nv-pie .btn{min-height:48px;width:100%}
+.nv-pie .cap-peligro{background:transparent;border-color:transparent;color:var(--rub);box-shadow:none;text-decoration:underline;text-underline-offset:3px}

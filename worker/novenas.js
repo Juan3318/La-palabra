@@ -2,27 +2,30 @@
 // intención y el aviso de la víspera. Requisitos: docs/superpowers/specs/2026-12-24-novenas-requisitos.md.
 // Siempre verdad: se dice cuántas personas la rezan, nunca quién falta ni cuántos días ha rezado cada uno
 // (eso se queda en su móvil). Solo cuenta una novena cuyos textos ha revisado el párroco («revisado»: true).
-import { borrarAnotando } from './borrados.js';
+import { borrarAnotando, numeroNuevo } from './borrados.js';
 import { json, error } from './respuestas.js';
 import { soloMiembro, textoValido } from './familia.js';
-import { crearPeticion, peticionDada, leerTexto } from './peticiones.js';
+import { crearPeticion, peticionDada, puedeVer, leerTexto } from './peticiones.js';
 import { cifrar, hayClave, leerCampo } from './cifrado.js';
 import { novenasDelAño, novenasDeHoy } from './novenas-fechas.js';
 import { avisar, avisarNovena, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
 import { sumar } from './resumen.js';
+import { listarSolas, quitarIntencionSola } from './novenas-solas.js';
 
 const DIA = 864e5, MAX_ABIERTAS = 2, DIAS_RECUERDO = 7, DIAS_ANTES = 30;
-const atadoIntencion = (novenaId, usuarioId) => `novena:${novenaId}:intencion:${usuarioId}`;
+export const atadoIntencion = (novenaId, usuarioId) => `novena:${novenaId}:intencion:${usuarioId}`;
 const isoMas = (iso, d) => new Date(Date.parse(iso + 'T00:00:00Z') + d * DIA).toISOString().slice(0, 10);
 // El día de Madrid ('AAAA-MM-DD'). En las pruebas se fija con NOVENAS_HOY.
-const hoyDe = env => env.NOVENAS_HOY || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+export const hoyDe = env => env.NOVENAS_HOY || new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+// El día de la novena: 0 si aún no ha empezado, null si ya terminó.
+export const diaDe = (n, hoy) => hoy > n.hasta ? null : hoy < n.desde ? 0 : Math.round((Date.parse(hoy) - Date.parse(n.desde)) / DIA) + 1;
 const horaDe = env => env.NOVENAS_HORA !== undefined ? Number(env.NOVENAS_HORA)
   : Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 
 // Los textos de una novena (data/novenas/<id>.json, servidos como el resto de la app), solo si están revisados.
 // Un fichero que falta, dañado o sin revisar cuenta como que no hay novena. Se lee una vez por petición.
-async function textosDe(env, id, cache = new Map()) {
+export async function textosDe(env, id, cache = new Map()) {
   if (cache.has(id)) return cache.get(id);
   let t = null;
   try {
@@ -45,10 +48,11 @@ async function calendarioDeHoy(env, hoy, cache) {
   return hay;
 }
 
-const SELECCION = `SELECT n.*, p.autor_id, p.anonima, p.texto AS p_texto, u.nombre AS autor_nombre,
+const SELECCION = `SELECT n.*, p.autor_id, p.anonima, p.estado AS p_estado, p.texto AS p_texto, u.nombre AS autor_nombre,
     (SELECT o.nombre FROM usuarios o WHERE o.id = n.ofrece_id) AS ofrece_nombre,
     (SELECT COUNT(*) FROM novena_miembros m WHERE m.novena_id = n.id) AS personas,
-    EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id = ?1) AS unido
+    EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id = ?1) AS unido,
+    EXISTS (SELECT 1 FROM novena_miembros m WHERE m.novena_id = n.id AND m.usuario_id != ?1 AND (p.anonima = 1 OR m.usuario_id != p.autor_id)) AS otros
   FROM novenas n LEFT JOIN peticiones p ON p.id = n.peticion_id LEFT JOIN usuarios u ON u.id = p.autor_id
   WHERE (n.tipo = 'calendario' OR (p.id IS NOT NULL AND (p.autor_id = ?1 OR p.para_todos = 1
     OR EXISTS (SELECT 1 FROM destinatarios d WHERE d.peticion_id = p.id AND d.usuario_id = ?1))))`;
@@ -72,13 +76,14 @@ async function vista(env, n, yo, hoy, cache) {
     const texto = await leerCampo(env, m.intencion, atadoIntencion(n.id, m.usuario_id));
     if (texto !== null) intenciones.push({ texto, autor: m.intencion_anonima ? null : m.nombre, mia: m.usuario_id === yo });
   }
-  const terminada = hoy > n.hasta;
-  const dia = terminada ? null : hoy < n.desde ? 0 : Math.round((Date.parse(hoy) - Date.parse(n.desde)) / DIA) + 1;
+  const terminada = hoy > n.hasta, dia = diaDe(n, hoy), mia = n.tipo === 'intencion' && (n.de_otro ? n.ofrece_id : n.autor_id) === yo;   // la propongo yo
   return { clave: n.clave, tipo: n.tipo, textos: n.textos, nombre, desde: n.desde, hasta: n.hasta, dia, terminada,
-    personas: n.personas, unido: !!n.unido, mia: n.tipo === 'intencion' && (n.de_otro ? n.ofrece_id : n.autor_id) === yo,   // la propongo yo
+    personas: n.personas, unido: !!n.unido, mia,
     // Si la ofrece alguien distinto de quien escribió la petición: quién, y si la petición es mía.
     ...(n.de_otro ? { de_otro: true, ofrece: n.ofrece_nombre || null, propia: n.autor_id === yo } : {}),
-   
+    // Para «Ver la petición» y «Quitar esta novena», solo a quien la propuso. «otros»: hay alguien unido, además de él y de quien pidió.
+    // Si se pidió sin nombre, se cuenta también a quien pidió: si no, el dato delataría que se ha unido.
+    ...(mia ? { peticion: !n.de_otro || await puedeVer(env, n.peticion_id, yo) ? n.peticion_id : null, gracias: n.p_estado === 'gracias', otros: !!n.otros } : {}),
     autor: n.tipo === 'intencion' && !n.anonima ? n.autor_nombre : null, intenciones };
 }
 
@@ -102,7 +107,9 @@ export async function listar(request, env) {
     const v = await vista(env, n, yo, hoy, cache);
     if (v) lista.push(v);
   }
-  return json(lista);
+  // Las que se quitaron y sigo yo solo. Solo a la app que sabe pintarlas: una versión anterior diría «La rezaron 0 personas».
+  if (new URL(request.url).searchParams.get('solas') === '1') lista.push(...await listarSolas(env, yo, hoy, memoria, cache));
+  return json(memoria ? lista.sort((a, b) => b.hasta.localeCompare(a.hasta)) : lista);
 }
 
 // La novena por su clave, si esta persona puede verla y unirse ahora. Si es del calendario y aún no tiene fila, se crea.
@@ -119,9 +126,10 @@ async function preparar(request, env, clave) {
 }
 const responder = async (env, x) => {
   const n = await env.DB.prepare(`${SELECCION} AND n.id = ?2`).bind(x.usuario.id, x.n.id).first();
-  return json(await vista(env, n, x.usuario.id, x.hoy, x.cache));
+  return n ? json(await vista(env, n, x.usuario.id, x.hoy, x.cache)) : error('no-existe', 404);
 };
-const unir = (env, novenaId, uid) => env.DB.prepare('INSERT OR IGNORE INTO novena_miembros (novena_id, usuario_id, unido_en) VALUES (?, ?, ?)')
+// Si justo ahora la han quitado, no hace nada: responder dirá que ya no está.
+const unir = (env, novenaId, uid) => env.DB.prepare('INSERT OR IGNORE INTO novena_miembros (novena_id, usuario_id, unido_en) SELECT id, ?2, ?3 FROM novenas WHERE id = ?1')
   .bind(novenaId, uid, new Date().toISOString()).run();
 
 // POST /api/novenas/:clave/unirme: «Me uno». Unirse otra vez no cuenta dos.
@@ -152,6 +160,8 @@ export async function ponerIntencion(request, env, _jwks, [clave]) {
 
 // DELETE /api/novenas/:clave/intencion: retirar la mía; sigo unido.
 export async function quitarIntencion(request, env, _jwks, [clave]) {
+  const { usuario } = await soloMiembro(request, env), sola = usuario && await quitarIntencionSola(env, clave, usuario.id);
+  if (sola) return sola;
   const x = await preparar(request, env, clave);
   if (x.respuesta) return x.respuesta;
   await borrarAnotando(env, 'intencion-novena', x.n.id, x.usuario.id, () => [env.DB.prepare('UPDATE novena_miembros SET intencion = NULL, intencion_anonima = 0, intencion_en = NULL WHERE novena_id = ? AND usuario_id = ?')
@@ -177,10 +187,10 @@ export async function proponer(request, env, _jwks, _p, ctx) {
   const textos = c.textos === undefined ? 'por-una-intencion' : c.textos;
   if (typeof textos !== 'string' || !Object.hasOwn(A_QUIEN, textos)) return error('textos', 400);
   if (!await textosDe(env, textos)) return error('sin-textos', 409);
-  const antes = async () => {
+  const antes = async () => {   // cuántas a la vez y, porque se pueden quitar, cuántas al día: cada una avisa a los demás
     const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM novenas n JOIN peticiones p ON p.id = n.peticion_id
       WHERE (CASE WHEN n.de_otro THEN n.ofrece_id ELSE p.autor_id END) = ? AND n.hasta >= ?`).bind(usuario.id, hoy).first();
-    return n >= MAX_ABIERTAS ? error('muchas-novenas', 429) : null;
+    return n >= MAX_ABIERTAS ? error('muchas-novenas', 429) : await pasaTope(env, usuario.id, 'novena') ? null : error('muchas', 429);
   };
   const dada = c.peticion !== undefined;
   const hecha = dada ? await peticionDada(env, usuario, c.peticion)
@@ -188,11 +198,11 @@ export async function proponer(request, env, _jwks, _p, ctx) {
   if (hecha.respuesta) return hecha.respuesta;
   const yaHay = async () => { const n = await env.DB.prepare('SELECT clave FROM novenas WHERE peticion_id = ?').bind(hecha.id).first(); return n && json({ error: 'ya-hay', clave: n.clave }, 409); };
   if (dada) { const no = await yaHay() || await antes(); if (no) return no; }
-  const clave = `int-${hecha.id}`, iso = new Date().toISOString();
+  const numero = numeroNuevo(), clave = `int-${numero}`, iso = new Date().toISOString();
   let id;
   try {
-    ({ id } = await env.DB.prepare(`INSERT INTO novenas (clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id)
-      VALUES (?, 'intencion', ?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(clave, textos, hecha.id, e, isoMas(e, 8), iso, hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
+    ({ id } = await env.DB.prepare(`INSERT INTO novenas (id, clave, tipo, textos, peticion_id, desde, hasta, creada_en, de_otro, ofrece_id)
+      VALUES (?, ?, 'intencion', ?, ?, ?, ?, ?, ?, ?) RETURNING id`).bind(numero, clave, textos, hecha.id, e, isoMas(e, 8), iso, hecha.deOtro ? 1 : 0, hecha.deOtro ? usuario.id : null).first());
     await unir(env, id, usuario.id);
   } catch (err) {
     // La petición que ya existía no se toca: solo se quita la novena a medio crear.
