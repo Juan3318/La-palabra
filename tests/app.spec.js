@@ -1285,17 +1285,195 @@ test.describe('Orar', () => {
     }
   });
 
-  test('un día sin meditación preparada usa una sencilla con el Evangelio, y «atrás» sale de la oración', async ({ page }) => {
+  // El Evangelio primero y orar sin meditación (T84, A140)
+  const CON_MED = { hoy: DOMINGO, pdfs: { 'Diciembre_2026.pdf': fs.readFileSync(path.join(RAIZ, 'data/pdf/Diciembre_2026.pdf')) } };
+  const aLaPalabra = async (page, cual) => { await page.locator('#orarHome .orar-min').nth(cual).click(); await page.click('#ovSig'); await page.click('#ovAlt'); await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); };
+  const enlace = (page, nombre) => page.locator('.ov-nav').getByRole('button', { name: nombre, exact: true });
+
+  test('un día sin meditación preparada se reza sin ella, y «atrás» sale de la oración', async ({ page }) => {
     await abrir(page);                                                                // 2 de diciembre: sin meditación preparada
-    await page.locator('#orarHome .orar-min').first().click();                       // 2 minutos
-    await page.click('#ovSig'); await page.click('#ovAlt');                          // «Nada en especial»
-    await expect(page.locator('.ov-ev')).not.toBeEmpty();
+    await aLaPalabra(page, 0);                                                        // 2 minutos, «Nada en especial»
+    await expect(page.locator('.ov-ev')).not.toBeEmpty(); await expect(page.locator('.ov-evangelio')).toBeVisible();
+    await expect(page.locator('#ovAlt')).toBeHidden(); await expect(page.locator('#ovSig')).toHaveText('Seguir');   // no hay nada que elegir
     await page.click('#ovSig');
-    await expect(page.locator('.ov-med')).toHaveCount(1);                             // 2 min: un párrafo
-    await expect(page.locator('.ov-ia')).toHaveCount(0);
+    await expect(page.locator('#ovPaso')).toHaveText('En silencio'); await expect(page.locator('#ovC')).toContainText('¿Qué me dice este Evangelio?');
+    await expect(page.locator('.ov-med, .ov-ia')).toHaveCount(0);
     await page.goBack();
     await expect(page.locator('#orar')).toBeHidden();
     await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('el Evangelio sale entero en 5 y 10 minutos, con la frase arriba; en 2, solo la frase', async ({ page }) => {
+    await abrir(page, CON_MED);
+    for (const [cual, entero] of [[0, false], [1, true], [2, true]]) {
+      await aLaPalabra(page, cual);
+      await expect(page.locator('.ov-ev')).toContainText('Preparad el camino del Señor'); await expect(enlace(page, 'Sin meditación')).toBeVisible();
+      await expect(page.locator('.ov-evangelio')).toHaveCount(entero ? 1 : 0); await expect(page.locator('.ov-leer')).toHaveCount(entero ? 0 : 1);
+      if (entero) await expect(page.locator('.ov-evangelio mark').first()).toBeAttached();
+      await page.evaluate(() => { cerrarOrar(); localStorage.removeItem('pl-a-medias'); }); await expect(page.locator('#orar')).toBeHidden();
+      await page.reload(); await page.locator('#orarHome .orar-min').first().waitFor();
+    }
+  });
+
+  test('«Sin meditación»: en 2 minutos abre antes el Evangelio, y nada de la IA hasta volver a la portada', async ({ page }) => {
+    const errores = await abrir(page, CON_MED);
+    await page.locator('#orarHome .orar-min').first().click(); await page.click('#ovSig');
+    await page.locator('.ov-chips button', { hasText: 'Salud' }).click(); await page.getByLabel('Salud').fill('Mi hermana');
+    await page.locator('.ov-chips button', { hasText: 'Dar gracias' }).click(); await page.click('#ovSig');
+    await enlace(page, 'Sin meditación').click();
+    await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); await expect(page.locator('.ov-evangelio')).toBeVisible(); await expect(enlace(page, 'Con meditación')).toBeVisible();
+    await page.click('#ovSig'); await expect(page.locator('#ovC')).toContainText('¿Qué me dice este Evangelio? ¿Qué le digo yo al Señor?');
+    await page.click('#ovSig');
+    await expect(page.locator('.ov-rogamos')).toHaveText(['Te damos gracias, Señor.', 'Te rogamos, óyenos.']);   // dar gracias no es pedir
+    await expect(page.locator('.ov-peticion').nth(1)).toHaveText('Salud · Mi hermana');
+    await page.click('#ovSig'); await expect(page.locator('.ov-amen')).toContainText('Padre nuestro, que estás en el cielo');
+    await page.locator('#ovC').getByRole('button', { name: /esta palabra/i }).click();
+    expect(await page.evaluate(() => { const g = guardadas()[0]; return [g.texto, g.pregunta, g.oracion]; })).toEqual([[], '', '']);
+    await page.click('#ovSig'); await expect(page.locator('#orar')).toBeHidden();
+    await expect(page.locator('#palHecho')).toBeVisible(); await expect(page.locator('#palPreg')).toBeHidden();
+    expect(errores).toEqual([]);
+  });
+
+  test('«Sin meditación» se recuerda al salir y seguir, y se puede cambiar de idea', async ({ page }) => {
+    await abrir(page, CON_MED); await aLaPalabra(page, 1);
+    await enlace(page, 'Sin meditación').click(); await expect(page.locator('#ovPaso')).toHaveText('En silencio');
+    await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden();
+    await page.locator('#orarHome .orar-min').nth(1).click(); await expect(page.locator('#ovC')).toContainText('La dejaste en «En silencio».');
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click(); await expect(page.locator('#ovC')).toContainText('¿Qué me dice este Evangelio?');
+    await page.click('#ovAtras'); await expect(page.locator('.ov-ev')).toBeVisible();
+    await enlace(page, 'Con meditación').click(); await expect(page.locator('#ovPaso')).toHaveText('Para meditar'); await expect(page.locator('.ov-ia')).toBeVisible();
+    // Con «Sin meditación» en Ajustes, lo elegido en la oración manda, también en la portada
+    await page.evaluate(() => localStorage.setItem('pl-orar-solo', 'true')); await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden();
+    await page.locator('#orarHome .orar-min').nth(1).click(); await page.getByRole('button', { name: 'Seguir desde ahí' }).click(); await expect(page.locator('#ovPaso')).toHaveText('Para meditar');
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');
+    await page.locator('.ov-prim').click(); await expect(page.locator('#palPreg')).toBeVisible();
+  });
+
+  test('elegir «Sin meditación», en la oración o en Ajustes, no se cuenta: se envía lo mismo', async ({ browser }) => {
+    const rezar = async modo => {   // una visita nueva cada vez; se mira la red, no solo «contar»
+      const c = await browser.newContext({ serviceWorkers: 'block' }), page = await c.newPage(), enviados = [], otros = [];
+      page.on('request', r => { const u = new URL(r.url()); if (/solo|meditaci/i.test(u.search) || (r.method() !== 'GET' && !u.host.endsWith('goatcounter.com'))) otros.push(r.url()); });
+      await page.route('https://lapalabrs.goatcounter.com/**', r => { enviados.push(new URL(r.request().url()).searchParams.get('p')); r.fulfill({ status: 204, body: '' }); });
+      await page.addInitScript(() => localStorage.setItem('pl-uso-prueba', '1')); await abrir(page, CON_MED);
+      if (modo === 'ajustes') { await page.click('#moreBtn'); await page.click('#ajustesBtn'); await page.locator('#ajustes').getByRole('button', { name: 'Sin meditación' }).click(); await page.click('#navToday'); }
+      await aLaPalabra(page, 1); await page.click(modo === 'enlace' ? '#ovAlt' : '#ovSig');
+      for (let k = 0; k < (modo === 'con' ? 3 : 2); k++) await page.click('#ovSig');
+      await expect(page.locator('.ov-amen')).toContainText(modo === 'con' ? 'Amén' : 'Padre nuestro'); await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click();
+      await expect.poll(() => enviados.at(-1)).toBe('orar-terminada'); await page.waitForTimeout(300); await c.close(); return [enviados, otros];
+    };
+    const con = await rezar('con'); expect(con).toEqual([['/navegador', 'orar-5', 'orar-terminada'], []]);
+    expect(await rezar('enlace')).toEqual(con); expect(await rezar('ajustes')).toEqual(con);
+  });
+
+  test('«Sin meditación» en Ajustes se queda puesto, y va y vuelve en la copia de seguridad', async ({ page, browser }) => {
+    await abrir(page, CON_MED); await page.click('#moreBtn'); await page.click('#ajustesBtn');
+    const boton = p => p.locator('#ajustes').getByRole('button', { name: 'Sin meditación' }); await boton(page).click(); await expect(boton(page)).toHaveAttribute('aria-pressed', 'true');
+    await page.reload(); await page.locator('#orarHome button').first().waitFor(); await aLaPalabra(page, 1); await expect(page.locator('#ovSig')).toHaveText('Seguir');
+    for (let k = 0; k < 3; k++) await page.click('#ovSig'); await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click();
+    await page.click('#moreBtn'); await page.click('#perfilBtn');
+    const [descarga] = await Promise.all([page.waitForEvent('download'), page.click('#copiaGuardar')]), ruta = await descarga.path();
+    const c = await browser.newContext(), p2 = await c.newPage(); await abrir(p2, CON_MED); await p2.click('#moreBtn'); await p2.click('#perfilBtn');   // otro móvil
+    p2.once('dialog', d => d.accept()); await p2.setInputFiles('#copiaFile', ruta); await expect(p2.locator('#toast')).toContainText('Copia recuperada');
+    await p2.waitForLoadState('load'); await p2.locator('#orarHome button').first().waitFor();
+    expect(await p2.evaluate(() => [soloEvangelio(), diasOrados()['2026-12-06'].solo])).toEqual([true, true]); await expect(p2.locator('#palPreg')).toBeHidden(); await c.close();
+  });
+
+  for (const tema of ['light', 'dark']) test(`Orar sin meditación, accesible a 320 px con la letra al máximo (${tema})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 }); await page.emulateMedia({ colorScheme: tema }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    await abrir(page, CON_MED);
+    const mirar = async d => { await page.waitForTimeout(900); expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include(d).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(v => v.id + ' ' + v.nodes[0].target)).toEqual([]); };
+    await page.click('#moreBtn'); await page.click('#ajustesBtn'); await mirar('#ajustes'); await page.click('#navToday');
+    await aLaPalabra(page, 1); await mirar('#orar');
+    const a = await page.locator('#ovAlt').boundingBox(), s = await page.locator('#ovSig').boundingBox();
+    expect(a.height).toBeGreaterThanOrEqual(44); expect(s.x).toBeGreaterThanOrEqual(a.x + a.width); expect(s.x + s.width).toBeLessThanOrEqual(320);
+    await page.click('#ovAlt'); for (let k = 0; k < 2; k++) { await mirar('#orar'); await page.click('#ovSig'); }
+    await mirar('#orar'); await expect(page.locator('#ovSig')).toBeInViewport({ ratio: 1 });   // cómo terminar, siempre a la vista
+  });
+
+  test('un doble toque en «Nada en especial» no se salta la Palabra, ni en «Sin meditación» devuelve la meditación', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await abrir(page, CON_MED);
+    const doble = async () => { const b = await page.locator('#ovAlt').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.click(x, y); await page.waitForTimeout(100); await page.mouse.click(x, y); await page.waitForTimeout(700); };
+    for (const cual of [1, 2, 0]) {   // 5, 10 y 2 minutos
+      await page.locator('#orarHome .orar-min').nth(cual).click(); await page.click('#ovSig'); await page.waitForTimeout(700); await doble();
+      await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); expect(await page.evaluate(() => orar.solo)).toBe(false); await expect(enlace(page, 'Sin meditación')).toBeEnabled();
+      if (cual === 0) { await doble(); await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); expect(await page.evaluate(() => orar.solo)).toBe(true); await expect(page.locator('.ov-evangelio')).toBeVisible(); }
+      await page.evaluate(() => { cerrarOrar(); localStorage.removeItem('pl-a-medias'); }); await expect(page.locator('#orar')).toBeHidden(); await page.reload(); await page.locator('#orarHome .orar-min').first().waitFor();
+    }
+  });
+
+  test('al elegir en la oración se dice que es solo esta vez, y la pregunta de la mañana no se borra', async ({ page }) => {
+    await abrir(page, CON_MED); await aLaPalabra(page, 0); await page.click('#ovSig');
+    await expect(page.locator('.ov-med')).toHaveCount(1);                              // en 2 minutos, un solo párrafo
+    for (let k = 0; k < 3; k++) await page.click('#ovSig'); await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click(); await expect(page.locator('#palPreg')).toBeVisible();
+    await page.locator('#orarHome .orar-min, #orarHome .orar-min-s').first().click(); await page.click('#ovSig'); await page.click('#ovAlt');
+    await enlace(page, 'Sin meditación').click(); await expect(page.locator('#ovC')).toContainText('Sin meditación, solo esta vez.');
+    await enlace(page, 'Con meditación').click(); await expect(page.locator('#ovC')).toContainText('Con meditación, como siempre.');
+    await page.click('#ovAtras'); await expect(page.locator('#ovC')).not.toContainText('como siempre');
+    await enlace(page, 'Sin meditación').click(); await page.click('#ovSig');   // el Evangelio ya estaba abierto: va al silencio
+    await page.click('#ovSig'); await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click();
+    await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#palPreg')).toBeVisible();
+  });
+
+  test('si la meditación no llega, se dice y se vuelve a pedir la próxima vez', async ({ page }) => {
+    let corta = true; await page.route('**/data/meditaciones/**', r => corta ? r.abort() : r.continue());
+    await abrir(page, CON_MED); await aLaPalabra(page, 1);
+    await expect(page.locator('#ovC')).toContainText('No se ha podido cargar la meditación. Puedes orar con la Palabra.'); await expect(page.locator('.ov-evangelio')).toBeVisible();
+    corta = false; await page.evaluate(() => { cerrarOrar(); localStorage.removeItem('pl-a-medias'); }); await expect(page.locator('#orar')).toBeHidden();
+    await aLaPalabra(page, 1); await expect(page.locator('#ovC')).not.toContainText('No se ha podido'); await expect(enlace(page, 'Sin meditación')).toBeVisible();
+  });
+
+  test('con la red lenta se empieza a orar enseguida, y tocar otra vez no la abre dos veces', async ({ page }) => {
+    let soltar; const espera = new Promise(ok => { soltar = ok; });
+    await page.route('**/data/meditaciones/**', async r => { await espera; await r.continue().catch(() => {}); });
+    await page.addInitScript(() => localStorage.setItem('pl-a-medias', JSON.stringify({ dia: '2026-12-06', orar: { iso: '2026-12-06', min: 5, p: 'meditar', seg: 60 } })));
+    await abrir(page, CON_MED); const antes = await page.evaluate(() => history.length), t0 = Date.now();
+    await page.locator('#orarHome .orar-min').nth(1).click(); await page.locator('#orarHome .orar-min').nth(1).click({ timeout: 1000 }).catch(() => {});
+    await expect(page.locator('#orar')).toBeVisible({ timeout: 4000 }); expect(Date.now() - t0).toBeLessThan(4000); expect(await page.evaluate(() => history.length)).toBe(antes + 1);
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();              // lo dejó en «Para meditar», que hoy no llega
+    await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); await expect(page.locator('#ovC')).toContainText('No se ha podido cargar la meditación.');
+    soltar(); await expect.poll(() => page.evaluate(() => !!orar.meds['2026-12'])).toBe(true);
+    await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('con la red lenta, si se toca otra cosa la oración no se abre encima', async ({ page }) => {
+    await page.route('**/data/meditaciones/**', () => {}); await abrir(page, CON_MED);
+    const cinco = page.locator('#orarHome .orar-min').nth(1);
+    await cinco.click(); await expect(page.locator('#orarHome')).toHaveClass(/abriendo/); await page.click('.orar-rosario'); await page.waitForTimeout(1800);
+    await expect(page.locator('#orar')).toBeVisible(); expect(await page.evaluate(() => !!orar.rosario)).toBe(true); await page.evaluate(() => cerrarOrar()); await expect(page.locator('#orar')).toBeHidden();
+    await cinco.click(); await page.click('#navCapilla'); await page.waitForTimeout(1800); await expect(page.locator('#orar')).toBeHidden(); await page.click('#navToday');
+    await cinco.click(); await page.locator('#orarHome .orar-min').nth(2).click(); await expect(page.locator('#orar')).toBeVisible({ timeout: 4000 });   // manda lo último: 10 minutos
+    expect(await page.evaluate(() => orar.min)).toBe(10); await expect(page.locator('#orarHome')).not.toHaveClass(/abriendo/);
+  });
+
+  test('con la red lenta sirve la meditación guardada en el móvil, y una cortada se vuelve a pedir', async ({ page }) => {
+    const buena = fs.readFileSync(path.join(RAIZ, 'data/meditaciones/2026-12.json'), 'utf8'); let modo = 'cortada';
+    await page.route('**/data/meditaciones/**', r => modo === 'cortada' ? r.fulfill({ status: 200, contentType: 'application/json', body: buena.slice(0, 500) }) : modo === 'lenta' ? undefined : r.continue());
+    await abrir(page, CON_MED); await aLaPalabra(page, 1); await expect(page.locator('#ovC')).toContainText('No se ha podido cargar la meditación.');
+    await page.evaluate(async t => { cerrarOrar(); localStorage.removeItem('pl-a-medias'); await (await caches.open('prueba')).put('data/meditaciones/2026-12.json', new Response(t)); }, buena); modo = 'lenta';
+    await expect(page.locator('#orar')).toBeHidden(); await aLaPalabra(page, 1);
+    await expect(enlace(page, 'Sin meditación')).toBeVisible(); await expect(page.locator('#ovC')).not.toContainText('No se ha podido');
+  });
+
+  test('por la noche, con «Sin meditación» en Ajustes, se cierra el día igual', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('pl-orar-solo', 'true')); const errores = await abrir(page, { ...CON_MED, hoy: new Date('2026-12-06T22:00:00+01:00') });
+    await page.click('#orarHome .orar-go'); await page.click('#ovSig'); await expect(page.locator('.ov-preg')).toHaveText('¿Dónde has visto hoy a Dios?');
+    await page.click('#ovSig'); await page.click('#ovAlt'); await expect(page.locator('#ovC')).toContainText('A tus manos, Señor'); expect(errores).toEqual([]);
+  });
+
+  test('al cambiar de paso muy deprisa, la frase no sale cortada por arriba', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26')); await abrir(page, CON_MED);
+    await page.locator('#orarHome .orar-min').nth(1).click(); await page.click('#ovSig');
+    await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(1100);   // la pantalla ya quieta
+    // «Seguir» se toca con la pantalla aún moviéndose hacia la línea del tema elegido
+    const mientras = await page.evaluate(async () => {
+      const c = document.querySelector('#ovC'), antes = c.scrollTop, cuadro = () => new Promise(requestAnimationFrame);
+      [...document.querySelectorAll('.ov-chips button')].find(b => b.textContent === 'Salud').click();
+      for (let k = 0; k < 240 && c.scrollTop === antes; k++) await cuadro();
+      const movia = c.scrollTop !== antes; document.querySelector('#ovSig').click();
+      const vistos = []; for (let k = 0; k < 40; k++) { await cuadro(); await cuadro(); vistos.push(c.scrollTop); }
+      return { movia, max: Math.max(...vistos.slice(1)), fin: c.scrollTop };
+    });
+    await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); expect(mientras).toEqual({ movia: true, max: 0, fin: 0 });
   });
 
   test('por la noche, «Cerrar el día»', async ({ page }) => {
@@ -2072,9 +2250,9 @@ test.describe('Orar con más hondura', () => {
     await expect(page.locator('.sil')).toHaveCount(0);
   });
 
-  for (const min of [2, 5]) test(`en ${min} minutos, la frase y un botón que abre el Evangelio entero`, async ({ page }) => {
+  test('en 2 minutos, la frase y un botón que abre el Evangelio entero', async ({ page }) => {   // en 5 y 10 ya sale entero (A140)
     await abrir(page, { hoy: DOMINGO, pdfs: PDF_REAL });
-    await orarHasta(page, min, 2);
+    await orarHasta(page, 2, 2);
     await expect(page.locator('.ov-ev')).toHaveText('«Preparad el camino del Señor, enderezad sus senderos»');
     await expect(page.locator('.ov-evangelio')).toHaveCount(0);
     await page.getByRole('button', { name: 'Leer el Evangelio entero' }).click();
@@ -2105,7 +2283,7 @@ test.describe('Orar con más hondura', () => {
   test('«Escuchar» lee lo que se ve: la frase sola, o la frase y el Evangelio', async ({ page }) => {
     await page.addInitScript(VOZ_APUNTA);
     await abrir(page, { hoy: DOMINGO });
-    await orarHasta(page, 5, 2);
+    await orarHasta(page, 2, 2);
     const leido = () => page.evaluate(() => window.__leido);
     await page.click('.ov-oir');
     await expect.poll(leido).toEqual(['Preparad el camino del Señor, enderezad sus senderos']);
@@ -2314,7 +2492,7 @@ test.describe('Accesibilidad', () => {
       expect(await page.locator('#ovC').evaluate(e => e.scrollHeight - e.clientHeight), 'el comienzo cabe sin desplazar').toBeLessThanOrEqual(0);
       await page.click('#ovSig'); await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
       await page.click('#ovSig'); await revisar('palabra');
-      await page.getByRole('button', { name: 'Leer el Evangelio entero' }).click(); await revisar('palabra con el Evangelio');
+      await expect(page.locator('.ov-evangelio')).toBeVisible();                      // en 5 minutos ya sale entero
       await page.click('#ovSig'); await revisar('meditar');
       await page.click('#ovSig'); await revisar('silencio');
       await page.clock.setFixedTime(new Date(T0.getTime() + 61_000)); await expect(page.locator('#ovAlt')).toBeVisible(); await revisar('fin del silencio');
@@ -2922,7 +3100,7 @@ test.describe('Mis intenciones: pantalla', () => {
   test('al quitarla desde Orar también se va su cambio a medias, y «Deshacer» lo devuelve', async ({ page }) => {
     await conLista(page, [{ n: 'Luis', m: '' }]);
     await abrir(page); await page.evaluate(() => inApuntar('pido:luis|', { texto: 'Luis y Ana', gracias: false, cuando: Date.now() }));
-    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    await page.click('#orarHome [aria-label="Orar 2 minutos"]'); for (let k = 0; k < 4; k++) await page.click('#ovSig');
     await page.getByRole('button', { name: 'Quitar de la lista: Luis' }).click(); expect(await medias(page)).toBeNull();
     await page.locator('.ov-deshacer').click(); expect(Object.keys(await medias(page))).toEqual(['pido:luis|']);
   });
@@ -2953,7 +3131,7 @@ test.describe('Mis intenciones: pantalla', () => {
     await conLista(page, [{ n: 'Luis', m: 'Busca trabajo' }]);
     await abrir(page);
     await page.click('#orarHome [aria-label="Orar 2 minutos"]');
-    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
     await page.locator('.ov-add').getByLabel('Pido por').fill('mi casa'); await page.locator('.ov-add button').click();
     await expect(page.locator('.ov-lista li')).toHaveCount(2);
     await expect(page.locator('.ov-lista a')).toHaveCount(0);
@@ -3204,7 +3382,7 @@ test.describe('Lo de hoy y lo de ayer', () => {
     });
     await abrir(page);
     await page.click('#orarHome [aria-label="Orar 2 minutos"]');
-    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
     await expect(page.locator('.ov-lista li')).toContainText('Luis');
     await page.locator('.ov-add').getByLabel('Pido por').fill('luis'); await page.locator('.ov-add button').click();
@@ -3258,9 +3436,9 @@ test.describe('Seguir donde lo dejaste', () => {
     await page.evaluate(() => cerrarOrar());
     await orarA(page, 'hoy'); await page.evaluate(() => cerrarOrar());
     await page.evaluate(() => abrirOrar(2));
-    await expect(page.locator('#ovC')).toContainText('La dejaste en «Para hoy».');
+    await expect(page.locator('#ovC')).toContainText('La dejaste en «En silencio».');
     await page.getByRole('button', { name: 'Seguir desde ahí' }).click();
-    await expect(page.locator('#ovPaso')).toHaveText('Para hoy'); expect(await page.evaluate(() => orar.min)).toBe(5);
+    await expect(page.locator('#ovPaso')).toHaveText('En silencio'); expect(await page.evaluate(() => orar.min)).toBe(5);
     await page.click('#ovSig'); await page.click('#ovSig');
     expect(await page.evaluate(() => localStorage.getItem('pl-a-medias'))).toBeNull();
     // Cerrar el día no se mezcla con la oración de la mañana
@@ -3342,7 +3520,7 @@ test.describe('Mis intenciones: arreglos de la revisión', () => {
     await page.click('#orarHome [aria-label="Orar 2 minutos"]'); await page.click('#ovSig');
     await page.locator('.ov-chips button', { hasText: /^Salud$/ }).click();
     await page.clock.setFixedTime(new Date('2026-12-03T00:01:00+01:00'));
-    for (let k = 0; k < 5; k++) await page.click('#ovSig');
+    for (let k = 0; k < 4; k++) await page.click('#ovSig');
     await expect(page.locator('.ov-amen')).toBeVisible();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-orar'))['2026-12-02'].temas)).toEqual(['salud']);
   });
@@ -8839,11 +9017,9 @@ test.describe('Orar: «Y cómo estás»', () => {
     await abrirTemas(page, 2);
     await op(page, 'Con cansancio').click();
     await page.getByLabel('Con cansancio').fill('la semana de guardias');
-    await aMeditar(page);
-    await expect(page.locator('.ov-tema')).toContainText(ESTADOS.find(e => e.k === 'cansancio').med);
-    await expect(page.locator('.ov-tema-det')).toHaveText('la semana de guardias');
-    await aRezo(page);
+    for (let k = 0; k < 3; k++) await page.click('#ovSig');                          // La Palabra, en silencio y «Rezo por»: no hay «Para meditar»
     await expect(page.locator('.ov-peticion b')).toHaveText('Con cansancio · la semana de guardias');
+    await expect(page.locator('.ov-rogamos')).toHaveText('Te rogamos, óyenos.');
   });
 
   test('lo de ayer: «Sigue» y «Dar gracias» marcan la opción que toca, y «Cambiar» la quita', async ({ page }) => {

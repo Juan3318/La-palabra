@@ -1734,3 +1734,22 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 #santos .opt .santos-q{color:var(--ink)}
 .santos-espera{pointer-events:none}
 #santosCampo{margin-top:12px}
+
+/* El Evangelio primero y orar sin meditación (A140) */
+.ov-primero .ov-evangelio{margin-top:20px;padding-top:0;border-top:0}
+.ov-ev-menor{font-size:clamp(21px,6vw,25px)}
+.ov-ev-menor~.ov-oir{margin-top:20px}
+.ov-padre{font-size:clamp(21px,5.6vw,25px)!important;line-height:1.45!important}
+.ov-rogamos{font:italic 400 calc(var(--fs) + 2px)/1.5 Fraunces,Georgia,serif;color:#efdfc4;margin:14px 0 0}
+.uso-solo .note{margin-top:10px!important}
+/* «Sin meditación»: un enlace junto a «Meditar», que sigue siendo el botón principal */
+#orarHome{transition:opacity .2s}
+#orarHome.abriendo{opacity:.55;transition-delay:.25s}
+.ov-c .ov-aviso{margin-bottom:14px}
+.ov-palabra .ov-aviso{align-self:stretch;text-align:left}
+.ov-alt.ov-elige{flex:0 1 auto;margin-left:auto;min-height:54px;padding:6px 8px;color:#cdb79a;text-align:center;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
+.ov-alt.ov-elige+.ov-sig{margin-left:8px;padding:0 30px}
+@media(max-width:340px){.ov-alt.ov-elige{white-space:normal}.ov-alt.ov-elige+.ov-sig{padding:0 22px}}
+/* De noche, lo elegido en Ajustes se distingue a la primera (Sesento y Paz, 31 dic 2026) */
+:root[data-theme=dark] .seg button[aria-pressed=true],:root[data-theme=dark] .seg button[aria-selected=true]{background:#f1e2c9;color:#1b1511}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true],:root:not([data-theme=light]) .seg button[aria-selected=true]{background:#f1e2c9;color:#1b1511}}

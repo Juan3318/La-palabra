@@ -32,9 +32,9 @@ function pintarBoton(b) {
 const pintarBotonesGuardar = () => document.querySelectorAll('button.guardar').forEach(pintarBoton);
 
 /* Qué se guarda de cada cosa */
-function itemPalabra(iso) {
+function itemPalabra(iso, solo = soloEvangelio()) {
   const day = allDays().find(d => d.date === iso); if (!day) return null;
-  const med = meditacionDe(iso, day.masses[state.mass] || day.masses[0]);
+  const m = meditacionDe(iso, day.masses[state.mass] || day.masses[0]), med = solo ? { ...m, ia: false } : m;
   return { id: 'p:' + iso, tipo: 'palabra', iso, titulo: 'Palabra del día', frase: med.frase, cita: med.cita || '',
     texto: med.ia ? med.meditacion : [], pregunta: med.ia ? med.pregunta : '', oracion: med.ia ? med.oracion : '' };
 }
@@ -83,7 +83,7 @@ function pintarListaGuardadas() {
     (g.texto || []).forEach(p => cuerpo.append(elx('p', null, p)));
     if (g.pregunta) cuerpo.append(elx('p', 'gd-preg', g.pregunta));
     if (g.oracion) cuerpo.append(elx('p', 'gd-or', g.oracion));
-    if (!cuerpo.childNodes.length) cuerpo.append(elx('p', 'note', 'Ese día no había meditación preparada: solo se guardó la frase.'));
+    if (!cuerpo.childNodes.length) cuerpo.append(elx('p', 'note', 'Aquí guardaste solo la frase.'));
     det.append(cuerpo);
     const acc = elx('div', 'gd-acc');
     if (hasDay(g.iso)) { const ir = elx('button', 'link', 'Ir a ese día ›'); ir.addEventListener('click', () => { $('#guardadas').close(); goDay(g.iso); }); acc.append(ir); }

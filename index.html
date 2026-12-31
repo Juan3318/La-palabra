@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=164">
+<link rel="stylesheet" href="css/app.css?v=165">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -171,6 +171,8 @@
   <div class="aj-caja">
   <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
   </div>
+  <h3 class="aj-sec" id="ajSolo">Oración</h3>
+  <div class="aj-caja"><div class="noche" role="group" aria-labelledby="soloT"><span id="soloT">Al orar</span><div class="seg"><button data-solo="no" aria-pressed="true">Con meditación</button><button data-solo="si" aria-pressed="false">Sin meditación</button></div></div><p class="note solo-nota"></p></div>
   <h3 class="aj-sec">Aspecto</h3>
   <div class="aj-caja">
   <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
@@ -231,12 +233,14 @@
 <!-- Cómo usamos la inteligencia artificial (T84, A131). Se abre desde «Mi perfil» y desde la línea del final de la meditación. -->
 <dialog class="sheet pantalla" id="usoIA" aria-labelledby="usoIAT"><div class="sh-in priv uso-ia">
   <div class="pa-head"><button class="pa-atras" id="usoIAX" aria-label="Volver">‹</button><h2 id="usoIAT" tabindex="-1" autofocus>Cómo usamos la inteligencia artificial</h2></div>
-  <p>Las meditaciones, las vidas de los santos, algunas frases de las novenas y del Rosario, y los dibujos de los misterios se han hecho con ayuda de inteligencia artificial.</p>
+  <p>Las meditaciones y otras frases de «Orar», las vidas de los santos, algunas frases de las novenas y del Rosario, y los dibujos de los misterios se han hecho con ayuda de inteligencia artificial.</p>
   <p>Las lecturas de la misa, no: son las que publica la Archidiócesis de Madrid.</p>
-  <h3>Quién lo lee antes</h3><p>Juan, que hace esta app para su familia y sus grupos de fe, lee las meditaciones y las vidas de los santos antes de publicarlas. También ha leído las peticiones que la app propone en el Rosario, y ha aprobado sus dibujos y las novenas.</p>
+  <h3>Quién lo lee antes</h3><p>Juan, que hace esta app para su familia y sus grupos de fe, lee las meditaciones y las vidas de los santos antes de publicarlas. También ha leído las frases de «Orar» que acompañan lo que llevas en el corazón y las peticiones que la app propone en el Rosario, y ha aprobado sus dibujos y las novenas.</p>
   <h3>Tu oración no va a ninguna inteligencia artificial</h3><p>Ni lo que apuntas al orar ni lo que pides en La capilla.</p>
   <h3>Aquí rezan personas</h3><p>No hablas con una máquina. En La capilla, quien pide y quien reza son personas.</p>
   <p class="uso-ia-cita">Los textos hechos con inteligencia artificial son solo una ayuda. Una máquina no reza ni ha sufrido. Lo importante es el Evangelio, tu oración y las personas que tienes cerca.</p>
+  <h3>Si prefieres orar sin meditación</h3><p>Puedes rezar con el Evangelio entero, más silencio y oraciones de la Iglesia. Las preguntas del silencio se inspiran en la <i lang="la">lectio divina</i>, la forma de rezar con la Biblia que recuerda Benedicto XVI.</p>
+  <div class="aj-caja uso-solo"><div class="noche" role="group" aria-labelledby="soloT2"><span id="soloT2">Al orar</span><div class="seg"><button data-solo="no" aria-pressed="true">Con meditación</button><button data-solo="si" aria-pressed="false">Sin meditación</button></div></div><p class="note solo-nota"></p><p class="note" id="usoSoloCuando" hidden>Lo notarás la próxima vez que ores.</p></div>
   <h3>Lo que dice el Papa</h3><p>León XIV ha escrito sobre la inteligencia artificial en la encíclica «Magnifica humanitas». Pide que siempre quede claro quién responde de lo que se hace con ella, y recuerda que la técnica puede ayudarnos a cuidar unos de otros. Así intentamos usarla.</p>
   <p class="note">Es nuestra manera de entender la encíclica, no una aprobación de la Iglesia.</p>
   <p><a class="uso-ia-enlace" href="https://www.vatican.va/content/leo-xiv/es/encyclicals/documents/20260515-magnifica-humanitas.html" target="_blank" rel="noopener">Leer la encíclica en la web del Vaticano <span aria-hidden="true">›</span></a></p>
@@ -446,49 +450,49 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=164"></script>
-<script defer src="js/base.js?v=164"></script>
-<script defer src="js/uso.js?v=164"></script>
-<script defer src="js/datos.js?v=164"></script>
-<script defer src="js/pantalla.js?v=164"></script>
-<script defer src="js/camino.js?v=164"></script>
-<script defer src="js/fiestas.js?v=164"></script>
-<script defer src="js/novenas-fechas.js?v=164"></script>
-<script defer src="js/voz.js?v=164"></script>
-<script defer src="js/meses.js?v=164"></script>
-<script defer src="js/ilustraciones.js?v=164"></script>
-<script defer src="js/tarjetas-imagen.js?v=164"></script>
-<script defer src="js/compartir.js?v=164"></script>
-<script defer src="js/santoral.js?v=164"></script>
-<script defer src="js/recuerdos.js?v=164"></script>
-<script defer src="js/eventos.js?v=164"></script>
-<script defer src="js/biblia.js?v=164"></script>
-<script defer src="js/tarjetas-lectura.js?v=164"></script>
-<script defer src="js/orar.js?v=164"></script>
-<script defer src="js/intenciones.js?v=164"></script>
-<script defer src="js/intenciones-ui.js?v=164"></script>
-<script defer src="js/intenciones-papa.js?v=164"></script>
-<script defer src="js/rosario.js?v=164"></script>
-<script defer src="js/novenas.js?v=164"></script>
-<script defer src="js/copia.js?v=164"></script>
-<script defer src="js/hoja-compartir.js?v=164"></script>
-<script defer src="js/mas.js?v=164"></script>
-<script defer src="js/eventos-ui.js?v=164"></script>
-<script defer src="js/santos.js?v=164"></script>
-<script defer src="js/santos-ui.js?v=164"></script>
-<script defer src="js/guardadas.js?v=164"></script>
-<script defer src="js/capilla.js?v=164"></script>
-<script defer src="js/capilla-peticiones.js?v=164"></script>
-<script defer src="js/capilla-novedades.js?v=164"></script>
-<script defer src="js/capilla-reposo.js?v=164"></script>
-<script defer src="js/capilla-compartir.js?v=164"></script>
-<script defer src="js/capilla-panel.js?v=164"></script>
-<script defer src="js/capilla-avisos.js?v=164"></script>
-<script defer src="js/capilla-entrada.js?v=164"></script>
-<script defer src="js/capilla-rosario.js?v=164"></script>
-<script defer src="js/capilla-hora.js?v=164"></script>
-<script defer src="js/capilla-novenas.js?v=164"></script>
-<script defer src="js/a-solas.js?v=164"></script>
-<script defer src="js/app.js?v=164"></script>
+<script defer src="js/lector-pdf.js?v=165"></script>
+<script defer src="js/base.js?v=165"></script>
+<script defer src="js/uso.js?v=165"></script>
+<script defer src="js/datos.js?v=165"></script>
+<script defer src="js/pantalla.js?v=165"></script>
+<script defer src="js/camino.js?v=165"></script>
+<script defer src="js/fiestas.js?v=165"></script>
+<script defer src="js/novenas-fechas.js?v=165"></script>
+<script defer src="js/voz.js?v=165"></script>
+<script defer src="js/meses.js?v=165"></script>
+<script defer src="js/ilustraciones.js?v=165"></script>
+<script defer src="js/tarjetas-imagen.js?v=165"></script>
+<script defer src="js/compartir.js?v=165"></script>
+<script defer src="js/santoral.js?v=165"></script>
+<script defer src="js/recuerdos.js?v=165"></script>
+<script defer src="js/eventos.js?v=165"></script>
+<script defer src="js/biblia.js?v=165"></script>
+<script defer src="js/tarjetas-lectura.js?v=165"></script>
+<script defer src="js/orar.js?v=165"></script>
+<script defer src="js/intenciones.js?v=165"></script>
+<script defer src="js/intenciones-ui.js?v=165"></script>
+<script defer src="js/intenciones-papa.js?v=165"></script>
+<script defer src="js/rosario.js?v=165"></script>
+<script defer src="js/novenas.js?v=165"></script>
+<script defer src="js/copia.js?v=165"></script>
+<script defer src="js/hoja-compartir.js?v=165"></script>
+<script defer src="js/mas.js?v=165"></script>
+<script defer src="js/eventos-ui.js?v=165"></script>
+<script defer src="js/santos.js?v=165"></script>
+<script defer src="js/santos-ui.js?v=165"></script>
+<script defer src="js/guardadas.js?v=165"></script>
+<script defer src="js/capilla.js?v=165"></script>
+<script defer src="js/capilla-peticiones.js?v=165"></script>
+<script defer src="js/capilla-novedades.js?v=165"></script>
+<script defer src="js/capilla-reposo.js?v=165"></script>
+<script defer src="js/capilla-compartir.js?v=165"></script>
+<script defer src="js/capilla-panel.js?v=165"></script>
+<script defer src="js/capilla-avisos.js?v=165"></script>
+<script defer src="js/capilla-entrada.js?v=165"></script>
+<script defer src="js/capilla-rosario.js?v=165"></script>
+<script defer src="js/capilla-hora.js?v=165"></script>
+<script defer src="js/capilla-novenas.js?v=165"></script>
+<script defer src="js/a-solas.js?v=165"></script>
+<script defer src="js/app.js?v=165"></script>
 </body>
 </html>
