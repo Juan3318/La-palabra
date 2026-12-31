@@ -1435,6 +1435,16 @@ test.describe('Orar', () => {
     await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#home')).toBeVisible();
   });
 
+  test('con la red lenta, si se toca otra cosa la oración no se abre encima', async ({ page }) => {
+    await page.route('**/data/meditaciones/**', () => {}); await abrir(page, CON_MED);
+    const cinco = page.locator('#orarHome .orar-min').nth(1);
+    await cinco.click(); await expect(page.locator('#orarHome')).toHaveClass(/abriendo/); await page.click('.orar-rosario'); await page.waitForTimeout(1800);
+    await expect(page.locator('#orar')).toBeVisible(); expect(await page.evaluate(() => !!orar.rosario)).toBe(true); await page.evaluate(() => cerrarOrar()); await expect(page.locator('#orar')).toBeHidden();
+    await cinco.click(); await page.click('#navCapilla'); await page.waitForTimeout(1800); await expect(page.locator('#orar')).toBeHidden(); await page.click('#navToday');
+    await cinco.click(); await page.locator('#orarHome .orar-min').nth(2).click(); await expect(page.locator('#orar')).toBeVisible({ timeout: 4000 });   // manda lo último: 10 minutos
+    expect(await page.evaluate(() => orar.min)).toBe(10); await expect(page.locator('#orarHome')).not.toHaveClass(/abriendo/);
+  });
+
   test('con la red lenta sirve la meditación guardada en el móvil, y una cortada se vuelve a pedir', async ({ page }) => {
     const buena = fs.readFileSync(path.join(RAIZ, 'data/meditaciones/2026-12.json'), 'utf8'); let modo = 'cortada';
     await page.route('**/data/meditaciones/**', r => modo === 'cortada' ? r.fulfill({ status: 200, contentType: 'application/json', body: buena.slice(0, 500) }) : modo === 'lenta' ? undefined : r.continue());

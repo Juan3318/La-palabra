@@ -215,11 +215,22 @@ const SILENCIO_SOLO = { 2: 60, 5: 120, 10: 300 };
 const NOMBRE_PASO = { palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por' };
 
 /* ---------- el modo oración ---------- */
-let abriendoOrar = false;   // otro toque mientras se abre no la abre dos veces
+/* Mientras se espera a la meditación (segundo y medio como mucho): tocar lo mismo no la abre dos veces,
+   y si se toca otra cosa o se cambia de día, manda lo último y esta oración ya no se abre encima */
+let abriendoOrar = null;
+async function esperarAbrir(min, noche, day) {
+  const clave = min + (noche ? 'n' : '') + day.date;
+  if (abriendoOrar && abriendoOrar.clave === clave) { abriendoOrar.vale = true; return false; }
+  const yo = abriendoOrar = { clave, vale: true }, otro = e => { if (e.target.closest?.('button,a,input,summary,[role=button]')) yo.vale = false; };
+  addEventListener('click', otro, true); const box = $('#orarHome'); box?.classList.add('abriendo');
+  try { await meditacionesPronto(day.date.slice(0, 7)); }
+  finally { removeEventListener('click', otro, true); if (abriendoOrar === yo) { abriendoOrar = null; box?.classList.remove('abriendo'); } }
+  const d = diaVisto(); return yo.vale && $('#orar').hidden && !!d && d.date === day.date;
+}
 async function abrirOrar(min, noche = false) {
-  const day = diaVisto(); if (!day || abriendoOrar) return;
+  const day = diaVisto(); if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
-  abriendoOrar = true; try { await meditacionesPronto(day.date.slice(0, 7)); } finally { abriendoOrar = false; }
+  if (!await esperarAbrir(min, noche, day)) return;
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
     ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: false, solo: false, aviso: '', iso: day.date, i: 0, t0: noche ? Date.now() : 0, diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
