@@ -374,7 +374,7 @@ function paso(i) {
     const entero = orar.ev && (orar.solo || orar.min >= 5);   // el Evangelio, lo primero: la frase va marcada dentro
     t('p', 'ov-ev' + (entero ? ' ov-ev-menor' : ''), `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
     c.classList.toggle('ov-primero', !!entero);
-    pasoEvangelio(c, med.frase, entero);
+    pasoEvangelio(c, med.frase);
     sig.textContent = orar.solo ? 'Seguir' : 'Meditar';
     if (med.ia) {   // se elige aquí, solo para esta oración; «siempre» está en Ajustes
       const solo = !orar.solo;
@@ -548,10 +548,10 @@ function abrirQueCompartir() {
 
 /* La Palabra: la frase y, debajo, el Evangelio entero. En 10 minutos ya está abierto; en 2 y 5 lo abre un botón.
    Si ese día no hay Evangelio cargado, queda solo la frase. */
-function pasoEvangelio(c, frase, entero) {
+function pasoEvangelio(c, frase) {
   const ev = orar.ev;
   // «Escuchar» lee lo que se ve en ese momento. Al oído, el libro sin los números de los versículos.
-  botonOir(c, () => [...(entero ? [] : [frase]), ...(ev && orar.evAbierto ? [ev.ref.replace(/\s+\d+\s*,.*$/, '') + '.', ...ev.body].flatMap(trozosVoz) : [])]);
+  botonOir(c, () => [frase, ...(ev && orar.evAbierto ? [ev.ref.replace(/\s+\d+\s*,.*$/, '') + '.', ...ev.body].flatMap(trozosVoz) : [])]);
   if (!ev) return;
   const mostrar = () => {
     const box = elx('div', 'ov-evangelio'), h = elx('h2', null, ev.ref); box.append(h);
