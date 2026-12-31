@@ -1743,6 +1743,8 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 .ov-rogamos{font:italic 400 calc(var(--fs) + 2px)/1.5 Fraunces,Georgia,serif;color:#efdfc4;margin:14px 0 0}
 .uso-solo .note{margin-top:10px!important}
 /* «Sin meditación»: un enlace junto a «Meditar», que sigue siendo el botón principal */
+.ov-c .ov-aviso{margin-bottom:14px}
+.ov-palabra .ov-aviso{align-self:stretch;text-align:left}
 .ov-alt.ov-elige{flex:0 1 auto;margin-left:auto;min-height:54px;padding:6px 8px;color:#cdb79a;text-align:center;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 .ov-alt.ov-elige+.ov-sig{margin-left:8px;padding:0 30px}
 @media(max-width:340px){.ov-alt.ov-elige{white-space:normal}.ov-alt.ov-elige+.ov-sig{padding:0 22px}}
