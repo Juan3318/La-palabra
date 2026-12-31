@@ -36,7 +36,7 @@ const TEMA_GENERICO = {
   decision: 'Ante la decisión que tienes por delante, pide luz. Pregúntate qué opción te hace más libre para amar.',
   preocupa: 'Nombra ante el Señor lo que te preocupa, sin adornos. Haz hoy lo que esté en tu mano y deja el resto en las suyas.',
   gracias: 'Da gracias por tres cosas buenas de estos días, aunque sean pequeñas.',
-  duelo: 'Pon en manos de Dios a quien ya no está. Él guarda su vida, y a ti te consuela.',
+  duelo: 'Pon en manos de Dios a quien ya no está. Di su nombre y pídele que lo tenga con Él. Y piensa con quién podrías hablar hoy de esa persona.',
   // Los estados de ánimo no están en data/meditaciones: siempre se usa este texto
   alegria: 'Trae también tu alegría. Jesús quiso que su alegría estuviera en nosotros. Disfrútala con Él, y piensa con quién podrías compartirla hoy.',
   cansancio: 'Trae también tu cansancio. No tienes que rezar bien ni tener ganas: basta con estar. Deja que hoy sea Él quien te sostenga.',
