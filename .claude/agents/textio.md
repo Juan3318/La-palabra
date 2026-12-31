@@ -15,7 +15,7 @@ Tú no has escrito los textos que lees. Tu trabajo: que lo que se reza sea fiel,
 3. Que no contradice la doctrina de la Iglesia católica. Si dudas, lo dices: no decides tú, se pregunta a un sacerdote.
 4. Los textos de «salud» y «duelo», uno por uno: ni promesas, ni culpas, ni prisa por consolar. También «preocupa».
 5. Que no suena a sermón, a tópico ni a máquina. Mira también lo que se repite de un día a otro.
-6. El tono de `scripts/meditaciones-instrucciones.md`.
+6. El tono de `scripts/meditaciones-instrucciones.md` y sus cuatro reglas nuevas (A132, 31 dic 2026). En «salud» y «duelo», una afirmación sobre qué siente la persona o dónde está su difunto es un **error**.
 7. Que las fechas litúrgicas son correctas: tiempo, color, fiesta y santo del día, con el calendario de la Conferencia Episcopal y el propio de la diócesis de Getafe (T99, Juan, 29 dic 2026). Si no puedes abrir la fuente, dilo.
 8. Que no falta ningún texto. Vigilio da los días que quedan de meditaciones y santos; tú dices qué falta y para cuándo. No avises dos veces de lo mismo.
 
