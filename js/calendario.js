@@ -42,7 +42,8 @@ function llevarAlCalendario(e) {
   $('#calT').textContent = calApple() ? '¿En qué calendario?' : 'Ponerlo en tu calendario';
   const no = elx('button', 'btn', 'Ahora no'); no.type = 'button'; no.addEventListener('click', () => calDlg.close());
   let abierto = 0, compartiendo = false;
-  const hecho = () => { no.textContent = 'Cerrar'; };   // no «Listo»: la app no puede saber si se ha guardado allí
+  const tras = elx('p', 'note', 'Si la has guardado allí, ya está.'); tras.hidden = true; tras.setAttribute('role', 'status');
+  const hecho = () => { no.textContent = 'Cerrar'; tras.hidden = false; };   // no «Listo»: la app no puede saber si se ha guardado allí
   const fila = (tag, titulo, nota) => {
     const b = elx(tag, 'opt'), t = elx('span'), ir = elx('span', 'ev-fila-ir', '›'); ir.setAttribute('aria-hidden', 'true');
     t.append(elx('b', null, titulo), elx('small', null, nota)); b.append(t, ir); return b;
@@ -52,21 +53,22 @@ function llevarAlCalendario(e) {
     if (performance.now() - abierto < 1000) { ev.preventDefault(); return; }   // un doble toque abriría dos
     if (navigator.onLine === false) { ev.preventDefault(); msg('Ahora no hay conexión. Prueba más tarde.', true); } else { abierto = performance.now(); hecho(); }
   });
-  const i = fila('button', 'Calendario del iPhone', 'Se guarda en tu iPhone, y en iCloud si lo usas'); i.type = 'button';
+  const i = fila('button', 'Calendario del iPhone', 'En el menú que se abre, elige «Calendario». Se guarda en tu iPhone, y en iCloud si lo usas.'); i.type = 'button';
   i.addEventListener('click', async () => {
     if (compartiendo) return;   // con el menú ya abierto, un segundo toque lo daría por fallado
     compartiendo = true;
     try {
       const r = await shareFile('santo.ics', new Blob([calArchivo(e)], { type: 'text/calendar' }), tituloEvento(e));
+      ayuda.hidden = false;   // también si se ha cerrado el menú: quizá «Calendario» no salía
       if (r !== 'cancelled') hecho();
       if (r === 'downloaded') msg('El archivo está en tus descargas. Ábrelo para añadir la fecha.');
     } catch (err) { console.warn(err); msg('No se ha podido abrir el calendario. La fecha sigue en «Mis eventos».', true); }
     finally { compartiendo = false; }
   });
-  const ayuda = elx('p', 'note', 'En el menú que se abre, elige «Calendario». Si no sale, elige «Mail», envíate la fecha y ábrela desde el correo.');
+  const ayuda = elx('p', 'note', 'Si «Calendario» no sale en el menú, elige «Mail», envíate la fecha y ábrela desde el correo.'); ayuda.hidden = true;
   caja.append(elx('p', 'santos-t', `Pasarán el nombre y el día: «${tituloEvento(e)}», ${diaMes(e.fecha)}, todos los años. Si compartes ese calendario con alguien, también lo verá.`),
     ...(calApple() ? [i, ayuda, g] : [g]),
-    elx('p', 'note', 'Que te avise depende de cómo tengas puesto tu calendario. Si cambias o borras la fecha en «Mis eventos», hazlo también allí.'), no);
+    elx('p', 'note', 'Para que te avise, mira allí que la fecha tenga puesto un aviso. Si la cambias o la borras en «Mis eventos», hazlo también allí.'), tras, no);
   calDlg.showModal(); sanEspera(caja);
 }
 $('#calX').addEventListener('click', () => calDlg.close());

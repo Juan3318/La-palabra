@@ -91,11 +91,14 @@ test.describe('en un iPhone', () => {
     });
     await guardar(page, 'César'); await poner(page).click(); await page.waitForTimeout(600);
     await expect(page.locator('#calRes .opt').first()).toContainText('Calendario del iPhone');
-    await expect(page.locator('#calRes')).toContainText('elige «Calendario»');
+    await expect(page.locator('#calRes button.opt')).toContainText('elige «Calendario»');   // dentro del botón: se lee antes de tocar (Sesento)
+    const correo = page.locator('#calRes').getByText('elige «Mail»'), tras = page.locator('#calRes').getByText('Si la has guardado allí, ya está.');
+    await expect(correo).toBeHidden(); await expect(tras).toBeHidden();
     await page.evaluate(() => { window.cancela = true; }); await page.locator('#calRes button.opt').click();
     await expect(page.locator('#calRes').getByRole('button', { name: 'Ahora no' })).toBeVisible();
+    await expect(correo).toBeVisible(); await expect(tras).toBeHidden();
     await page.evaluate(() => { window.cancela = false; }); await page.locator('#calRes button.opt').click();
-    await expect(page.locator('#calRes').getByRole('button', { name: 'Cerrar' })).toBeVisible();
+    await expect(page.locator('#calRes').getByRole('button', { name: 'Cerrar' })).toBeVisible(); await expect(tras).toBeVisible();
     const [n, t, x] = (await page.evaluate(() => window.compartido))[0];
     expect([n, t]).toEqual(['santo.ics', 'text/calendar']); expect(x).toContain('SUMMARY:Santo de César');
   });

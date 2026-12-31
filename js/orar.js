@@ -490,8 +490,18 @@ function paso(i) {
   const dots = $('#ovDots'); dots.innerHTML = '';
   orar.pasos.forEach((_, k) => dots.append(elx('i', k === orar.i ? 'on' : k < orar.i ? 'ya' : '')));
   if (!orar.enSilencio) $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
-  c.scrollTo({ top: 0, behavior: 'instant' });   // para el desplazamiento suave del paso anterior (Experiencio)
-  requestAnimationFrame(() => { c.scrollTo({ top: 0, behavior: 'instant' }); const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+  quedarseArriba(c);
+  requestAnimationFrame(() => { const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+}
+
+/* El paso empieza arriba. Si el anterior aún se movía, el último trozo de ese movimiento puede llegar tarde y cortar la frase:
+   durante un momento se vuelve arriba, salvo que la persona toque algo */
+function quedarseArriba(c) {
+  const arriba = () => { if (c.scrollTop) c.scrollTo({ top: 0, behavior: 'instant' }); }, fin = new AbortController(), o = { signal: fin.signal, passive: true };
+  c.scrollTo({ top: 0, behavior: 'instant' });
+  c.addEventListener('scroll', arriba, o);
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => document.addEventListener(ev, () => fin.abort(), { ...o, capture: true }));
+  setTimeout(() => fin.abort(), 300);
 }
 
 /* Una línea para concretar un tema. Crece con lo escrito (lo hace el CSS con la copia de data-t), así que siempre se ve entero */

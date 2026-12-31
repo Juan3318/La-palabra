@@ -49,8 +49,8 @@ Experiencio: adelante, con esos cambios. Contraste de 5,6 o más; se toca una zo
 **Todo resuelto el 31 de diciembre de 2026:** Juan aprobó las meditaciones de diciembre (A130), confirmó que leyó las peticiones del Rosario (A136) y que se le presente como quien hace la app «para su familia y sus grupos de fe» (A137). Privadio y Textio confirmaron lo suyo. Lo que sigue es lo que faltaba entonces.
 
 - **Las meditaciones de diciembre:** no consta que se leyeran antes, y se pueden releer. Mientras estén, «Juan lee las meditaciones antes de publicarlas» no es verdad para ellas. Se retiran, o Juan las lee.
-- **Las peticiones del Rosario:** no consta quién las leyó. La página no lo dice; falta que Juan lo confirme.
-- **Las frases de «Orar»:** Juan ha leído las 28 que acompañan lo que se lleva en el corazón (A141) y otras siete que se rezan (A142). La página dice «las demás frases de «Orar»», sin «antes de publicarlas», porque ya estaban en la app cuando las leyó.
+- **Las peticiones del Rosario:** las leyó Juan (A136), y la página lo dice.
+- **Las frases de «Orar»:** Juan ha leído las 28 que acompañan lo que se lleva en el corazón (A141) y otras siete que se rezan (A142). La página las nombra sin decir «todas» ni «antes de publicarlas»: hay otras frases que no consta que haya leído, y estas ya estaban en la app cuando las leyó.
 - **Las novenas y los dibujos del Rosario:** la página dice que los aprobó Juan (lo corrigió él en el chat, el 31 de diciembre). El catálogo y la ficha, que decían que fue el párroco, están corregidos (A139).
 - Privadio confirma «Lo que escribes no va a ninguna inteligencia artificial». Textio, lo que se dice de la encíclica (n. 105 y 114).
 
