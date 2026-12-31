@@ -59,7 +59,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `santos-ui.js` | Pantallas del buscador de santos. |
 | `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
 | `intenciones-ui.js` | La hoja «Mis intenciones», «Rezar ahora», su fila en el bloque «Orar» y la animación de gratitud. |
-| `intenciones-papa.js` | La intención del Papa de cada mes, que se ofrece al terminar el Rosario. La lista se añade cada año; en diciembre Vigilio avisa si falta. |
+| `intenciones-papa.js` | La intención del Papa de cada mes, que se reza entre las letanías y la Salve. El Rosario a una hora no la lleva. La lista se añade cada año; en diciembre Vigilio avisa si falta. |
 | `capilla-reposo.js` | «¿Seguimos rezando por esto?» a los 14 días y las peticiones en reposo, que solo ve su autor. El plazo lo decide el servidor (`worker/peticiones.js`). |
 | `a-solas.js` | «A solas con Él», en La capilla: cómo llegas, la hoja, el silencio y la Palabra. **Lo escrito no se guarda ni se envía nunca.** Está para todos, también sin cuenta y sin conexión. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |

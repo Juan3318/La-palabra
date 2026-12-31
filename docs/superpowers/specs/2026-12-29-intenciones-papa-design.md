@@ -1,6 +1,6 @@
 # El Rosario termina por las intenciones del Papa (T85)
 
-Estado: **publicado con la versión 157 y sustituido el 31 de diciembre de 2026 por el orden nuevo (T129), construido y sin publicar.** Donde lo de más abajo contradiga a este apartado, vale este.
+Estado: **publicado con la versión 157 y sustituido el 31 de diciembre de 2026 por el orden nuevo (T129), publicado con la versión 162.** Donde lo de más abajo contradiga a este apartado, vale este.
 
 ## El orden del final (Juan, 31 dic 2026, T129)
 
