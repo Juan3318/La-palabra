@@ -252,6 +252,7 @@ function horaFin(t, sig) {
   f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
   // Abajo y siempre a la vista, también con la letra al máximo (T129). Cae donde estaba «Terminar»: botonFijo espera, por si es un toque doble
   botonFijo(sig, 'Volver a mi día, en paz', horaAMiDia);
+  const caja = f.parentElement; if (caja.scrollHeight > caja.clientHeight) { cuentas.remove(); f.classList.add('justo'); }   // con la letra grande sobran el dibujo y los huecos, no «Quédate en paz»
   horaLatido(H, true);
 }
 // Solo se dice que ha rezado con otros si es verdad: si alguien estaba rezando mientras él rezaba.

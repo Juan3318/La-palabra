@@ -949,7 +949,7 @@ body.en-capilla{background:var(--cap)}
 .priv h3{font:600 17px Inter,sans-serif;margin:18px 0 4px}
 .priv p{margin:0 0 8px;line-height:1.5}
 /* «Cómo usamos la inteligencia artificial» (T84) */
-.uso-ia{max-width:680px;margin:0 auto}.uso-ia .pa-head{position:sticky;top:0;z-index:1;padding-bottom:8px;margin-bottom:4px;background:var(--bg)}   /* la flecha de volver, siempre a la vista */
+.uso-ia{max-width:680px;margin:0 auto}.uso-ia .pa-head{position:sticky;top:0;z-index:1;padding-bottom:8px;margin-bottom:8px;background:var(--bg);border-bottom:1px solid var(--line)}   /* la flecha de volver, siempre a la vista */
 .uso-ia-cita{margin:20px 0!important;padding-left:14px;border-left:3px solid var(--rub);font:400 18px/1.45 Fraunces,Georgia,serif}
 .uso-ia-enlace{display:inline-block;padding:11px 0;font-weight:600;color:var(--rub);text-underline-offset:3px}
 .uso-ia .btn{width:100%;margin-top:12px}
@@ -1508,6 +1508,7 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rs-fam-lista small{color:#c4ae8f;font-size:13px}
 .rs-fam-listo{width:100%;margin-top:16px}
 .rs-fin{text-align:center;padding-top:24px}
+.rs-fin.justo{padding-top:0}.rs-fin.justo>:first-child{margin-top:0}.rs-fin.justo h2{margin:8px 0 4px}.rs-fin.justo .hora-fin-t{margin-top:4px}.rs-fin.justo .rs-fin-paz{margin-top:8px}
 .rs-fin-i{font-size:44px;line-height:1}
 .rs-fin-yo{padding-top:0}.rs-fin-yo small{display:block;margin-top:2px;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}.rs-fin-yo .rs-fin-paz:first-child{margin-top:0}.rs-fin-yo h2+.rs-fin-paz{margin-top:0}
 .rs-papa-int{margin-top:18px}
