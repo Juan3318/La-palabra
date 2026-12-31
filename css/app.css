@@ -628,7 +628,6 @@ body.orando .bar{display:none}
 .rs-tap:active{background:rgba(241,226,201,.18);transform:scale(.99)}
 .rs-tap b{font:500 26px/1.2 Fraunces,Georgia,serif}
 .rs-tap small{font:500 14px Inter,sans-serif;color:#c4ae8f}
-.rs-deshacer{align-self:center;margin-top:8px;color:#e8a07a;font-weight:500}   /* la capa de oración es siempre oscura */
 .rs-tap:disabled{cursor:default;opacity:.75;transform:none}
 .rs-texto{margin-top:14px}
 .rs-texto summary{min-height:44px;display:flex;align-items:center;font:600 15px Inter,sans-serif;color:#e8a07a;cursor:pointer;list-style:none}
@@ -1504,7 +1503,6 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rs-fam-listo{width:100%;margin-top:16px}
 .rs-fin{text-align:center;padding-top:24px}
 .rs-fin-i{font-size:44px;line-height:1}
-.rs-papa-b{width:100%;margin-top:22px;padding:8px 16px;line-height:1.3}.rs-fin .rs-papa-que{margin-top:10px}   /* por el Papa: se ofrece, sin competir con «Volver a Hoy» */
 .rs-fin-yo{padding-top:0}.rs-fin-yo small{display:block;margin-top:2px;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}.rs-fin-yo .rs-fin-paz:first-child{margin-top:0}.rs-fin-yo h2+.rs-fin-paz{margin-top:0}
 .rs-papa-int{margin-top:18px}
 .rs-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
@@ -1668,7 +1666,8 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .cap-juntos-por .btn{width:100%;min-height:52px;height:auto}
 .cap-juntos-por .link{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline}
 .cap-juntos-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
-#ovSig.sin-ver{visibility:hidden}
+/* «Terminar aquí»: con forma de botón y solo responde donde se ve; sin vuelta atrás, no se puede tocar sin querer (T129) */
+#ovAlt.rs-acabar{flex:0 1 auto;margin-right:auto;min-height:48px;padding:6px 16px;border:1px solid rgba(241,226,201,.35);border-radius:24px;text-align:center;color:#e6d3b3}
 
 /* ---------- Rosario a una hora (T59; js/capilla-hora.js) ---------- */
 .hora-txt{margin:6px 0 12px;font-size:17px;line-height:1.5}

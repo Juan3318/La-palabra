@@ -1,5 +1,7 @@
 # Final del Rosario: elegir entre Salve y letanías
 
+> **Sustituido el 31 de diciembre de 2026 (T129).** El orden es fijo: letanías, intenciones del Papa, Salve y despedida. Ver `2026-12-29-intenciones-papa-design.md`.
+
 ## Para qué
 El orden de la Salve y las letanías al final del Rosario es costumbre, no norma: cambia según la parroquia o la familia. La app debe permitir los dos órdenes, y quien tenga prisa debe poder pasar a la Salve o terminar en cualquier momento, sin perder que el Rosario cuente como rezado.
 

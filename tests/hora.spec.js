@@ -213,13 +213,26 @@ test('quien cierra en las letanías ya lo ha rezado', async ({ page }) => {
   await expect(cap(page)).toContainText('Ya lo has rezado. Quédate en paz.');
 });
 
-test('el Rosario a una hora sigue como estaba: la señal de la cruz al final de la Salve y sin lo del Papa (T85)', async ({ page }) => {
+test('el Rosario a una hora lleva letanías y Salve, con la señal de la cruz al final y sin lo del Papa (T85 y T129)', async ({ page }) => {
   await preparar(page, { 'GET /api/horas/4': [200, YA()], 'POST /api/horas/4/presente': [200, { rezan: { nombres: ['Luis'], mas: 0 }, rezaron: 2 }] });
   await page.click('#horaEntrar'); await expect(page.locator('.hora-con')).toBeVisible();
-  await page.evaluate(() => { ponerConclusion('salve'); paso(orar.pasos.indexOf('r-salve')); });
+  await page.evaluate(() => { paso(orar.pasos.indexOf('r-letanias')); });
+  await expect(page.locator('#ovAlt')).toHaveText('Terminar aquí'); await expect(page.locator('#ovSig')).toHaveText('Salve');   // sin lo del Papa en medio
+  await page.click('#ovSig');
   await expect(page.locator('#ovC')).toContainText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
-  await expect(page.locator('#ovSig')).toBeHidden();
   await page.getByRole('button', { name: 'Terminar' }).click();
   await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('#ovC')).not.toContainText('Papa');
+  await expect(page.locator('.rs-fin')).not.toContainText('En el nombre del Padre');   // ya se dijo en la Salve
   await expect(page.getByRole('button', { name: 'Volver a mi día, en paz' })).toBeVisible();
+});
+
+test('a una hora: terminar en las letanías lleva a la despedida, con la señal de la cruz, y un toque doble no se la salta (T129)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+  await preparar(page, { 'GET /api/horas/4': [200, YA()], 'POST /api/horas/4/presente': [200, { rezan: { nombres: ['Luis'], mas: 0 }, rezaron: 2 }] });
+  await page.click('#horaEntrar'); await expect(page.locator('.hora-con')).toBeVisible();
+  await page.evaluate(() => { paso(orar.pasos.indexOf('r-letanias')); }); await page.waitForTimeout(1000);
+  const b = await page.locator('#ovAlt').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.click(x, y); await page.waitForTimeout(150); await page.mouse.click(x, y); await page.waitForTimeout(800);
+  await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('.rs-fin')).toContainText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+  await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click(); await expect(page.locator('#orar')).toBeHidden();
 });
