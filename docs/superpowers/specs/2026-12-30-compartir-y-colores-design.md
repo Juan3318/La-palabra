@@ -1,6 +1,6 @@
 # Compartir al terminar de orar, y colores del calendario
 
-**Estado (30 dic 2026): bocetos aprobados por Juan (A120 y A121) y construidos (T116 y T117). Sin publicar.** Los pidió Juan a partir de lo que contó una persona que usa la app. Pruebas en `tests/compartir-colores.spec.js`.
+**Estado (30 dic 2026): bocetos aprobados por Juan (A120 y A121) y construidos (T116 y T117). Publicados en la versión 159.** Los pidió Juan a partir de lo que contó una persona que usa la app. Pruebas en `tests/compartir-colores.spec.js`.
 
 Al construir cambió un detalle: de noche, el aro del día elegido es oscuro y no blanco, para que se vea sobre el fondo claro de esa casilla.
 

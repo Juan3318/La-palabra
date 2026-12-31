@@ -175,7 +175,7 @@ function horaRezar(v, presentes) {
   const H = { id: v.id, v, ...presentes, red: true, conOtros: presentes.rezan.nombres.length > 0 };
   Object.assign(orar, { min: 20, noche: false, novena: null, iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO(),
     rosario: { tipo: v.serie, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined, hora: H } });
-  ponerConclusion(finalElegido());
+  ponerPasosRosario();
   const m = horaMedias(v.id), empezar = () => { dejarAMedias('hora'); contar('capilla-hora-rezar'); orar.t0 = Date.now(); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
@@ -247,10 +247,11 @@ function horaFin(t, sig) {
   const H = orar.rosario.hora, f = t('div', 'rs-fin');
   dejarAMedias('hora'); dejarAMedias('horaHecha', { id: H.id });
   const cuentas = rosFilaCuentas(5, 5); cuentas.append(capEl('span', { clase: 'ros-cruz' })); f.append(cuentas);
+  if (!orar.rosario.cruz) f.append(elx('p', 'rs-fin-paz', SENAL_CRUZ));   // quien termina en las letanías también cierra con la señal de la cruz
   const que = elx('div'); que.id = 'horaFin'; f.append(que); horaPintarFin(H, que);
   f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
   const bs = t('div', 'ov-btns'), a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.type = 'button';
-  a.addEventListener('click', horaAMiDia); bs.append(a);
+  a.addEventListener('click', horaAMiDia); bs.append(a); esperarToque(a);   // cae donde estaba «Terminar»: un toque doble se saltaría la despedida
   sig.hidden = true;
   horaLatido(H, true);
 }

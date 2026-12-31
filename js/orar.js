@@ -275,7 +275,7 @@ function paso(i) {
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const zona = $('#rsZona'); zona.innerHTML = ''; zona.hidden = true;   // las cuentas del Rosario, solo en los misterios
-  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.classList.remove('sin-ver'); sig.disabled = false;
+  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.disabled = alt.disabled = false; alt.classList.remove('rs-acabar');
   atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'r-papa' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
   $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
@@ -494,7 +494,6 @@ function tarjetaAlegria(c) {
 /* ---------- compartir al terminar de orar (T116, boceto aprobado por Juan, 30 dic 2026) ----------
    Ningún mensaje lleva la dirección de la app (Juan, 27 dic). */
 const REGALO = 'Hoy he rezado con esta palabra. Te la regalo.';
-const enlaceWa = texto => 'https://wa.me/?text=' + encodeURIComponent(texto);
 const textoFrase = med => `«${med.frase}» (${med.cita})\n\n${REGALO}`;
 // La dedicatoria va al principio: al final de un texto largo, WhatsApp la esconde detrás de «Leer más»
 function textoEvangelio(iso, ev) {

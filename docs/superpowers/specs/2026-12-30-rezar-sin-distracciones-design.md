@@ -1,6 +1,6 @@
 # Rezar en La capilla sin distracciones (T104)
 
-Estado: **aprobado por Juan el 30 de diciembre de 2026 (A114), también el cambio de la vela. Construido en la rama `jefe/t104-construir`, sin publicar.**
+Estado: **aprobado por Juan el 30 de diciembre de 2026 (A114), también el cambio de la vela. Publicado en la versión 158.**
 
 ## Propuesta
 

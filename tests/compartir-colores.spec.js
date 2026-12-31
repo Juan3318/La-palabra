@@ -65,7 +65,7 @@ test.describe('compartir al terminar de orar', () => {
   });
 
   for (const [ancho, alto, letra] of [[390, 844], [390, 664], [360, 640], [360, 640, '26']]) test(`un doble toque solo abre la hoja, no elige por nadie (${ancho}×${alto}${letra ? ', letra máxima' : ''})`, async ({ page, context }) => {
-    await context.route('https://wa.me/**', r => r.fulfill({ body: 'wa' }));
+    await context.route('https://api.whatsapp.com/**', r => r.fulfill({ body: 'wa' }));
     await abrir(page, { ancho, alto, letra }); await terminarDeOrar(page);
     await boton(page).scrollIntoViewIfNeeded();
     const b = await boton(page).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
@@ -78,12 +78,23 @@ test.describe('compartir al terminar de orar', () => {
   });
 
   test('al elegir se abre WhatsApp aparte y la hoja se cierra', async ({ page, context }) => {
-    await abrir(page); await context.route('https://wa.me/**', r => r.fulfill({ body: 'wa' }));
+    await abrir(page); await context.route('https://api.whatsapp.com/**', r => r.fulfill({ body: 'wa' }));
     await terminarDeOrar(page); await boton(page).click();
     const [otra] = await Promise.all([context.waitForEvent('page'), page.getByRole('link', { name: /El Evangelio de hoy/ }).click()]);
-    expect(otra.url()).toContain('wa.me');
+    expect(otra.url()).toContain('api.whatsapp.com/send');
     await expect(page.locator('#orarCompartir')).toHaveCount(0);
     await expect(page.locator('#orar')).toBeVisible();
+  });
+
+  // wa.me cambia los emojis por «�» al redirigir (visto el 30 dic 2026): ningún botón con texto puede usarla.
+  test('los enlaces de WhatsApp van por la dirección que respeta los emojis', async ({ page }) => {
+    await abrir(page);
+    const url = await page.evaluate(() => enlaceWa('🙌 ¡Qué alegría! ✨🙏 ❤️'));
+    expect(url).toBe('https://api.whatsapp.com/send?text=' + encodeURIComponent('🙌 ¡Qué alegría! ✨🙏 ❤️'));
+    expect(await page.evaluate(() => { updateWa(); return $('#optWa').href; })).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?text=./);
+    expect(await page.evaluate(() => botonWa('🎂 Felicidades', 'Felicitar').href)).toBe('https://api.whatsapp.com/send?text=' + encodeURIComponent('🎂 Felicidades'));
+    const guiones = await page.evaluate(async () => Promise.all([...document.scripts].filter(s => s.src.includes('/js/')).map(async s => (await fetch(s.src)).text())));
+    for (const g of guiones) expect(g).not.toContain('wa.me/?text=');
   });
 
   test('sin meditación preparada no dice que la frase sea del Evangelio; sin Evangelio no pregunta', async ({ page }) => {

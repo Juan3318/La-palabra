@@ -45,7 +45,7 @@ const ORACIONES = {
   avemaria: 'Dios te salve, María, llena eres de gracia, el Señor es contigo. Bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.',
   gloria: 'Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.',
   jaculatoria: 'María, Madre de gracia, Madre de piedad, amor y misericordia, defiéndenos de nuestros enemigos y ampáranos ahora y en la hora de nuestra muerte. Amén.',
-  fatima: 'Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del infierno, lleva al cielo a todas las almas, especialmente a las más necesitadas de tu misericordia. Amén.',
+  fatima: 'Oh Jesús mío, perdona nuestros pecados, líbranos del fuego del infierno, lleva al cielo a todas las almas, especialmente a las más necesitadas de tu Divina Misericordia. Amén.',
   salve: 'Dios te salve, Reina y Madre de misericordia, vida, dulzura y esperanza nuestra; Dios te salve. A ti llamamos los desterrados hijos de Eva; a ti suspiramos, gimiendo y llorando, en este valle de lágrimas. Ea, pues, Señora, abogada nuestra, vuelve a nosotros esos tus ojos misericordiosos; y, después de este destierro, muéstranos a Jesús, fruto bendito de tu vientre. ¡Oh clementísima, oh piadosa, oh dulce Virgen María! Ruega por nosotros, santa Madre de Dios, para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo. Amén.',
 };
 
@@ -70,7 +70,7 @@ const LETANIAS = [
     ['Cordero de Dios, que quitas el pecado del mundo,', 'ten misericordia de nosotros.'],
     ['Ruega por nosotros, santa Madre de Dios.', 'Para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo.']] },
 ];
-const ORACION_LETANIAS = 'Te rogamos, Señor, que nosotros, tus siervos, gocemos de perpetua salud de alma y cuerpo; y, por la gloriosa intercesión de la bienaventurada siempre Virgen María, seamos libres de las tristezas presentes y gocemos de las alegrías eternas. Por Jesucristo, nuestro Señor. Amén.';
+const ORACION_LETANIAS = 'Te pedimos, Señor, nos concedas a nosotros, tus siervos, gozar de perpetua salud de alma y cuerpo, y, por la gloriosa intercesión de la bienaventurada siempre Virgen María, seamos librados de las tristezas presentes y gocemos de la eterna alegría. Por Jesucristo, nuestro Señor. Amén.';
 
 // Cuentas de un misterio: 0 = Padrenuestro, 1–10 = Avemarías, 11 = Gloria
 const CUENTA_NOMBRE = n => n === 0 ? 'Padrenuestro' : n === 11 ? 'Gloria' : `Avemaría ${n} de 10`;
@@ -114,27 +114,21 @@ function filaRosario() {
   return b;
 }
 
-// El final: letanías y Salve en el orden que se elija; se propone primero lo elegido la última vez
-const PASOS_ROSARIO = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4'];
-const NOMBRE_FINAL = { salve: 'Salve', letanias: 'Letanías' };
-const finalElegido = () => guardado('pl-rosario-final', 'letanias') === 'salve' ? 'salve' : 'letanias';
-const ponerConclusion = cual => { orar.pasos = [...PASOS_ROSARIO, 'r-' + cual]; };
-// El Rosario cuenta como rezado al terminar el quinto misterio o al pasar a la conclusión; allí se recuerda la elección
+// El final, siempre en el mismo orden (Juan, 31 dic 2026, T129): letanías, intenciones del Papa y Salve. Se puede terminar antes.
+// El Rosario a una hora no lleva lo del Papa: allí se reza por quien lo pide.
+const PASOS_ROSARIO = ['r-inicio', 'r-m0', 'r-m1', 'r-m2', 'r-m3', 'r-m4', 'r-letanias', 'r-papa', 'r-salve'];
+const ponerPasosRosario = () => { orar.pasos = PASOS_ROSARIO.filter(p => p !== 'r-papa' || !orar.rosario.hora); };
+// El Rosario cuenta como rezado al terminar el quinto misterio o al pasar a la conclusión
 function marcarRezado() {
   const R = orar.rosario; if (R.rezado) return;
   R.rezado = true; dejarAMedias(R.hora ? 'hora' : 'rosario'); if (R.hora) dejarAMedias('horaHecha', { id: R.hora.id }); contar('rosario-terminado'); const r = rosariosRezados(); r[orar.iso] = true; guardar('pl-rosario', r);
   if (famElegido()) enviarFamilia();   // RU-10: la vela llega al terminar, nunca al empezar
 }
-function entrarConclusion(cual) {
-  if (orar.i === PASOS_ROSARIO.length) guardar('pl-rosario-final', cual);
-  marcarRezado();
-}
-
 async function abrirRosario(tipo = misteriosDeHoy()) {
   // RU-10: «como» (yo | null), lo que se ofrece por la familia (empieza siempre en «solo por lo mío») y lo que llegó.
   Object.assign(orar, { min: 20, noche: false, novena: null, rosario: { tipo, cuenta: [0, 0, 0, 0, 0], como: null, famModo: 'nada', famSel: new Set(), famVer: null, fam: null, famRes: undefined },
     iso: todayISO(), i: 0, t0: Date.now(), diaTemas: todayISO() });
-  ponerConclusion(finalElegido());
+  ponerPasosRosario();
   const m = rosarioAMedias(), empezar = () => { dejarAMedias('rosario'); contar('rosario'); orar.t0 = Date.now(); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
@@ -198,6 +192,13 @@ function botonFijo(sig, texto, alTocar) {
   esperarToque(sig);
 }
 
+// En las letanías y en lo del Papa, abajo y siempre en el mismo sitio: a la izquierda, dejarlo ya; a la derecha, lo que sigue.
+// Antes había que bajar hasta el final para encontrar «Terminar» (Sesento, 31 dic 2026).
+function seguirOTerminar(sig, alt, sigue) {
+  botonFijo(sig, sigue, () => paso(orar.i + 1));
+  alt.classList.add('rs-acabar'); alt.textContent = 'Terminar aquí'; alt.onclick = terminarRosario; alt.hidden = false; esperarToque(alt);
+}
+
 /* Lo llama paso() de orar.js para los pasos del Rosario. Con R.hora, el Rosario a una hora (capilla-hora.js) */
 function pasoRosario(p, c, sig, alt) {
   const R = orar.rosario, t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
@@ -239,9 +240,6 @@ function pasoRosario(p, c, sig, alt) {
     for (let k = 0; k <= 11; k++) cuentas.append(elx('i', k === 0 ? 'pn' : k === 11 ? 'gl' : ''));
     const btn = z('button', 'rs-tap'); btn.type = 'button';
     const nom = elx('b'), ayuda = elx('small', null, 'Toca al terminar la oración'); btn.append(nom, ' ', ayuda);   // sin aria-label: se oye lo mismo que se ve
-    // En el quinto misterio terminado, «Deshacer» deja su sitio a la otra conclusión y pasa aquí
-    const desh = t('button', 'link rs-deshacer', 'Deshacer'); desh.type = 'button'; desh.hidden = true;
-    desh.addEventListener('click', () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } });
     const txt = oracionPlegable(c, 'Ver la oración', '');
     const pinta = () => {
       const n = R.cuenta[m];
@@ -251,43 +249,27 @@ function pasoRosario(p, c, sig, alt) {
       [...txt.querySelectorAll('p')].forEach(x => x.remove());
       if (n <= 11) CUENTA_TEXTO(n).split('\n\n').forEach(x => txt.append(elx('p', null, x)));
       txt.hidden = n > 11;
-      const ult = m === 4 && n > 11, elegido = finalElegido(), otro = elegido === 'salve' ? 'letanias' : 'salve';
-      if (m === 4) ponerConclusion(elegido);
-      ayuda.textContent = n > 11 ? (m < 4 ? 'Pasa al siguiente misterio' : 'Termina con ' + (elegido === 'salve' ? 'la Salve' : 'las letanías')) : 'Toca al terminar la oración';
-      sig.textContent = n > 11 ? (m < 4 ? 'Siguiente misterio' : NOMBRE_FINAL[elegido]) : 'Saltar';
+      ayuda.textContent = n > 11 ? (m < 4 ? 'Pasa al siguiente misterio' : 'Pasa a las letanías') : 'Toca al terminar la oración';
+      sig.textContent = n > 11 ? (m < 4 ? 'Siguiente misterio' : 'Letanías') : 'Saltar';
       sig.classList.toggle('rs-saltar', n <= 11);
-      desh.hidden = !ult;
-      if (ult) marcarRezado();   // con la última cuenta del quinto misterio el Rosario ya está rezado
-      if (ult) { alt.textContent = NOMBRE_FINAL[otro]; alt.onclick = () => { ponerConclusion(otro); paso(orar.i + 1); }; }
-      else { alt.textContent = 'Deshacer'; alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } }; }
+      if (m === 4 && n > 11) marcarRezado();   // con la última cuenta del quinto misterio el Rosario ya está rezado
       $('#ovLive').textContent = n > 11 ? 'Misterio terminado' : CUENTA_NOMBRE(n);
       dejarRosario(m);
     };
     btn.addEventListener('click', () => { R.cuenta[m]++; try { navigator.vibrate?.(8); } catch {} pinta(); });
+    alt.textContent = 'Deshacer'; alt.onclick = () => { if (R.cuenta[m] > 0) { R.cuenta[m]--; pinta(); } };
     alt.hidden = false;
     pinta();
   } else if (p === 'r-salve') {
-    entrarConclusion('salve');
     $('#ovPaso').textContent = 'Salve';
-    sig.classList.remove('rs-saltar');
     t('p', 'rs-salve', ORACIONES.salve);
+    R.cruz = !!R.hora;
     if (R.hora) t('p', 'ov-mute izq', SENAL_CRUZ);   // en el Rosario personal va en la despedida, para no decirla dos veces (T85)
-    const bs = t('div', 'ov-btns'), faltan = !orar.pasos.includes('r-letanias');
-    if (faltan) {
-      const l = elx('button', 'ov-prim', 'Continuar con las letanías');
-      l.addEventListener('click', () => { orar.pasos.push('r-letanias'); paso(orar.i + 1); }); bs.append(l);
-    }
-    // Si es la última oración, «Terminar» está siempre a la vista: antes había que bajar a buscarlo (T85). Con las letanías por
-    // rezar se queda al final, junto a «Continuar con las letanías»: fijo, taparía que faltan (lo vio Sesento, 30 dic 2026).
-    if (!R.hora && !faltan) { bs.remove(); botonFijo(sig, 'Terminar', terminarRosario); return; }
-    const a = elx('button', faltan ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', terminarRosario); bs.append(a);
-    sig.hidden = true;
+    botonFijo(sig, 'Terminar', terminarRosario);
   } else if (p === 'r-letanias') {
-    entrarConclusion('letanias');
+    marcarRezado();
     contar('letanias');
     sig.classList.remove('rs-saltar');
-    const faltaSalve = !orar.pasos.includes('r-salve');
-    if (faltaSalve) { orar.pasos.push('r-salve'); sig.textContent = 'Pasar a la Salve'; }
     $('#ovPaso').textContent = 'Letanías';
     t('p', 'ov-mute izq peq', 'Uno dice la invocación y los demás responden.');
     LETANIAS.forEach(g => {
@@ -301,43 +283,27 @@ function pasoRosario(p, c, sig, alt) {
     });
     t('h3', 'k rs-let-or', 'Oremos');
     t('p', 'rs-salve', ORACION_LETANIAS);
-    const bs = t('div', 'ov-btns');
-    if (faltaSalve) { const s_ = elx('button', 'ov-prim', 'Seguir con la Salve'); s_.addEventListener('click', () => paso(orar.i + 1)); bs.append(s_); }
-    const a = elx('button', faltaSalve ? 'ov-sec' : 'ov-prim', 'Terminar'); a.addEventListener('click', terminarRosario); bs.append(a);
-    sig.hidden = !faltaSalve;
-    // Al llegar al final de la lista ya se ve «Seguir con la Salve»: el botón fijo deja de verse para no repetirlo,
-    // pero conserva su hueco: si no, «Terminar» se movería justo cuando se va a tocar.
-    if (faltaSalve && 'IntersectionObserver' in window) {
-      const io = new IntersectionObserver(([e]) => { if (orar.pasos[orar.i] === 'r-letanias') sig.classList.toggle('sin-ver', e.isIntersecting); else io.disconnect(); }, { root: c });
-      io.observe(bs);
-    }
+    seguirOTerminar(sig, alt, R.hora ? 'Salve' : 'Intenciones del Papa');
   } else if (p === 'r-fin') {
     $('#ovPaso').textContent = '';
     if (R.hora) { horaFin(t, sig); return; }
     const f = t('div', 'rs-fin rs-fin-yo');
     const cruz = elx('p', 'rs-fin-paz', SENAL_CRUZ), gesto = elx('small', null, 'Se hace la señal de la cruz'); cruz.append(gesto);
     f.append(cruz, elx('h2', null, 'Tu Rosario está rezado'));
-    if (R.papa) f.append(elx('p', 'rs-fin-paz', 'Has rezado también por las intenciones del Papa.'));
-    f.append(elx('p', 'rs-fin-paz', `María lo lleva ${R.papa ? 'todo ' : ''}a su Hijo. Quédate en paz.`));
-    if (!R.papa) {   // se ofrece a todos aquí, sin pedirlo: el Rosario ya está rezado (T85, A112)
-      const b = elx('button', 'ov-sec rs-papa-b', 'Rezar por las intenciones del Papa'); b.type = 'button';
-      b.addEventListener('click', () => { orar.pasos[orar.i] = 'r-papa'; paso(orar.i); }); esperarToque(b);
-      f.append(b, elx('p', 'ov-mute rs-papa-que', 'Un Padrenuestro, un Avemaría y un Gloria.'));
-    }
+    f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
     const res = elx('div', 'rs-fin-res'); res.id = 'rsFinRes'; res.setAttribute('aria-live', 'polite'); f.append(res);
     pintarFinFamilia(res);
-    if (c.scrollHeight > c.clientHeight) gesto.remove();   // con la letra grande, antes que esto se ve el botón
+    if (c.scrollHeight > c.clientHeight) gesto.remove();   // con la letra grande, sobra lo primero
     botonFijo(sig, 'Volver a Hoy', () => cerrarOrar());
   } else if (p === 'r-papa') {
-    $('#ovPaso').textContent = 'Santo Rosario';
+    $('#ovPaso').textContent = 'Intenciones del Papa';
     t('h2', 'ov-preg rs-tit', 'Por las intenciones del Papa');
     t('p', 'rs-salve rs-papa-int', intencionPapa(orar.iso));
     t('p', 'rs-salve', 'Aquí cabe también lo que hoy llevas o agradeces.');
     [['Padrenuestro', 'padrenuestro'], ['Avemaría', 'avemaria'], ['Gloria', 'gloria']].forEach(([nombre, k]) => {
       t('h3', 'k rs-let-or', nombre); t('p', 'rs-salve', ORACIONES[k]);
     });
-    botonFijo(sig, 'Terminar', () => { R.papa = true; orar.pasos[orar.i] = 'r-fin'; paso(orar.i);
-      $('#ovLive').textContent = 'Has rezado también por las intenciones del Papa.'; });   // quien no ve la pantalla también sabe que ha contado
+    seguirOTerminar(sig, alt, 'Salve');
   }
 }
 
@@ -477,7 +443,7 @@ function pintarFinFamilia(e) {
   if (r === undefined) return;
   if (r === 'enviando') { e.append(elx('p', 'ov-mute', 'Llevando tu vela a la familia…')); return; }
   if (r === 'error') {
-    e.parentNode.querySelector('h2').after(e);   // si no ha llegado, se dice lo primero: debajo de lo del Papa, con la letra grande, no se vería
+    e.parentNode.querySelector('h2').after(e);   // si no ha llegado, se dice lo primero: más abajo, con la letra grande, no se vería
     e.append(elx('p', null, orar.rosario.famFalla ? 'La capilla no responde ahora: tu vela no ha llegado todavía a la familia.' : 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
     const b = elx('button', 'ov-sec', 'Reintentar'); b.type = 'button';
     b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
