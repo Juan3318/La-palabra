@@ -56,3 +56,9 @@ Las seis personas son simulaciones: no sustituyen a probarlo con familiares.
 | Privadio | Sin nada grave: queda en el móvil y no se cuenta | Dos pruebas al construir |
 
 Queda sin resolver aquí: en «Rezo por» solo se invita a pedir, no a dar gracias (Paz), y ya es así hoy. Tormento, con meditación, echa de menos una respuesta sobre su hermana.
+
+Segunda mirada: Sesento y Experiencio no ven nada grave ni importante. Al construir, además (Experiencio y Sesento):
+
+- Parar el desplazamiento de la pantalla al cambiar de paso: si se toca un tema y «Seguir» muy deprisa, la frase sale algo cortada por arriba. Ya pasa hoy, menos.
+- La pregunta de la portada depende de cómo se rezó ese día, no de Ajustes.
+- Con la letra al máximo, que se note que el Evangelio sigue más abajo, y al final, que se puede guardar y compartir.
