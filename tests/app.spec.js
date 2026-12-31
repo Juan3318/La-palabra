@@ -1488,6 +1488,20 @@ test.describe('Orar', () => {
     await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); expect(mientras).toEqual({ movia: true, max: 0, fin: 0 });
   });
 
+  // Volver arriba no puede deshacer lo que baje otra cosa, como un lector de pantalla, ni frenar el dedo (versión 166)
+  test('al llegar a un paso se puede bajar enseguida', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26')); await abrir(page, CON_MED);
+    await page.locator('#orarHome .orar-min').nth(1).click();
+    const baja = toca => page.evaluate(async toca => {
+      const espera = ms => new Promise(r => setTimeout(r, ms)), c = document.querySelector('#ovC');
+      if (toca) llevaMov = performance.now();   // como si el paso anterior aún se moviera
+      paso(orar.pasos.indexOf('palabra')); await espera(60);
+      if (toca) document.dispatchEvent(new PointerEvent('pointerdown'));
+      c.scrollTo({ top: 120, behavior: 'instant' }); await espera(400); return c.scrollTop;
+    }, toca);
+    expect(await baja(false)).toBe(120); expect(await baja(true)).toBe(120);
+  });
+
   test('por la noche, «Cerrar el día»', async ({ page }) => {
     await abrir(page, { hoy: new Date('2026-12-06T22:00:00+01:00') });
     await expect(page.locator('#orarHome h2')).toHaveText('Cerrar el día · 2 min');

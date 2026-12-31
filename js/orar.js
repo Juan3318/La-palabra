@@ -494,12 +494,17 @@ function paso(i) {
   requestAnimationFrame(() => { const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
 }
 
-/* El paso empieza arriba. Si el anterior aún se movía, el último trozo de ese movimiento puede llegar tarde y cortar la frase:
-   durante un momento se vuelve arriba, salvo que la persona toque algo */
+/* El paso empieza arriba. Si la app aún movía el anterior (llevaMov), el último trozo de ese movimiento puede llegar tarde y cortar la frase:
+   entonces, durante un momento, se vuelve arriba, salvo que la persona toque algo. Si no se movía nada, no se toca: desharía lo que baje un lector de pantalla */
+let llevaMov = -Infinity;
+const suave = () => { if (menosMovimiento()) return 'auto'; llevaMov = performance.now(); return 'smooth'; };
 function quedarseArriba(c) {
-  const arriba = () => { if (c.scrollTop) c.scrollTo({ top: 0, behavior: 'instant' }); }, fin = new AbortController(), o = { signal: fin.signal, passive: true };
-  c.scrollTo({ top: 0, behavior: 'instant' });
-  c.addEventListener('scroll', arriba, o);
+  const arriba = () => c.scrollTo({ top: 0, behavior: 'instant' });
+  arriba(); requestAnimationFrame(arriba);
+  if (performance.now() - llevaMov > 1000) return;
+  llevaMov = -Infinity;
+  const fin = new AbortController(), o = { signal: fin.signal, passive: true };
+  c.addEventListener('scroll', () => { if (c.scrollTop) arriba(); }, o);
   ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => document.addEventListener(ev, () => fin.abort(), { ...o, capture: true }));
   setTimeout(() => fin.abort(), 300);
 }
@@ -532,7 +537,7 @@ function verLinea(c, k) {
 }
 function acercar(l) {
   const c = $('#ovC'), falta = l.getBoundingClientRect().bottom - (c.getBoundingClientRect().bottom - 30);   // 30: el velo de abajo
-  if (falta > 0) c.scrollBy({ top: falta, behavior: menosMovimiento() ? 'auto' : 'smooth' });
+  if (falta > 0) c.scrollBy({ top: falta, behavior: suave() });
 }
 
 /* Al terminar, lo que has agradecido o te alegra, con tus palabras (boceto aprobado por Juan, 27 dic 2026).
@@ -608,7 +613,7 @@ function pasoEvangelio(c, frase) {
   b.addEventListener('click', () => {
     pararVoz(); orar.evAbierto = true; b.remove();   // queda abierto si se vuelve atrás a releerlo
     const h = mostrar(); h.tabIndex = -1; h.focus({ preventScroll: true });
-    h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    h.scrollIntoView({ block: 'start', behavior: suave() });
   });
   c.append(b);
 }
@@ -663,7 +668,7 @@ function pedirPerdon(c, t, alt) {
     orar.alSeguir = null;
     misericordia.classList.remove('espera');
     $('#ovLive').textContent = misericordia.textContent;   // el lector de pantalla lo dice sin mover el foco
-    misericordia.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });   // con letra grande queda abajo
+    misericordia.scrollIntoView({ block: 'end', behavior: suave() });   // con letra grande queda abajo
   };
   silencio(c, 30, 'Díselo a Dios con tus palabras. No hace falta escribirlo.', mostrar);
   t('p', 'ov-jesus', 'Señor Jesús, Hijo de Dios, ten compasión de mí, que soy pecador.');
