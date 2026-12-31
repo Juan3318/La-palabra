@@ -1422,6 +1422,28 @@ test.describe('Orar', () => {
     await aLaPalabra(page, 1); await expect(page.locator('#ovC')).not.toContainText('No se ha podido'); await expect(enlace(page, 'Sin meditación')).toBeVisible();
   });
 
+  test('con la red lenta se empieza a orar enseguida, y tocar otra vez no la abre dos veces', async ({ page }) => {
+    let soltar; const espera = new Promise(ok => { soltar = ok; });
+    await page.route('**/data/meditaciones/**', async r => { await espera; await r.continue().catch(() => {}); });
+    await page.addInitScript(() => localStorage.setItem('pl-a-medias', JSON.stringify({ dia: '2026-12-06', orar: { iso: '2026-12-06', min: 5, p: 'meditar', seg: 60 } })));
+    await abrir(page, CON_MED); const antes = await page.evaluate(() => history.length), t0 = Date.now();
+    await page.locator('#orarHome .orar-min').nth(1).click(); await page.locator('#orarHome .orar-min').nth(1).click({ timeout: 1000 }).catch(() => {});
+    await expect(page.locator('#orar')).toBeVisible({ timeout: 4000 }); expect(Date.now() - t0).toBeLessThan(4000); expect(await page.evaluate(() => history.length)).toBe(antes + 1);
+    await page.getByRole('button', { name: 'Seguir desde ahí' }).click();              // lo dejó en «Para meditar», que hoy no llega
+    await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); await expect(page.locator('#ovC')).toContainText('No se ha podido cargar la meditación.');
+    soltar(); await expect.poll(() => page.evaluate(() => !!orar.meds['2026-12'])).toBe(true);
+    await page.click('#ovX'); await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('#home')).toBeVisible();
+  });
+
+  test('con la red lenta sirve la meditación guardada en el móvil, y una cortada se vuelve a pedir', async ({ page }) => {
+    const buena = fs.readFileSync(path.join(RAIZ, 'data/meditaciones/2026-12.json'), 'utf8'); let modo = 'cortada';
+    await page.route('**/data/meditaciones/**', r => modo === 'cortada' ? r.fulfill({ status: 200, contentType: 'application/json', body: buena.slice(0, 500) }) : modo === 'lenta' ? undefined : r.continue());
+    await abrir(page, CON_MED); await aLaPalabra(page, 1); await expect(page.locator('#ovC')).toContainText('No se ha podido cargar la meditación.');
+    await page.evaluate(async t => { cerrarOrar(); localStorage.removeItem('pl-a-medias'); await (await caches.open('prueba')).put('data/meditaciones/2026-12.json', new Response(t)); }, buena); modo = 'lenta';
+    await expect(page.locator('#orar')).toBeHidden(); await aLaPalabra(page, 1);
+    await expect(enlace(page, 'Sin meditación')).toBeVisible(); await expect(page.locator('#ovC')).not.toContainText('No se ha podido');
+  });
+
   test('por la noche, con «Sin meditación» en Ajustes, se cierra el día igual', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('pl-orar-solo', 'true')); const errores = await abrir(page, { ...CON_MED, hoy: new Date('2026-12-06T22:00:00+01:00') });
     await page.click('#orarHome .orar-go'); await page.click('#ovSig'); await expect(page.locator('.ov-preg')).toHaveText('¿Dónde has visto hoy a Dios?');

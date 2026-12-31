@@ -74,11 +74,19 @@ const pidiendo = {};   // lo que ya está en camino: quien llega después lo esp
 const cargarMeditaciones = mes => (pidiendo[mes] ||= pedirMeditaciones(mes).finally(() => { delete pidiendo[mes]; }));
 async function pedirMeditaciones(mes) {
   if (mes in orar.meds) return orar.meds[mes];
-  orar.meds[mes] = null;
-  let r = null; try { r = await fetch(`data/meditaciones/${mes}.json`); } catch {}
-  if (r && r.ok) { try { orar.meds[mes] = (await r.json()).dias || null; } catch {} return orar.meds[mes]; }
-  if (!r || r.status !== 404) delete orar.meds[mes];   // no ha llegado (sin conexión): se vuelve a pedir la próxima vez. Un 404 es que ese mes no hay
-  return null;
+  // Solo se apunta lo que se sabe: si no llega o llega cortado, se vuelve a pedir la próxima vez. Un 404 es que ese mes no hay
+  try {
+    const r = await fetch(`data/meditaciones/${mes}.json`);
+    if (r.ok) orar.meds[mes] = (await r.json()).dias || null; else if (r.status === 404) orar.meds[mes] = null;
+  } catch {}
+  return orar.meds[mes] || null;
+}
+/* Al empezar a orar no se hace esperar: si la red tarda, vale la copia guardada en el móvil; si no hay, se ora con la Palabra */
+const ESPERA_MEDITACION = 1500;
+async function meditacionesPronto(mes) {
+  await Promise.race([cargarMeditaciones(mes), new Promise(ok => setTimeout(ok, ESPERA_MEDITACION))]);
+  if (mes in orar.meds || !self.caches) return;
+  try { const c = await caches.match(`data/meditaciones/${mes}.json`, { ignoreSearch: true }), d = c && (await c.json()).dias; if (d && !(mes in orar.meds)) orar.meds[mes] = d; } catch {}
 }
 const meditacionLista = d => !!(d && d.frase && Array.isArray(d.meditacion) && d.meditacion.length);
 function meditacionDe(iso, mass) {
@@ -207,10 +215,11 @@ const SILENCIO_SOLO = { 2: 60, 5: 120, 10: 300 };
 const NOMBRE_PASO = { palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por' };
 
 /* ---------- el modo oración ---------- */
+let abriendoOrar = false;   // otro toque mientras se abre no la abre dos veces
 async function abrirOrar(min, noche = false) {
-  const day = diaVisto(); if (!day) return;
+  const day = diaVisto(); if (!day || abriendoOrar) return;
   const mass = day.masses[state.mass] || day.masses[0];
-  await cargarMeditaciones(day.date.slice(0, 7));
+  abriendoOrar = true; try { await meditacionesPronto(day.date.slice(0, 7)); } finally { abriendoOrar = false; }
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
     ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: false, solo: false, aviso: '', iso: day.date, i: 0, t0: noche ? Date.now() : 0, diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
@@ -218,7 +227,8 @@ async function abrirOrar(min, noche = false) {
   const m = noche ? null : aMedias('orar'), sigue = m && m.iso === day.date;
   const elegir = solo => { orar.solo = solo || !orar.med.ia; if (!noche) orar.pasos = pasosOrar(orar.solo); orar.evAbierto = orar.min >= 5 || orar.solo; };   // el día sin meditación se reza por el mismo camino
   elegir(soloEvangelio());
-  const k = sigue && NOMBRE_PASO[m.p] ? pasosOrar(m.solo || !orar.med.ia).indexOf(m.p) : -1;
+  const pasoDe = x => pasosOrar(m.solo || !orar.med.ia).indexOf(x);
+  const k = !sigue || !NOMBRE_PASO[m.p] ? -1 : m.p === 'meditar' && pasoDe(m.p) < 0 ? pasoDe('palabra') : pasoDe(m.p);   // si hoy no carga la meditación, se sigue en la Palabra
   const empezar = () => { if (!noche) dejarAMedias('orar'); contar(noche ? 'orar-noche' : 'orar-' + min); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
