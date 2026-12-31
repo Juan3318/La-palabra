@@ -1,6 +1,13 @@
 # El Evangelio primero, y orar sin meditación (T84, A133)
 
-Estado: **aprobado por Juan tal como está en el boceto (A140, 31 dic 2026) y construido, sin publicar.** Publicarlo necesita otro permiso. En la misma versión, la página sobre la IA dice que Juan ha leído las demás frases de «Orar» (A141).
+Estado: **aprobado por Juan tal como está en el boceto (A140, 31 dic 2026) y construido, sin publicar.** Publicarlo necesita otro permiso. En la misma versión, la página sobre la IA dice que Juan ha leído las frases que acompañan lo que se lleva en el corazón (A141).
+
+Lo que se añadió al construir, por la revisión del equipo (versión 165):
+- Al elegir en la oración se dice «Sin meditación, solo esta vez.» (o «como siempre», si coincide con Ajustes).
+- La pregunta del día se conserva en la portada si ese día se rezó alguna vez con meditación.
+- Un doble toque en «Nada en especial» no elige «Sin meditación».
+- La oración espera a la meditación segundo y medio como mucho. Después usa la copia del móvil o, si no la hay, avisa y sigue con la Palabra. Si mientras tanto se toca otra cosa, manda lo último.
+- Pendiente, leve: con la letra al máximo, que se note que al final se puede guardar y compartir.
 
 Por qué: «Magnifica humanitas» pide silencio y lectura (146), avisa de que la facilidad puede acostumbrarnos a delegar demasiado (100) y habla de saber cuándo no usar la inteligencia artificial (140). Aplicarlo a la oración es interpretación nuestra, no de la Iglesia.
 
