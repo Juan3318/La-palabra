@@ -263,6 +263,7 @@ function horaPintarFin(H, e) {
 }
 // Deshace de una vez el paso de la oración y los de La capilla.
 function horaAMiDia() {
+  sinDobleToque();
   const pasos = capNav.n + 2;
   cerrarOrar(true); capSaliendoAHoy = true;
   history.go(-pasos);

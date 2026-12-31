@@ -1261,8 +1261,15 @@ test.describe('Orar', () => {
     expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#usoIA').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(v => v.id)).toEqual([]);
     expect(await pagina.evaluate(d => d.scrollWidth - d.clientWidth)).toBe(0);
     const y = await page.evaluate(() => document.querySelector('#ovC').scrollTop);
-    await page.click('#usoIAVolver'); await meditar(); expect(await page.evaluate(() => document.querySelector('#ovC').scrollTop)).toBe(y);
-    await linea.click(); await page.click('#usoIAX'); await meditar();
+    await page.click('#usoIAVolver'); await meditar(); await page.waitForTimeout(650); expect(await page.evaluate(() => document.querySelector('#ovC').scrollTop)).toBe(y);
+    // Un toque doble al volver no sale de la oración ni pasa de pantalla (Versiono)
+    for (const [s, k] of [['#usoIAX', 0.5], ['#usoIAVolver', 0.9]]) {
+      await linea.click(); await page.locator(s).scrollIntoViewIfNeeded(); const b = await page.locator(s).boundingBox(), x = b.x + b.width * k, y = b.y + b.height / 2;
+      await page.mouse.click(x, y); await page.waitForTimeout(120); await page.mouse.click(x, y); await page.waitForTimeout(700);
+      await expect(pagina).toBeHidden(); await expect(page.locator('#orar')).toBeVisible(); await expect(page.locator('#ovPaso')).toHaveText('Para meditar');
+    }
+    await linea.click(); await page.evaluate(() => { document.querySelector('#usoIA').scrollTop = 600; }); await expect(page.locator('#usoIAX')).toBeInViewport({ ratio: 1 });   // la flecha, siempre a la vista
+    await page.click('#usoIAX'); await meditar(); await page.waitForTimeout(650);
     await linea.click(); await expect(pagina).toBeVisible(); await page.goBack(); await meditar();   // «atrás» cierra solo la página
     await linea.click(); await expect(pagina).toBeVisible(); await page.keyboard.press('Escape'); await meditar();
     await page.click('#ovSig'); await expect(page.locator('#ovPaso')).not.toHaveText('Para meditar');   // y se puede seguir
@@ -1274,7 +1281,7 @@ test.describe('Orar', () => {
     for (const volver of [() => page.click('#usoIAX'), () => page.goBack()]) {
       await page.click('#verUsoIA'); await expect(page.locator('#usoIA')).toBeVisible();
       await expect(page.locator('#usoIA a')).toHaveAttribute('href', /^https:\/\/www\.vatican\.va\/.*magnifica-humanitas/);
-      await volver(); await expect(page.locator('#usoIA')).toBeHidden(); await expect(page.locator('#perfil')).toBeVisible(); await expect(page.locator('#verUsoIA')).toBeFocused();
+      await volver(); await expect(page.locator('#usoIA')).toBeHidden(); await expect(page.locator('#perfil')).toBeVisible(); await expect(page.locator('#verUsoIA')).toBeFocused(); await page.waitForTimeout(650);
     }
   });
 

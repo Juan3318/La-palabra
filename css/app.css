@@ -514,7 +514,7 @@ body.orando .bar{display:none}
 .ov-oir{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:24px;padding:0 18px;border:1px solid rgba(241,226,201,.35);border-radius:23px;background:none;color:#f1e2c9;font:600 14px Inter,sans-serif;cursor:pointer}
 .ov-oir svg{width:14px;height:14px}.ov-oir.on{background:#f1e2c9;color:#1b1511}
 .ov-med{font:400 calc(var(--fs) + 2px)/1.6 Fraunces,Georgia,serif;color:#efdfc4;margin:0 0 18px}
-.ov-ia{display:block;width:100%;min-height:44px;padding:10px 0;border:0;background:none;text-align:left;font:400 14px/1.45 Inter,sans-serif;color:#b39c80;margin:10px 0 0;cursor:pointer}.ov-ia span{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.ov-ia{display:block;width:100%;min-height:44px;padding:10px 0;border:0;background:none;text-align:left;font:400 15px/1.45 Inter,sans-serif;color:#b39c80;margin:10px 0 0;cursor:pointer}.ov-ia span{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .ov-sil{display:flex;align-items:center;gap:12px;margin-top:18px;font:400 15px/1.4 Inter,sans-serif;color:#b8a387}
 .ov-aro{flex:none;width:28px;height:28px;border-radius:50%;background:conic-gradient(#e8a07a calc(var(--f,0) * 360deg),rgba(241,226,201,.15) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
 .ov-sil.fin .ov-aro{background:#e8a07a;transition:background .6s}
@@ -949,7 +949,7 @@ body.en-capilla{background:var(--cap)}
 .priv h3{font:600 17px Inter,sans-serif;margin:18px 0 4px}
 .priv p{margin:0 0 8px;line-height:1.5}
 /* «Cómo usamos la inteligencia artificial» (T84) */
-.uso-ia{max-width:680px;margin:0 auto}.uso-ia .pa-head{margin-bottom:12px}
+.uso-ia{max-width:680px;margin:0 auto}.uso-ia .pa-head{position:sticky;top:0;z-index:1;padding-bottom:8px;margin-bottom:4px;background:var(--bg)}   /* la flecha de volver, siempre a la vista */
 .uso-ia-cita{margin:20px 0!important;padding-left:14px;border-left:3px solid var(--rub);font:400 18px/1.45 Fraunces,Georgia,serif}
 .uso-ia-enlace{display:inline-block;padding:11px 0;font-weight:600;color:var(--rub);text-underline-offset:3px}
 .uso-ia .btn{width:100%;margin-top:12px}

@@ -700,7 +700,15 @@ function abrirUsoIA() {
   d.showModal(); d.scrollTop = 0;
 }
 $('#verUsoIA').addEventListener('click', abrirUsoIA);
-['#usoIAX', '#usoIAVolver'].forEach(s => $(s).addEventListener('click', () => $('#usoIA').close()));
+['#usoIAX', '#usoIAVolver'].forEach(s => $(s).addEventListener('click', () => { sinDobleToque(); $('#usoIA').close(); }));
+
+/* Al cerrar una pantalla, lo que había debajo queda justo bajo el dedo: durante un momento no se atienden más toques,
+   para que uno doble no pulse la × de la oración, «Seguir» o la barra de abajo. El teclado (detail 0) no se frena. */
+function sinDobleToque() {
+  const freno = e => { if (e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  addEventListener('click', freno, true);
+  setTimeout(() => removeEventListener('click', freno, true), 600);
+}
 
 function pararVoz() {
   document.querySelectorAll('.ov-oir.on').forEach(b => { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; });

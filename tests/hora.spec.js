@@ -235,5 +235,7 @@ test('a una hora: terminar en las letanías lleva a la despedida, con la señal 
   await page.mouse.click(x, y); await page.waitForTimeout(150); await page.mouse.click(x, y); await page.waitForTimeout(800);
   await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('.rs-fin')).toContainText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
   await expect(page.getByRole('button', { name: 'Volver a mi día, en paz' })).toBeInViewport({ ratio: 1 });   // sin bajar, con la letra al máximo
-  await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click(); await expect(page.locator('#orar')).toBeHidden();
+  const v = await page.getByRole('button', { name: 'Volver a mi día, en paz' }).boundingBox(), vx = v.x + v.width / 2, vy = v.y + v.height / 2;
+  await page.mouse.click(vx, vy); await page.waitForTimeout(150); await page.mouse.click(vx, vy); await page.waitForTimeout(900);   // tampoco al salir: debajo está «Compartir»
+  await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('dialog[open]')).toHaveCount(0); await expect(page.locator('#home')).toBeVisible();
 });
