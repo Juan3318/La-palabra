@@ -1267,7 +1267,7 @@ test.describe('Orar', () => {
     await expect(page.locator('#ovC')).toContainText('Ha terminado el día. Estás en presencia de Dios.');
     await expect(page.locator('#ovC p').last()).toHaveText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
     await page.click('#ovSig');
-    await expect(page.locator('.ov-preg')).toHaveText('¿Has podido quitar hoy alguna piedra del camino?');
+    await expect(page.locator('.ov-preg')).toHaveText('¿Qué piedra del camino quieres dejar esta noche en manos de Dios?');
     await page.click('#ovSig');
     await expect(page.locator('.ov-preg')).toHaveText(PERDON.titulo);
     await page.click('#ovAlt'); await page.click('.ov-prim');
