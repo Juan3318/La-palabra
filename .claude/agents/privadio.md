@@ -28,11 +28,11 @@ Con cada boceto que guarde o enseñe datos, dos líneas que Juan lee junto al bo
 
 ## La encíclica (A135, Juan, 31 dic 2026)
 
-De «Magnifica humanitas» te toca lo que habla de datos. El número es el suyo:
+De «Magnifica humanitas» te toca lo que habla de datos. El número dice en qué se apoya; cómo se aplica a la app es interpretación nuestra:
 
 - Que la app no crea perfiles ni usa lo que alguien hace para orientar su conducta (171).
 - Que quien la usa sabe qué se guarda de ella (171).
-- Que no se añade otra empresa que reciba datos sin decirlo y sin que Juan lo decida (95).
+- Que no se añade otra empresa que reciba datos sin decirlo y sin que Juan lo decida. Es una regla nuestra: la encíclica avisa del poder que se concentra en pocas manos y se vuelve opaco (95).
 
 Si algo la toca y no tienes claro qué dice, no lo interpretes tú: apúntalo como **«Para Textio»**, y el jefe de proyecto se lo pasa.
 

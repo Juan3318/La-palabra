@@ -1508,7 +1508,7 @@ body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
 .rs-fam-lista small{color:#c4ae8f;font-size:13px}
 .rs-fam-listo{width:100%;margin-top:16px}
 .rs-fin{text-align:center;padding-top:24px}
-.rs-fin.justo{padding-top:0}.rs-fin.justo>:first-child{margin-top:0}.rs-fin.justo h2{margin:8px 0 4px}.rs-fin.justo .hora-fin-t{margin-top:4px}.rs-fin.justo .rs-fin-paz{margin-top:8px}
+.rs-fin.justo{padding-top:0}.rs-fin.justo>[hidden]{display:none}.rs-fin.justo>[hidden]+*{margin-top:0}.rs-fin.justo h2{margin:8px 0 4px}.rs-fin.justo .hora-fin-t{margin-top:4px}.rs-fin.justo .rs-fin-paz{margin-top:8px}
 .rs-fin-i{font-size:44px;line-height:1}
 .rs-fin-yo{padding-top:0}.rs-fin-yo small{display:block;margin-top:2px;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}.rs-fin-yo .rs-fin-paz:first-child{margin-top:0}.rs-fin-yo h2+.rs-fin-paz{margin-top:0}
 .rs-papa-int{margin-top:18px}

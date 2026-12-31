@@ -38,7 +38,7 @@ Lo dijo Juan el 29 de diciembre de 2026, y lo aclaró en la A93: que se sientan 
 
 ## La encíclica (A135, Juan, 31 dic 2026)
 
-De «Magnifica humanitas» te toca cómo trata la app a quien la usa. El número es el suyo:
+De «Magnifica humanitas» te toca cómo trata la app a quien la usa. El número dice en qué se apoya; cómo se aplica a la app es interpretación nuestra:
 
 - Que nada está hecho para captar el tiempo o aprovechar la fragilidad de nadie (170).
 - Que hay silencio y ritmo para leer, sin prisa (146).

@@ -32,6 +32,7 @@ const auditar = async (page, donde) => {
     .violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(', ')}`)), donde).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), donde + ': nada se sale por los lados').toBeLessThanOrEqual(0);
 };
+const foto = (page, n) => process.env.FOTOS ? page.screenshot({ path: `${process.env.FOTOS}/${n}.png` }) : null;
 const cap = page => page.locator('#capilla');
 
 for (const esquema of ['light', 'dark']) test(`antes de la hora: quién se une, sin decir quién falta (${esquema})`, async ({ page }) => {
@@ -235,6 +236,11 @@ test('a una hora: terminar en las letanías lleva a la despedida, con la señal 
   await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('.rs-fin')).toContainText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
   await expect(page.getByRole('button', { name: 'Volver a mi día, en paz' })).toBeInViewport({ ratio: 1 });   // sin bajar, con la letra al máximo
   expect(await page.locator('#ovC').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);   // «Quédate en paz» tampoco queda escondido (Experiencio)
+  const dibujo = page.locator('.rs-fin .ros-cruz'); await expect(dibujo).toBeHidden();
+  for (let k = 0; k < 4; k++) await page.click('#ovFsDown');
+  await expect(dibujo).toBeVisible();   // con la letra pequeña cabe todo
+  while (await page.locator('#ovFsUp').isEnabled() && await page.locator('#fsUp').isEnabled()) await page.click('#ovFsUp');
+  await expect(dibujo).toBeHidden(); expect(await page.locator('#ovC').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(0);
   const v = await page.getByRole('button', { name: 'Volver a mi día, en paz' }).boundingBox(), vx = v.x + v.width / 2, vy = v.y + v.height / 2;
   await page.mouse.click(vx, vy); await page.waitForTimeout(150); await page.mouse.click(vx, vy); await page.waitForTimeout(900);   // tampoco al salir: debajo está «Compartir»
   await expect(page.locator('#orar')).toBeHidden(); await expect(page.locator('dialog[open]')).toHaveCount(0); await expect(page.locator('#home')).toBeVisible();
