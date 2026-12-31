@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=163">
+<link rel="stylesheet" href="css/app.css?v=164">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -220,7 +220,27 @@
     <button class="btn link mas-discreto" id="salirTodos" hidden>Cerrar La capilla en todos mis móviles</button>
     <button class="btn link mas-discreto mas-baja" id="darmeDeBaja" hidden>Darme de baja y borrar lo mío</button>
   </div>
+  <section class="cap-mas" aria-labelledby="sobreAppT">
+    <h3 id="sobreAppT" class="aj-sec">Sobre la app</h3>
+    <div class="aj-caja">
+    <button class="fila-guard" id="verUsoIA"><span><b>Cómo usamos la inteligencia artificial</b><small>Qué textos ayuda a preparar y quién los lee</small></span><span aria-hidden="true">›</span></button>
+    </div>
+  </section>
   <p class="note perfil-version" id="perfilVersion"></p>
+</div></dialog>
+<!-- Cómo usamos la inteligencia artificial (T84, A131). Se abre desde «Mi perfil» y desde la línea del final de la meditación. -->
+<dialog class="sheet pantalla" id="usoIA" aria-labelledby="usoIAT"><div class="sh-in priv uso-ia">
+  <div class="pa-head"><button class="pa-atras" id="usoIAX" aria-label="Volver">‹</button><h2 id="usoIAT" tabindex="-1" autofocus>Cómo usamos la inteligencia artificial</h2></div>
+  <p>Las meditaciones, las vidas de los santos, algunas frases de las novenas y del Rosario, y los dibujos de los misterios se han hecho con ayuda de inteligencia artificial.</p>
+  <p>Las lecturas de la misa, no: son las que publica la Archidiócesis de Madrid.</p>
+  <h3>Quién lo lee antes</h3><p>Juan, que hace esta app para su familia y sus grupos de fe, lee las meditaciones y las vidas de los santos antes de publicarlas. También ha leído las peticiones que la app propone en el Rosario, y ha aprobado sus dibujos y las novenas.</p>
+  <h3>Tu oración no va a ninguna inteligencia artificial</h3><p>Ni lo que apuntas al orar ni lo que pides en La capilla.</p>
+  <h3>Aquí rezan personas</h3><p>No hablas con una máquina. En La capilla, quien pide y quien reza son personas.</p>
+  <p class="uso-ia-cita">Los textos hechos con inteligencia artificial son solo una ayuda. Una máquina no reza ni ha sufrido. Lo importante es el Evangelio, tu oración y las personas que tienes cerca.</p>
+  <h3>Lo que dice el Papa</h3><p>León XIV ha escrito sobre la inteligencia artificial en la encíclica «Magnifica humanitas». Pide que siempre quede claro quién responde de lo que se hace con ella, y recuerda que la técnica puede ayudarnos a cuidar unos de otros. Así intentamos usarla.</p>
+  <p class="note">Es nuestra manera de entender la encíclica, no una aprobación de la Iglesia.</p>
+  <p><a class="uso-ia-enlace" href="https://www.vatican.va/content/leo-xiv/es/encyclicals/documents/20260515-magnifica-humanitas.html" target="_blank" rel="noopener">Leer la encíclica en la web del Vaticano <span aria-hidden="true">›</span></a></p>
+  <button class="btn" id="usoIAVolver">Volver</button>
 </div></dialog>
 <!-- La capilla: administración, ficha y «Dar paso». Solo se crean si La capilla está activa (js/capilla.js). -->
 <template id="capPlantillas">
@@ -426,49 +446,49 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=163"></script>
-<script defer src="js/base.js?v=163"></script>
-<script defer src="js/uso.js?v=163"></script>
-<script defer src="js/datos.js?v=163"></script>
-<script defer src="js/pantalla.js?v=163"></script>
-<script defer src="js/camino.js?v=163"></script>
-<script defer src="js/fiestas.js?v=163"></script>
-<script defer src="js/novenas-fechas.js?v=163"></script>
-<script defer src="js/voz.js?v=163"></script>
-<script defer src="js/meses.js?v=163"></script>
-<script defer src="js/ilustraciones.js?v=163"></script>
-<script defer src="js/tarjetas-imagen.js?v=163"></script>
-<script defer src="js/compartir.js?v=163"></script>
-<script defer src="js/santoral.js?v=163"></script>
-<script defer src="js/recuerdos.js?v=163"></script>
-<script defer src="js/eventos.js?v=163"></script>
-<script defer src="js/biblia.js?v=163"></script>
-<script defer src="js/tarjetas-lectura.js?v=163"></script>
-<script defer src="js/orar.js?v=163"></script>
-<script defer src="js/intenciones.js?v=163"></script>
-<script defer src="js/intenciones-ui.js?v=163"></script>
-<script defer src="js/intenciones-papa.js?v=163"></script>
-<script defer src="js/rosario.js?v=163"></script>
-<script defer src="js/novenas.js?v=163"></script>
-<script defer src="js/copia.js?v=163"></script>
-<script defer src="js/hoja-compartir.js?v=163"></script>
-<script defer src="js/mas.js?v=163"></script>
-<script defer src="js/eventos-ui.js?v=163"></script>
-<script defer src="js/santos.js?v=163"></script>
-<script defer src="js/santos-ui.js?v=163"></script>
-<script defer src="js/guardadas.js?v=163"></script>
-<script defer src="js/capilla.js?v=163"></script>
-<script defer src="js/capilla-peticiones.js?v=163"></script>
-<script defer src="js/capilla-novedades.js?v=163"></script>
-<script defer src="js/capilla-reposo.js?v=163"></script>
-<script defer src="js/capilla-compartir.js?v=163"></script>
-<script defer src="js/capilla-panel.js?v=163"></script>
-<script defer src="js/capilla-avisos.js?v=163"></script>
-<script defer src="js/capilla-entrada.js?v=163"></script>
-<script defer src="js/capilla-rosario.js?v=163"></script>
-<script defer src="js/capilla-hora.js?v=163"></script>
-<script defer src="js/capilla-novenas.js?v=163"></script>
-<script defer src="js/a-solas.js?v=163"></script>
-<script defer src="js/app.js?v=163"></script>
+<script defer src="js/lector-pdf.js?v=164"></script>
+<script defer src="js/base.js?v=164"></script>
+<script defer src="js/uso.js?v=164"></script>
+<script defer src="js/datos.js?v=164"></script>
+<script defer src="js/pantalla.js?v=164"></script>
+<script defer src="js/camino.js?v=164"></script>
+<script defer src="js/fiestas.js?v=164"></script>
+<script defer src="js/novenas-fechas.js?v=164"></script>
+<script defer src="js/voz.js?v=164"></script>
+<script defer src="js/meses.js?v=164"></script>
+<script defer src="js/ilustraciones.js?v=164"></script>
+<script defer src="js/tarjetas-imagen.js?v=164"></script>
+<script defer src="js/compartir.js?v=164"></script>
+<script defer src="js/santoral.js?v=164"></script>
+<script defer src="js/recuerdos.js?v=164"></script>
+<script defer src="js/eventos.js?v=164"></script>
+<script defer src="js/biblia.js?v=164"></script>
+<script defer src="js/tarjetas-lectura.js?v=164"></script>
+<script defer src="js/orar.js?v=164"></script>
+<script defer src="js/intenciones.js?v=164"></script>
+<script defer src="js/intenciones-ui.js?v=164"></script>
+<script defer src="js/intenciones-papa.js?v=164"></script>
+<script defer src="js/rosario.js?v=164"></script>
+<script defer src="js/novenas.js?v=164"></script>
+<script defer src="js/copia.js?v=164"></script>
+<script defer src="js/hoja-compartir.js?v=164"></script>
+<script defer src="js/mas.js?v=164"></script>
+<script defer src="js/eventos-ui.js?v=164"></script>
+<script defer src="js/santos.js?v=164"></script>
+<script defer src="js/santos-ui.js?v=164"></script>
+<script defer src="js/guardadas.js?v=164"></script>
+<script defer src="js/capilla.js?v=164"></script>
+<script defer src="js/capilla-peticiones.js?v=164"></script>
+<script defer src="js/capilla-novedades.js?v=164"></script>
+<script defer src="js/capilla-reposo.js?v=164"></script>
+<script defer src="js/capilla-compartir.js?v=164"></script>
+<script defer src="js/capilla-panel.js?v=164"></script>
+<script defer src="js/capilla-avisos.js?v=164"></script>
+<script defer src="js/capilla-entrada.js?v=164"></script>
+<script defer src="js/capilla-rosario.js?v=164"></script>
+<script defer src="js/capilla-hora.js?v=164"></script>
+<script defer src="js/capilla-novenas.js?v=164"></script>
+<script defer src="js/a-solas.js?v=164"></script>
+<script defer src="js/app.js?v=164"></script>
 </body>
 </html>

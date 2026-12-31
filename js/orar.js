@@ -383,7 +383,10 @@ function paso(i) {
       const nom = (TODO_ORAR.find(x => x[0] === k) || [])[1]; const txt = temas[k] || TEMA_GENERICO[k]; if (!nom || !txt) return;
       const dt = guardado('pl-orar-detalle', {})[k]; const f = t('div', 'ov-tema'); f.append(elx('h3', 'k', 'Lo que llevas · ' + nom), ...(dt ? [elx('p', 'ov-tema-det', dt)] : []), elx('p', null, txt));
     });
-    if (med.ia) t('p', 'ov-ia', 'Preparado con ayuda de IA a partir del Evangelio del día.');
+    if (med.ia) {   // una sola línea, al final, que abre la página que lo explica (A131)
+      const b = t('button', 'ov-ia', 'Hecho con ayuda de inteligencia artificial. '); b.type = 'button';
+      b.append(elx('span', null, 'Saber más')); b.addEventListener('click', abrirUsoIA);
+    }
     sig.textContent = 'Seguir';
   } else if (p === 'hoy') {
     pantallaSilencio(c, med.pregunta, SILENCIO[orar.min] || 60);
@@ -688,6 +691,25 @@ function botonOir(c, leer) {
   });
   c.append(b);
 }
+/* «Cómo usamos la inteligencia artificial»: se abre encima de la oración sin tocar el paso, así que al volver
+   todo sigue igual (la vela, lo escrito y por dónde se iba leyendo), y el foco vuelve solo a donde estaba. */
+function abrirUsoIA() {
+  const d = $('#usoIA'); if (d.open) return;
+  pararVoz();
+  d.inert = false;   // mientras se ora, todo lo demás de la página está inerte: esta hoja no puede estarlo
+  d.showModal(); d.scrollTop = 0;
+}
+$('#verUsoIA').addEventListener('click', abrirUsoIA);
+['#usoIAX', '#usoIAVolver'].forEach(s => $(s).addEventListener('click', () => { sinDobleToque(); $('#usoIA').close(); }));
+
+/* Al cerrar una pantalla, lo que había debajo queda justo bajo el dedo: durante un momento no se atienden más toques,
+   para que uno doble no pulse la × de la oración, «Seguir» o la barra de abajo. El teclado (detail 0) no se frena. */
+function sinDobleToque() {
+  const freno = e => { if (e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } };
+  addEventListener('click', freno, true);
+  setTimeout(() => removeEventListener('click', freno, true), 600);
+}
+
 function pararVoz() {
   document.querySelectorAll('.ov-oir.on').forEach(b => { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; });
   try { if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) hush(); } catch {}
@@ -702,4 +724,4 @@ $('#ovFsUp').addEventListener('click', () => $('#fsUp').click());
 $('#ovFin').addEventListener('click', () => { $('#ovFin').hidden = true; orar.finCerrado = true;   // cerrado, no vuelve a salir en esta oración, tampoco al seguirla después (T86)
   const m = aMedias('orar'); if (m) dejarAMedias('orar', { ...m, fin: true });
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden && !$('#orarCompartir')) cerrarOrar(); });   // con la hoja abierta, Escape cierra solo la hoja
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#orar').hidden && !$('#orarCompartir') && !$('#usoIA').open) cerrarOrar(); });   // con la hoja abierta, Escape cierra solo la hoja

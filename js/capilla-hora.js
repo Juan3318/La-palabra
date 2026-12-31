@@ -198,7 +198,7 @@ async function horaLatido(H, fin = false) {
   else if ([401, 404, 409].includes(r.estado)) { clearInterval(H.reloj); H.sinSaber = true; }   // se ha cerrado: se sigue rezando igual
   if (!orar.rosario || orar.rosario.hora !== H) return;
   const c = $('#ovC .hora-con'); if (c) horaPintarCon(H, c);
-  const f = $('#horaFin'); if (f) horaPintarFin(H, f);
+  const f = $('#horaFin'); if (f) { horaPintarFin(H, f); horaCaber(); }
 }
 document.addEventListener('visibilitychange', () => {
   const H = orar.rosario && orar.rosario.hora;
@@ -250,11 +250,19 @@ function horaFin(t, sig) {
   if (!orar.rosario.cruz) f.append(elx('p', 'rs-fin-paz', SENAL_CRUZ));   // quien termina en las letanías también cierra con la señal de la cruz
   const que = elx('div'); que.id = 'horaFin'; f.append(que); horaPintarFin(H, que);
   f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
-  const bs = t('div', 'ov-btns'), a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.type = 'button';
-  a.addEventListener('click', horaAMiDia); bs.append(a); esperarToque(a);   // cae donde estaba «Terminar»: un toque doble se saltaría la despedida
-  sig.hidden = true;
+  // Abajo y siempre a la vista, también con la letra al máximo (T129). Cae donde estaba «Terminar»: botonFijo espera, por si es un toque doble
+  botonFijo(sig, 'Volver a mi día, en paz', horaAMiDia);
+  horaCaber();
   horaLatido(H, true);
 }
+// Si la despedida no cabe, sobran el dibujo y los huecos, no «Quédate en paz». Se mide otra vez si cambia el texto o la letra.
+function horaCaber() {
+  const e = $('#horaFin'), f = e && e.closest('.rs-fin'); if (!f) return;
+  const dibujo = f.firstElementChild, caja = f.parentElement;
+  dibujo.hidden = false; f.classList.remove('justo');
+  if (caja.scrollHeight > caja.clientHeight) { dibujo.hidden = true; f.classList.add('justo'); }
+}
+['#fsUp', '#fsDown'].forEach(s => $(s).addEventListener('click', horaCaber));
 // Solo se dice que ha rezado con otros si es verdad: si alguien estaba rezando mientras él rezaba.
 function horaPintarFin(H, e) {
   const l = H.v.intenciones, por = l.length > 1 ? 'por vuestras intenciones' : H.v.mio ? 'por lo que pides' : `por lo que pide ${H.v.autor || 'alguien de la familia'}`;
@@ -264,6 +272,7 @@ function horaPintarFin(H, e) {
 }
 // Deshace de una vez el paso de la oración y los de La capilla.
 function horaAMiDia() {
+  sinDobleToque();
   const pasos = capNav.n + 2;
   cerrarOrar(true); capSaliendoAHoy = true;
   history.go(-pasos);

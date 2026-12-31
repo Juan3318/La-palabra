@@ -70,18 +70,19 @@ Sus instrucciones están en `.claude/agents/`. Si no pasa nada de esto, no se ll
 | Un cambio pequeño que la familia nota y que no viene de Experiencio | Miran el boceto **antes** de construir Sesento, una o dos personas afectadas y después Experiencio (A117, 30 dic 2026) |
 | Un cambio grande que la familia nota y que no viene de Experiencio. Si hay duda, es grande | Las seis personas y después Experiencio, también antes de construir |
 | Un boceto que guarda o enseña datos | También Privadio, antes de construir: qué se guarda, quién lo ve y cuándo se borra (T101) |
-| Una versión está terminada | Versiono, siempre. Si después se arregla algo, vuelve a mirar ese arreglo **antes** de pedir permiso a Juan (T96) |
+| Una versión está terminada | Versiono y Textio, siempre. Textio la mira con la encíclica (A138): en corto si no toca nada de ella, y a fondo si cambia el uso de la IA, la forma de orar, los datos o el trato a las personas. Si después se arregla algo, vuelve a mirar ese arreglo **antes** de pedir permiso a Juan (T96) |
 | La versión cambia qué se guarda o quién ve algo | También Privadio |
 | La versión cambia la entrada, los permisos o el servidor | También Segurio |
 | La versión cambia una pantalla o un aviso | Las personas afectadas y después Experiencio |
 | Hay textos nuevos que se rezan | Textio, antes que Juan |
+| Un boceto cambia el uso de la IA o la forma de orar | También Textio, con la encíclica (A135). El responsable es Juan |
 | Se ha publicado una versión, y cada lunes | Documentio |
 | Cada lunes, para la reunión con Juan | Se lee la tabla de riesgos de Segurio: los altos que siguen abiertos y qué falta (T100). No hace falta llamarlo |
-| Se cierra una fase | Las seis personas y después Experiencio, con `revisar-app` |
+| Se cierra una fase | Las seis personas y después Experiencio, con `revisar-app`. Textio repasa la encíclica (A135) |
 | El primer lunes de mes | Segurio y Privadio |
 | Vigilio avisa de un fallo | A nadie: se busca la causa y se prepara el arreglo |
 
-Un fallo urgente no espera al boceto ni a las personas: lo miran después. Las pruebas y Versiono no se saltan nunca.
+Un fallo urgente no espera al boceto ni a las personas: lo miran después. Las pruebas y Versiono no se saltan nunca; la encíclica, en ese caso, se mira justo después.
 
 **Las seis personas miran los bocetos con el modelo más barato** (A119, 30 dic 2026): al llamarlas para un boceto se pone `model: "sonnet"`. Cuando recorren la app (una versión terminada, el cierre de una fase, las noches de Experiencio) siguen con el modelo de siempre. Experiencio, Versiono, Segurio, Privadio, Textio y Documentio no cambian.
 
@@ -115,7 +116,7 @@ Todo lo que entra en `main` se publica solo y llega a toda la familia. Como pued
 
 1. **Nunca se sube nada directamente a `main`**, ni siquiera un arreglo pequeño. Cada tarea va en su rama y entra por pull request. **Única excepción**: la tarea programada de cada mes sube y publica sola el PDF de las lecturas, con sus pruebas pasadas y respetando la regla 3. **Las meditaciones no** (Juan, 28 dic 2026): la IA las prepara, y no se publican hasta que Juan las lee y las aprueba en el panel. El día que no tenga una aprobada sale el texto fijo.
 2. **Juan decide cuándo se publica**: Claude no fusiona una pull request sin que Juan lo pida para esa en concreto.
-   **Antes de decidir, Juan ve la revisión del equipo en el panel** (29 dic 2026), de forma muy visual: quién la ha mirado y qué dice, qué ha encontrado, qué se ha arreglado y qué queda, capturas, las ocho preguntas y las pruebas. Siempre la miran Versiono y las pruebas; Experiencio, si cambia lo que se ve; Privadio, si se guardan o enseñan datos; Segurio, si cambian la entrada, los permisos o el servidor; Textio, si hay textos que se rezan. De quien no la mira se dice por qué. Va en `publicacion.revision` de `datos.json`; sin revisión terminada, el panel no ofrece publicar.
+   **Antes de decidir, Juan ve la revisión del equipo en el panel** (29 dic 2026), de forma muy visual: quién la ha mirado y qué dice, qué ha encontrado, qué se ha arreglado y qué queda, capturas, las ocho preguntas y las pruebas. Siempre la miran Versiono, Textio con la encíclica (A138, 31 dic 2026) y las pruebas; Experiencio, si cambia lo que se ve; Privadio, si se guardan o enseñan datos; Segurio, si cambian la entrada, los permisos o el servidor; Textio, además, lee los textos que se rezan. De quien no la mira se dice por qué. Va en `publicacion.revision` de `datos.json`; sin revisión terminada, el panel no ofrece publicar.
 3. **Una publicación cada vez**: antes de fusionar, comprobar que «Probar y publicar» no está en marcha ni en cola. Si lo está, esperar a que termine: GitHub guarda un solo turno de espera, y otra subida cancela la que aguarda.
 4. **El número de versión se pone al final**: justo antes de fusionar, traer `main` a la rama, ejecutar `scripts/nueva-version.py` y repetir las pruebas. Si `main` se mueve después, se repite este paso.
 5. **Al resolver un conflicto se conservan las dos partes.** Si dos decisiones de Juan se contradicen, se le pregunta.

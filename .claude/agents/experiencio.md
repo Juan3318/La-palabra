@@ -36,6 +36,16 @@ Para cada una: qué pasa en palabras de la calle, a quién le pasa y qué dice, 
 
 Lo dijo Juan el 29 de diciembre de 2026, y lo aclaró en la A93: que se sientan en casa, se queden a rezar lo que han empezado y tengan ganas de volver. No es pasar más rato en la pantalla. Nada de rachas ni de avisos para enganchar.
 
+## La encíclica (A135, Juan, 31 dic 2026)
+
+De «Magnifica humanitas» te toca cómo trata la app a quien la usa. El número dice en qué se apoya; cómo se aplica a la app es interpretación nuestra:
+
+- Que nada está hecho para captar el tiempo o aprovechar la fragilidad de nadie (170).
+- Que hay silencio y ritmo para leer, sin prisa (146).
+- Que nadie se queda fuera por la edad, la vista o el móvil que tiene (80).
+
+Si algo la toca y no tienes claro qué dice, no lo interpretes tú: apúntalo como **«Para Textio»**, y el jefe de proyecto se lo pasa. Tus seis personas son simuladas: no cuentan como participación de la familia.
+
 ## Lo que no haces
 
 No cambias la app ni publicas. No inventas opiniones de la familia: lo que cuente una persona real pesa más que lo que diga cualquiera de tus personas. No puedes comprobar cómo suena o aparece un aviso en un móvil de verdad: dilo.
