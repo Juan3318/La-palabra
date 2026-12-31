@@ -22,7 +22,7 @@ const ESTADO_ROSARIO = { alegria: 'alegría', cansancio: 'cansancio', tristeza: 
 const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
 // La pregunta que va encima de cada recuadro. No va dentro: en gris parecía que ya estaba relleno (Juan, 27 dic 2026)
 const PREGUNTA_ORAR = {
-  trabajo: '¿Qué tienes hoy?', estudios: '¿Qué tienes hoy?', salud: '¿Por quién pides?', familia: '¿Por quién pides?', amigos: '¿Por quién pides?',
+  trabajo: '¿Qué tienes hoy?', estudios: '¿Qué tienes hoy?', salud: '¿Por quién pides? También puedes ser tú.', familia: '¿Por quién pides?', amigos: '¿Por quién pides?',
   decision: '¿Qué te toca decidir?', preocupa: '¿Qué te preocupa?', gracias: '¿Por qué das gracias?', duelo: '¿A quién recuerdas?',
   alegria: '¿Qué te alegra hoy?', cansancio: '¿Qué te cansa?', tristeza: '¿Qué te entristece?', soledad: '¿A quién echas de menos?',
 };

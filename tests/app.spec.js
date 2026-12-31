@@ -1178,6 +1178,18 @@ test.describe('Estilo y accesibilidad', () => {
 test.describe('Orar', () => {
   const DOMINGO = new Date('2026-12-06T10:00:00+01:00');
 
+  // Quien está enfermo creía que solo podía pedir por otro (Tormento; A143, Juan, 31 dic 2026)
+  test('al elegir «Salud» se dice que también puedes pedir por ti', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await page.locator('#orarHome .orar-min').nth(0).click();
+    await page.click('#ovSig');
+    await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
+    await expect(page.locator('.ov-pregunta')).toHaveText('¿Por quién pides? También puedes ser tú.');
+    await expect(page.getByLabel('Salud')).toHaveAccessibleDescription('¿Por quién pides? También puedes ser tú.');
+    await page.locator('.ov-chips button', { hasText: 'Familia' }).click();
+    await expect(page.locator('.ov-pregunta').last()).toHaveText('¿Por quién pides?');   // las demás no cambian
+  });
+
   test('recorrido completo: tiempo, lo que llevas, meditación, rezo por y tu palabra de hoy', async ({ page }) => {
     const errores = await abrir(page, { hoy: DOMINGO });
     await expect(page.locator('#orarHome .orar-min')).toHaveCount(3);
