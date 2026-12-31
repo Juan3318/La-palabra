@@ -234,5 +234,6 @@ test('a una hora: terminar en las letanías lleva a la despedida, con la señal 
   const b = await page.locator('#ovAlt').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.click(x, y); await page.waitForTimeout(150); await page.mouse.click(x, y); await page.waitForTimeout(800);
   await expect(page.locator('.rs-fin')).toBeVisible(); await expect(page.locator('.rs-fin')).toContainText('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
+  await expect(page.getByRole('button', { name: 'Volver a mi día, en paz' })).toBeInViewport({ ratio: 1 });   // sin bajar, con la letra al máximo
   await page.getByRole('button', { name: 'Volver a mi día, en paz' }).click(); await expect(page.locator('#orar')).toBeHidden();
 });

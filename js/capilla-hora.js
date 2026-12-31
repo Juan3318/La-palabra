@@ -250,9 +250,8 @@ function horaFin(t, sig) {
   if (!orar.rosario.cruz) f.append(elx('p', 'rs-fin-paz', SENAL_CRUZ));   // quien termina en las letanías también cierra con la señal de la cruz
   const que = elx('div'); que.id = 'horaFin'; f.append(que); horaPintarFin(H, que);
   f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
-  const bs = t('div', 'ov-btns'), a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.type = 'button';
-  a.addEventListener('click', horaAMiDia); bs.append(a); esperarToque(a);   // cae donde estaba «Terminar»: un toque doble se saltaría la despedida
-  sig.hidden = true;
+  // Abajo y siempre a la vista, también con la letra al máximo (T129). Cae donde estaba «Terminar»: botonFijo espera, por si es un toque doble
+  botonFijo(sig, 'Volver a mi día, en paz', horaAMiDia);
   horaLatido(H, true);
 }
 // Solo se dice que ha rezado con otros si es verdad: si alguien estaba rezando mientras él rezaba.

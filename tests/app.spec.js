@@ -1247,6 +1247,37 @@ test.describe('Orar', () => {
     expect(await page.evaluate(() => localStorage.getItem('pl-fs'))).toBe('23');          // el mismo ajuste que en las lecturas
   });
 
+  // La línea del final de la meditación y la página que la explica (T84, A131)
+  test('«Cómo usamos la inteligencia artificial»: se abre al meditar, y al volver la oración sigue donde estaba', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+    const errores = await abrir(page, { hoy: new Date('2026-12-06T10:00:00+01:00') });
+    await page.locator('#orarHome .orar-min').nth(1).click();
+    await page.click('#ovSig'); await page.click('#ovAlt'); await page.click('#ovSig');
+    const linea = page.getByRole('button', { name: 'Hecho con ayuda de inteligencia artificial. Saber más' });
+    await expect(linea).toHaveCount(1); expect((await linea.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    expect(await linea.evaluate(b => b === b.parentNode.lastElementChild)).toBe(true);   // al final, detrás del texto
+    const pagina = page.locator('#usoIA'), meditar = async () => { await expect(pagina).toBeHidden(); await expect(page.locator('#ovPaso')).toHaveText('Para meditar'); await expect(linea).toBeFocused(); };
+    await linea.click(); await expect(pagina).toBeVisible(); await expect(page.locator('#usoIAT')).toBeFocused();
+    expect((await new (require('@axe-core/playwright').AxeBuilder)({ page }).include('#usoIA').withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(v => v.id)).toEqual([]);
+    expect(await pagina.evaluate(d => d.scrollWidth - d.clientWidth)).toBe(0);
+    const y = await page.evaluate(() => document.querySelector('#ovC').scrollTop);
+    await page.click('#usoIAVolver'); await meditar(); expect(await page.evaluate(() => document.querySelector('#ovC').scrollTop)).toBe(y);
+    await linea.click(); await page.click('#usoIAX'); await meditar();
+    await linea.click(); await expect(pagina).toBeVisible(); await page.goBack(); await meditar();   // «atrás» cierra solo la página
+    await linea.click(); await expect(pagina).toBeVisible(); await page.keyboard.press('Escape'); await meditar();
+    await page.click('#ovSig'); await expect(page.locator('#ovPaso')).not.toHaveText('Para meditar');   // y se puede seguir
+    expect(errores).toEqual([]);
+  });
+
+  test('«Cómo usamos la inteligencia artificial», también en «Mi perfil»; al volver, el foco sigue allí', async ({ page }) => {
+    await abrir(page); await page.click('#moreBtn'); await page.click('#perfilBtn');
+    for (const volver of [() => page.click('#usoIAX'), () => page.goBack()]) {
+      await page.click('#verUsoIA'); await expect(page.locator('#usoIA')).toBeVisible();
+      await expect(page.locator('#usoIA a')).toHaveAttribute('href', /^https:\/\/www\.vatican\.va\/.*magnifica-humanitas/);
+      await volver(); await expect(page.locator('#usoIA')).toBeHidden(); await expect(page.locator('#perfil')).toBeVisible(); await expect(page.locator('#verUsoIA')).toBeFocused();
+    }
+  });
+
   test('un día sin meditación preparada usa una sencilla con el Evangelio, y «atrás» sale de la oración', async ({ page }) => {
     await abrir(page);                                                                // 2 de diciembre: sin meditación preparada
     await page.locator('#orarHome .orar-min').first().click();                       // 2 minutos
