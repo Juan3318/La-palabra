@@ -50,6 +50,18 @@ y alguien que ya no está (duelo).
 - **Preocupa**: no minimices la preocupación. Invita a ponerla en manos de Dios y a hacer lo que esté en tu mano.
 - Nada de consejos médicos, legales o económicos.
 
+## Reglas nuevas, por la encíclica «Magnifica humanitas» (Juan, A132, 31 dic 2026)
+
+Los textos de salud y duelo se siguen preparando con IA cada día, pero con estas reglas. Valen para toda la meditación
+y para todos los `temas`, en lo que se escriba desde ahora:
+
+1. **No afirmes qué siente la persona ni dónde está su difunto.** Nada de «sé que te duele» ni «ya goza del descanso eterno».
+   La esperanza se dice como esperanza y como oración: «confiamos a Dios a quien echas de menos».
+2. **No presentes la enfermedad, la vejez o el cansancio como algo que superar.** El límite no es un defecto.
+3. **Lleva al Evangelio y deja una pregunta abierta**, no una conclusión cerrada.
+4. **Una vez por semana, un gesto con alguien de verdad**: comer juntos, visitar, llamar. Va dentro de la meditación, como invitación,
+   nunca como tarea.
+
 ## Antes de publicar
 
 `npx playwright test` debe pasar. La prueba «meditaciones de AAAA-MM.json» comprueba que estén todos
