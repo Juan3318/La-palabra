@@ -247,10 +247,11 @@ function horaFin(t, sig) {
   const H = orar.rosario.hora, f = t('div', 'rs-fin');
   dejarAMedias('hora'); dejarAMedias('horaHecha', { id: H.id });
   const cuentas = rosFilaCuentas(5, 5); cuentas.append(capEl('span', { clase: 'ros-cruz' })); f.append(cuentas);
+  if (!orar.rosario.cruz) f.append(elx('p', 'rs-fin-paz', SENAL_CRUZ));   // quien termina en las letanías también cierra con la señal de la cruz
   const que = elx('div'); que.id = 'horaFin'; f.append(que); horaPintarFin(H, que);
   f.append(elx('p', 'rs-fin-paz', 'María lo lleva a su Hijo. Quédate en paz.'));
   const bs = t('div', 'ov-btns'), a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.type = 'button';
-  a.addEventListener('click', horaAMiDia); bs.append(a);
+  a.addEventListener('click', horaAMiDia); bs.append(a); esperarToque(a);   // cae donde estaba «Terminar»: un toque doble se saltaría la despedida
   sig.hidden = true;
   horaLatido(H, true);
 }

@@ -263,6 +263,7 @@ function pasoRosario(p, c, sig, alt) {
   } else if (p === 'r-salve') {
     $('#ovPaso').textContent = 'Salve';
     t('p', 'rs-salve', ORACIONES.salve);
+    R.cruz = !!R.hora;
     if (R.hora) t('p', 'ov-mute izq', SENAL_CRUZ);   // en el Rosario personal va en la despedida, para no decirla dos veces (T85)
     botonFijo(sig, 'Terminar', terminarRosario);
   } else if (p === 'r-letanias') {
@@ -442,7 +443,7 @@ function pintarFinFamilia(e) {
   if (r === undefined) return;
   if (r === 'enviando') { e.append(elx('p', 'ov-mute', 'Llevando tu vela a la familia…')); return; }
   if (r === 'error') {
-    e.parentNode.querySelector('h2').after(e);   // si no ha llegado, se dice lo primero: debajo de lo del Papa, con la letra grande, no se vería
+    e.parentNode.querySelector('h2').after(e);   // si no ha llegado, se dice lo primero: más abajo, con la letra grande, no se vería
     e.append(elx('p', null, orar.rosario.famFalla ? 'La capilla no responde ahora: tu vela no ha llegado todavía a la familia.' : 'Sin conexión: tu vela no ha llegado todavía a la familia.'));
     const b = elx('button', 'ov-sec', 'Reintentar'); b.type = 'button';
     b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
