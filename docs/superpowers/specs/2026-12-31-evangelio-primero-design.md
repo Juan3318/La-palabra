@@ -1,6 +1,6 @@
 # El Evangelio primero, y orar sin meditación (T84, A133)
 
-Estado: **boceto, sin aprobar ni construir.** Juan pidió un solo boceto con las dos cosas (A133, 31 dic 2026). Aprobarlo es otra decisión, en el panel.
+Estado: **aprobado por Juan tal como está en el boceto (A140, 31 dic 2026) y construido, sin publicar.** Publicarlo necesita otro permiso. En la misma versión, la página sobre la IA dice que Juan ha leído las demás frases de «Orar» (A141).
 
 Por qué: «Magnifica humanitas» pide silencio y lectura (146), avisa de que la facilidad puede acostumbrarnos a delegar demasiado (100) y habla de saber cuándo no usar la inteligencia artificial (140). Aplicarlo a la oración es interpretación nuestra, no de la Iglesia.
 

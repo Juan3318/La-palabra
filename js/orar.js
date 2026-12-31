@@ -2,7 +2,7 @@
    Pasos: respirar → qué llevas hoy → la Palabra (con el Evangelio entero) → meditar → para hoy (silencio) → rezo por → oración final.
    De noche: respirar → cómo ha ido el día → pedir perdón → buenas noches.
    Las meditaciones están en data/meditaciones/AAAA-MM.json (preparadas con ayuda de IA); si un día no tiene,
-   se usa una meditación sencilla con el Evangelio de ese día. Lo personal (lo que llevas, por quién rezas,
+   se reza sin ella, con el Evangelio de ese día. Lo personal (lo que llevas, por quién rezas,
    los días que has orado) se guarda solo en este móvil.
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
 'use strict';
@@ -80,17 +80,10 @@ const meditacionLista = d => !!(d && d.frase && Array.isArray(d.meditacion) && d
 function meditacionDe(iso, mass) {
   const m = orar.meds[iso.slice(0, 7)], d = m && m[iso];
   if (meditacionLista(d)) return { ...d, ia: true };
-  // Sin meditación preparada: una sencilla con el Evangelio del día
+  // Sin meditación preparada se reza sin ella: el Evangelio entero, silencio y el Padrenuestro (A140)
   const ev = mass && visSecs(mass).find(s => s.name.startsWith('Evangelio'));
   return {
     frase: (ev && ev.title) || 'Tu palabra es lámpara para mis pasos', cita: ev && ev.ref ? shortRef(ev.ref) : 'Salmo 119 (118), 105', ia: false,
-    meditacion: ['Lee despacio esta Palabra, como quien recibe una carta de alguien que le quiere. Quédate con la frase que más te toque.',
-      'No hace falta entenderlo todo. Repite esa frase en voz baja y deja que resuene dentro de ti.',
-      'Pregúntale al Señor qué quiere decirte hoy con ella.',
-      'Piensa en tu día: ¿dónde puede hacerse vida esta Palabra?',
-      'Termina dándole gracias por hablarte.'],
-    pregunta: '¿Qué te dice hoy esta Palabra?', temas: TEMA_GENERICO,
-    oracion: 'Señor, gracias por tu Palabra. Que ilumine mi día y me haga vivir como tú. Amén.',
     noche: '¿Dónde has visto hoy a Dios?',
   };
 }
@@ -99,7 +92,7 @@ const nochesCerradas = () => guardado('pl-orar-noche', {});
 function marcarOrado(iso, min) {
   const d = diasOrados(), det = detalleOrar(), temas = temasDeHoy();
   const ya = (d[iso] && Array.isArray(d[iso].agradecido) ? d[iso].agradecido : []).filter(k => temas.includes(k));   // lo agradecido por la noche se conserva
-  d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])), ...(ya.length ? { agradecido: ya } : {}) };   // para recordarlo al cerrar el día
+  d[iso] = { min, temas, det: Object.fromEntries(temas.filter(k => det[k]).map(k => [k, det[k]])), ...(ya.length ? { agradecido: ya } : {}), ...(orar.solo ? { solo: true } : {}) };   // para recordarlo al cerrar el día
   guardar('pl-orar', d);
 }
 const nombreTema = k => (TODO_ORAR.find(x => x[0] === k) || [])[1] || k;
@@ -136,7 +129,8 @@ function pintarOrarHome(day, mass) {
   pal.textContent = hecho ? (hoy ? 'Tu palabra de hoy' : 'Tu palabra de este día') : 'Palabra del día';
   $('#fraseT').textContent = med.frase; $('#fraseR').textContent = med.cita || ''; $('#frase').classList.remove('hidden');
   let q = $('#palPreg'); if (!q) { q = elx('p', 'pal-preg'); q.id = 'palPreg'; $('#frase').after(q); }
-  q.textContent = hecho ? med.pregunta : ''; q.classList.toggle('hidden', !hecho);
+  const conMed = !!hecho && !hecho.solo && med.ia;   // la pregunta es de la meditación: solo si se rezó con ella
+  q.textContent = conMed ? med.pregunta : ''; q.classList.toggle('hidden', !conMed);
   let st = $('#palHecho'); if (!st) { st = elx('p', 'pal-hecho'); st.id = 'palHecho'; q.after(st); }
   st.textContent = hecho ? `Has orado ${hoy ? 'hoy' : 'este día'} · ${hecho.min} min` : ''; st.classList.toggle('hidden', !hecho);
 
@@ -145,7 +139,7 @@ function pintarOrarHome(day, mass) {
     box.classList.add('compacto');
     box.append(elx('h2', 'k', 'Cerrar el día'), elx('p', 'orar-s', 'Has puesto el día en sus manos. Buenas noches.'), filaMinutos('O un rato con la Palabra'));
   } else if (noche) {
-    box.append(elx('h2', 'k', 'Cerrar el día · 2 min'), elx('p', 'orar-t', med.noche || '¿Dónde has visto hoy a Dios?'),
+    box.append(elx('h2', 'k', 'Cerrar el día · 2 min'), elx('p', 'orar-t', (!soloEvangelio() && med.noche) || '¿Dónde has visto hoy a Dios?'),
       elx('p', 'orar-s', 'Da gracias por lo bueno de hoy y deja en sus manos lo que pesa.'));
     const b = elx('button', 'orar-go', 'Cerrar el día'); b.addEventListener('click', () => abrirOrar(2, true)); box.append(b);
     box.append(filaMinutos('O un rato con la Palabra'));
@@ -202,6 +196,10 @@ function preguntaSeguir(titulo, donde, seguir, nuevo) {
   $('#ovLive').textContent = `${titulo} ${donde}`;
   h.tabIndex = -1; h.focus({ preventScroll: true });
 }
+// Orar sin meditación (A140): el Evangelio entero, silencio y oraciones de la Iglesia. Se elige para una oración, o para siempre en Ajustes
+const soloEvangelio = () => guardado('pl-orar-solo', false) === true;
+const pasosOrar = solo => ['respira', 'temas', 'palabra', ...(solo ? [] : ['meditar']), 'hoy', 'rezo', 'final'];
+const SILENCIO_SOLO = { 2: 60, 5: 120, 10: 300 };
 const NOMBRE_PASO = { palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por' };
 
 /* ---------- el modo oración ---------- */
@@ -210,18 +208,21 @@ async function abrirOrar(min, noche = false) {
   const mass = day.masses[state.mass] || day.masses[0];
   await cargarMeditaciones(day.date.slice(0, 7));
   Object.assign(orar, { min, noche, rosario: null, novena: null, med: meditacionDe(day.date, mass),
-    ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: min === 10, iso: day.date, i: 0, t0: noche ? Date.now() : 0, diaTemas: todayISO() });
+    ev: visSecs(mass).find(s => s.name.startsWith('Evangelio')) || null, evAbierto: false, solo: false, iso: day.date, i: 0, t0: noche ? Date.now() : 0, diaTemas: todayISO() });
   temasDeHoy();   // un día nuevo empieza en blanco al abrir la oración, nunca a mitad
-  orar.pasos = noche ? ['respira', 'noche', 'perdon', 'buenasnoches'] : ['respira', 'temas', 'palabra', 'meditar', 'hoy', 'rezo', 'final'];
-  const m = noche ? null : aMedias('orar'), k = m && m.iso === day.date && NOMBRE_PASO[m.p] ? orar.pasos.indexOf(m.p) : -1;
+  orar.pasos = noche ? ['respira', 'noche', 'perdon', 'buenasnoches'] : pasosOrar(soloEvangelio() || !orar.med.ia);
+  const m = noche ? null : aMedias('orar'), sigue = m && m.iso === day.date;
+  const elegir = solo => { orar.solo = solo || !orar.med.ia; if (!noche) orar.pasos = pasosOrar(orar.solo); orar.evAbierto = orar.min >= 5 || orar.solo; };   // el día sin meditación se reza por el mismo camino
+  elegir(soloEvangelio());
+  const k = sigue && NOMBRE_PASO[m.p] ? pasosOrar(m.solo || !orar.med.ia).indexOf(m.p) : -1;
   const empezar = () => { if (!noche) dejarAMedias('orar'); contar(noche ? 'orar-noche' : 'orar-' + min); paso(0); };
   abrirCapa();
   try { history.pushState({ orar: 1 }, ''); } catch {}
   pedirLuz();   // que la pantalla no se apague mientras rezas
   clearInterval(orar.tick); orar.tick = setInterval(vela, 1000);
   if (k < 0) { empezar(); return; }
-  preguntaSeguir('Aquí sigue tu oración.', `La dejaste en «${NOMBRE_PASO[m.p]}».`, () => {
-    orar.min = [2, 5, 10].includes(m.min) ? m.min : min; orar.evAbierto = orar.min === 10; orar.t0 = reanudarVela(m.seg); orar.finCerrado = m.fin === true; paso(k);
+  preguntaSeguir('Aquí sigue tu oración.', `La dejaste en «${m.solo && m.p === 'hoy' ? 'En silencio' : NOMBRE_PASO[m.p]}».`, () => {
+    orar.min = [2, 5, 10].includes(m.min) ? m.min : min; elegir(m.solo === true); orar.t0 = reanudarVela(m.seg); orar.finCerrado = m.fin === true; paso(k);
   }, empezar);
 }
 /* La pantalla encendida mientras se reza. El móvil suelta la luz al cambiar de app: se vuelve a pedir al regresar. */
@@ -275,9 +276,9 @@ function paso(i) {
   orar.i = Math.max(0, Math.min(orar.pasos.length - 1, i));
   const p = orar.pasos[orar.i], med = orar.med, c = $('#ovC'); c.innerHTML = ''; c.className = 'ov-c ov-' + p;
   const zona = $('#rsZona'); zona.innerHTML = ''; zona.hidden = true;   // las cuentas del Rosario, solo en los misterios
-  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.disabled = alt.disabled = false; alt.classList.remove('rs-acabar');
+  const atras = $('#ovAtras'), sig = $('#ovSig'), alt = $('#ovAlt'); sig.disabled = alt.disabled = false; alt.classList.remove('rs-acabar', 'ov-elige');
   atras.hidden = orar.i === 0 || p === 'final' || p === 'buenasnoches' || p === 'r-salve' || p === 'r-letanias' || p === 'r-fin' || p === 'r-papa' || p === 'n-fin' || p === 'n-vispera'; alt.hidden = true; sig.hidden = false; sig.classList.remove('rs-saltar');
-  $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
+  $('#ovPaso').textContent = { respira: '', temas: 'Antes de empezar', palabra: 'La Palabra', meditar: 'Para meditar', hoy: orar.solo ? 'En silencio' : 'Para hoy', rezo: 'Rezo por', final: '', noche: 'Cerrar el día', perdon: 'Cerrar el día', buenasnoches: '' }[p];
   const t = (tag, cls, txt) => { const e = elx(tag, cls, txt); c.append(e); return e; };
   if (p.startsWith('r-')) {
     pasoRosario(p, c, sig, alt);
@@ -294,12 +295,12 @@ function paso(i) {
       luz.classList.add('menor');
       t('p', 'ov-suave', 'Respira despacio. Estás en presencia de Dios.');
       t('p', 'ov-big', 'En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.');
-      t('p', 'ov-suave', 'Ven, Espíritu Santo. Abre mi corazón a tu Palabra.');
+      t('p', 'ov-suave', orar.solo ? 'Ven, Espíritu Santo, llena los corazones de tus fieles y enciende en ellos el fuego de tu amor.' : 'Ven, Espíritu Santo. Abre mi corazón a tu Palabra.');
       sig.textContent = 'Empezar';
     }
   } else if (p === 'temas') {
     t('h2', 'ov-preg', '¿Qué llevas hoy en el corazón?');
-    t('p', 'ov-mute izq', 'Elige lo que quieras. La meditación te hablará también de eso.');
+    t('p', 'ov-mute izq', orar.solo ? 'Elige lo que quieras. Luego lo pondrás en manos de Dios.' : 'Elige lo que quieras. La meditación te hablará también de eso.');
     const sel = new Set(temasDeHoy());
     const ayerBox = t('div', 'ov-ayer'), box = t('div', 'ov-chips');
     box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Lo que llevas hoy');
@@ -370,9 +371,20 @@ function paso(i) {
     sig.textContent = 'Seguir';
   } else if (p === 'palabra') {
     if (!orar.t0) orar.t0 = Date.now();   // aquí empieza a contar el tiempo elegido
-    t('p', 'ov-ev', `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
-    pasoEvangelio(c, med.frase);
-    sig.textContent = 'Meditar';
+    const entero = orar.ev && (orar.solo || orar.min >= 5);   // el Evangelio, lo primero: la frase va marcada dentro
+    t('p', 'ov-ev' + (entero ? ' ov-ev-menor' : ''), `«${med.frase}»`); t('p', 'ov-ref', med.cita || '');
+    c.classList.toggle('ov-primero', !!entero);
+    pasoEvangelio(c, med.frase, entero);
+    sig.textContent = orar.solo ? 'Seguir' : 'Meditar';
+    if (med.ia) {   // se elige aquí, solo para esta oración; «siempre» está en Ajustes
+      const solo = !orar.solo;
+      alt.textContent = solo ? 'Sin meditación' : 'Con meditación'; alt.hidden = false; alt.classList.add('ov-elige');
+      alt.onclick = () => {
+        const leido = orar.evAbierto; orar.solo = solo; orar.pasos = pasosOrar(solo);
+        if (solo) orar.evAbierto = true;
+        paso(orar.pasos.indexOf(!solo ? 'meditar' : leido || !orar.ev ? 'hoy' : 'palabra'));   // en 2 minutos, primero se abre el Evangelio
+      };
+    }
   } else if (p === 'meditar') {
     const ps = med.meditacion.slice(0, PARRAFOS[orar.min] || 3);
     botonOir(c, ps); c.lastChild.classList.add('arriba');
@@ -389,7 +401,9 @@ function paso(i) {
     }
     sig.textContent = 'Seguir';
   } else if (p === 'hoy') {
-    pantallaSilencio(c, med.pregunta, SILENCIO[orar.min] || 60);
+    if (orar.solo) {   // sin fuente en la pantalla: está en la página que explica cómo usamos la IA
+      pantallaSilencio(c, `¿Qué me dice ${orar.ev ? 'este Evangelio' : 'esta Palabra'}? ¿Qué le digo yo al Señor?`, SILENCIO_SOLO[orar.min] || 120);
+    } else pantallaSilencio(c, med.pregunta, SILENCIO[orar.min] || 60);
     sig.textContent = 'Seguir';
   } else if (p === 'rezo') {
     rezoPor(c);
@@ -398,17 +412,18 @@ function paso(i) {
     contar('orar-terminada');
     marcarOrado(orar.iso, orar.min);
     tarjetaAlegria(c);
-    t('p', 'ov-amen', med.oracion);
+    if (orar.solo) t('p', 'ov-amen ov-padre', ORACIONES.padrenuestro); else t('p', 'ov-amen', med.oracion);
     const bs = t('div', 'ov-btns');
     const a = elx('button', 'ov-prim', 'Volver a mi día, en paz'); a.addEventListener('click', () => cerrarOrar());
-    const g = typeof botonGuardar === 'function' ? botonGuardar('p:' + orar.iso, () => itemPalabra(orar.iso), 'esta palabra', true) : '';
+    const g = typeof botonGuardar === 'function' ? botonGuardar('p:' + orar.iso, () => itemPalabra(orar.iso, orar.solo), 'esta palabra', true) : '';
     // Con Evangelio se pregunta qué se envía (T116): quien toca aquí suele esperar el Evangelio, no solo la frase
     const w = elx(orar.ev ? 'button' : 'a', 'ov-sec', 'Compartir por WhatsApp');
     if (orar.ev) { w.type = 'button'; w.addEventListener('click', abrirQueCompartir); }
     else { w.href = enlaceWa(textoFrase(med)); w.target = '_blank'; w.rel = 'noopener'; }
-    bs.append(a, g, w); sig.hidden = true;
+    if (orar.solo) { bs.append(g, w); botonFijo(sig, 'Volver a mi día, en paz', () => cerrarOrar()); }   // el Padrenuestro es largo: el botón, siempre a la vista
+    else { bs.append(a, g, w); sig.hidden = true; }
   } else if (p === 'noche') {
-    t('h2', 'ov-preg', med.noche || '¿Dónde has visto hoy a Dios?');
+    t('h2', 'ov-preg', (!orar.solo && med.noche) || '¿Dónde has visto hoy a Dios?');
     const hoyR = diasOrados()[orar.iso];
     if (hoyR && hoyR.temas && hoyR.temas.length) {
       const r = t('div', 'ov-tema'); r.append(elx('h3', 'k', 'Esta mañana pusiste en sus manos'));
@@ -434,18 +449,20 @@ function paso(i) {
     sig.textContent = 'Seguir';
   } else if (p === 'buenasnoches') {
     const nc = nochesCerradas(); nc[orar.iso] = true; guardar('pl-orar-noche', nc);
-    t('p', 'ov-amen', 'En tus manos, Señor, pongo este día y a los que quiero. Dame una noche tranquila. Amén.');
+    t('p', 'ov-amen', orar.solo ? 'A tus manos, Señor, encomiendo mi espíritu.' : 'En tus manos, Señor, pongo este día y a los que quiero. Dame una noche tranquila. Amén.');
+    if (orar.solo) t('p', 'ov-mute peq', 'De la oración de la Iglesia para la noche.');
     const bs = t('div', 'ov-btns'); const a = elx('button', 'ov-prim', 'Buenas noches'); a.addEventListener('click', () => cerrarOrar()); bs.append(a);
     sig.hidden = true;
   }
   if (!orar.rosario && !orar.novena && !orar.noche) {
-    if (p === 'final') dejarAMedias('orar'); else if (NOMBRE_PASO[p]) dejarAMedias('orar', { iso: orar.iso, min: orar.min, p, seg: segundosRezados(), ...(orar.finCerrado ? { fin: true } : {}) });
+    if (p === 'final') dejarAMedias('orar'); else if (NOMBRE_PASO[p]) dejarAMedias('orar', { iso: orar.iso, min: orar.min, p, seg: segundosRezados(), ...(orar.solo ? { solo: true } : {}), ...(orar.finCerrado ? { fin: true } : {}) });
   }
   // Puntos discretos de avance y foco al principio del paso (para lectores de pantalla)
   const dots = $('#ovDots'); dots.innerHTML = '';
   orar.pasos.forEach((_, k) => dots.append(elx('i', k === orar.i ? 'on' : k < orar.i ? 'ya' : '')));
   if (!orar.enSilencio) $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
-  requestAnimationFrame(() => { c.scrollTop = 0; const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+  c.scrollTo({ top: 0, behavior: 'instant' });   // para el desplazamiento suave del paso anterior (Experiencio)
+  requestAnimationFrame(() => { c.scrollTo({ top: 0, behavior: 'instant' }); const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
 }
 
 /* Una línea para concretar un tema. Crece con lo escrito (lo hace el CSS con la copia de data-t), así que siempre se ve entero */
@@ -489,8 +506,8 @@ function tarjetaAlegria(c) {
     caja.append(elx('h2', null, k === 'gracias' ? 'Hoy das gracias por' : 'Hoy te alegra'));
     det[k].split(' · ').filter(Boolean).forEach(x => caja.append(elx('p', 'ov-alegria-t', x)));   // lo agradecido de ayer llega unido con « · »
   });
-  if (!dichas.length) caja.append(elx('h2', null, 'Gracias, Señor, por lo bueno de hoy'));
-  caja.append(elx('p', 'ov-alegria-c', 'Él se alegra contigo.'));
+  if (!dichas.length) caja.append(elx('h2', null, orar.solo ? 'Demos gracias al Señor, nuestro Dios.' : 'Gracias, Señor, por lo bueno de hoy'));
+  if (!orar.solo) caja.append(elx('p', 'ov-alegria-c', 'Él se alegra contigo.'));
   c.append(caja);
 }
 
@@ -531,10 +548,10 @@ function abrirQueCompartir() {
 
 /* La Palabra: la frase y, debajo, el Evangelio entero. En 10 minutos ya está abierto; en 2 y 5 lo abre un botón.
    Si ese día no hay Evangelio cargado, queda solo la frase. */
-function pasoEvangelio(c, frase) {
+function pasoEvangelio(c, frase, entero) {
   const ev = orar.ev;
   // «Escuchar» lee lo que se ve en ese momento. Al oído, el libro sin los números de los versículos.
-  botonOir(c, () => [frase, ...(ev && orar.evAbierto ? [ev.ref.replace(/\s+\d+\s*,.*$/, '') + '.', ...ev.body].flatMap(trozosVoz) : [])]);
+  botonOir(c, () => [...(entero ? [] : [frase]), ...(ev && orar.evAbierto ? [ev.ref.replace(/\s+\d+\s*,.*$/, '') + '.', ...ev.body].flatMap(trozosVoz) : [])]);
   if (!ev) return;
   const mostrar = () => {
     const box = elx('div', 'ov-evangelio'), h = elx('h2', null, ev.ref); box.append(h);
@@ -580,7 +597,7 @@ function pantallaSilencio(c, pregunta, seg) {
   const empezar = () => {
     const t0 = Date.now();
     mas.hidden = true; sil.classList.remove('fin');
-    txt.textContent = 'Quédate en silencio con esta pregunta.';
+    txt.textContent = orar.solo ? 'Quédate en silencio con Él. No hace falta encontrar palabras.' : 'Quédate en silencio con esta pregunta.';
     $('#ovLive').textContent = `Empieza el silencio: ${dicho}.`;   // al lector de pantalla, solo el principio y el final
     const pinta = () => {
       const f = Math.min(1, (Date.now() - t0) / (seg * 1000)); sil.style.setProperty('--f', f);
@@ -632,10 +649,13 @@ function rezoPor(c) {
   const temas = temasDeHoy(), det = detalleOrar();
   if (temas.length) {
     const box = elx('div', 'ov-peticiones'); box.append(elx('h3', 'k', 'Lo que llevas hoy'));
-    temas.forEach(k => {
+    const agradece = k => k === 'gracias' || k === 'alegria';   // dar gracias no es pedir (Textio)
+    const orden = orar.solo ? [...temas.filter(agradece), ...temas.filter(k => !agradece(k))] : temas;
+    orden.forEach((k, i) => {
       const d = elx('div', 'ov-peticion'), h = elx('b', null, nombreTema(k));
       if (det[k]) h.append(elx('span', null, ' · ' + det[k]));
-      d.append(h, elx('p', null, PETICION[k] || '')); box.append(d);
+      d.append(h); if (!orar.solo) d.append(elx('p', null, PETICION[k] || '')); box.append(d);
+      if (orar.solo && (i === orden.length - 1 || agradece(orden[i + 1]) !== agradece(k))) box.append(elx('p', 'ov-rogamos', agradece(k) ? 'Te damos gracias, Señor.' : 'Te rogamos, óyenos.'));
     });
     c.append(box, elx('h3', 'k ov-personas', 'Y por tus intenciones'));
   }
@@ -699,6 +719,14 @@ function abrirUsoIA() {
   d.inert = false;   // mientras se ora, todo lo demás de la página está inerte: esta hoja no puede estarlo
   d.showModal(); d.scrollTop = 0;
 }
+document.querySelectorAll('[data-solo]').forEach(b => b.addEventListener('click', () => { guardar('pl-orar-solo', b.dataset.solo === 'si'); pintaSolo(); const d = diaVisto(); if (d && $('#orar').hidden) pintarOrarHome(d, d.masses[state.mass] || d.masses[0]); }));
+function pintaSolo() {
+  const s = soloEvangelio();
+  document.querySelectorAll('[data-solo]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.solo === 'si') === s)));
+  document.querySelectorAll('.solo-nota').forEach(n => { n.textContent = s ? 'El Evangelio entero, más silencio y oraciones de la Iglesia. Las frases cortas que te guían son de la app. El Rosario y las novenas no cambian.' : 'Después de la Palabra, una meditación hecha con ayuda de inteligencia artificial.'; });
+  $('#usoSoloCuando').hidden = !s || $('#orar').hidden;
+}
+pintaSolo();
 $('#verUsoIA').addEventListener('click', abrirUsoIA);
 ['#usoIAX', '#usoIAVolver'].forEach(s => $(s).addEventListener('click', () => { sinDobleToque(); $('#usoIA').close(); }));
 
