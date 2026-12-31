@@ -75,9 +75,10 @@ Sus instrucciones están en `.claude/agents/`. Si no pasa nada de esto, no se ll
 | La versión cambia la entrada, los permisos o el servidor | También Segurio |
 | La versión cambia una pantalla o un aviso | Las personas afectadas y después Experiencio |
 | Hay textos nuevos que se rezan | Textio, antes que Juan |
+| Un boceto o una versión cambia el uso de la IA o la forma de orar | También Textio, con la encíclica (A135). El responsable es Juan |
 | Se ha publicado una versión, y cada lunes | Documentio |
 | Cada lunes, para la reunión con Juan | Se lee la tabla de riesgos de Segurio: los altos que siguen abiertos y qué falta (T100). No hace falta llamarlo |
-| Se cierra una fase | Las seis personas y después Experiencio, con `revisar-app` |
+| Se cierra una fase | Las seis personas y después Experiencio, con `revisar-app`. Textio repasa la encíclica (A135) |
 | El primer lunes de mes | Segurio y Privadio |
 | Vigilio avisa de un fallo | A nadie: se busca la causa y se prepara el arreglo |
 

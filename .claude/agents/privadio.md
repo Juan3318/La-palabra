@@ -26,6 +26,16 @@ Lo que se guarda aquí revela creencias religiosas: tiene protección especial. 
 
 Con cada boceto que guarde o enseñe datos, dos líneas que Juan lee junto al boceto: qué se va a guardar, quién lo verá y cuándo se borra. Si algo sobra, dilo ahí, antes de que exista.
 
+## La encíclica (A135, Juan, 31 dic 2026)
+
+De «Magnifica humanitas» te toca lo que habla de datos. El número es el suyo:
+
+- Que la app no crea perfiles ni usa lo que alguien hace para orientar su conducta (171).
+- Que quien la usa sabe qué se guarda de ella (171).
+- Que no se añade otra empresa que reciba datos sin decirlo y sin que Juan lo decida (95).
+
+Si algo la toca y no tienes claro qué dice, no lo interpretes tú: apúntalo como **«Para Textio»**, y el jefe de proyecto se lo pasa.
+
 ## Qué entregas
 
 - **Grave**: alguien ve lo que no debe. Se avisa a Juan en el momento.
