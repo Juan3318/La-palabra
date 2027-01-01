@@ -29,7 +29,7 @@ test.describe('«Rezo por»: «Amén» con algo escrito', () => {
   test('lo añade, lo dice en el paso siguiente y no lo deja a medias', async ({ page }) => {
     await abrir(page); await rezo(page);
     await page.fill('.ov-add input', 'por la salud de Pepa'); await page.click('#ovSig');
-    await expect(page.locator('.ov-aviso')).toHaveText('«la salud de Pepa» queda en tus intenciones.'); await expect(page.locator('.ov-amen')).toBeVisible();
+    await expect(page.locator('.ov-aviso')).toHaveText('Lo que has escrito ya está en tus intenciones.'); await expect(page.locator('.ov-amen')).toBeVisible();
     expect(await lista(page)).toEqual(['la salud de Pepa']); expect(await page.evaluate(() => localStorage.getItem('pl-intencion-borrador'))).toBeNull();
   });
   test('sin nada escrito, o con algo que ya estaba, sigue sin decir nada', async ({ page }) => {
@@ -95,7 +95,18 @@ test.describe('«Guardadas», a 360 y con la letra al máximo', () => {
     await expect(page.locator('#toast')).toHaveText('Guardada. La tienes en «Guardadas».'); await expect(page.locator('#toast')).toHaveClass(/on/); await page.waitForTimeout(300);
     const tapados = await page.evaluate(() => { const t = document.querySelector('#toast').getBoundingClientRect(); return [t.top >= 0 && t.left >= 0 && t.right <= innerWidth && t.bottom <= innerHeight, [...document.querySelectorAll('#home button, .tabbar button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && r.left < t.right && r.right > t.left && r.top < t.bottom - 1 && r.bottom > t.top + 1; }).map(b => b.id || b.textContent)]; });
     expect(tapados).toEqual([true, []]);
+    // Con el marcador abajo del todo, el aviso va encima: no tapa la barra ni se sale
+    for (const abajo of [600, 640, 664]) {
+      await page.evaluate(y => { msg(''); const b = document.querySelector('#palGuardar'); scrollBy({ top: b.getBoundingClientRect().bottom - y, behavior: 'instant' }); b.click(); }, abajo); await page.waitForTimeout(300);
+      const [t, barra, m] = await page.evaluate(() => ['#toast', '.tabbar', '#palGuardar'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.top, r.bottom]; }));
+      expect(m[1]).toBeGreaterThan(abajo - 30); expect(t[0]).toBeGreaterThanOrEqual(0); expect(t[1], `marcador en ${abajo}`).toBeLessThanOrEqual(barra[0] + 1);
+    }
     // El aviso siguiente vuelve a su sitio de siempre
     await page.evaluate(() => msg('Otro aviso')); expect(await page.evaluate(() => getComputedStyle(document.querySelector('#toast')).position)).toBe('fixed');
   });
+});
+
+test('la ficha de la Anunciación es cierta también cuando la fiesta cambia de día', async ({ page }) => {
+  await abrir(page); await page.evaluate(() => getSanto('2027-04-05')); await expect.poll(() => page.evaluate(() => getSanto('2027-04-05')?.nombre)).toBe('La Anunciación del Señor');
+  expect(await page.evaluate(() => JSON.stringify(getSanto('2027-04-05')))).toContain('la fecha de la fiesta es el 25 de marzo, nueve meses antes de Navidad.');
 });

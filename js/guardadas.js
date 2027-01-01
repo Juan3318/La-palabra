@@ -64,6 +64,7 @@ function pintarAccesoGuardadas() {
 // Encima del calendario, sin cerrarlo: «atrás» vuelve a él (Juan, 23 dic).
 // `id`: la guardada desde la que se fue a un día; al volver con «atrás» se queda en ella (T136)
 async function abrirGuardadas(id) {
+  msg('');   // el aviso de haber guardado ya no hace falta
   pintarListaGuardadas();
   $('#guardadas').showModal();
   const li = typeof id === 'string' && [...$('#guardList').children].find(x => x.dataset.id === id);

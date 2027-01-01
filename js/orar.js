@@ -741,9 +741,8 @@ function rezoPor(c) {
   f.addEventListener('submit', e => { e.preventDefault(); if (!fraseIntencion(n.value)) { n.focus(); return; } if (!anadirIntencion(n.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = ''; inApuntar('rezo', null); sigue.hidden = true; pinta(); n.focus(); });
   // «Amén» sin tocar «Añadir»: lo escrito también entra en la lista, y se dice en el paso siguiente (T135)
   orar.alSeguir = () => {
-    const frase = fraseIntencion(n.value);
-    if (frase) {
-      if (anadirIntencion(n.value)) { contar('intencion-nueva'); orar.aviso = `«${frase}» queda en tus intenciones.`; }
+    if (fraseIntencion(n.value)) {
+      if (anadirIntencion(n.value)) { contar('intencion-nueva'); orar.aviso = 'Lo que has escrito ya está en tus intenciones.'; }
       inApuntar('rezo', null);
     }
     paso(orar.i + 1);
