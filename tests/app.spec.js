@@ -1219,7 +1219,7 @@ test.describe('Orar', () => {
     await expect(page.locator('.ov-tema')).toHaveCount(0);
     await page.click('#ovSig');
     await expect(page.locator('.ov-peticion').first()).toContainText('Salud · la operación de mi madre');   // lo que llevas, en «Rezo por»
-    await expect(page.locator('.ov-peticion').first()).toContainText('Da fuerza y alivio');
+    await expect(page.locator('.ov-peticion').first()).toContainText('Danos fuerza y alivio, y acompáñanos, también a quienes cuidan.');
     await expect(page.locator('.ov-peticion').nth(1)).toContainText('Dar gracias · el nacimiento de mi sobrina');
     await page.fill('.ov-add input', 'el trabajo de Luis'); await page.click('.ov-add button');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
