@@ -371,6 +371,12 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       capBoton('Retirar mi intención', retirar, false));
     caja.append(fila);
   };
+  // «Sin mi nombre» se recuerda aunque no se haya tocado el texto; «Con mi nombre», no: una intención sin nombre nunca lo gana sola
+  const elegirNombre = (s, texto) => {
+    const igual = texto.trim() === (mia ? mia.texto.trim() : '');
+    borrador.anonima = s; if (texto.trim() && (!igual || (s && !(mia && mia.autor === null)))) borrador.texto = texto; else delete borrador.texto;
+    apuntar();
+  };
   const olvidar = () => { delete borrador.texto; delete borrador.anonima; recuperado = false; medias.olvidar(); };
   const abrir = () => formulario(true);
   const formulario = enfocar => {
@@ -384,7 +390,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
     // Se ve quién se ha unido: siendo pocos, una intención sin nombre se puede adivinar. Se dice al elegirlo.
     const aviso = capEl('p', { clase: 'cap-aviso-anon', id: 'rosAvisoAnon', texto: 'No se dirá que es tuya. Si sois pocos en este Rosario, alguien podría imaginarlo.' });
     aviso.hidden = !anonima;
-    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { borrador.anonima = anonima = true; apuntar(); aviso.hidden = false; });
+    const sinNombre = capOpcion('radio', 'rosNombre', 'rosSinNombre', 'Sin mi nombre', anonima, () => { anonima = true; elegirNombre(true, area.value); aviso.hidden = false; });
     sinNombre.querySelector('input').setAttribute('aria-describedby', 'rosAvisoAnon');
     const guardar = capBoton('Guardar mi intención', async () => {
       const n = capLargo(area.value);
@@ -403,7 +409,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
     caja.replaceChildren(...(recuperado ? [capNotaSigue()] : []),
       capCampo('rosIntencion', 'Tu intención', area, contador),
       capEl('fieldset', { clase: 'cap-opciones' }, capEl('legend', { texto: '¿Con tu nombre?' }),
-        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { borrador.anonima = anonima = false; apuntar(); aviso.hidden = true; }),
+        capOpcion('radio', 'rosNombre', 'rosConNombre', 'Con mi nombre', !anonima, () => { anonima = false; elegirNombre(false, area.value); aviso.hidden = true; }),
         sinNombre, capEl('div', { 'aria-live': 'polite' }, aviso)),
       capEl('div', { clase: 'cap-acciones' }, guardar, capBoton('Cancelar', () => { olvidar(); botones(); }, false)));
     if (enfocar) area.focus();

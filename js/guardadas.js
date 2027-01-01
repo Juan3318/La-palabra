@@ -84,6 +84,11 @@ function pintarListaGuardadas() {
     if (g.pregunta) cuerpo.append(elx('p', 'gd-preg', g.pregunta));
     if (g.oracion) cuerpo.append(elx('p', 'gd-or', g.oracion));
     if (!cuerpo.childNodes.length) cuerpo.append(elx('p', 'note', 'Aquí guardaste solo la frase.'));
+    // Solo la meditación se guarda con texto en «palabra»: si lo hay, está hecha con ayuda de IA, también en las de antes (T132)
+    if (g.tipo === 'palabra' && (g.texto || []).length) {
+      const ia = elx('button', 'link gd-ia', 'Hecho con ayuda de inteligencia artificial. Saber más'); ia.type = 'button';
+      ia.addEventListener('click', abrirUsoIA); cuerpo.append(ia);
+    }
     det.append(cuerpo);
     const acc = elx('div', 'gd-acc');
     if (hasDay(g.iso)) { const ir = elx('button', 'link', 'Ir a ese día ›'); ir.addEventListener('click', () => { $('#guardadas').close(); goDay(g.iso); }); acc.append(ir); }

@@ -88,7 +88,7 @@ export async function convocar(request, env, _jwks, _p, ctx) {
   const antes = async () => {
     const { n } = await env.DB.prepare(`SELECT COUNT(*) AS n FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id
       WHERE p.autor_id = ? AND h.cerrado_en IS NULL AND h.empieza_en > ?`).bind(usuario.id, iso(Date.now())).first();
-    return n >= MAX_PENDIENTES ? error('muchos-rosarios', 429) : null;
+    return n >= MAX_PENDIENTES ? error('muchos-rosarios', 429) : await pasaTope(env, usuario.id, 'hora-nueva') ? null : error('muchas', 429);
   };
   const p = await crearPeticion(env, usuario, { estado: 'pide', texto: c.texto, para: c.para, anonima: c.anonima }, ctx, { avisar: false, antes });
   if (p.respuesta) return p.respuesta;

@@ -128,13 +128,14 @@ function capFormNovedad(p, hueco, volver) {
     if (!n) { capDecir('Escribe cómo va antes de contarlo.', true); area.focus(); return; }
     if (n > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); area.focus(); return; }
     if (capContando.has(p.id)) { capDecir('Se está enviando. Un momento…'); return; }
-    ok.disabled = true; capContando.add(p.id);
+    ok.disabled = area.readOnly = true; capContando.add(p.id);
     let r = null;
     try { r = await api(`/api/peticiones/${p.id}/novedades`, { metodo: 'POST', cuerpo: { texto: t } }); } catch {}
-    ok.disabled = false; capContando.delete(p.id);
+    ok.disabled = area.readOnly = false; capContando.delete(p.id);
     if (r && r.estado === 201) {
-      medias.olvidar();
+      medias.enviado(t);   // si se salió, se volvió y se escribió otra cosa mientras se enviaba, eso se queda
       contar('capilla-novedad');
+      if (!capSigueAqui(area, t, p.id)) { capRepintarDebajo(area); return; }
       capCierre('contar', '');
       return;
     }

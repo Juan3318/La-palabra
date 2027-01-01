@@ -264,6 +264,7 @@ document.addEventListener('visibilitychange', () => {
 });
 /* Al abrir la oración, el resto de la app queda inerte (ni el foco ni el lector de pantalla se escapan detrás) */
 function abrirCapa() {
+  pararVoz();
   const a = document.activeElement;
   // la portada se redibuja al salir: se recuerda qué botón era para volver a él
   orar.volver = a && a.closest && a.closest('#orarHome') && a.className ? '#orarHome .' + a.className.split(' ')[0] : a;
@@ -732,8 +733,12 @@ function rezoPor(c) {
   const f = elx('form', 'ov-add'); f.setAttribute('aria-label', 'Añadir una intención');
   const n = elx('input'); n.placeholder = 'Pido por… la salud de Pepa'; n.maxLength = MAX_INTENCION; n.setAttribute('aria-label', 'Pido por'); n.autocomplete = 'off'; n.setAttribute('autocapitalize', 'none');
   const b = elx('button', null, 'Añadir'); b.type = 'submit';
-  f.append(n, b); c.append(f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
-  f.addEventListener('submit', e => { e.preventDefault(); if (!fraseIntencion(n.value)) { n.focus(); return; } if (!anadirIntencion(n.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = ''; pinta(); n.focus(); });
+  // Lo escrito sin añadir no se pierde al salir: se guarda como en «Mis intenciones» (intenciones-ui.js), aparte (T112)
+  const medias = inBorradores().rezo, sigue = elx('p', 'ov-mute izq peq ov-sigue', 'Aquí sigue lo que estabas escribiendo.');
+  if (medias) n.value = medias.texto; sigue.hidden = !medias;
+  n.addEventListener('input', () => { if (!n.value.trim()) sigue.hidden = true; inApuntar('rezo', n.value.trim() ? { texto: n.value, cuando: Date.now() } : null); });
+  f.append(n, b); c.append(sigue, f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
+  f.addEventListener('submit', e => { e.preventDefault(); if (!fraseIntencion(n.value)) { n.focus(); return; } if (!anadirIntencion(n.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = ''; inApuntar('rezo', null); sigue.hidden = true; pinta(); n.focus(); });
 }
 
 /* Escuchar el paso en voz alta, con la voz del móvil. `leer`: los textos, o una función que los da al tocar */
@@ -783,6 +788,7 @@ function sinDobleToque() {
 }
 
 function pararVoz() {
+  if (audio.state !== 'idle') stopReading();   // las lecturas en voz alta se callan del todo: solo cortarlas las hacía volver a empezar el párrafo (T114)
   document.querySelectorAll('.ov-oir.on').forEach(b => { b.classList.remove('on'); b.querySelector('span').textContent = 'Escuchar'; });
   try { if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) hush(); } catch {}
 }

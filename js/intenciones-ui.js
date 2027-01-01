@@ -38,7 +38,7 @@ function animarGracias(el) {
 /* ---------- lo que está a medias ----------
    Lo escrito sin guardar no se pierde al salir ni al cerrar la app (Juan, 30 dic 2026): queda solo en este móvil, siete días
    como mucho, y se quita al guardar, al borrarlo o al quitar la intención. No entra en la copia de seguridad.
-   «nueva» es la que se está escribiendo; las que se están cambiando llevan «pido:» o «gracias:» y la frase guardada. */
+   «nueva» es la que se está escribiendo; «rezo», la que se escribe en «Rezo por», dentro de Orar; las que se están cambiando llevan «pido:» o «gracias:» y la frase guardada. */
 const IN_BORRADOR = 'pl-intencion-borrador', IN_BORRADOR_DIAS = 7;
 const inClave = i => i ? (i.g ? 'gracias:' : 'pido:') + claveIntencion(i) : 'nueva';
 const inTexto = i => i ? i.n + (i.m ? ', ' + i.m : '') : '';   // las de antes llevaban el motivo aparte: se juntan
@@ -71,7 +71,7 @@ function inPasar(de, a) {
 function inLimpiar() {
   if (!guardado(IN_BORRADOR, null)) return;
   const hay = misIntenciones().map(inClave); inApuntar('', null);
-  for (const k of Object.keys(inBorradores())) if (k !== 'nueva' && !hay.includes(k)) inApuntar(k, null);
+  for (const k of Object.keys(inBorradores())) if (k !== 'nueva' && k !== 'rezo' && !hay.includes(k)) inApuntar(k, null);
 }
 
 /* ---------- la hoja: escribir, y debajo las dos listas ---------- */

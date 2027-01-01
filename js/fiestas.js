@@ -27,5 +27,12 @@ function fiestaDe(iso) {
   const d = parseISO(iso), n = cmDias(pascuaDe(d.getFullYear()), d);
   return FIESTAS.find(f => f.dia ? f.dia === iso.slice(5) : n >= f.pascua[0] && n <= f.pascua[1]) || null;
 }
+/* La Anunciación es el 25 de marzo, pero si cae en domingo de Cuaresma pasa al lunes, y si cae en Semana Santa o en la
+   octava de Pascua, al lunes después de la octava. En 2027, el 5 de abril (calendario litúrgico de la CEE). */
+function anunciacionDe(anio) {
+  const d = new Date(anio, 2, 25), pascua = pascuaDe(anio), n = cmDias(pascua, d);
+  const va = n >= -7 && n <= 7 ? cmMas(pascua, 8) : d.getDay() === 0 ? cmMas(d, 1) : d;
+  return `${anio}-${String(va.getMonth() + 1).padStart(2, '0')}-${String(va.getDate()).padStart(2, '0')}`;
+}
 // La fiesta que cambia la portada y el santoral: todas menos los días de la octava
 function granFiesta(iso) { const f = fiestaDe(iso); return f && !f.soloMisterios ? f : null; }
