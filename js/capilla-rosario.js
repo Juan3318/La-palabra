@@ -371,8 +371,12 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       capBoton('Retirar mi intención', retirar, false));
     caja.append(fila);
   };
-  // Elegir el nombre también se recuerda, aunque no se haya tocado el texto
-  const elegirNombre = (s, texto) => { borrador.anonima = s; if (texto.trim()) borrador.texto = texto; apuntar(); };
+  // «Sin mi nombre» se recuerda aunque no se haya tocado el texto; «Con mi nombre», no: una intención sin nombre nunca lo gana sola
+  const elegirNombre = (s, texto) => {
+    const igual = texto.trim() === (mia ? mia.texto.trim() : '');
+    borrador.anonima = s; if (texto.trim() && (!igual || (s && !(mia && mia.autor === null)))) borrador.texto = texto; else delete borrador.texto;
+    apuntar();
+  };
   const olvidar = () => { delete borrador.texto; delete borrador.anonima; recuperado = false; medias.olvidar(); };
   const abrir = () => formulario(true);
   const formulario = enfocar => {

@@ -71,9 +71,14 @@ test('«Sin mi nombre» se recuerda al volver, aunque no se toque el texto', asy
   await abrir(page); await lista(page);
   const r = await page.evaluate(() => {
     const caja = () => { const a = document.createElement('textarea'); return capMediasEn('novena:x', a, 'Por Ana', false); };
-    const m = caja(); m.nombre(true); const a = caja().anonima; caja().nombre(false); return [a, localStorage.getItem('pl-capilla-borradores')];
+    const m = caja(); m.nombre(true); const a = caja().anonima; caja().nombre(false); const b = localStorage.getItem('pl-capilla-borradores');
+    // En el Rosario, igual; y al revés no: lo que va sin nombre nunca lo gana solo
+    const ros = autor => { const v = { id: 7, abierto: true, unido: true, mio: false, autor: 'Ana', intenciones: [{ texto: 'Por Luis', autor, mia: true }] }; return rosMiIntencion(v, null, null, false, { clave: 'rosario:7' }); };
+    const pulsa = (autor, cual) => { const c = ros(autor); document.body.append(c); c.querySelector('button')?.click(); c.querySelector(cual).click(); c.remove(); return JSON.parse(localStorage.getItem('pl-capilla-borradores') || '{}')['rosario:7']?.anonima; };
+    const d = pulsa('Juan', '#rosSinNombre'), e = ros('Juan').querySelector('#rosSinNombre').checked; localStorage.removeItem('pl-capilla-borradores');
+    return [a, b, d, e, pulsa(null, '#rosConNombre')];
   });
-  expect(r).toEqual([true, null]);
+  expect(r).toEqual([true, null, true, true, undefined]);
 });
 
 test('al abrir Orar o «A solas con Él», las lecturas en voz alta se callan del todo', async ({ page }) => {

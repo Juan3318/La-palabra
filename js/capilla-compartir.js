@@ -52,10 +52,11 @@ function capMedias(clave) {
 }
 // La une a una caja de texto: pone lo que quedó a medias y apunta lo que se escriba. «nota» va encima de la caja.
 // «sinNombre» es la elección guardada, si el formulario la tiene; si se cambia, se avisa con «nombre(true o false)».
+// Con el texto igual solo se recuerda «Sin mi nombre»: lo que va sin nombre nunca lo gana solo.
 function capMediasEn(clave, area, antes = '', sinNombre) {
   const m = capMedias(clave); area.value = m.texto || antes;
   let anonima = m.anonima ?? sinNombre;
-  const apuntar = () => { if (area.value.trim() === antes.trim() && anonima === sinNombre) m.olvidar(); else m.guardar(area.value, anonima); };
+  const apuntar = () => { if (area.value.trim() === antes.trim() && (!anonima || anonima === sinNombre)) m.olvidar(); else m.guardar(area.value, anonima); };
   area.addEventListener('input', apuntar);
   return { olvidar: m.olvidar, enviado: t => m.enviado(t), nota: m.texto ? capNotaSigue() : null, anonima, nombre: s => { anonima = s; apuntar(); } };
 }
