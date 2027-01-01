@@ -32,10 +32,15 @@ let pdfjsLib = null;
 
 let toastT = null;
 // Avisos: duran 6 segundos (tiempo para leerlos con calma) y se cierran al tocarlos
-const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#calendario', '#santoFicha', '#santos', '#recibir', '#eventos', '#intencion', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } delete m.dataset.junto; m.style.top = ''; m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
+const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#calendario', '#santoFicha', '#santos', '#recibir', '#eventos', '#intencion', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } delete m.dataset.junto; m.removeAttribute('style'); m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
 $('#toast').addEventListener('click', () => msg(''));
-// El mismo aviso, junto a lo que se ha tocado: abajo taparía los botones con la letra grande (T137). Va debajo; si ahí taparía la barra, encima.
-const msgJunto = (t, b) => { msg(t); const m = $('#toast'), r = b.getBoundingClientRect(); if (m.parentNode !== document.body || !r.width) return; m.dataset.junto = '1'; const alto = m.offsetHeight, barra = $('.tabbar').getBoundingClientRect().top; m.style.top = `${(r.bottom + alto > barra ? r.top - alto : r.bottom) + scrollY}px`; };
+// El mismo aviso, a la izquierda del marcador que se ha tocado y a su altura: así no tapa ni los botones ni la frase (T137, T142)
+const msgJunto = (t, b) => {
+  msg(t); const m = $('#toast'), r = b.getBoundingClientRect();
+  if (m.parentNode !== document.body || r.left < 160) return;   // sin sitio, sale abajo, como siempre
+  m.dataset.junto = '1'; m.style.maxWidth = `${r.left - 12}px`; m.style.right = `${document.documentElement.clientWidth - r.left + 4}px`;
+  m.style.top = `${Math.max(r.bottom - 12 - m.offsetHeight, 0) + scrollY}px`;
+};
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
 const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
@@ -129,6 +134,7 @@ function abrirPantallaMas(d) {
 // Cierra las dos pantallas y espera a que su paso en el historial se deshaga, para que lo que se
 // abra después (La capilla, una hoja) no se lo lleve el «atrás» pendiente.
 async function cerrarPantallasMas() {
+  if (deVuelta) deVuelta = true;   // se cierran porque se va a otro sitio: ya no se vuelve a La capilla (mas.js, T141)
   // De una en una: cada cierre deshace su propio paso, y el siguiente espera a que termine.
   for (const id of ['ajustes', 'perfil', 'biblia', 'more']) {
     const d = $('#' + id); if (!d || !d.open) continue;

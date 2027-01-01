@@ -4,7 +4,9 @@ export const TOPES = { 'grupo-crear': 10, 'grupo-cambiar': 30, 'texto-cambiar': 
   // Publicar cuenta también lo retirado. Desde la séptima del día se publica igual, pero ya no suena en los móviles (T78).
   publicar: 20, 'avisar-publicar': 6, 'avisar-gracias': 6,
   // Este se apunta a quien recibe el aviso, no a quien pide entrar: al borrarse, su cuenta empezaría de cero (T133).
-  'avisar-solicitud': 6 };
+  'avisar-solicitud': 6,
+  // El recordatorio de que alguien espera para entrar: uno al día (T143).
+  'avisar-espera': 1 };
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 
