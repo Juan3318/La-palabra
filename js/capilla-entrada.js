@@ -95,17 +95,18 @@ function capTile(icono, texto, alPulsar, id) {
     capEl('span', { clase: 'cap-tile-i', 'aria-hidden': 'true', texto: icono }), capEl('span', { clase: 'cap-tile-x', texto }));
 }
 
-// «Rezar juntos» lleva un número una sola vez: cuando te toca tu misterio o el primer día de una novena (capContarJuntos).
+// «Rezar juntos» lleva un número una sola vez: cuando te toca tu misterio, el primer día de una novena o si te invitan a un Rosario (capContarJuntos).
 // Solo si es verdad, y sin red no se dice nada.
 function capNumeroJuntos(b) {
-  capContarJuntos().then(({ rosarios, novenas }) => {
-    const n = rosarios + novenas;
+  capContarJuntos().then(({ rosarios, novenas, invitaciones }) => {
+    const n = rosarios + novenas + invitaciones;
     if (!n || !b.isConnected || b.querySelector('.cap-tile-n')) return;
     b.append(capEl('span', { clase: 'cap-tile-n', 'aria-hidden': 'true', texto: n > 9 ? '9+' : String(n) }));
     const partes = [];
     if (rosarios) partes.push(rosarios === 1 ? 'tienes un misterio por rezar' : `tienes ${rosarios} misterios por rezar`);
     if (novenas) partes.push(novenas === 1 ? 'hoy empieza una novena' : `hoy empiezan ${novenas} novenas`);
-    b.setAttribute('aria-label', `Rezar juntos, ${partes.join(' y ')}`);
+    if (invitaciones) partes.push(invitaciones === 1 ? 'te invitan a un Rosario' : `te invitan a ${invitaciones} Rosarios`);
+    b.setAttribute('aria-label', `Rezar juntos, ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}`);
   });
 }
 

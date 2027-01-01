@@ -62,10 +62,12 @@ describe('convocar y ver un Rosario', () => {
     expect((await pedir(`/api/peticiones/${peticion_id}`, b)).datos.rosario_id).toBe(id);
     expect((await pedir('/api/peticiones', b)).datos.find(p => p.id === peticion_id).rosario_id).toBe(id);
     const lista = (await pedir('/api/rosarios', b)).datos;
-    expect(lista.find(x => x.id === id)).toEqual({ id, peticion_id, abierto: true, misterio_pendiente: false,
+    expect(lista.find(x => x.id === id)).toEqual({ id, peticion_id, abierto: true, misterio_pendiente: false, unido: false,
       texto: 'Por mi madre, que la operan el jueves', autor: 'Ana', misterios: 5, serie: 'dolorosos', rezados: 0,
       mis_rezados: [], cierre_en: expect.any(String), cerrado_en: null });
-    expect((await pedir('/api/rosarios', a)).datos.find(x => x.id === id).misterio_pendiente).toBe(true);
+    expect((await pedir('/api/rosarios', a)).datos.find(x => x.id === id)).toMatchObject({ misterio_pendiente: true, unido: true });   // quien lo propone ya está unido
+    expect((await pedir(`/api/rosarios/${id}/unirse`, b, 'POST')).estado).toBe(200);
+    expect((await pedir('/api/rosarios', b)).datos.find(x => x.id === id).unido).toBe(true);
   });
 
   it('la invitación avisa sin el texto de la petición', async () => {
