@@ -447,10 +447,16 @@ function capFormGracias(p, hueco, volver) {
     if ([...t].length > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); return; }
     ok.disabled = area.readOnly = true;
     let r = null;
-    // «corrige»: si un envío anterior llegó sin que el móvil lo supiera, vale lo escrito ahora, aunque se haya salido y vuelto (T74)
-    try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: { ...(t ? { respuesta: t } : {}), ...(t || sinSaber ? { corrige: true } : {}) } }); } catch {}
+    const enviar = corrige => api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: { ...(t ? { respuesta: t } : {}), ...(corrige ? { corrige: true } : {}) } });
+    try {
+      r = await enviar(sinSaber || p.estado === 'gracias');
+      // Un envío anterior llegó sin que el móvil lo supiera: vale lo escrito ahora, aunque se haya salido y vuelto (T74).
+      // Solo si es lo que sigue a la vista: un envío lento no pisa lo que se ha corregido después.
+      if (r.estado === 409 && t && capSigueAqui(area, t)) { r = null; r = await enviar(true); }
+    } catch {}
     ok.disabled = area.readOnly = false;
     if (!r || r.estado >= 500) sinSaber = true;
+    if (r && r.estado === 409 && t && !capSigueAqui(area, t)) return;
     if (r && r.estado === 409 && t) { capDecir('Ya diste gracias por esto, y lo que contaste ya no se puede cambiar. Lo que has escrito sigue aquí, por si quieres copiarlo.', true); return; }
     if (r && (r.estado === 200 || r.estado === 409)) {
       medias.enviado(t);

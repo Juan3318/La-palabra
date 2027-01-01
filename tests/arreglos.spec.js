@@ -45,12 +45,12 @@ test('Dar gracias: si el primer envío se queda sin respuesta, el segundo lo cor
   await page.click('#capDarGracias'); await page.fill('#capRespuesta', 'Está en casa'); await page.click('#capGraciasOk');
   await expect(page.locator('#capMsg')).toContainText('sigue aquí');
   resp = [200, { id: 8 }]; await page.fill('#capRespuesta', 'Está en casa y anda'); await page.click('#capGraciasOk');
-  await expect.poll(() => enviado.filter(x => /gracias/.test(x[0])).map(x => x[1])).toEqual([{ respuesta: 'Está en casa', corrige: true }, { respuesta: 'Está en casa y anda', corrige: true }]);
+  await expect.poll(() => enviado.filter(x => /gracias/.test(x[0])).map(x => x[1])).toEqual([{ respuesta: 'Está en casa' }, { respuesta: 'Está en casa y anda', corrige: true }]);
 });
 
 test('Dar gracias: salir del formulario y volver no pierde la corrección, ni un envío lento borra lo nuevo', async ({ page }) => {
   let resp = 'cortar', soltar; const lenta = new Promise(ok => { soltar = ok; });
-  const P = { ...MIA }, enviado = await abrir(page, { api: { 'GET /api/peticiones/8': () => [200, P], 'POST /api/peticiones/8/gracias': async () => { if (resp === 'lenta') await lenta; return resp === 'lenta' ? [200, { id: 8 }] : resp; } } });
+  const P = { ...MIA }, enviado = await abrir(page, { api: { 'GET /api/peticiones/8': () => [200, P], 'POST /api/peticiones/8/gracias': async () => { if (resp === 'lenta') await lenta; return resp === 'lenta' ? [409, { error: 'ya-gracias' }] : resp; } } });
   const textos = () => enviado.filter(x => /gracias/.test(x[0])).map(x => x[1]);
   await lista(page); await mia(page);
   await page.click('#capDarGracias'); await page.fill('#capRespuesta', 'Está en casa'); await page.click('#capGraciasOk'); await expect(page.locator('#capMsg')).toContainText('sigue aquí');
@@ -58,12 +58,21 @@ test('Dar gracias: salir del formulario y volver no pierde la corrección, ni un
   resp = 'lenta'; await page.click('#capGraciasOk'); await page.goBack(); await mia(page); await page.click('#capDarGracias'); await page.fill('#capRespuesta', 'Ya pasea');
   soltar(); await page.waitForTimeout(400);
   await expect(page.locator('#capRespuesta')).toHaveValue('Ya pasea');   // no se la saca de donde está
-  expect(textos().at(-1)).toEqual({ respuesta: 'Está en casa y anda', corrige: true });
+  expect(textos().at(-1)).toEqual({ respuesta: 'Está en casa y anda' });   // y el envío lento no se repite: pisaría lo de ahora
   // Sale sin enviar. Al volver ya es una acción de gracias: lo que quedó a medias se enseña y se puede guardar
   Object.assign(P, { estado: 'gracias', respuesta: 'Está en casa y anda', gracias_en: '2026-12-14T08:59:00Z' }); resp = [200, { id: 8 }];
   await page.goBack(); await mia(page); await expect(page.locator('#capRespuesta')).toHaveValue('Ya pasea');
   await page.locator('#capGraciasOk').click(); await expect.poll(() => textos().at(-1)).toEqual({ respuesta: 'Ya pasea', corrige: true });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pl-capilla-borradores'))).toBeNull();
+});
+
+test('Dar gracias: si ya habían llegado, lo escrito después de volver también se guarda', async ({ page }) => {
+  const r = [[409, { error: 'ya-gracias' }], [200, { id: 8 }]];
+  const todos = await abrir(page, { api: { 'POST /api/peticiones/8/gracias': () => r.shift() } }); await lista(page); await mia(page);
+  await page.click('#capDarGracias'); await page.fill('#capRespuesta', 'Está en casa y anda'); await page.click('#capGraciasOk');
+  await expect(page.locator('#capRespuesta')).toHaveCount(0);
+  expect(todos.filter(x => /gracias/.test(x[0])).map(x => x[1])).toEqual([{ respuesta: 'Está en casa y anda' }, { respuesta: 'Está en casa y anda', corrige: true }]);
+  expect(await page.evaluate(() => localStorage.getItem('pl-capilla-borradores'))).toBeNull();
 });
 
 test('Contar cómo va: mientras se envía no se escribe, y lo escrito al volver no se borra', async ({ page }) => {
