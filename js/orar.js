@@ -48,7 +48,7 @@ const TEMA_GENERICO = {
 const PETICION = {
   trabajo: 'Señor, te pongo delante mi trabajo. Dame paz y paciencia, y que lo haga con amor.',
   estudios: 'Señor, te pongo delante mis estudios. Dame constancia y calma, y que aprenda con ganas.',
-  salud: 'Señor, te pongo delante esta salud que me preocupa. Da fuerza y alivio, y acompaña a quien cuida.',
+  salud: 'Señor, te pongo delante esta salud que me preocupa. Danos fuerza y alivio, y acompáñanos, también a quienes cuidan.',
   familia: 'Señor, bendice a mi familia. Danos paciencia, unidad y cariño.',
   amigos: 'Señor, cuida de mis amigos. Que sepa estar cerca de quien me necesite.',
   decision: 'Señor, ilumina esta decisión. Que elija lo que me haga más libre para amar.',

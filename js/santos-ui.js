@@ -1,4 +1,4 @@
-/* santos-ui.js — Pantallas de «¿Cuándo es mi santo?»: buscar un nombre, elegir su santo y guardarlo en «Mis eventos»
+/* santos-ui.js — Pantallas de «Buscar un santo»: buscar un nombre, elegir su santo y guardarlo en «Mis eventos»
    (A123, 30 dic 2026). La lista y la búsqueda están en santos.js.
    Lo que se busca no se guarda ni se envía a ningún sitio, salvo que se toque «Buscarlo en Google».
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
@@ -31,7 +31,7 @@ function abrirSantos() {
 /* ---------- La hoja del buscador ---------- */
 function sanPintar() {
   const caja = $('#santosRes'), r = buscarSantos($('#santosQ').value);
-  $('#santosT').textContent = '¿Cuándo es mi santo?'; $('#santosCampo').classList.remove('hidden'); caja.innerHTML = '';
+  $('#santosT').textContent = 'Buscar un santo'; $('#santosCampo').classList.remove('hidden'); caja.innerHTML = '';
   let dice = '';
   if (!r.nombre) caja.append(elx('p', 'note', 'Prueba con César, Carmen o Paco.'));
   else if (r.santos.length === 1) { sanComo(caja, r); sanCaja(caja, r.nombre, r.santos[0]); dice = `${r.santos[0].santo}, ${sanDia(r.santos[0])}`; }

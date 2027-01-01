@@ -10,7 +10,7 @@
 
 ## Recorrido
 
-1. En «Más», debajo de «Mis eventos», una fila: «¿Cuándo es mi santo?».
+1. En «Más», debajo de «Mis eventos», una fila: «Buscar un santo». Hasta la versión 165 se llamaba «¿Cuándo es mi santo?»; lo cambió Juan (A145, 1 ene 2027), porque también se busca el de los demás.
 2. Se escribe un nombre. Valen sin acentos y los familiares (Paco, Pepe, Lola).
 3. **Un santo:** nombre, día, una línea sobre quién fue y dos botones: «Guardar en Mis eventos» y «Lo celebra otro día».
 4. **Varios:** sale primero el más celebrado, y lo dice. Se ven todos (tres como mucho), con «Lo celebra otro día» debajo.

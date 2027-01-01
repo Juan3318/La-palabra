@@ -1188,6 +1188,8 @@ test.describe('Orar', () => {
     await expect(page.getByLabel('Salud')).toHaveAccessibleDescription('¿Por quién pides? También puedes ser tú.');
     await page.locator('.ov-chips button', { hasText: 'Familia' }).click();
     await expect(page.locator('.ov-pregunta').last()).toHaveText('¿Por quién pides?');   // las demás no cambian
+    // y la oración vale para quien está enfermo y para quien cuida (A144)
+    expect(await page.evaluate(() => PETICION.salud)).toBe('Señor, te pongo delante esta salud que me preocupa. Danos fuerza y alivio, y acompáñanos, también a quienes cuidan.');
   });
 
   test('recorrido completo: tiempo, lo que llevas, meditación, rezo por y tu palabra de hoy', async ({ page }) => {

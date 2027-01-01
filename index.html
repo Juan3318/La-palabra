@@ -157,7 +157,7 @@
     <div class="cal-eventos" id="calEventos"></div>
     <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button><button class="btn" id="evRecibidos">Añadir los eventos recibidos</button></div>
   </section>
-  <button class="fila-guard" id="verSantos"><span><b>¿Cuándo es mi santo?</b><small>Busca un nombre y guarda la fecha</small></span><span aria-hidden="true">›</span></button>
+  <button class="fila-guard" id="verSantos"><span><b>Buscar un santo</b><small>Busca un nombre y guarda la fecha</small></span><span aria-hidden="true">›</span></button>
   <button class="fila-guard" id="verGuardadas"><span><b>Guardadas</b><small></small></span><span aria-hidden="true">›</span></button>
   <button class="fila-guard" id="verBiblia"><span><b>La Biblia</b><small>El texto oficial, libro a libro</small></span><span aria-hidden="true">›</span></button>
 </div></dialog>
@@ -400,10 +400,10 @@
   </div>
   <p class="note">Se guardan en este móvil.</p>
 </div></dialog>
-<!-- «¿Cuándo es mi santo?»: buscar un nombre. Con varios santos, el elegido se ve en la segunda hoja, y «atrás» vuelve a la lista -->
+<!-- «Buscar un santo»: buscar un nombre. Con varios santos, el elegido se ve en la segunda hoja, y «atrás» vuelve a la lista -->
 <dialog class="sheet" id="santos" aria-labelledby="santosT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="santosT" tabindex="-1">¿Cuándo es mi santo?</h2><button class="x" id="santosX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="santosT" tabindex="-1">Buscar un santo</h2><button class="x" id="santosX" aria-label="Cerrar">×</button></div>
   <label class="campo" id="santosCampo"><span>¿Qué nombre buscas?</span><input id="santosQ" type="search" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"></label>
   <p class="sr" id="santosDice" role="status"></p>
   <div class="santos-caja" id="santosRes"></div>
