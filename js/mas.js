@@ -38,14 +38,23 @@ addEventListener('popstate', () => {
 let origenDia = null, deVuelta = false;
 function volverDeDia(de) {
   deVuelta = true;
+  if (de.capilla) deVuelta = { capilla: 1 };
   if (de === 1 || de.cal) abrirCalendario();
   if (de.gd) abrirGuardadas(de.gd);
   if (de.hoy) hoyDeVuelta();
 }
 function hoyDeVuelta() {
   if (!deVuelta || more.open || $('#guardadas').open) return;
-  deVuelta = false;
+  const aCapilla = deVuelta.capilla; deVuelta = false;
   if (state.date !== todayISO()) { state.date = todayISO(); state.mass = 0; state.alt = false; render(); scrollTo(0, 0); }
+  if (aCapilla) volverACapilla();
+}
+// Se venía de La capilla (T141): al cerrar el calendario se vuelve a ella. Antes se espera a que se deshaga el paso del calendario;
+// si entretanto se ha abierto otra cosa, manda lo que se ha tocado.
+async function volverACapilla() {
+  for (let i = 0; i < 30 && history.state && history.state.hoja; i++) await new Promise(r => setTimeout(r, 16));
+  if (cap.abierta || state.screen === 'leer' || !$('#orar').hidden || document.querySelector('dialog[open]')) return;
+  return abrirCapilla();
 }
 [more, $('#guardadas')].forEach(d => d.addEventListener('close', hoyDeVuelta));
 
@@ -65,7 +74,9 @@ async function dejarCapilla() {
 }
 
 // `volver`: adónde lleva «atrás» desde ese día. 1, al calendario; { gd, cal }, a esa guardada (y debajo, el calendario); { hoy }, a hoy.
+// Si se venía de La capilla, también se apunta, aunque después se haya elegido otro día.
 async function goDay(iso, { volver = false } = {}) {
+  if (volver && (cap.abierta || deVuelta.capilla || (origenDia && origenDia.capilla))) volver = { ...(volver === 1 ? { cal: 1 } : volver), capilla: 1 };
   deVuelta = false;
   // Primero se cierran el calendario y los Ajustes y se deshace su paso en el historial;
   // así closeReader() encuentra el paso del lector y lo quita, sin dejar un «atrás» vacío.

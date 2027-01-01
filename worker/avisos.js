@@ -261,6 +261,17 @@ export async function avisarSolicitud(env, quien) {
   for (const id of await admins(env)) if (await pasaTope(env, id, 'avisar-solicitud')) a.push(id);
   return avisar(env, a.map(x => ({ a: x, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} pide entrar en La capilla.`, destino: 'admin' })));
 }
+// Un recordatorio al día, entre las 10 y las 14 de Madrid, si alguien lleva 12 horas o más esperando: si se han gastado los seis
+// avisos de arriba, una solicitud de verdad no suena (T143). Sin nombres. Caduca en 4 horas: que no llegue cuando ya no espera nadie.
+export async function avisarEspera(env) {
+  const h = horaMadrid(env); if (h < 10 || h >= 14) return;
+  const { n } = await env.DB.prepare("SELECT COUNT(*) n FROM usuarios WHERE estado = 'pendiente' AND creado_en <= ?").bind(new Date(Date.now() - 12 * 36e5).toISOString()).first();
+  if (!n) return;   // sin nadie esperando, no se apunta nada
+  const a = [];
+  for (const id of await admins(env)) if (await pasaTope(env, id, 'avisar-espera')) a.push(id);
+  const cuerpo = `Hay ${n === 1 ? 'una persona' : `${n} personas`} esperando para entrar en La capilla.`;
+  return avisar(env, a.map(x => ({ a: x, nivel: 'mio', cuerpo, destino: 'admin', ttl: 4 * 3600 })));
+}
 // Sin «de»: tiene que llegar aunque la persona ya no esté.
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
 export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', de: admin.id, cuerpo: `${admin.nombre} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);

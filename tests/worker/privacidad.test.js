@@ -30,7 +30,7 @@ const QUE_GUARDA = {
   novenas_a_solas: ['novena_id usuario_id clave textos desde hasta peticion_id intencion intencion_en', 'Solo esa persona', 'La intención, siete días después de terminar; lo demás, hasta la baja. Si se retira la petición, de ella no queda texto ni enlace'],
   suscripciones: ['id usuario_id endpoint p256dh auth creada_en', 'Nadie', 'Hasta desactivar los avisos'],
   avisos_pendientes: ['id usuario_id cuerpo destino creado_en de_id', 'Quien lo recibe', 'Hasta las 8:00'],
-  topes: ['usuario_id accion dia n', 'Nadie', 'Un día'],
+  topes: ['usuario_id accion dia n', 'Nadie', 'Dos días'],
   avisos_admin: ['id tipo nombre creado_en', 'El administrador', 'Hasta verlo, o 30 días'],
   borrados: ['id tipo a_id b_id creado_en borrado_en', 'Nadie: números, sin nombres ni textos', '28 días'],
   copia_estado: ['clave valor', 'El administrador', 'Siempre: no es de nadie'],

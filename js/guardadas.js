@@ -6,10 +6,12 @@ const guardadas = () => guardado('pl-guardadas', []);
 const estaGuardada = id => guardadas().some(g => g.id === id);
 const ICONO_GUARDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg>';
 
+// Al final de Orar lo dice el propio botón; un aviso quedaría debajo de esa pantalla (T142)
+const avisoGuardada = (t, b) => { if (b.closest('#orar')) $('#ovLive').textContent = t; else msgJunto(t, b); };
 function alternarGuardada(item, b) {
   const l = guardadas(), i = l.findIndex(g => g.id === item.id);
-  if (i >= 0) { l.splice(i, 1); msgJunto('Quitada de Guardadas.', b); }
-  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); msgJunto('Guardada. La tienes en «Guardadas».', b); }
+  if (i >= 0) { l.splice(i, 1); avisoGuardada('Quitada de Guardadas.', b); }
+  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); avisoGuardada('Guardada. La tienes en «Guardadas».', b); }
   guardar('pl-guardadas', l);
   pintarBotonesGuardar(); pintarAccesoGuardadas();
 }
@@ -27,7 +29,7 @@ function pintarBoton(b) {
   const si = estaGuardada(b.dataset.gid);
   b.setAttribute('aria-pressed', si);
   b.setAttribute('aria-label', si ? `Quitar ${b.dataset.etq} de Guardadas` : `Guardar ${b.dataset.etq}`);
-  const s = b.querySelector('span'); if (s) s.textContent = si ? 'Guardada' : 'Guardar esta palabra';
+  const s = b.querySelector('span'); if (s) s.textContent = si ? 'Guardada en «Guardadas»' : 'Guardar esta palabra';
 }
 const pintarBotonesGuardar = () => document.querySelectorAll('button.guardar').forEach(pintarBoton);
 

@@ -84,7 +84,8 @@ function abrirCapilla() {
     document.body.classList.add('en-capilla');
     $('#navCapilla').setAttribute('aria-current', 'page');
     capNav.pantalla = 'portada'; capNav.datos = {}; capNav.n = 0;
-    try { history.pushState({ capilla: 1, n: 0 }, ''); } catch {}
+    // Desde las lecturas ocupa su paso: si no, al salir quedaría un «atrás» que no hace nada (T141)
+    try { history[history.state && history.state.leer ? 'replaceState' : 'pushState']({ capilla: 1, n: 0 }, ''); } catch {}
     // Dentro, la posición la pone la app (siempre arriba). Si además la mueve el móvil al volver «atrás», en el iPhone de Juan
     // quedó media pantalla sin pintar (28 dic). Vale para las pantallas que se abran desde aquí; Hoy conserva la suya.
     try { history.scrollRestoration = 'manual'; } catch {}

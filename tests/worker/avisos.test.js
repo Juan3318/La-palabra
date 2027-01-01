@@ -4,7 +4,7 @@ import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cookieDe, entrar, llamar, miembro } from './ayuda.js';
 import { tokenDePrueba } from './claves-prueba.js';
-import { enviarPendientes } from '../../worker/avisos.js';
+import { avisarEspera, enviarPendientes } from '../../worker/avisos.js';
 
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -408,4 +408,15 @@ describe('al irse una persona, los avisos en espera que llevan su nombre se van 
     await llamar('/api/yo', { metodo: 'DELETE', cookie: luis.cookie, entorno: noche });
     expect(await cola(j.id)).toContain('Lucas se ha dado de baja.');
   });
+});
+
+it('el recordatorio de quien espera dice cuántos son, sin nombres, y lleva a «Administrar» (T143)', async () => {
+  const j = await miembro('g-av-esp-j'), e = await conMovil(j), otro = await conMovil(await miembro('g-av-esp-o'));
+  await env.DB.prepare('UPDATE usuarios SET es_admin = 0').run(); await env.DB.prepare("DELETE FROM usuarios WHERE estado = 'pendiente'").run();
+  await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(j.id).run();
+  const pide = async sub => { await entrar({ sub, given_name: 'Inventada' }); await env.DB.prepare('UPDATE usuarios SET creado_en = ? WHERE google_sub = ?').bind(new Date(Date.now() - 13 * 36e5).toISOString(), sub).run(); };
+  const diez = { ...env, AVISOS_HORA: '10' }, mios = () => llegados.filter(l => l.a === e).map(l => [l.cuerpo, l.destino]);
+  await pide('g-av-esp-1'); await avisarEspera(diez); expect(mios()).toEqual([['Hay una persona esperando para entrar en La capilla.', 'admin']]);
+  await pide('g-av-esp-2'); await pide('g-av-esp-3'); await env.DB.prepare('DELETE FROM topes').run(); await avisarEspera(diez);
+  expect(mios()[1]).toEqual(['Hay 3 personas esperando para entrar en La capilla.', 'admin']); expect(para(otro)).toEqual([]);
 });

@@ -57,8 +57,7 @@ test.describe('elegir un día y volver', () => {
     await abrir(page); await page.click('#navCapilla'); await expect(page.locator('#capilla').getByRole('button', { name: 'Pedir oración' })).toBeVisible();
     await page.evaluate(() => capIr('peticiones', {})); await page.click('#moreBtn'); await dia(page, 10);
     await expect(page.locator('#home')).toBeVisible(); await expect(page.locator('#capilla')).toBeHidden(); await paso(page, 'dia'); expect(await fecha(page)).toBe('2026-12-10');
-    await page.goBack(); await expect(page.locator('#more')).toBeVisible(); await page.goBack(); await expect(page.locator('#more')).toBeHidden(); await expect(page.locator('#home')).toBeVisible(); await expect.poll(() => fecha(page)).toBe(HOY);
-    expect(await page.evaluate(() => JSON.stringify(history.state))).toBe('null');
+    await page.goBack(); await expect(page.locator('#more')).toBeVisible();   // el segundo «Atrás», en arreglos-169.spec.js (T141)
   });
   test('desde La capilla, con un grupo sin guardar, se pregunta: si se queda, no cambia nada', async ({ page }) => {
     await abrir(page); await page.click('#navCapilla'); await expect(page.locator('#capilla').getByRole('button', { name: 'Pedir oración' })).toBeVisible();

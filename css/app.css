@@ -373,7 +373,7 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .toast{pointer-events:none;cursor:pointer;border-radius:16px;background:var(--ink);color:var(--bg)}
 .toast.err{color:#fff}   /* de noche salía oscuro sobre rojo y no se leía (Juan, 26 dic 2026) */
 .toast.on{pointer-events:auto}
-.toast[data-junto]{position:absolute;bottom:auto!important;width:max-content}   /* baja y sube con la página (T137) */
+.toast[data-junto]{position:absolute;left:auto;bottom:auto!important;width:max-content;padding:9px 14px;transform:none}   /* baja y sube con la página (T137) */
 /* Modo noche en «Calendario y más» */
 .noche{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font:600 15px Inter,sans-serif}
 .seg{display:flex;background:var(--soft);border-radius:22px;padding:3px}
@@ -1751,7 +1751,7 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 /* «Sin meditación»: un enlace junto a «Meditar», que sigue siendo el botón principal */
 #orarHome{transition:opacity .2s}
 #orarHome.abriendo{opacity:.55;transition-delay:.25s}
-.ov-c .ov-aviso{margin-bottom:14px}
+.ov-c .ov-aviso{margin-bottom:14px;font-size:16px;color:#dcc9a9}   /* 16 puntos: con 13 no se leía bien (T142) */
 .ov-palabra .ov-aviso{align-self:stretch;text-align:left}
 .ov-alt.ov-elige{flex:0 1 auto;margin-left:auto;min-height:54px;padding:6px 8px;color:#cdb79a;text-align:center;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
 .ov-alt.ov-elige+.ov-sig{margin-left:8px;padding:0 30px}
