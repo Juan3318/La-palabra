@@ -419,7 +419,7 @@ function capMiPeticion(p) {
       capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }), capEl('span', { clase: 'cap-cuando', texto: ` · ${capHace(q.cuando)}` }))))
       : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' }));
   const hueco = capEl('div', { clase: 'cap-mias-acc' });
-  // Dadas las gracias no queda nada que hacer aquí (decisión de Juan, 18 dic): ni contar ni cambiar el texto.
+  // Dadas las gracias no queda nada que hacer aquí (decisión de Juan, 18 dic): ni contar ni cambiar el texto. Única excepción, más abajo: lo que quedó a medias (T74).
   const botones = () => hueco.replaceChildren(
     // «Contar cómo va» y «Dar gracias» al mismo nivel (decisión de Juan): mismo aspecto, uno junto al otro.
     // Cuando la app ya pregunta si se sigue rezando, «Dar gracias» y «Retirarla» están en la pregunta y aquí no se repiten.
@@ -464,7 +464,7 @@ function capFormGracias(p, hueco, volver) {
     ok.disabled = area.readOnly = false;
     if (!r || r.estado >= 500) sinSaber = true;
     if (r && r.estado === 409 && t && !capSigueAqui(area, t, p.id)) return;
-    if (r && r.estado === 409 && t) { capDecir('Ya diste gracias por esto, y lo que contaste ya no se puede cambiar. Lo que has escrito sigue aquí, por si quieres copiarlo.', true); return; }
+    if (r && r.estado === 409 && t) { capDecir('Tus gracias ya llegaron y ya no se pueden cambiar. Lo que has escrito sigue aquí, por si quieres copiarlo.', true); return; }
     if (r && (r.estado === 200 || r.estado === 409)) {
       medias.enviado(t);
       if (r.estado === 200 && p.estado === 'pide') contar('capilla-respuesta');
@@ -480,7 +480,7 @@ function capFormGracias(p, hueco, volver) {
     capDecir(CAP_FALLO_GUARDAR, true);
   }, true, 'capGraciasOk');
   hueco.replaceChildren(...[medias.nota, capCampo('capRespuesta', '¿Quieres contar qué ha pasado? (si quieres)', area),
-    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Ahora no', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton(p.estado === 'gracias' ? 'Dejarlo como está' : 'Ahora no', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   if (p.estado === 'pide') area.focus();
 }
 function capFormCambiar(p, hueco, volver) {
