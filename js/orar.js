@@ -739,6 +739,15 @@ function rezoPor(c) {
   n.addEventListener('input', () => { if (!n.value.trim()) sigue.hidden = true; inApuntar('rezo', n.value.trim() ? { texto: n.value, cuando: Date.now() } : null); });
   f.append(n, b); c.append(sigue, f, elx('p', 'ov-mute izq peq', 'Esta lista solo se guarda en tu móvil. Nadie más la ve.'));
   f.addEventListener('submit', e => { e.preventDefault(); if (!fraseIntencion(n.value)) { n.focus(); return; } if (!anadirIntencion(n.value)) { msg('Ya la tienes en la lista.', true); return; } contar('intencion-nueva'); n.value = ''; inApuntar('rezo', null); sigue.hidden = true; pinta(); n.focus(); });
+  // «Amén» sin tocar «Añadir»: lo escrito también entra en la lista, y se dice en el paso siguiente (T135)
+  orar.alSeguir = () => {
+    const frase = fraseIntencion(n.value);
+    if (frase) {
+      if (anadirIntencion(n.value)) { contar('intencion-nueva'); orar.aviso = `«${frase}» queda en tus intenciones.`; }
+      inApuntar('rezo', null);
+    }
+    paso(orar.i + 1);
+  };
 }
 
 /* Escuchar el paso en voz alta, con la voz del móvil. `leer`: los textos, o una función que los da al tocar */

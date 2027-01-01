@@ -32,8 +32,10 @@ let pdfjsLib = null;
 
 let toastT = null;
 // Avisos: duran 6 segundos (tiempo para leerlos con calma) y se cierran al tocarlos
-const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#calendario', '#santoFicha', '#santos', '#recibir', '#eventos', '#intencion', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
+const msg = (t, err) => { const m = $('#toast'); const host = ['#evento', '#calendario', '#santoFicha', '#santos', '#recibir', '#eventos', '#intencion', '#intenciones', '#share'].map(s => $(s)).find(d => d && d.open) || document.body; if (m.parentNode !== host) host.append(m); clearTimeout(toastT); if (!t) { m.className = 'toast'; return; } delete m.dataset.junto; m.style.top = ''; m.textContent = t; m.className = 'toast on' + (err ? ' err' : ''); toastT = setTimeout(() => { m.className = 'toast'; }, 6000); };
 $('#toast').addEventListener('click', () => msg(''));
+// El mismo aviso, justo debajo de lo que se ha tocado: abajo taparía los botones con la letra grande (T137)
+const msgJunto = (t, b) => { msg(t); const m = $('#toast'), r = b.getBoundingClientRect(); if (m.parentNode !== document.body || !r.width) return; m.dataset.junto = '1'; m.style.top = `${r.bottom + scrollY}px`; };
 const parseISO = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const longDate = s => { const d = parseISO(s); return `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
 const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());

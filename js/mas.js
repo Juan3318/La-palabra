@@ -22,7 +22,8 @@ addEventListener('popstate', () => {
   if (s && s.volverCal && !s.hoja) {
     const { volverCal, ...queda } = s;
     try { history.replaceState(Object.keys(queda).length ? queda : null, ''); } catch {}
-    if (!aHoy && !aHoyDesdeDia) setTimeout(() => abrirCalendario());
+    const de = origenDia || volverCal; origenDia = null;
+    if (!aHoy && !aHoyDesdeDia) setTimeout(() => volverDeDia(de));
     aHoyDesdeDia = false;
     return;
   }
@@ -33,10 +34,45 @@ addEventListener('popstate', () => {
   setTimeout(() => { abrirCalendario(); abrirPantallaMas($('#perfil')); });
 });
 
+/* Volver de un día elegido (T136): se abre lo que había, el calendario o «Guardadas», y al cerrarlo sin elegir otro se está en hoy. */
+let origenDia = null, deVuelta = false;
+function volverDeDia(de) {
+  deVuelta = true;
+  if (de === 1 || de.cal) abrirCalendario();
+  if (de.gd) abrirGuardadas(de.gd);
+  if (de.hoy) hoyDeVuelta();
+}
+function hoyDeVuelta() {
+  if (!deVuelta || more.open || $('#guardadas').open) return;
+  deVuelta = false;
+  if (state.date !== todayISO()) { state.date = todayISO(); state.mass = 0; state.alt = false; render(); scrollTo(0, 0); }
+}
+[more, $('#guardadas')].forEach(d => d.addEventListener('close', hoyDeVuelta));
+
+/* La capilla tapa Hoy: para enseñar un día hay que salir de ella. Si hay un grupo sin guardar, se pregunta antes; false si se queda. */
+async function dejarCapilla() {
+  if (!cap.abierta) return true;
+  const g = cap.guardia, espera = async sigue => { for (let i = 0; i < 60 && sigue(); i++) await new Promise(r => setTimeout(r, 16)); };
+  if (g && g.hayCambios()) {
+    const que = await capPreguntarGuardar(g); if (!que) return false;
+    await capSinHoja();
+    if (que === 'si') await new Promise(ok => g.guardar(ok));
+    cap.guardia = null;
+  }
+  cerrarCapilla();
+  await espera(() => cap.abierta); await espera(() => aHoyDesdeDia);
+  return true;
+}
+
+// `volver`: adónde lleva «atrás» desde ese día. 1, al calendario; { gd, cal }, a esa guardada (y debajo, el calendario); { hoy }, a hoy.
 async function goDay(iso, { volver = false } = {}) {
+  deVuelta = false;
   // Primero se cierran el calendario y los Ajustes y se deshace su paso en el historial;
   // así closeReader() encuentra el paso del lector y lo quita, sin dejar un «atrás» vacío.
+  const gd = $('#guardadas');
+  if (gd.open) { gd.close(); for (let i = 0; i < 30 && history.state && history.state.hoja === 'guardadas'; i++) await new Promise(r => setTimeout(r, 16)); }
   await cerrarPantallasMas();
+  if (volver && !await dejarCapilla()) return;
   state.date = iso; state.mass = 0; state.alt = false;
   render();
   const leia = history.state && history.state.leer;
@@ -45,8 +81,9 @@ async function goDay(iso, { volver = false } = {}) {
   if (!volver && history.state && history.state.dia) diaAHoy();
   if (volver) {
     // Se marca el paso de debajo y se añade el del día. Si ya se venía de otro día del calendario, sirve el mismo.
+    origenDia = volver;
     const s = history.state;
-    if (!(s && (s.dia || s.capilla || s.hoja || s.orar))) try { history.replaceState({ ...s, volverCal: 1 }, ''); history.pushState({ dia: 1 }, ''); } catch {}
+    if (!(s && (s.dia || s.capilla || s.hoja || s.orar))) try { history.replaceState({ ...s, volverCal: volver }, ''); history.pushState({ dia: 1 }, ''); } catch {}
   }
    requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' }));
 }
@@ -125,7 +162,7 @@ function renderCal() {
 
 /* Tocar un día: si tiene lecturas, se abre; si no, se enseña su ficha dentro del calendario */
 function abrirDia(iso) {
-  if (hasDay(iso)) return goDay(iso, { volver: more.open });
+  if (hasDay(iso)) return goDay(iso, { volver: more.open && 1 });
   cal.key = iso.slice(0, 7); cal.sel = iso; renderCal();
   requestAnimationFrame(() => $('#calDia').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 }

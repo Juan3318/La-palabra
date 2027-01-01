@@ -8,6 +8,7 @@
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { json, error } from './respuestas.js';
 import { leerSesion } from './sesion.js';
+import { pasaTope } from './topes.js';
 
 const TITULO = 'La capilla';
 const ESPERA_VELAS = 3 * 36e5;   // como mucho un aviso de velas cada 3 horas por petición
@@ -254,7 +255,12 @@ export async function avisarVelas(env, ids, quien) {
 }
 
 export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', de: quien.id, cuerpo: quien.nombre + PRESENTE, destino: 'capilla' }]);
-export const avisarSolicitud = async (env, quien) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} pide entrar en La capilla.`, destino: 'admin' })));
+// Entrar y borrarse una y otra vez no hace sonar el móvil sin parar: seis al día como mucho. La solicitud sale igual en la lista (T133).
+export async function avisarSolicitud(env, quien) {
+  const a = [];
+  for (const id of await admins(env)) if (await pasaTope(env, id, 'avisar-solicitud')) a.push(id);
+  return avisar(env, a.map(x => ({ a: x, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} pide entrar en La capilla.`, destino: 'admin' })));
+}
 // Sin «de»: tiene que llegar aunque la persona ya no esté.
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
 export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', de: admin.id, cuerpo: `${admin.nombre} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);

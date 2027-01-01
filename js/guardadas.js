@@ -6,10 +6,10 @@ const guardadas = () => guardado('pl-guardadas', []);
 const estaGuardada = id => guardadas().some(g => g.id === id);
 const ICONO_GUARDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg>';
 
-function alternarGuardada(item) {
+function alternarGuardada(item, b) {
   const l = guardadas(), i = l.findIndex(g => g.id === item.id);
-  if (i >= 0) { l.splice(i, 1); msg('Quitada de Guardadas.'); }
-  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); msg('Guardada. La tienes en «Guardadas».'); }
+  if (i >= 0) { l.splice(i, 1); msgJunto('Quitada de Guardadas.', b); }
+  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); msgJunto('Guardada. La tienes en «Guardadas».', b); }
   guardar('pl-guardadas', l);
   pintarBotonesGuardar(); pintarAccesoGuardadas();
 }
@@ -19,7 +19,7 @@ function botonGuardar(id, hazItem, etiqueta, conTexto = false) {
   const b = elx('button', 'guardar' + (conTexto ? ' con-texto' : '')); b.type = 'button';
   b.dataset.gid = id; b.dataset.etq = etiqueta;
   b.innerHTML = ICONO_GUARDAR + (conTexto ? '<span></span>' : '');
-  b.addEventListener('click', e => { e.stopPropagation(); const it = hazItem(); if (it) alternarGuardada(it); });
+  b.addEventListener('click', e => { e.stopPropagation(); const it = hazItem(); if (it) alternarGuardada(it, b); });
   pintarBoton(b);
   return b;
 }
@@ -62,16 +62,19 @@ function pintarAccesoGuardadas() {
 
 /* La hoja de Guardadas: de la más reciente a la más antigua; cada una se despliega para releerla */
 // Encima del calendario, sin cerrarlo: «atrás» vuelve a él (Juan, 23 dic).
-async function abrirGuardadas() {
+// `id`: la guardada desde la que se fue a un día; al volver con «atrás» se queda en ella (T136)
+async function abrirGuardadas(id) {
   pintarListaGuardadas();
   $('#guardadas').showModal();
+  const li = typeof id === 'string' && [...$('#guardList').children].find(x => x.dataset.id === id);
+  if (li) { li.scrollIntoView({ block: 'center' }); const ir = li.querySelector('.gd-ir'); if (ir) ir.focus({ preventScroll: true }); }
 }
 function pintarListaGuardadas() {
   const ul = $('#guardList'); ul.innerHTML = '';
   const l = guardadas();
   $('#guardVacio').hidden = !!l.length;
   l.forEach(g => {
-    const li = elx('li', 'gd');
+    const li = elx('li', 'gd'); li.dataset.id = g.id;
     const cab = elx('p', 'gd-k', `${g.titulo} · ${longDate(g.iso)}`);
     const det = elx('details');
     const sum = elx('summary');
@@ -91,7 +94,7 @@ function pintarListaGuardadas() {
     }
     det.append(cuerpo);
     const acc = elx('div', 'gd-acc');
-    if (hasDay(g.iso)) { const ir = elx('button', 'link', 'Ir a ese día ›'); ir.addEventListener('click', () => { $('#guardadas').close(); goDay(g.iso); }); acc.append(ir); }
+    if (hasDay(g.iso)) { const ir = elx('button', 'link gd-ir', 'Ir a ese día ›'); ir.addEventListener('click', () => goDay(g.iso, { volver: { gd: g.id, cal: more.open } })); acc.append(ir); }
     const q = elx('button', 'link gd-quitar', 'Quitar'); q.setAttribute('aria-label', `Quitar de Guardadas: ${g.titulo} del ${longDate(g.iso)}`);
     q.addEventListener('click', () => { guardar('pl-guardadas', guardadas().filter(x => x.id !== g.id)); pintarListaGuardadas(); pintarBotonesGuardar(); pintarAccesoGuardadas(); });
     acc.append(q);
