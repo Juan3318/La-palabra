@@ -22,7 +22,7 @@ const ESTADO_ROSARIO = { alegria: 'alegría', cansancio: 'cansancio', tristeza: 
 const TODO_ORAR = [...TEMAS_ORAR, ...ESTADOS_ORAR];
 // La pregunta que va encima de cada recuadro. No va dentro: en gris parecía que ya estaba relleno (Juan, 27 dic 2026)
 const PREGUNTA_ORAR = {
-  trabajo: '¿Qué tienes hoy?', estudios: '¿Qué tienes hoy?', salud: '¿Por quién pides?', familia: '¿Por quién pides?', amigos: '¿Por quién pides?',
+  trabajo: '¿Qué tienes hoy?', estudios: '¿Qué tienes hoy?', salud: '¿Por quién pides? También puedes ser tú.', familia: '¿Por quién pides?', amigos: '¿Por quién pides?',
   decision: '¿Qué te toca decidir?', preocupa: '¿Qué te preocupa?', gracias: '¿Por qué das gracias?', duelo: '¿A quién recuerdas?',
   alegria: '¿Qué te alegra hoy?', cansancio: '¿Qué te cansa?', tristeza: '¿Qué te entristece?', soledad: '¿A quién echas de menos?',
 };
@@ -48,7 +48,7 @@ const TEMA_GENERICO = {
 const PETICION = {
   trabajo: 'Señor, te pongo delante mi trabajo. Dame paz y paciencia, y que lo haga con amor.',
   estudios: 'Señor, te pongo delante mis estudios. Dame constancia y calma, y que aprenda con ganas.',
-  salud: 'Señor, te pongo delante esta salud que me preocupa. Da fuerza y alivio, y acompaña a quien cuida.',
+  salud: 'Señor, te pongo delante esta salud que me preocupa. Danos fuerza y alivio, y acompáñanos, también a quienes cuidan.',
   familia: 'Señor, bendice a mi familia. Danos paciencia, unidad y cariño.',
   amigos: 'Señor, cuida de mis amigos. Que sepa estar cerca de quien me necesite.',
   decision: 'Señor, ilumina esta decisión. Que elija lo que me haga más libre para amar.',
@@ -490,8 +490,23 @@ function paso(i) {
   const dots = $('#ovDots'); dots.innerHTML = '';
   orar.pasos.forEach((_, k) => dots.append(elx('i', k === orar.i ? 'on' : k < orar.i ? 'ya' : '')));
   if (!orar.enSilencio) $('#ovLive').textContent = ($('#ovPaso').textContent || '') + ' ' + (c.querySelector('h2,p') || {}).textContent;
-  c.scrollTo({ top: 0, behavior: 'instant' });   // para el desplazamiento suave del paso anterior (Experiencio)
-  requestAnimationFrame(() => { c.scrollTo({ top: 0, behavior: 'instant' }); const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+  quedarseArriba(c);
+  requestAnimationFrame(() => { const h = c.querySelector('h2,p'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } });
+}
+
+/* El paso empieza arriba. Si la app aún movía el anterior (llevaMov), el último trozo de ese movimiento puede llegar tarde y cortar la frase:
+   entonces, durante un momento, se vuelve arriba, salvo que la persona toque algo. Si no se movía nada, no se toca: desharía lo que baje un lector de pantalla */
+let llevaMov = -Infinity;
+const suave = () => { if (menosMovimiento()) return 'auto'; llevaMov = performance.now(); return 'smooth'; };
+function quedarseArriba(c) {
+  const arriba = () => c.scrollTo({ top: 0, behavior: 'instant' });
+  arriba(); requestAnimationFrame(arriba);
+  if (performance.now() - llevaMov > 1000) return;
+  llevaMov = -Infinity;
+  const fin = new AbortController(), o = { signal: fin.signal, passive: true };
+  c.addEventListener('scroll', () => { if (c.scrollTop) arriba(); }, o);
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => document.addEventListener(ev, () => fin.abort(), { ...o, capture: true }));
+  setTimeout(() => fin.abort(), 300);
 }
 
 /* Una línea para concretar un tema. Crece con lo escrito (lo hace el CSS con la copia de data-t), así que siempre se ve entero */
@@ -522,7 +537,7 @@ function verLinea(c, k) {
 }
 function acercar(l) {
   const c = $('#ovC'), falta = l.getBoundingClientRect().bottom - (c.getBoundingClientRect().bottom - 30);   // 30: el velo de abajo
-  if (falta > 0) c.scrollBy({ top: falta, behavior: menosMovimiento() ? 'auto' : 'smooth' });
+  if (falta > 0) c.scrollBy({ top: falta, behavior: suave() });
 }
 
 /* Al terminar, lo que has agradecido o te alegra, con tus palabras (boceto aprobado por Juan, 27 dic 2026).
@@ -598,7 +613,7 @@ function pasoEvangelio(c, frase) {
   b.addEventListener('click', () => {
     pararVoz(); orar.evAbierto = true; b.remove();   // queda abierto si se vuelve atrás a releerlo
     const h = mostrar(); h.tabIndex = -1; h.focus({ preventScroll: true });
-    h.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    h.scrollIntoView({ block: 'start', behavior: suave() });
   });
   c.append(b);
 }
@@ -653,7 +668,7 @@ function pedirPerdon(c, t, alt) {
     orar.alSeguir = null;
     misericordia.classList.remove('espera');
     $('#ovLive').textContent = misericordia.textContent;   // el lector de pantalla lo dice sin mover el foco
-    misericordia.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });   // con letra grande queda abajo
+    misericordia.scrollIntoView({ block: 'end', behavior: suave() });   // con letra grande queda abajo
   };
   silencio(c, 30, 'Díselo a Dios con tus palabras. No hace falta escribirlo.', mostrar);
   t('p', 'ov-jesus', 'Señor Jesús, Hijo de Dios, ten compasión de mí, que soy pecador.');

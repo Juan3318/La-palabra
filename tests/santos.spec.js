@@ -1,4 +1,4 @@
-// T119: el buscador «¿Cuándo es mi santo?» (A123).
+// T119: el buscador «Buscar un santo» (A123).
 const { test, expect } = require('@playwright/test');
 const fs = require('fs'), path = require('path');
 const FIX = n => fs.readFileSync(path.join(__dirname, 'fixtures', n));
@@ -13,7 +13,7 @@ async function abrir(page, { letra, esquema = 'light', ancho = 390, alto = 800, 
   const errores = []; page.on('pageerror', e => errores.push(e.message));
   await page.goto('/');
   await expect(page.locator('#rindex button').first()).toBeVisible({ timeout: 20_000 });
-  await page.click('#moreBtn'); await page.click('#verSantos');
+  await page.click('#moreBtn'); await expect(page.locator('#verSantos')).toContainText('Buscar un santo'); await page.click('#verSantos'); await expect(page.locator('#santosT')).toHaveText('Buscar un santo');
   await expect(page.locator('#santosQ')).toBeFocused();
   return errores;
 }

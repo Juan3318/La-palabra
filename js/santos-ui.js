@@ -1,4 +1,4 @@
-/* santos-ui.js — Pantallas de «¿Cuándo es mi santo?»: buscar un nombre, elegir su santo y guardarlo en «Mis eventos»
+/* santos-ui.js — Pantallas de «Buscar un santo»: buscar un nombre, elegir su santo y guardarlo en «Mis eventos»
    (A123, 30 dic 2026). La lista y la búsqueda están en santos.js.
    Lo que se busca no se guarda ni se envía a ningún sitio, salvo que se toque «Buscarlo en Google».
    Se carga en el orden indicado en index.html; todos los ficheros comparten las mismas variables. */
@@ -31,7 +31,7 @@ function abrirSantos() {
 /* ---------- La hoja del buscador ---------- */
 function sanPintar() {
   const caja = $('#santosRes'), r = buscarSantos($('#santosQ').value);
-  $('#santosT').textContent = '¿Cuándo es mi santo?'; $('#santosCampo').classList.remove('hidden'); caja.innerHTML = '';
+  $('#santosT').textContent = 'Buscar un santo'; $('#santosCampo').classList.remove('hidden'); caja.innerHTML = '';
   let dice = '';
   if (!r.nombre) caja.append(elx('p', 'note', 'Prueba con César, Carmen o Paco.'));
   else if (r.santos.length === 1) { sanComo(caja, r); sanCaja(caja, r.nombre, r.santos[0]); dice = `${r.santos[0].santo}, ${sanDia(r.santos[0])}`; }
@@ -60,15 +60,18 @@ function sanPintar() {
 /* «Lola se celebra como Dolores»: para que se entienda por qué sale ese santo */
 function sanComo(caja, r) { if (r.como) caja.append(elx('p', 'santos-t', `${r.nombre} se celebra como ${r.como}.`)); }
 
+// Se ofrece al guardarlo y cada vez que se vuelve a buscar
+const sanCalendario = e => calSirve(e) ? [sanBoton('Ponerlo también en el calendario del móvil', 'btn', () => llevarAlCalendario(e))] : [];
+
 /* Un santo: su día, quién fue y guardarlo. Si ya está guardado, se dice. */
 function sanCaja(caja, nombre, s, sinTitulo) {
-  const e = eventoDeSanto(nombre, s), ya = misEventos().some(o => claveEvento(o) === claveEvento(e)), c = elx('div', 'santos-r');
+  const e = eventoDeSanto(nombre, s), ya = misEventos().find(o => claveEvento(o) === claveEvento(e)), c = elx('div', 'santos-r');
   if (!sinTitulo) c.append(elx('h3', null, s.santo));
   c.append(elx('p', 'santos-d', sanDia(s)));
   // Para otra persona, el mismo santo y el mismo día; «otro día» se abre sin fecha, para elegirla
   const otro = n => abrirFormEvento(null, n ? null : s.fecha || fechaOnom(s, Number(todayISO().slice(0, 4))), n ? { nombre: n } : { nombre: '', santo: e.santo || '', movil: s.movil });
   if (ya) c.append(elx('p', null, 'Ya lo tienes en «Mis eventos».'),
-    sanBoton('Verlo en Mis eventos', 'btn primary', async () => { await sanSalir(); abrirMisEventos(); }), sanBoton('Guardar el de otra persona', 'btn', () => otro('')));
+    sanBoton('Verlo en Mis eventos', 'btn primary', async () => { await sanSalir(); abrirMisEventos(); }), ...sanCalendario(ya), sanBoton('Guardar el de otra persona', 'btn', () => otro('')));
   else {
     const tiene = misEventos().find(o => o.tipo === 'santo' && claveNombre(o.nombre) === claveNombre(nombre));
     c.append(elx('p', null, s.quien));
@@ -108,8 +111,9 @@ function sanGuardar(e) {
   h.textContent = r.anadidos ? 'Guardado' : 'Ya lo tenías guardado'; caja.innerHTML = '';
   const c = elx('div', 'santos-r');
   c.append(elx('h3', null, tituloEvento(guardada)), elx('p', 'santos-d', guardada.movil ? sanDia(guardada) : diaMes(guardada.fecha)),
-    elx('p', null, 'Lo tienes en «Mis eventos». Ese día lo verás en la app, con un botón para felicitar. El móvil no avisa.'),
-    sanBoton('Listo', 'btn primary', sanSalir), sanBoton('Cambiar el nombre', 'btn', () => abrirFormEvento(guardada)));
+    elx('p', null, 'Lo tienes en «Mis eventos». Ese día lo verás en la app, con un botón para felicitar. La app no te avisa.'),
+    sanBoton('Listo', 'btn primary', sanSalir),
+    ...sanCalendario(guardada), sanBoton('Cambiar el nombre', 'btn', () => abrirFormEvento(guardada)));
   caja.append(c); h.focus(); sanEspera(caja);
 }
 

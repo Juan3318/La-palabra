@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=165">
+<link rel="stylesheet" href="css/app.css?v=166">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -141,7 +141,8 @@
   <h3>Cómo se protegen</h3><p>Conexión cifrada, texto de peticiones y acciones de gracias cifrado en el servidor, cifrado del proveedor, sesiones guardadas solo como huella y miembros admitidos uno a uno.</p>
   <h3>Tus derechos</h3><p>Puedes pedir acceso, corrección, borrado, limitación, oposición o portabilidad, y retirar tu consentimiento, hablando con Juan. Lo más rápido para borrarlo todo es «Más» → «Darme de baja y borrar lo mío». Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
   <h3>«A solas con Él»</h3><p>«A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.</p>
-  <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app la puede usar cualquiera. Lo que escribes en ella se queda en tu móvil, salvo que lo compartas o lo busques en internet. Solo se cuenta, de forma anónima, qué partes se usan.</p>
+  <h3>Tu calendario</h3><p>Si pones un santo en el calendario del móvil, pasan el nombre y el día, y solo cuando tocas el botón. Van a Google, o a tu iPhone y a iCloud si lo usas. Si te lo envías por correo, pasan también por tu correo. Allí se rigen por sus normas, y siguen hasta que los borres tú, aunque te des de baja en La capilla.</p>
+  <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app la puede usar cualquiera. Lo que escribes en ella se queda en tu móvil, salvo que lo compartas, lo pongas en tu calendario o lo busques en internet. Solo se cuenta, de forma anónima, qué partes se usan.</p>
 </div></dialog>
 <dialog class="sheet pantalla-mas" id="more" aria-labelledby="moreT"><div class="sh-in">
   <div class="sh-head cal-cab"><h2 id="moreT" tabindex="-1">Calendario</h2><div class="cal-acc"><button class="perfil-btn" id="perfilBtn" aria-label="Mi perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="perfilNombre">Mi perfil</span></button><button class="ajustes-btn" id="ajustesBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
@@ -156,7 +157,7 @@
     <div class="cal-eventos" id="calEventos"></div>
     <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button><button class="btn" id="evRecibidos">Añadir los eventos recibidos</button></div>
   </section>
-  <button class="fila-guard" id="verSantos"><span><b>¿Cuándo es mi santo?</b><small>Busca un nombre y guarda la fecha</small></span><span aria-hidden="true">›</span></button>
+  <button class="fila-guard" id="verSantos"><span><b>Buscar un santo</b><small>Busca un nombre y guarda la fecha</small></span><span aria-hidden="true">›</span></button>
   <button class="fila-guard" id="verGuardadas"><span><b>Guardadas</b><small></small></span><span aria-hidden="true">›</span></button>
   <button class="fila-guard" id="verBiblia"><span><b>La Biblia</b><small>El texto oficial, libro a libro</small></span><span aria-hidden="true">›</span></button>
 </div></dialog>
@@ -235,7 +236,7 @@
   <div class="pa-head"><button class="pa-atras" id="usoIAX" aria-label="Volver">‹</button><h2 id="usoIAT" tabindex="-1" autofocus>Cómo usamos la inteligencia artificial</h2></div>
   <p>Las meditaciones y otras frases de «Orar», las vidas de los santos, algunas frases de las novenas y del Rosario, y los dibujos de los misterios se han hecho con ayuda de inteligencia artificial.</p>
   <p>Las lecturas de la misa, no: son las que publica la Archidiócesis de Madrid.</p>
-  <h3>Quién lo lee antes</h3><p>Juan, que hace esta app para su familia y sus grupos de fe, lee las meditaciones y las vidas de los santos antes de publicarlas. También ha leído las frases de «Orar» que acompañan lo que llevas en el corazón y las peticiones que la app propone en el Rosario, y ha aprobado sus dibujos y las novenas.</p>
+  <h3>Quién lo lee antes</h3><p>Juan, que hace esta app para su familia y sus grupos de fe, lee las meditaciones y las vidas de los santos antes de publicarlas. También ha leído las frases de «Orar» que acompañan lo que llevas en el corazón, otras que se rezan allí y las peticiones que la app propone en el Rosario, y ha aprobado sus dibujos y las novenas.</p>
   <h3>Tu oración no va a ninguna inteligencia artificial</h3><p>Ni lo que apuntas al orar ni lo que pides en La capilla.</p>
   <h3>Aquí rezan personas</h3><p>No hablas con una máquina. En La capilla, quien pide y quien reza son personas.</p>
   <p class="uso-ia-cita">Los textos hechos con inteligencia artificial son solo una ayuda. Una máquina no reza ni ha sufrido. Lo importante es el Evangelio, tu oración y las personas que tienes cerca.</p>
@@ -397,12 +398,12 @@
     <button class="link" id="recAqui">Uso La Palabra en el navegador: añadirlas aquí</button>
     <details class="rec-instalar"><summary>¿Aún no tienes la app?</summary><p class="note">En iPhone, en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». En Android, en el menú de Chrome, «Instalar aplicación». Después vuelve a tocar el enlace del mensaje.</p></details>
   </div>
-  <p class="note">Se guardan solo en este móvil.</p>
+  <p class="note">Se guardan en este móvil.</p>
 </div></dialog>
-<!-- «¿Cuándo es mi santo?»: buscar un nombre. Con varios santos, el elegido se ve en la segunda hoja, y «atrás» vuelve a la lista -->
+<!-- «Buscar un santo»: buscar un nombre. Con varios santos, el elegido se ve en la segunda hoja, y «atrás» vuelve a la lista -->
 <dialog class="sheet" id="santos" aria-labelledby="santosT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="santosT" tabindex="-1">¿Cuándo es mi santo?</h2><button class="x" id="santosX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="santosT" tabindex="-1">Buscar un santo</h2><button class="x" id="santosX" aria-label="Cerrar">×</button></div>
   <label class="campo" id="santosCampo"><span>¿Qué nombre buscas?</span><input id="santosQ" type="search" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"></label>
   <p class="sr" id="santosDice" role="status"></p>
   <div class="santos-caja" id="santosRes"></div>
@@ -411,6 +412,12 @@
   <div class="sh-grab"></div>
   <div class="sh-head"><h2 id="santoFichaT" tabindex="-1" autofocus></h2><button class="x" id="santoFichaX" aria-label="Cerrar">×</button></div>
   <div class="santos-caja" id="santoFichaRes"></div>
+</div></dialog>
+<!-- Llevar una fecha al calendario del móvil: Google Calendar o el del iPhone -->
+<dialog class="sheet" id="calendario" aria-labelledby="calT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="calT" tabindex="-1" autofocus>¿En qué calendario?</h2><button class="x" id="calX" aria-label="Cerrar">×</button></div>
+  <div class="santos-caja" id="calRes"></div>
 </div></dialog>
 <!-- «Añadir un evento» / editarlo: se guarda solo en este móvil -->
 <dialog class="sheet" id="evento" aria-labelledby="evT"><div class="sh-in">
@@ -431,7 +438,7 @@
     <p class="ev-error" id="evError" role="alert"></p>
     <div class="ev-prev"><small>Así se verá ese día</small><div class="read" id="evPrev" inert></div></div>
     <button class="btn primary" id="evGuardar" type="submit">Guardar</button>
-    <p class="note">Se guarda solo en este móvil. Después podrás compartirlo.</p>
+    <p class="note">Se guarda en este móvil. Después podrás compartirlo.</p>
     <div class="ev-acciones hidden" id="evAcciones"><button type="button" class="btn" id="evCompartir">Compartir</button><button type="button" class="btn" id="evBorrar">Borrar</button></div>
   </form>
 </div></dialog>
@@ -450,49 +457,50 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=165"></script>
-<script defer src="js/base.js?v=165"></script>
-<script defer src="js/uso.js?v=165"></script>
-<script defer src="js/datos.js?v=165"></script>
-<script defer src="js/pantalla.js?v=165"></script>
-<script defer src="js/camino.js?v=165"></script>
-<script defer src="js/fiestas.js?v=165"></script>
-<script defer src="js/novenas-fechas.js?v=165"></script>
-<script defer src="js/voz.js?v=165"></script>
-<script defer src="js/meses.js?v=165"></script>
-<script defer src="js/ilustraciones.js?v=165"></script>
-<script defer src="js/tarjetas-imagen.js?v=165"></script>
-<script defer src="js/compartir.js?v=165"></script>
-<script defer src="js/santoral.js?v=165"></script>
-<script defer src="js/recuerdos.js?v=165"></script>
-<script defer src="js/eventos.js?v=165"></script>
-<script defer src="js/biblia.js?v=165"></script>
-<script defer src="js/tarjetas-lectura.js?v=165"></script>
-<script defer src="js/orar.js?v=165"></script>
-<script defer src="js/intenciones.js?v=165"></script>
-<script defer src="js/intenciones-ui.js?v=165"></script>
-<script defer src="js/intenciones-papa.js?v=165"></script>
-<script defer src="js/rosario.js?v=165"></script>
-<script defer src="js/novenas.js?v=165"></script>
-<script defer src="js/copia.js?v=165"></script>
-<script defer src="js/hoja-compartir.js?v=165"></script>
-<script defer src="js/mas.js?v=165"></script>
-<script defer src="js/eventos-ui.js?v=165"></script>
-<script defer src="js/santos.js?v=165"></script>
-<script defer src="js/santos-ui.js?v=165"></script>
-<script defer src="js/guardadas.js?v=165"></script>
-<script defer src="js/capilla.js?v=165"></script>
-<script defer src="js/capilla-peticiones.js?v=165"></script>
-<script defer src="js/capilla-novedades.js?v=165"></script>
-<script defer src="js/capilla-reposo.js?v=165"></script>
-<script defer src="js/capilla-compartir.js?v=165"></script>
-<script defer src="js/capilla-panel.js?v=165"></script>
-<script defer src="js/capilla-avisos.js?v=165"></script>
-<script defer src="js/capilla-entrada.js?v=165"></script>
-<script defer src="js/capilla-rosario.js?v=165"></script>
-<script defer src="js/capilla-hora.js?v=165"></script>
-<script defer src="js/capilla-novenas.js?v=165"></script>
-<script defer src="js/a-solas.js?v=165"></script>
-<script defer src="js/app.js?v=165"></script>
+<script defer src="js/lector-pdf.js?v=166"></script>
+<script defer src="js/base.js?v=166"></script>
+<script defer src="js/uso.js?v=166"></script>
+<script defer src="js/datos.js?v=166"></script>
+<script defer src="js/pantalla.js?v=166"></script>
+<script defer src="js/camino.js?v=166"></script>
+<script defer src="js/fiestas.js?v=166"></script>
+<script defer src="js/novenas-fechas.js?v=166"></script>
+<script defer src="js/voz.js?v=166"></script>
+<script defer src="js/meses.js?v=166"></script>
+<script defer src="js/ilustraciones.js?v=166"></script>
+<script defer src="js/tarjetas-imagen.js?v=166"></script>
+<script defer src="js/compartir.js?v=166"></script>
+<script defer src="js/santoral.js?v=166"></script>
+<script defer src="js/recuerdos.js?v=166"></script>
+<script defer src="js/eventos.js?v=166"></script>
+<script defer src="js/biblia.js?v=166"></script>
+<script defer src="js/tarjetas-lectura.js?v=166"></script>
+<script defer src="js/orar.js?v=166"></script>
+<script defer src="js/intenciones.js?v=166"></script>
+<script defer src="js/intenciones-ui.js?v=166"></script>
+<script defer src="js/intenciones-papa.js?v=166"></script>
+<script defer src="js/rosario.js?v=166"></script>
+<script defer src="js/novenas.js?v=166"></script>
+<script defer src="js/copia.js?v=166"></script>
+<script defer src="js/hoja-compartir.js?v=166"></script>
+<script defer src="js/mas.js?v=166"></script>
+<script defer src="js/eventos-ui.js?v=166"></script>
+<script defer src="js/santos.js?v=166"></script>
+<script defer src="js/santos-ui.js?v=166"></script>
+<script defer src="js/calendario.js?v=166"></script>
+<script defer src="js/guardadas.js?v=166"></script>
+<script defer src="js/capilla.js?v=166"></script>
+<script defer src="js/capilla-peticiones.js?v=166"></script>
+<script defer src="js/capilla-novedades.js?v=166"></script>
+<script defer src="js/capilla-reposo.js?v=166"></script>
+<script defer src="js/capilla-compartir.js?v=166"></script>
+<script defer src="js/capilla-panel.js?v=166"></script>
+<script defer src="js/capilla-avisos.js?v=166"></script>
+<script defer src="js/capilla-entrada.js?v=166"></script>
+<script defer src="js/capilla-rosario.js?v=166"></script>
+<script defer src="js/capilla-hora.js?v=166"></script>
+<script defer src="js/capilla-novenas.js?v=166"></script>
+<script defer src="js/a-solas.js?v=166"></script>
+<script defer src="js/app.js?v=166"></script>
 </body>
 </html>

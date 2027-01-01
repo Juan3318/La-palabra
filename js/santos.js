@@ -1,4 +1,4 @@
-/* santos.js — La lista de «¿Cuándo es mi santo?» y cómo se busca en ella. Va dentro de la app: funciona sin conexión
+/* santos.js — La lista de «Buscar un santo» y cómo se busca en ella. Va dentro de la app: funciona sin conexión
    y nadie sabe qué se busca. Las pantallas están en santos-ui.js.
    Cada línea: nombre (y, tras «=», otras formas de llamarlo) | día (MM-DD) o fiesta móvil | santo | quién fue.
    Si un nombre sale varias veces, la primera línea es la del más celebrado en España.

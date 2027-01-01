@@ -1178,6 +1178,20 @@ test.describe('Estilo y accesibilidad', () => {
 test.describe('Orar', () => {
   const DOMINGO = new Date('2026-12-06T10:00:00+01:00');
 
+  // Quien está enfermo creía que solo podía pedir por otro (Tormento; A143, Juan, 31 dic 2026)
+  test('al elegir «Salud» se dice que también puedes pedir por ti', async ({ page }) => {
+    await abrir(page, { hoy: DOMINGO });
+    await page.locator('#orarHome .orar-min').nth(0).click();
+    await page.click('#ovSig');
+    await page.locator('.ov-chips button', { hasText: 'Salud' }).click();
+    await expect(page.locator('.ov-pregunta')).toHaveText('¿Por quién pides? También puedes ser tú.');
+    await expect(page.getByLabel('Salud')).toHaveAccessibleDescription('¿Por quién pides? También puedes ser tú.');
+    await page.locator('.ov-chips button', { hasText: 'Familia' }).click();
+    await expect(page.locator('.ov-pregunta').last()).toHaveText('¿Por quién pides?');   // las demás no cambian
+    // y la oración vale para quien está enfermo y para quien cuida (A144)
+    expect(await page.evaluate(() => PETICION.salud)).toBe('Señor, te pongo delante esta salud que me preocupa. Danos fuerza y alivio, y acompáñanos, también a quienes cuidan.');
+  });
+
   test('recorrido completo: tiempo, lo que llevas, meditación, rezo por y tu palabra de hoy', async ({ page }) => {
     const errores = await abrir(page, { hoy: DOMINGO });
     await expect(page.locator('#orarHome .orar-min')).toHaveCount(3);
@@ -1205,7 +1219,7 @@ test.describe('Orar', () => {
     await expect(page.locator('.ov-tema')).toHaveCount(0);
     await page.click('#ovSig');
     await expect(page.locator('.ov-peticion').first()).toContainText('Salud · la operación de mi madre');   // lo que llevas, en «Rezo por»
-    await expect(page.locator('.ov-peticion').first()).toContainText('Da fuerza y alivio');
+    await expect(page.locator('.ov-peticion').first()).toContainText('Danos fuerza y alivio, y acompáñanos, también a quienes cuidan.');
     await expect(page.locator('.ov-peticion').nth(1)).toContainText('Dar gracias · el nacimiento de mi sobrina');
     await page.fill('.ov-add input', 'el trabajo de Luis'); await page.click('.ov-add button');
     await expect(page.locator('.ov-lista li')).toHaveCount(1);
@@ -1474,6 +1488,20 @@ test.describe('Orar', () => {
       return { movia, max: Math.max(...vistos.slice(1)), fin: c.scrollTop };
     });
     await expect(page.locator('#ovPaso')).toHaveText('La Palabra'); expect(mientras).toEqual({ movia: true, max: 0, fin: 0 });
+  });
+
+  // Volver arriba no puede deshacer lo que baje otra cosa, como un lector de pantalla, ni frenar el dedo (versión 166)
+  test('al llegar a un paso se puede bajar enseguida', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 }); await page.addInitScript(() => localStorage.setItem('pl-fs', '26')); await abrir(page, CON_MED);
+    await page.locator('#orarHome .orar-min').nth(1).click();
+    const baja = toca => page.evaluate(async toca => {
+      const espera = ms => new Promise(r => setTimeout(r, ms)), c = document.querySelector('#ovC');
+      if (toca) llevaMov = performance.now();   // como si el paso anterior aún se moviera
+      paso(orar.pasos.indexOf('palabra')); await espera(60);
+      if (toca) document.dispatchEvent(new PointerEvent('pointerdown'));
+      c.scrollTo({ top: 120, behavior: 'instant' }); await espera(400); return c.scrollTop;
+    }, toca);
+    expect(await baja(false)).toBe(120); expect(await baja(true)).toBe(120);
   });
 
   test('por la noche, «Cerrar el día»', async ({ page }) => {
