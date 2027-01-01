@@ -10,16 +10,20 @@ const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const hasDay = iso => allDays().some(d => d.date === iso);
 
 /* Ir a un día: cierra la hoja, lo muestra desde la portada y sube al principio */
+let aHoyDesdeDia = false;   // «Hoy» deshace el paso del día elegido, sin abrir el calendario
+const diaAHoy = () => { aHoyDesdeDia = true; history.back(); };
 // Al volver con «atrás» al paso marcado al abrir Mis grupos desde el perfil, se reabre el perfil.
 addEventListener('popstate', () => {
   const aHoy = typeof capSaliendoAHoy !== 'undefined' && capSaliendoAHoy;
   if (aHoy) capSaliendoAHoy = false;
   const s = history.state;
+  if (s && s.dia && aHoy && state.date === todayISO()) { diaAHoy(); return; }   // de La capilla a Hoy, con un día elegido debajo
   // «Atrás» desde un día elegido en el calendario vuelve al calendario (T124)
   if (s && s.volverCal && !s.hoja) {
     const { volverCal, ...queda } = s;
     try { history.replaceState(Object.keys(queda).length ? queda : null, ''); } catch {}
-    if (!aHoy) setTimeout(() => abrirCalendario());
+    if (!aHoy && !aHoyDesdeDia) setTimeout(() => abrirCalendario());
+    aHoyDesdeDia = false;
     return;
   }
   if (!(s && s.volverPerfil) || s.hoja) return;
@@ -37,8 +41,9 @@ async function goDay(iso, { volver = false } = {}) {
   render();
   const leia = history.state && history.state.leer;
   closeReader(); reader.idx = 0;
+  for (let i = 0; leia && i < 30 && history.state && history.state.leer; i++) await new Promise(r => setTimeout(r, 16));
+  if (!volver && history.state && history.state.dia) diaAHoy();
   if (volver) {
-    for (let i = 0; leia && i < 30 && history.state && history.state.leer; i++) await new Promise(r => setTimeout(r, 16));
     // Se marca el paso de debajo y se añade el del día. Si ya se venía de otro día del calendario, sirve el mismo.
     const s = history.state;
     if (!(s && (s.dia || s.capilla || s.hoja || s.orar))) try { history.replaceState({ ...s, volverCal: 1 }, ''); history.pushState({ dia: 1 }, ''); } catch {}

@@ -431,22 +431,32 @@ function capMiPeticion(p) {
   if (p.estado === 'pide') botones();
   const retirar = capEl('div', { clase: 'cap-mias-acc cap-retirar' },
     capEl('button', { clase: 'btn cap-peligro', type: 'button', id: 'capRetirar', texto: 'Retirarla', on: () => capRetirar(p) }));
-  return { acciones: p.estado === 'pide' && !p.reposo ? hueco : null, velas, retirar: p.pregunta ? null : retirar };
+  // Las gracias llegaron, pero quedó un texto distinto a medias: se enseña, para guardarlo o dejarlo (T74). Solo mientras se puede corregir.
+  const medias = p.estado === 'gracias' && p.gracias_en !== p.creada_en && Date.now() - Date.parse(p.gracias_en) < 864e5 ? capMedias(`gracias:${p.id}`) : null;
+  const pendiente = !!medias && !!medias.texto && medias.texto.trim() !== (p.respuesta || '').trim();
+  if (pendiente) capFormGracias(p, hueco, () => hueco.remove()); else if (medias) medias.olvidar();
+  return { acciones: pendiente || (p.estado === 'pide' && !p.reposo) ? hueco : null, velas, retirar: p.pregunta ? null : retirar };
 }
+// Al llegar la respuesta de un envío: ¿sigue a la vista lo que se envió? Vale también si se ha salido y vuelto sin cambiarlo.
+function capSigueAqui(area, t) { const a = area.isConnected ? area : document.getElementById(area.id); return !!a && a.value.trim() === t; }
 function capFormGracias(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capRespuesta', rows: '3' }), medias = capMediasEn(`gracias:${p.id}`, area);
-  let sinSaber = false;   // un envío sin respuesta: pudo llegar, y entonces lo de ahora lo corrige (T74)
-  const ok = capBoton('Dar gracias', async () => {
+  let sinSaber = false;   // un envío sin respuesta
+  const ok = capBoton(p.estado === 'gracias' ? 'Guardar' : 'Dar gracias', async () => {
     const t = area.value.trim();
     if ([...t].length > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); return; }
     ok.disabled = area.readOnly = true;
     let r = null;
-    try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: { ...(t ? { respuesta: t } : {}), ...(sinSaber ? { corrige: true } : {}) } }); } catch {}
+    // «corrige»: si un envío anterior llegó sin que el móvil lo supiera, vale lo escrito ahora, aunque se haya salido y vuelto (T74)
+    try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: { ...(t ? { respuesta: t } : {}), ...(t || sinSaber ? { corrige: true } : {}) } }); } catch {}
     ok.disabled = area.readOnly = false;
     if (!r || r.estado >= 500) sinSaber = true;
+    if (r && r.estado === 409 && t) { capDecir('Ya diste gracias por esto, y lo que contaste ya no se puede cambiar. Lo que has escrito sigue aquí, por si quieres copiarlo.', true); return; }
     if (r && (r.estado === 200 || r.estado === 409)) {
-      medias.olvidar();
-      if (r.estado === 200) contar('capilla-respuesta');
+      medias.enviado(t);
+      if (r.estado === 200 && p.estado === 'pide') contar('capilla-respuesta');
+      if (!capSigueAqui(area, t)) return;   // se ha salido, o se ha vuelto y se está escribiendo otra cosa: no se la saca de donde está
+      if (p.estado === 'gracias') { capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
       // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
       // Solo se habla de «la familia» si la petición era para toda la familia.
       if (p.para && p.para.todos) capCierre('gracias', 'Ya está en «Gracias» para que la familia lo celebre contigo.');
@@ -458,7 +468,7 @@ function capFormGracias(p, hueco, volver) {
   }, true, 'capGraciasOk');
   hueco.replaceChildren(...[medias.nota, capCampo('capRespuesta', '¿Quieres contar qué ha pasado? (si quieres)', area),
     capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Ahora no', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
-  area.focus();
+  if (p.estado === 'pide') area.focus();
 }
 function capFormCambiar(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capNuevoTexto', rows: '5' }), medias = capMediasEn(`texto:${p.id}`, area, p.texto);
