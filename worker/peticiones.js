@@ -272,28 +272,33 @@ export async function vista(request, env, _jwks, [id]) {
 
 // POST /api/peticiones/:id/gracias { respuesta?, corrige? }: la petición pasa a acción de gracias.
 // «corrige»: el móvil ya lo intentó y no le llegó la respuesta. Si aquel envío sí llegó, vale el texto de ahora, sin
-// avisar ni contar otra vez (T74). Solo el mismo día: después, lo agradecido ya no se cambia.
+// avisar ni contar otra vez (T74). Solo durante 24 horas: después, lo agradecido ya no se cambia.
 export async function darGracias(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const p = await mia(env, id, usuario.id);
   if (!p) return error('no-existe', 404);
   const c = await request.json().catch(() => null) || {}, crudo = c.respuesta;
-  const corrige = p.estado === 'gracias' && c.corrige === true && Date.now() - Date.parse(p.gracias_en) < 864e5;
+  if (crudo !== undefined && crudo !== null && typeof crudo !== 'string') return error('texto', 400);
+  // Lo que se publicó ya como acción de gracias (las dos fechas son la misma) nunca fue petición: ahí no hay nada que corregir.
+  const corrige = c.corrige === true && (p.estado === 'pide' || (p.gracias_en !== p.creada_en && Date.now() - Date.parse(p.gracias_en) < 864e5));
   if (p.estado === 'gracias' && !corrige) return error('ya-gracias', 409);
   let texto = null;
-  if (typeof crudo === 'string' && crudo.trim()) {
+  if (crudo && crudo.trim()) {
     texto = textoValido(crudo);
     if (!texto) return error('texto', 400);
     if (!hayClave(env)) return error('sin-clave', 503);
   }
-  if (corrige) {
+  const cifrado = texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null;
+  // Solo la primera la convierte: si llegan dos a la vez, la otra no pisa el texto ni avisa.
+  const { meta } = await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ? AND estado = 'pide'")
+    .bind(new Date().toISOString(), cifrado, p.id).run();
+  if (!meta.changes) {
+    if (!corrige) return error('ya-gracias', 409);
     if (!await pasaTope(env, usuario.id, 'texto-cambiar')) return error('muchas', 429);
-    await env.DB.prepare('UPDATE peticiones SET respuesta = ? WHERE id = ?').bind(texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
+    await env.DB.prepare("UPDATE peticiones SET respuesta = ? WHERE id = ? AND estado = 'gracias'").bind(cifrado, p.id).run();
     return json({ id: p.id });
   }
-  await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ?")
-    .bind(new Date().toISOString(), texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
   await sumar(env, 'respuestas');
   if (await pasaTope(env, usuario.id, 'avisar-gracias')) await despues(ctx, avisarRespuesta(env, p.id));
   // Dar gracias cierra su Rosario viviente, si lo tiene: ya llegó la respuesta.

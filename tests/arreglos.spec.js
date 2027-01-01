@@ -65,6 +65,9 @@ test('lo que queda a medias en La capilla se borra a los siete días con solo ab
   await lista(page);
   const x = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-capilla-borradores')));
   expect(Object.keys(x).sort()).toEqual(['contar:9', 'pide']); expect(x['contar:9'].cuando).toBe(Date.parse('2026-12-14T10:00:00+01:00'));
+  // Con la app abierta en segundo plano, al volver a ella
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00+01:00')); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect(await page.evaluate(() => localStorage.getItem('pl-capilla-borradores'))).toBeNull();
 });
 
 test('«Sin mi nombre» se recuerda al volver, aunque no se toque el texto', async ({ page }) => {

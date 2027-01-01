@@ -60,4 +60,44 @@ describe('dar gracias cuando no llegó la respuesta', () => {
     await env.DB.prepare('UPDATE peticiones SET gracias_en = ? WHERE id = ?').bind(new Date(Date.now() - 25 * 36e5).toISOString(), id).run();
     expect((await pedir(ruta, a.cookie, 'POST', { respuesta: 'Tarde', corrige: true })).estado).toBe(409);
   });
+  it('treinta a la vez: un solo aviso; y seis al día entre todas', async () => {
+    const a = await miembro('g-at-13'), b = await miembro('g-at-14'), id = await nueva(a, b), antes = await enCola(b.id);
+    const r = await Promise.all(Array.from({ length: 30 }, () => pedir(`/api/peticiones/${id}/gracias`, a.cookie, 'POST', {}, noche())));
+    expect(r.filter(x => x.estado === 200)).toHaveLength(1); expect(await enCola(b.id)).toBe(antes + 1);
+    for (let i = 0; i < 7; i++) expect((await pedir(`/api/peticiones/${await nueva(a, b)}/gracias`, a.cookie, 'POST', {}, noche())).estado).toBe(200);
+    const { n } = await env.DB.prepare("SELECT COUNT(*) n FROM avisos_pendientes WHERE usuario_id = ? AND cuerpo LIKE '%ha llegado la respuesta%'").bind(b.id).first();
+    expect(n).toBe(6);
+  });
+  it('un primer envío que se queda parado no pisa el texto corregido', async () => {
+    const a = await miembro('g-at-15'), b = await miembro('g-at-16'), id = await nueva(a, b), ruta = `/api/peticiones/${id}/gracias`;
+    // La base de datos de este envío espera justo antes de guardar.
+    let soltar, llega; const parado = new Promise(ok => { soltar = ok; }), ha = new Promise(ok => { llega = ok; });
+    const DB = new Proxy(env.DB, { get: (t, k) => k !== 'prepare' ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : sql => {
+      const q = t.prepare(sql); if (!/SET estado = 'gracias'/.test(sql)) return q;
+      return { bind: (...v) => ({ run: async () => { llega(); await parado; return q.bind(...v).run(); } }) };
+    } });
+    const viejo = pedir(ruta, a.cookie, 'POST', { respuesta: 'VIEJO' }, { ...noche(), DB }); await ha;
+    expect((await pedir(ruta, a.cookie, 'POST', { respuesta: 'NUEVO', corrige: true }, noche())).estado).toBe(200);
+    soltar(); expect((await viejo).estado).toBe(409);
+    expect((await pedir(`/api/peticiones/${id}`, b.cookie)).datos.respuesta).toBe('NUEVO');
+  });
+  it('«corrige» no sirve para otra cosa', async () => {
+    const a = await miembro('g-at-17'), b = await miembro('g-at-18'), id = await nueva(a, b), ruta = `/api/peticiones/${id}/gracias`;
+    await pedir(ruta, a.cookie, 'POST', { respuesta: 'Gracias' });
+    for (const corrige of ['true', 1, {}, null]) expect((await pedir(ruta, a.cookie, 'POST', { respuesta: 'X', corrige })).estado).toBe(409);
+    expect((await pedir(ruta, a.cookie, 'POST', { respuesta: 123, corrige: true })).estado).toBe(400);
+    const g = (await pedir('/api/peticiones', a.cookie, 'POST', { estado: 'gracias', texto: 'Por hoy', para: { personas: [b.id] } })).datos.id;
+    expect((await pedir(`/api/peticiones/${g}/gracias`, a.cookie, 'POST', { respuesta: 'X', corrige: true })).estado).toBe(409);
+    await env.DB.prepare("INSERT INTO topes (usuario_id, accion, dia, n) VALUES (?, 'texto-cambiar', ?, 30)").bind(a.id, new Date().toISOString().slice(0, 10)).run();
+    expect((await pedir(ruta, a.cookie, 'POST', { respuesta: 'X', corrige: true })).estado).toBe(429);
+  });
+});
+
+it('los Rosarios a una hora también tienen tope, aunque se quiten', async () => {
+  const a = await miembro('g-at-19'), dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(Date.now() + 2 * 864e5)), estados = [];
+  for (let i = 0; i < 7; i++) {
+    const r = await pedir('/api/horas', a.cookie, 'POST', { texto: 'Por la paz', para: { todos: true }, dia, hora: '20:00', serie: 'gozosos' }, noche()); estados.push(r.estado);
+    if (r.estado === 201) await pedir(`/api/peticiones/${r.datos.peticion_id}`, a.cookie, 'DELETE', undefined, noche());
+  }
+  expect(estados).toEqual([201, 201, 201, 201, 201, 201, 429]);
 });

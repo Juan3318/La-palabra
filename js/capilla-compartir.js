@@ -61,6 +61,7 @@ function capMediasEn(clave, area, antes = '', sinNombre) {
   return { olvidar: m.olvidar, enviado: t => m.enviado(t), nota: m.texto ? capNotaSigue() : null, anonima, nombre: s => { anonima = s; apuntar(); } };
 }
 capMedias('');   // al abrir la app se quita lo que pase de siete días, aunque no se vuelva a aquel formulario
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') capMedias(''); });   // y al volver a ella, si se quedó abierta
 const capNotaSigue = () => capEl('p', { clase: 'cap-opc-sub cap-sigue-aqui', texto: CAP_SIGUE });
 function capOlvidarBorrador(estado) { capGuardarBorrador({ estado, texto: '' }); delete capBorradores[estado]; }
 // Al darse de baja o cerrar la sesión: en el móvil no queda nada de lo que se estaba escribiendo.
