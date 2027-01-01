@@ -1,7 +1,8 @@
 // Nadie recibe decenas de avisos seguidos (T78), y una acción de gracias que se corrige porque no llegó la respuesta (T74).
 import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import { llamar, miembro } from './ayuda.js';
+import { cookieDe, entrar, llamar, miembro } from './ayuda.js';
+import { tokenDePrueba } from './claves-prueba.js';
 
 const pedir = (ruta, cookie, metodo = 'GET', cuerpo, entorno = env) => llamar(ruta, { metodo, cookie, cuerpo, entorno });
 // De noche los avisos no salen: se guardan en la cola, y ahí se cuentan.
@@ -39,6 +40,26 @@ describe('muchos a la vez', () => {
     for (let i = 0; i < 7; i++) expect((await pedir('/api/peticiones', a.cookie, 'POST', { estado: 'pide', texto: `Por ${i}`, para: { personas: [b.id] } }, noche())).estado).toBe(201);
     expect(await enCola(b.id)).toBe(6);
     expect((await pedir('/api/peticiones?filtro=familia', b.cookie)).datos.filter(p => p.autor === a.nombre)).toHaveLength(7);
+  });
+});
+
+const administra = async sub => { const r = await entrar({ sub, email: 'admin@ejemplo.es', given_name: 'Juan' }); return { ...r, id: (await env.DB.prepare('SELECT id FROM usuarios WHERE google_sub = ?').bind(sub).first()).id }; };
+const entrarComo = async (sub, entorno) => { const r = await llamar('/api/entrar', { metodo: 'POST', entorno, cuerpo: { credential: await tokenDePrueba({ sub, given_name: 'Fuera' }), consentimiento: 'borrador-1' } }); return { ...r, cookie: cookieDe(r.setCookie) }; };
+describe('pedir entrar y borrarse sin parar (T133)', () => {
+  it('seis avisos al día como mucho a quien administra, aunque cada vez sea una cuenta nueva; la solicitud sale igual en la lista', async () => {
+    const adm = await administra('g-at-adm');
+    let avisos = 0;
+    for (let i = 0; i < 9; i++) {
+      const r = await entrarComo('g-at-fuera', noche()); avisos += await enCola(adm.id);
+      if (i < 8) expect((await pedir('/api/yo', r.cookie, 'DELETE', undefined, noche())).estado).toBe(204);
+    }
+    expect(avisos).toBe(6);
+    expect((await pedir('/api/admin/solicitudes', adm.cookie)).datos).toHaveLength(1);
+  });
+  it('varios a la vez tampoco pasan de seis', async () => {
+    const adm = await administra('g-at-adm'); await env.DB.batch(['topes', 'avisos_pendientes'].map(t => env.DB.prepare(`DELETE FROM ${t}`)));
+    await Promise.all(Array.from({ length: 15 }, (_, i) => entrarComo('g-at-varios-' + i, noche())));
+    expect(await enCola(adm.id)).toBe(6);
   });
 });
 
