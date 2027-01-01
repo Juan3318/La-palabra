@@ -437,8 +437,15 @@ function capMiPeticion(p) {
   if (pendiente) capFormGracias(p, hueco, () => hueco.remove()); else if (medias) medias.olvidar();
   return { acciones: pendiente || (p.estado === 'pide' && !p.reposo) ? hueco : null, velas, retirar: p.pregunta ? null : retirar };
 }
-// Al llegar la respuesta de un envío: ¿sigue a la vista lo que se envió? Vale también si se ha salido y vuelto sin cambiarlo.
-function capSigueAqui(area, t) { const a = area.isConnected ? area : document.getElementById(area.id); return !!a && a.value.trim() === t; }
+// Al llegar la respuesta de un envío: ¿sigue a la vista, en esa petición, lo que se envió? Vale también si se ha salido y vuelto
+// sin cambiarlo. Si no, no se la saca de donde está: ni de Hoy, ni del calendario, ni de otra petición.
+function capSigueAqui(area, t, id) {
+  if (!cap.abierta || capNav.pantalla !== 'detalle' || Number(capNav.datos.id) !== Number(id) || document.querySelector('dialog[open]')) return false;
+  const a = area.isConnected ? area : document.getElementById(area.id);
+  return !!a && a.value.trim() === t;
+}
+// Ya enviado y con algo encima (el calendario): debajo se redibuja, para que no quede un formulario que parezca sin enviar.
+const capRepintarDebajo = area => { if (cap.abierta && area.isConnected) pintarCapilla(); };
 function capFormGracias(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capRespuesta', rows: '3' }), medias = capMediasEn(`gracias:${p.id}`, area);
   let sinSaber = false;   // un envío sin respuesta
@@ -452,16 +459,16 @@ function capFormGracias(p, hueco, volver) {
       r = await enviar(sinSaber || p.estado === 'gracias');
       // Un envío anterior llegó sin que el móvil lo supiera: vale lo escrito ahora, aunque se haya salido y vuelto (T74).
       // Solo si es lo que sigue a la vista: un envío lento no pisa lo que se ha corregido después.
-      if (r.estado === 409 && t && capSigueAqui(area, t)) { r = null; r = await enviar(true); }
+      if (r.estado === 409 && t && capSigueAqui(area, t, p.id)) { r = null; r = await enviar(true); }
     } catch {}
     ok.disabled = area.readOnly = false;
     if (!r || r.estado >= 500) sinSaber = true;
-    if (r && r.estado === 409 && t && !capSigueAqui(area, t)) return;
+    if (r && r.estado === 409 && t && !capSigueAqui(area, t, p.id)) return;
     if (r && r.estado === 409 && t) { capDecir('Ya diste gracias por esto, y lo que contaste ya no se puede cambiar. Lo que has escrito sigue aquí, por si quieres copiarlo.', true); return; }
     if (r && (r.estado === 200 || r.estado === 409)) {
       medias.enviado(t);
       if (r.estado === 200 && p.estado === 'pide') contar('capilla-respuesta');
-      if (!capSigueAqui(area, t)) return;   // se ha salido, o se ha vuelto y se está escribiendo otra cosa: no se la saca de donde está
+      if (!capSigueAqui(area, t, p.id)) { capRepintarDebajo(area); return; }
       if (p.estado === 'gracias') { capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
       // Se vuelve a la pantalla anterior convertida en la lista de «Gracias»: así «atrás» no pasa dos veces por la lista.
       // Solo se habla de «la familia» si la petición era para toda la familia.

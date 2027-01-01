@@ -135,7 +135,7 @@ function capFormNovedad(p, hueco, volver) {
     if (r && r.estado === 201) {
       medias.enviado(t);   // si se salió, se volvió y se escribió otra cosa mientras se enviaba, eso se queda
       contar('capilla-novedad');
-      if (!capSigueAqui(area, t)) return;   // no se la saca de donde está
+      if (!capSigueAqui(area, t, p.id)) { capRepintarDebajo(area); return; }
       capCierre('contar', '');
       return;
     }

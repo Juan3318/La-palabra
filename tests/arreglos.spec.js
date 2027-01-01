@@ -86,6 +86,19 @@ test('Contar cómo va: mientras se envía no se escribe, y lo escrito al volver 
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-capilla-borradores'))['contar:8'].texto)).toBe('Ya ha mejorado');
 });
 
+test('un envío lento no saca a la persona de Hoy, del calendario ni de otra petición', async ({ page }) => {
+  let soltar; const api = { 'GET /api/peticiones/9': [200, { ...MIA, id: 9, texto: 'Por mi hermana' }] };
+  for (const [k, r] of [['novedades', [201, { id: 41 }]], ['gracias', [200, { id: 8 }]]]) api[`POST /api/peticiones/8/${k}`] = async () => { await new Promise(ok => { soltar = ok; }); return r; };
+  await abrir(page, { api }); await lista(page);
+  const suelta = async () => { await expect.poll(() => !!soltar).toBe(true); soltar(); soltar = null; await page.waitForTimeout(300); };
+  await mia(page); await page.click('#capContar'); await page.fill('#capNovedad', 'Mejor'); await page.click('#capNovedadOk'); await page.click('#navToday'); await expect(page.locator('#home')).toBeVisible();
+  await suelta(); expect(await page.evaluate(() => JSON.stringify(history.state))).toBe('null'); await expect(page.locator('#home')).toBeVisible();
+  await mia(page); await page.click('#capContar'); await page.fill('#capNovedad', 'Mejor'); await page.click('#capNovedadOk'); await page.click('#moreBtn'); await expect(page.locator('#more')).toBeVisible();
+  await suelta(); await expect(page.locator('#more')).toBeVisible(); await page.goBack(); await expect(page.locator('#more')).toBeHidden(); await expect(page.locator('#capilla')).toContainText('Por mi padre'); await expect(page.locator('#capNovedad')).toHaveCount(0);
+  await page.click('#capDarGracias'); await page.click('#capGraciasOk'); await page.goBack(); await page.evaluate(() => capIr('detalle', { id: 9 })); await expect(page.locator('#capilla')).toContainText('Por mi hermana'); await page.click('#capDarGracias');
+  await suelta(); await expect(page.locator('#capilla')).toContainText('Por mi hermana'); await expect(page.locator('#capRespuesta')).toBeVisible();
+});
+
 test('lo que queda a medias en La capilla se borra a los siete días con solo abrir la app', async ({ page }) => {
   await abrir(page, { antes: () => { if (!localStorage.getItem('pl-capilla-borradores')) localStorage.setItem('pl-capilla-borradores', JSON.stringify({
     'contar:8': { texto: 'viejo', cuando: Date.parse('2026-12-06') }, 'contar:9': { texto: 'adelantado', cuando: Date.parse('2027-06-01') }, pide: { texto: 'de ayer', cuando: Date.parse('2026-12-13') } })); } });
@@ -152,6 +165,7 @@ test('calendario: después de tocar «Hoy», «Atrás» ya no abre el calendario
   const limpio = async () => { await expect.poll(() => page.evaluate(() => JSON.stringify(history.state))).toBe('null'); await page.waitForTimeout(150); await expect(page.locator('#more')).toBeHidden(); expect(await page.evaluate(() => state.date)).toBe('2026-12-14'); };
   await elegir(); await page.click('#navToday'); await limpio();
   await elegir(); await page.click('#leerBtn'); await page.click('#navToday'); await limpio();
+  await elegir(); await page.evaluate(() => { const b = document.querySelector('#navToday'); b.click(); b.click(); }); await limpio(); expect(page.url()).toContain('localhost');   // dos toques seguidos no sacan de la app
   await elegir(); await page.click('#navCapilla'); await expect(page.locator('#capilla')).toBeVisible(); await page.click('#navToday'); await limpio(); await expect(page.locator('#home')).toBeVisible();
 });
 

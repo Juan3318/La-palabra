@@ -11,7 +11,7 @@ const hasDay = iso => allDays().some(d => d.date === iso);
 
 /* Ir a un día: cierra la hoja, lo muestra desde la portada y sube al principio */
 let aHoyDesdeDia = false;   // «Hoy» deshace el paso del día elegido, sin abrir el calendario
-const diaAHoy = () => { aHoyDesdeDia = true; history.back(); };
+const diaAHoy = () => { if (aHoyDesdeDia) return; aHoyDesdeDia = true; history.back(); };
 // Al volver con «atrás» al paso marcado al abrir Mis grupos desde el perfil, se reabre el perfil.
 addEventListener('popstate', () => {
   const aHoy = typeof capSaliendoAHoy !== 'undefined' && capSaliendoAHoy;
