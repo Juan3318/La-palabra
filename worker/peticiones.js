@@ -137,6 +137,8 @@ export async function crearPeticion(env, usuario, c, ctx, { avisar = true, antes
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM peticiones WHERE autor_id = ? AND creada_en > ?').bind(usuario.id, desde).first();
   if (n >= MAX_DIA) return mal('muchas', 429);
   if (antes) { const no = await antes(); if (no) return { respuesta: no }; }
+  // La cuenta de arriba no ve lo retirado ni lo que llega a la vez; esta sí (T78).
+  if (!await pasaTope(env, usuario.id, 'publicar')) return mal('muchas', 429);
   const iso = ahora.toISOString();
   // El texto se cifra atado al número de la petición, que da la base de datos: primero la fila, luego el texto.
   const fila = await env.DB.prepare(`INSERT INTO peticiones (autor_id, estado, texto, para_todos, grupo_nombre, anonima, creada_en, gracias_en)
@@ -153,7 +155,7 @@ export async function crearPeticion(env, usuario, c, ctx, { avisar = true, antes
   await sumar(env, c.estado === 'gracias' ? 'gracias' : 'peticiones');
   await sumar(env, para.todos ? 'a_familia' : para.grupo ? 'a_grupo' : 'a_personas');
   if (c.anonima === true) await sumar(env, 'anonimas');
-  if (avisar) await despues(ctx, avisarPublicacion(env, { id: fila.id, estado: c.estado, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: para.todos, ids: para.ids }));
+  if (avisar && await pasaTope(env, usuario.id, 'avisar-publicar')) await despues(ctx, avisarPublicacion(env, { id: fila.id, estado: c.estado, anonima: c.anonima === true, autor: usuario.nombre, autor_id: usuario.id, todos: para.todos, ids: para.ids }));
   return { id: fila.id, avisados, todos: para.todos, ids: para.ids };
 }
 
@@ -268,24 +270,32 @@ export async function vista(request, env, _jwks, [id]) {
   return json(null, 204);
 }
 
-// POST /api/peticiones/:id/gracias { respuesta? }: la petición pasa a acción de gracias.
+// POST /api/peticiones/:id/gracias { respuesta?, corrige? }: la petición pasa a acción de gracias.
+// «corrige»: el móvil ya lo intentó y no le llegó la respuesta. Si aquel envío sí llegó, vale el texto de ahora, sin
+// avisar ni contar otra vez (T74). Solo el mismo día: después, lo agradecido ya no se cambia.
 export async function darGracias(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const p = await mia(env, id, usuario.id);
   if (!p) return error('no-existe', 404);
-  if (p.estado === 'gracias') return error('ya-gracias', 409);
-  const crudo = (await request.json().catch(() => null) || {}).respuesta;
+  const c = await request.json().catch(() => null) || {}, crudo = c.respuesta;
+  const corrige = p.estado === 'gracias' && c.corrige === true && Date.now() - Date.parse(p.gracias_en) < 864e5;
+  if (p.estado === 'gracias' && !corrige) return error('ya-gracias', 409);
   let texto = null;
   if (typeof crudo === 'string' && crudo.trim()) {
     texto = textoValido(crudo);
     if (!texto) return error('texto', 400);
     if (!hayClave(env)) return error('sin-clave', 503);
   }
+  if (corrige) {
+    if (!await pasaTope(env, usuario.id, 'texto-cambiar')) return error('muchas', 429);
+    await env.DB.prepare('UPDATE peticiones SET respuesta = ? WHERE id = ?').bind(texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
+    return json({ id: p.id });
+  }
   await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ?")
     .bind(new Date().toISOString(), texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null, p.id).run();
   await sumar(env, 'respuestas');
-  await despues(ctx, avisarRespuesta(env, p.id));
+  if (await pasaTope(env, usuario.id, 'avisar-gracias')) await despues(ctx, avisarRespuesta(env, p.id));
   // Dar gracias cierra su Rosario viviente, si lo tiene: ya llegó la respuesta.
   const r = await env.DB.prepare('SELECT id FROM rosarios WHERE peticion_id = ? AND cerrado_en IS NULL').bind(p.id).first();
   if (r) await cerrarRosario(env, r.id, ctx);

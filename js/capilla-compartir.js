@@ -37,12 +37,17 @@ const CAP_SIGUE = 'Aquí sigue lo que estabas escribiendo.', CAP_FALLO_ENVIAR = 
 function capMedias(clave) {
   const poner = x => capGuardar(CAP_BORRADORES, Object.keys(x).length ? JSON.stringify(x) : null);
   const x = capBorradoresGuardados(), n = Object.keys(x).length;
-  for (const k of Object.keys(x)) if (!x[k] || typeof x[k].texto !== 'string' || !(Date.now() - x[k].cuando < CAP_BORRADOR_DIAS * 864e5)) delete x[k];
-  if (Object.keys(x).length < n) poner(x);
+  let adelantado = false;
+  for (const k of Object.keys(x)) {
+    if (!x[k] || typeof x[k].texto !== 'string' || !(Date.now() - x[k].cuando < CAP_BORRADOR_DIAS * 864e5)) delete x[k];
+    else if (x[k].cuando > Date.now()) { x[k].cuando = Date.now(); adelantado = true; }   // con el reloj adelantado no dura más
+  }
+  if (adelantado || Object.keys(x).length < n) poner(x);
   return {
     texto: x[clave] ? x[clave].texto : '', anonima: x[clave] ? x[clave].anonima : undefined,
     guardar(texto, anonima) { const y = capBorradoresGuardados(); if (texto.trim()) y[clave] = { texto, anonima, cuando: Date.now() }; else delete y[clave]; poner(y); },
     olvidar() { const y = capBorradoresGuardados(); delete y[clave]; poner(y); },
+    enviado(t) { const y = capBorradoresGuardados()[clave]; if (y && y.texto.trim() === t) this.olvidar(); },   // solo se olvida lo que se ha enviado
   };
 }
 // La une a una caja de texto: pone lo que quedó a medias y apunta lo que se escriba. «nota» va encima de la caja.
@@ -50,10 +55,11 @@ function capMedias(clave) {
 function capMediasEn(clave, area, antes = '', sinNombre) {
   const m = capMedias(clave); area.value = m.texto || antes;
   let anonima = m.anonima ?? sinNombre;
-  const apuntar = () => { if (area.value.trim() === antes.trim()) m.olvidar(); else m.guardar(area.value, anonima); };
+  const apuntar = () => { if (area.value.trim() === antes.trim() && anonima === sinNombre) m.olvidar(); else m.guardar(area.value, anonima); };
   area.addEventListener('input', apuntar);
-  return { olvidar: m.olvidar, nota: m.texto ? capNotaSigue() : null, anonima, nombre: s => { anonima = s; apuntar(); } };
+  return { olvidar: m.olvidar, enviado: t => m.enviado(t), nota: m.texto ? capNotaSigue() : null, anonima, nombre: s => { anonima = s; apuntar(); } };
 }
+capMedias('');   // al abrir la app se quita lo que pase de siete días, aunque no se vuelva a aquel formulario
 const capNotaSigue = () => capEl('p', { clase: 'cap-opc-sub cap-sigue-aqui', texto: CAP_SIGUE });
 function capOlvidarBorrador(estado) { capGuardarBorrador({ estado, texto: '' }); delete capBorradores[estado]; }
 // Al darse de baja o cerrar la sesión: en el móvil no queda nada de lo que se estaba escribiendo.

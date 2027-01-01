@@ -708,6 +708,7 @@ button.guardar:active svg{transform:scale(.9)}
 .gd-texto p{font:400 calc(var(--fs,19px) - 1px)/1.6 Fraunces,Georgia,serif;margin:10px 0 0;white-space:pre-line}
 .gd-texto .gd-preg{font-weight:500}
 .gd-texto .gd-or{font-style:italic}
+.gd-texto .gd-ia{display:block;min-height:44px;padding:10px 0;text-align:left}
 .gd-acc{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
 .gd-quitar{color:var(--mute)!important;margin-left:auto}
 

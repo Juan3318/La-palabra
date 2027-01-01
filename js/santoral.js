@@ -36,7 +36,13 @@ function avisoLecturas(iso) {
    En las grandes fiestas (fiestas.js) la fiesta va delante y el santo queda en «general». Su ficha, si la
    tiene, está en el fichero del mes, en «fiestas»; si el santoral ya trae la fiesta ese día, vale la suya. */
 function getSanto(iso) {
-  const g = santoGeneral(iso), p = getPropio(iso), f = granFiesta(iso);
+  const anun = anunciacionDe(Number(iso.slice(0, 4))), trasladada = !anun.endsWith('-03-25');
+  // La Anunciación, cuando se traslada: su ficha es la del 25 de marzo. Ese día no se enseña otro santo.
+  if (trasladada && iso === anun) {
+    const a = santoGeneral(iso.slice(0, 4) + '-03-25'), otro = getPropio(iso) || santoGeneral(iso);
+    if (a) return { ...a, fiesta: true, ...(otro ? { general: otro } : {}) };
+  }
+  const g = trasladada && iso.endsWith('-03-25') ? null : santoGeneral(iso), p = getPropio(iso), f = granFiesta(iso);
   if (f && g) {
     if (f.santoral.test(g.nombre)) return { ...g, fiesta: true, general: p };
     const fichas = santoral.meses[iso.slice(5, 7)].fiestas || {};
@@ -65,6 +71,7 @@ async function cargarSantoral(m) {
     return;
   }
   if ($('#more').open) renderCal();
+  if (m === '03' && state.date && state.date === anunciacionDe(Number(state.date.slice(0, 4))) && state.date.slice(5, 7) !== m) repintarDia();
   if (santoral.meses[m] && state.date && state.date.slice(5, 7) === m) {
     const day = diaVisto();
     if (day) { const mass = day.masses[state.mass] || day.masses[0]; renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa(); }

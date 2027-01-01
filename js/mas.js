@@ -15,6 +15,13 @@ addEventListener('popstate', () => {
   const aHoy = typeof capSaliendoAHoy !== 'undefined' && capSaliendoAHoy;
   if (aHoy) capSaliendoAHoy = false;
   const s = history.state;
+  // «Atrás» desde un día elegido en el calendario vuelve al calendario (T124)
+  if (s && s.volverCal && !s.hoja) {
+    const { volverCal, ...queda } = s;
+    try { history.replaceState(Object.keys(queda).length ? queda : null, ''); } catch {}
+    if (!aHoy) setTimeout(() => abrirCalendario());
+    return;
+  }
   if (!(s && s.volverPerfil) || s.hoja) return;
   const { volverPerfil, ...resto } = s;
   try { history.replaceState(Object.keys(resto).length ? resto : null, ''); } catch {}
@@ -22,13 +29,21 @@ addEventListener('popstate', () => {
   setTimeout(() => { abrirCalendario(); abrirPantallaMas($('#perfil')); });
 });
 
-async function goDay(iso) {
+async function goDay(iso, { volver = false } = {}) {
   // Primero se cierran el calendario y los Ajustes y se deshace su paso en el historial;
   // así closeReader() encuentra el paso del lector y lo quita, sin dejar un «atrás» vacío.
   await cerrarPantallasMas();
   state.date = iso; state.mass = 0; state.alt = false;
   render();
-  closeReader(); reader.idx = 0; requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' }));
+  const leia = history.state && history.state.leer;
+  closeReader(); reader.idx = 0;
+  if (volver) {
+    for (let i = 0; leia && i < 30 && history.state && history.state.leer; i++) await new Promise(r => setTimeout(r, 16));
+    // Se marca el paso de debajo y se añade el del día. Si ya se venía de otro día del calendario, sirve el mismo.
+    const s = history.state;
+    if (!(s && (s.dia || s.capilla || s.hoja || s.orar))) try { history.replaceState({ ...s, volverCal: 1 }, ''); history.pushState({ dia: 1 }, ''); } catch {}
+  }
+   requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
 /* El domingo que viene (si hoy es domingo, el de la semana próxima: para hoy ya está el botón «Hoy») */
@@ -105,7 +120,7 @@ function renderCal() {
 
 /* Tocar un día: si tiene lecturas, se abre; si no, se enseña su ficha dentro del calendario */
 function abrirDia(iso) {
-  if (hasDay(iso)) return goDay(iso);
+  if (hasDay(iso)) return goDay(iso, { volver: more.open });
   cal.key = iso.slice(0, 7); cal.sel = iso; renderCal();
   requestAnimationFrame(() => $('#calDia').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 }

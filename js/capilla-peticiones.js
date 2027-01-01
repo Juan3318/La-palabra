@@ -435,13 +435,15 @@ function capMiPeticion(p) {
 }
 function capFormGracias(p, hueco, volver) {
   const area = capEl('textarea', { id: 'capRespuesta', rows: '3' }), medias = capMediasEn(`gracias:${p.id}`, area);
+  let sinSaber = false;   // un envío sin respuesta: pudo llegar, y entonces lo de ahora lo corrige (T74)
   const ok = capBoton('Dar gracias', async () => {
     const t = area.value.trim();
     if ([...t].length > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); return; }
-    ok.disabled = true;
+    ok.disabled = area.readOnly = true;
     let r = null;
-    try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: t ? { respuesta: t } : {} }); } catch {}
-    ok.disabled = false;
+    try { r = await api(`/api/peticiones/${p.id}/gracias`, { metodo: 'POST', cuerpo: { ...(t ? { respuesta: t } : {}), ...(sinSaber ? { corrige: true } : {}) } }); } catch {}
+    ok.disabled = area.readOnly = false;
+    if (!r || r.estado >= 500) sinSaber = true;
     if (r && (r.estado === 200 || r.estado === 409)) {
       medias.olvidar();
       if (r.estado === 200) contar('capilla-respuesta');
