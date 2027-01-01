@@ -2107,7 +2107,7 @@ test.describe('Guardadas', () => {
     // Al terminar de orar se puede guardar también, y se ve que ya lo está
     await page.locator('.orar-min').first().click();
     for (let k = 0; k < 6; k++) await page.click('#ovSig');
-    await expect(page.locator('.ov button.guardar')).toHaveText('Guardada');
+    await expect(page.locator('.ov button.guardar')).toHaveText('La tienes en «Guardadas»');   // T142
     expect(errores).toEqual([]);
   });
 });

@@ -48,7 +48,7 @@ beforeEach(() => {
     if (!u.startsWith('https://push.ejemplo/')) return fetchOriginal(url, init);
     expect(init.headers.authorization).toMatch(/^vapid t=.+, k=.+/);
     expect(init.headers['content-encoding']).toBe('aes128gcm');
-    llegados.push({ a: u, ...await descifrar(u, new Uint8Array(init.body)) });
+    llegados.push({ a: u, ttl: String(init.headers.ttl ?? init.headers.TTL), ...await descifrar(u, new Uint8Array(init.body)) });
     return new Response(null, { status: respuesta });
   };
 });
@@ -417,6 +417,7 @@ it('el recordatorio de quien espera dice cuántos son, sin nombres, y lleva a «
   const pide = async sub => { await entrar({ sub, given_name: 'Inventada' }); await env.DB.prepare('UPDATE usuarios SET creado_en = ? WHERE google_sub = ?').bind(new Date(Date.now() - 13 * 36e5).toISOString(), sub).run(); };
   const diez = { ...env, AVISOS_HORA: '10' }, mios = () => llegados.filter(l => l.a === e).map(l => [l.cuerpo, l.destino]);
   await pide('g-av-esp-1'); await avisarEspera(diez); expect(mios()).toEqual([['Hay una persona esperando para entrar en La capilla.', 'admin']]);
+  expect(llegados.find(l => l.a === e).ttl).toBe('14400');   // 4 horas: que no llegue cuando ya no espera nadie
   await pide('g-av-esp-2'); await pide('g-av-esp-3'); await env.DB.prepare('DELETE FROM topes').run(); await avisarEspera(diez);
   expect(mios()[1]).toEqual(['Hay 3 personas esperando para entrar en La capilla.', 'admin']); expect(para(otro)).toEqual([]);
 });

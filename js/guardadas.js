@@ -29,7 +29,7 @@ function pintarBoton(b) {
   const si = estaGuardada(b.dataset.gid);
   b.setAttribute('aria-pressed', si);
   b.setAttribute('aria-label', si ? `Quitar ${b.dataset.etq} de Guardadas` : `Guardar ${b.dataset.etq}`);
-  const s = b.querySelector('span'); if (s) s.textContent = si ? 'Guardada en «Guardadas»' : 'Guardar esta palabra';
+  const s = b.querySelector('span'); if (s) s.textContent = si ? 'La tienes en «Guardadas»' : 'Guardar esta palabra';
 }
 const pintarBotonesGuardar = () => document.querySelectorAll('button.guardar').forEach(pintarBoton);
 

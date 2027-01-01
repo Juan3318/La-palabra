@@ -121,7 +121,7 @@ export function crearApp({ jwks }) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
       else if (evento.cron === '47-50 3 * * *') ctx.waitUntil(pasoCopia(env));
       else if (evento.cron === '20,50 6-20 * * *') ctx.waitUntil(horas.avisarPronto(env));
-      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), avisarEspera(env), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env), limpiarIntencionesSolas(env)]));
+      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), avisarEspera(env).catch(e => console.warn('espera', e && e.message)), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env), limpiarIntencionesSolas(env)]));
     },
   };
 }

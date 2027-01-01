@@ -77,7 +77,7 @@ test.describe('avisos que se ven (T142)', () => {
   });
   test('al guardar al final de Orar, lo dice el botón, y el lector de pantalla', async ({ page }) => {
     await abrir(page); await page.evaluate(async () => { await abrirOrar(5); paso(orar.pasos.indexOf('final')); });
-    const b = page.locator('#orar .guardar'); await b.click(); await expect(b).toHaveText('Guardada en «Guardadas»'); await expect(page.locator('#ovLive')).toHaveText('Guardada. La tienes en «Guardadas».'); await expect(page.locator('#toast')).not.toHaveClass(/on/);
+    const b = page.locator('#orar .guardar'); await b.click(); await expect(b).toHaveText('La tienes en «Guardadas»'); await expect(page.locator('#ovLive')).toHaveText('Guardada. La tienes en «Guardadas».'); await expect(page.locator('#toast')).not.toHaveClass(/on/);
     await b.click(); await expect(b).toHaveText('Guardar esta palabra'); await expect(page.locator('#ovLive')).toHaveText('Quitada de Guardadas.');
   });
   test('la línea tras «Amén» se lee bien y crece con la letra', async ({ page }) => {

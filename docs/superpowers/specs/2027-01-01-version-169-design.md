@@ -24,4 +24,4 @@ La T133 puso un tope de seis avisos al día para «pide entrar». Si alguien de 
 
 - La línea tras «Amén» pasa de 13 a 16 puntos y con más contraste. Crece con A+.
 - «Guardada…» sale a la izquierda del marcador, a su altura, y no tapa la frase.
-- Al guardar al final de Orar, el propio botón dice «Guardada en «Guardadas»», y el lector de pantalla lo dice. No hay aviso flotante: quedaba debajo de la pantalla de Orar.
+- Al guardar al final de Orar, el propio botón dice «La tienes en «Guardadas»», y el lector de pantalla lo dice. No hay aviso flotante: quedaba debajo de la pantalla de Orar.
