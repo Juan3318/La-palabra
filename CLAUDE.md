@@ -121,6 +121,7 @@ Todo lo que entra en `main` se publica solo y llega a toda la familia. Como pued
 4. **El número de versión se pone al final**: justo antes de fusionar, traer `main` a la rama, ejecutar `scripts/nueva-version.py` y repetir las pruebas. Si `main` se mueve después, se repite este paso.
 5. **Al resolver un conflicto se conservan las dos partes.** Si dos decisiones de Juan se contradicen, se le pregunta.
 6. **Publicado es cuando se ve en la web**: se comprueba que lapalabradehoy.org sirve la versión nueva (`sw.js`) antes de decir que está publicada. La dirección antigua (GitHub Pages) ya no se actualiza.
+7. **Al publicar una versión, la siguiente ya está propuesta** (Juan, 1 ene 2027). En la misma ronda se deja en `publicacion` de `datos.json` qué entra en la próxima, con la clave de cada tarea y por qué esas (`trae`, `porque`, `resumen`), y la idea de la que va detrás (`siguiente`). Si alguna tarea no está aprobada, la carta para construirla va en «Decidir» y su clave en `publicacion.carta`. Nunca se deja «Sin empezar» con la lista vacía. Proponer no es construir: se sigue esperando el sí de Juan.
 
 ## Dónde está cada cosa
 
