@@ -229,8 +229,8 @@ async function irAlAviso(destino) {
   else if (destino.startsWith('rosario:')) capIr('rosario', { id: Number(destino.slice(8)) });
   else if (destino.startsWith('hora:')) capIr('hora', { id: Number(destino.slice(5)) });
   else if (destino.startsWith('novena:')) capIr('novena', { clave: destino.slice(7) });
-  // «capilla», y también «para-ti» de avisos enviados antes de retirar «Para ti»: la entrada.
-  else if (capNav.pantalla !== 'portada') capIr('portada');
+  // «capilla», y también «para-ti» de avisos enviados antes de retirar «Para ti»: la entrada, con «Lo nuevo» ya abierto si hay algo (T153).
+  else { capNav.abrirNuevo = true; if (capNav.pantalla !== 'portada') capIr('portada'); else pintarCapilla(); }
 }
 // Llamada desde app.js al terminar el arranque: si se abrió tocando un aviso, va a su sitio.
 function avisoAlArrancar() { const d = avisoAlArrancar.destino; avisoAlArrancar.destino = null; if (d) irAlAviso(d); }

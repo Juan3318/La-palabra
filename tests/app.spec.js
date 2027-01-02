@@ -5119,6 +5119,82 @@ test.describe('La capilla · peticiones', () => {
     expect(await y('.cap-puerta')).toBeGreaterThan(await y('.cap-traes .cap-tiles'));
   });
 
+  // ---------- T153 (A157, elegido por Juan el 2 ene 2027): «Hay algo nuevo» bajo la frase del día ----------
+  test('T153: «Hay algo nuevo» se ve sin bajar, abre «Lo nuevo» y cada línea lleva a su sitio; «atrás» vuelve a la entrada', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Luis'], mas: 0 }, numeros: NUMEROS(2, 1, 1, 0, 1) }) } });
+    await entrarEnCapilla(page);
+    const boton = page.getByRole('button', { name: 'Hay algo nuevo' });
+    await expect(boton).toBeInViewport();
+    const y = async sel => (await page.locator(sel).first().boundingBox()).y;
+    expect(await y('#capNuevoBtn')).toBeLessThan(await y('.cap-traes'));   // lo único que va por encima de «Deja aquí lo que traes»
+    await boton.click();
+    const hoja = page.locator('#capNuevo');
+    await expect(hoja).toBeVisible();
+    await expect(page.locator('#capNuevoT')).toBeFocused();
+    await expect(hoja.locator('.cap-nuevo-linea')).toHaveText(['❤️Luis te tiene presente›', '🙏Tus peticiones: 1 novedad›',
+      '🙏Peticiones de la familia: 2 novedades›', '🙌Gracias de la familia: 1 novedad›']);   // suman lo mismo que la barra: 5
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('5');
+    await hoja.getByRole('button', { name: 'Peticiones de la familia: 2 novedades' }).click();
+    await expect(hoja).toBeHidden();
+    await expect(page.locator('#capT')).toHaveText('Peticiones');
+    await expect(page.getByRole('button', { name: 'De la familia' })).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Deja aquí lo que traes' })).toBeVisible();
+    await expect(hoja).toBeHidden();
+    // «Cerrar» y «atrás» cierran la hoja y dejan la entrada donde estaba
+    await page.getByRole('button', { name: 'Hay algo nuevo' }).click(); await expect(hoja).toBeVisible();
+    await hoja.getByRole('button', { name: 'Cerrar' }).click(); await expect(hoja).toBeHidden();
+    await expect(page.locator('#capNuevoBtn')).toBeFocused();
+    await page.getByRole('button', { name: 'Hay algo nuevo' }).click(); await expect(hoja).toBeVisible();
+    await page.goBack(); await expect(hoja).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Deja aquí lo que traes' })).toBeVisible();
+  });
+
+  test('T153: sin nada nuevo no hay botón, y la entrada no cambia de sitio', async ({ page }) => {
+    await servidor(page);
+    await entrarEnCapilla(page);
+    await expect(page.getByRole('heading', { name: 'Deja aquí lo que traes' })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.locator('#capNuevoBtn')).toHaveCount(0);
+    await expect(page.locator('.cap-nuevo-hueco')).toHaveClass(/vacio/);
+  });
+
+  test('T153: si los datos tardan, el hueco de «Hay algo nuevo» ya está reservado y nada salta', async ({ page }) => {
+    await servidor(page);
+    await page.route('**/api/capilla', async r => { await new Promise(x => setTimeout(x, 900)); r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(CAPILLA({ numeros: NUMEROS(1, 0, 0, 0) })) }); });
+    await entrarEnCapilla(page);
+    await expect(page.getByRole('heading', { name: 'Deja aquí lo que traes' })).toBeVisible();
+    const antes = (await page.locator('.cap-traes').boundingBox()).y;
+    await expect(page.getByRole('button', { name: 'Hay algo nuevo' })).toBeVisible();
+    expect((await page.locator('.cap-traes').boundingBox()).y).toBe(antes);
+  });
+
+  test('T153: desde un aviso que abre La capilla (el resumen de la mañana), «Lo nuevo» sale ya abierto', async ({ page }) => {
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(0, 0, 2, 0) }) } });
+    await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
+    await abrir(page, { ruta: '/?capilla=1&aviso=capilla', esperar: false });
+    await expect(page.locator('#capNuevo')).toBeVisible();
+    await expect(page.locator('#capNuevo .cap-nuevo-linea')).toHaveText(['🙌Gracias de la familia: 2 novedades›']);
+    await page.locator('#capNuevo').getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page.getByRole('heading', { name: 'Deja aquí lo que traes' })).toBeVisible();
+  });
+
+  for (const esquema of ['light', 'dark']) {
+    test(`T153: «Hay algo nuevo» y «Lo nuevo» sin fallos WCAG 2.2 AA en modo ${esquema === 'light' ? 'claro' : 'noche'}, con la letra al máximo`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: esquema });
+      await page.setViewportSize({ width: 360, height: 640 });
+      await page.addInitScript(() => localStorage.setItem('pl-fs', '26'));
+      await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Luis', 'Ana', 'Eva'], mas: 2 }, numeros: NUMEROS(12, 3, 4, 1, 1) }) } });
+      await entrarEnCapilla(page);
+      await auditar(page, 'entrada con «Hay algo nuevo»');
+      await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
+      await expect(page.locator('#capNuevo')).toBeVisible();
+      await expect(page.locator('#capNuevo').getByRole('button', { name: 'Cerrar' })).toBeInViewport();
+      await auditar(page, 'hoja «Lo nuevo»');
+    });
+  }
+
   test('entrada: «Hoy la familia ha encendido N velas» solo si las hay', async ({ page }) => {
     let datos = CAPILLA({ velas_hoy: 4 });
     await servidor(page, { 'GET /api/capilla': () => ({ estado: 200, datos }) });
@@ -5140,7 +5216,7 @@ test.describe('La capilla · peticiones', () => {
     const recibido = await servidor(page, { 'GET /api/capilla': () => ({ estado: 200, datos }) });
     await entrarEnCapilla(page);
     await expect(page.locator('.cap-abrazo')).toHaveText('❤️Luis te tiene presente en su oración.');
-    await page.locator('.cap-abrazo').scrollIntoViewIfNeeded();
+    await page.locator('.cap-abrazo').evaluate(e => e.scrollIntoView({ block: 'center' }));   // con «Hay algo nuevo» (T153) queda más abajo: al borde, la barra lo tapa
     await expect.poll(() => recibido.filter(r => r.clave === 'POST /api/capilla/vista').length).toBe(1);
     datos = CAPILLA({ presentes: { nombres: ['Luis', 'Ana'], mas: 0 } });
     await page.getByRole('button', { name: /^Peticiones/ }).click(); await page.goBack();
@@ -5212,7 +5288,7 @@ test.describe('La capilla · peticiones', () => {
     await abrir(page, { ruta: '/?capilla=1' });
     await expect(page.locator('#navCapilla .nav-num')).toHaveText('6');
     await page.click('#navCapilla');
-    await page.locator('.cap-abrazo').scrollIntoViewIfNeeded();
+    await page.locator('.cap-abrazo').evaluate(e => e.scrollIntoView({ block: 'center' }));   // con «Hay algo nuevo» (T153) queda más abajo
     await expect(page.locator('#navCapilla .nav-num')).toHaveText('4');
     await expect(page.locator('#navCapilla')).toHaveAttribute('aria-label', 'La capilla, 4 novedades');
   });
