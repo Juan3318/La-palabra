@@ -31,7 +31,7 @@ test('abrir la app, entrar en La capilla y ver las peticiones pide cada lista un
   await expect(page.locator('.cap-rezo')).toHaveCount(1);
   for (const r of TRES) expect(veces[r], r).toBe(1);
 });
-test('si una lista tarda, las peticiones salen en poco más de un segundo', async ({ page }) => {
+test('si una lista tarda, las peticiones salen enseguida sin ella', async ({ page }) => {
   await abrir(page, { '/api/novenas': () => new Promise(ok => setTimeout(ok, 9000, [])) });
   await entrar(page);
   const t = Date.now(); await lista(page);
@@ -57,4 +57,37 @@ test('al salir en todos los móviles no queda nada de lo compartido', async ({ p
 test('un fallo no se guarda: la siguiente vez se pregunta otra vez', async ({ page }) => {
   await abrir(page, { '/api/rosarios': 500 });
   expect(await page.evaluate(async () => { await apiCompartida('/api/rosarios'); return apiComun.has('/api/rosarios'); })).toBe(false);
+});
+test('un Rosario que empieza otra persona y ya he abierto no vuelve a salir como «Nuevo»', async ({ page }) => {
+  const VISTA = { id: 7, peticion_id: 1, autor: 'Carmen', mio: false, propia: false, misterios: 5, serie: 'gozosos', cierre_en: '2026-12-16T18:00:00Z', abierto: true, completo: false, rezados: [1, 2], unidos: { nombres: ['Luis'], mas: 0 }, unido: false, mis: [], intenciones: [{ texto: 'Petición 1', autor: 'Carmen', mia: false }] };
+  await abrir(page, { '/api/rosarios': n => (n === 1 ? [] : [ROS()]), '/api/rosarios/7': VISTA });   // al abrir la app aún no había empezado
+  await entrar(page); await page.evaluate(() => capIr('rosario', { id: 7 }));
+  await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible();
+  await page.goBack(); await expect(page.locator('#capJuntos')).toBeVisible(); await lista(page);
+  await expect(page.locator('.cap-rezo')).toHaveCount(1); await expect(page.locator('.cap-rezo-n')).toHaveCount(0);
+});
+test('con la red algo lenta, tras unirse y volver atrás la petición sigue diciendo que tiene un Rosario', async ({ page }) => {
+  let lento = false;
+  const VISTA = { id: 7, peticion_id: 1, autor: 'Carmen', mio: false, propia: false, misterios: 5, serie: 'gozosos', cierre_en: '2026-12-16T18:00:00Z', abierto: true, completo: false, rezados: [1, 2], unidos: { nombres: ['Luis'], mas: 0 }, unido: false, mis: [], intenciones: [{ texto: 'Petición 1', autor: 'Carmen', mia: false }] };
+  const tarda = x => () => (lento ? new Promise(ok => setTimeout(ok, 1300, x)) : x);
+  await abrir(page, { '/api/rosarios': tarda([ROS()]), '/api/horas': tarda([]), '/api/novenas': tarda([]), '/api/rosarios/7': VISTA, '/api/rosarios/7/unirse': { ...VISTA, unido: true } });
+  await entrar(page); await lista(page);
+  await page.locator('.cap-rezo').click(); await page.getByRole('button', { name: 'Me uno' }).click(); await page.waitForTimeout(300);
+  lento = true; await page.goBack();
+  await expect(page.locator('.cap-tarjeta').first()).toBeVisible(); await expect(page.locator('.cap-rezo')).toHaveCount(1);
+});
+test('si las peticiones tardan más que lo que se reza, no se tira lo que ya ha llegado', async ({ page }) => {
+  await abrir(page, { '/api/peticiones': () => new Promise(ok => setTimeout(ok, 2200, [PET(1, { rosario_id: 7 })])) });
+  await entrar(page); await page.evaluate(() => apiOlvidar()); await lista(page);
+  await expect(page.locator('.cap-rezo')).toHaveCount(1);
+});
+test('una consulta atascada no frena a las siguientes', async ({ page }) => {
+  await abrir(page, { '/api/novenas': n => (n === 1 ? new Promise(ok => setTimeout(ok, 12000, [])) : []) });
+  await entrar(page); await page.waitForTimeout(2500); await lista(page);
+  await expect(page.locator('.cap-rezo')).toHaveCount(1);
+});
+test('lo que se preguntó mientras se enviaba un cambio no se queda guardado', async ({ page }) => {
+  const veces = await abrir(page, { '/api/rosarios/7/unirse': () => new Promise(ok => setTimeout(ok, 600, {})) });
+  await page.evaluate(async () => { const envio = api('/api/rosarios/7/unirse', { metodo: 'POST', cuerpo: {} }); await apiCompartida('/api/rosarios'); await envio; await apiCompartida('/api/rosarios'); });
+  expect(veces['/api/rosarios']).toBe(3);   // al abrir, a medias y después
 });

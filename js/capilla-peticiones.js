@@ -239,7 +239,8 @@ const capClaves = k => { const l = guardado(k, []); return Array.isArray(l) ? l.
 const capAbiertos = () => capClaves('pl-juntos-abiertos');
 // Se ha abierto este Rosario o esta novena: deja de ser nuevo en la lista y su invitación deja de contar.
 function capAbierto(clave) {
-  if (!capAbiertos().includes(clave)) guardar('pl-juntos-abiertos', [...capAbiertos(), clave]);
+  // Si es nuevo, lo compartido puede ser de antes de que empezara: se olvida, para que la lista no lo dé por terminado (T156)
+  if (!capAbiertos().includes(clave)) { guardar('pl-juntos-abiertos', [...capAbiertos(), clave]); apiOlvidar(); }
   if (!capJuntos.nuevas.includes(`inv-${clave}`)) return;
   guardar('pl-juntos-vistos', [...new Set([...capJuntosLeer(), `inv-${clave}`])]);
   capJuntos.nuevas = capJuntos.nuevas.filter(k => k !== `inv-${clave}`); capJuntos.invitaciones--;
@@ -417,11 +418,11 @@ CAP_PANTALLAS.peticiones = d => {
       (pest === 'pide' ? tGracias : tPide).poner(pest === 'pide' ? t.gracias : t.peticiones);
       bs.forEach((b, i) => { const v = CAP_FILTROS[i][0]; if (v !== filtro) b.poner(de[v]); });
     }
-    // Lo que se reza llega a la vez que la lista; si tarda, la lista no espera más de un segundo (nada aparece después bajo el dedo).
-    const enMarcha = Promise.race([capEnMarcha(), new Promise(ok => setTimeout(ok, 1000, null))]);
+    // Lo que se reza se pide a la vez que la lista. Si tarda más que ella, se le espera segundo y medio (nada aparece después bajo el dedo).
+    const enMarcha = capEnMarcha();
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
     if (!lista || !hueco.isConnected) return;
-    const marcha = pest === 'pide' ? await enMarcha : null;
+    const marcha = pest === 'pide' ? await Promise.race([enMarcha, new Promise(ok => setTimeout(ok, 1500, null))]) : null;
     if (!hueco.isConnected) return;
     let estas = lista.filter(p => p.estado === pest);
     // Las que tienen avisos, primero; el orden se queda mientras no se salga de la lista, para que nada salte bajo el dedo.

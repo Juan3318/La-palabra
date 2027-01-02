@@ -46,16 +46,17 @@ async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
 }
 // Los Rosarios, las horas y las novenas en marcha los piden a la vez Hoy (que se dibuja varias veces al abrir), el número de
 // La capilla y la lista de peticiones. Se preguntan una vez y se comparte la respuesta durante un minuto (T156).
-// Se olvida al hacer algo que pueda cambiarla y al volver a la app. Lo que falla no se guarda. Solo en memoria.
-const API_COMPARTE = 60_000, API_NO_CAMBIA = /\/(vista|vela|velas)$|^\/api\/(presente|reacciones|avisos\/)/;
+// Se olvida al hacer algo que pueda cambiarla y al volver a la app. Lo que falla no se guarda, y a lo que lleva tres segundos sin contestar
+// no se le espera: se pregunta de nuevo. Solo en memoria.
+const API_COMPARTE = 60_000, API_ATASCO = 3000, API_NO_CAMBIA = /\/(vista|vela|velas)$|^\/api\/(presente|reacciones|avisos\/)/;
 const apiComun = new Map();
 const apiOlvidar = () => apiComun.clear();
 function apiCompartida(ruta) {
   const hay = apiComun.get(ruta);
-  if (hay && performance.now() - hay.t < API_COMPARTE) return hay.p;
+  if (hay && performance.now() - hay.t < (hay.llego ? API_COMPARTE : API_ATASCO)) return hay.p;
   const p = api(ruta), ficha = { p, t: performance.now() }, quitar = () => { if (apiComun.get(ruta) === ficha) apiComun.delete(ruta); };
   apiComun.set(ruta, ficha);
-  p.then(r => { if (r.estado !== 200) quitar(); }, quitar);
+  p.then(r => { if (r.estado === 200) ficha.llego = true; else quitar(); }, quitar);
   return p;
 }
 
