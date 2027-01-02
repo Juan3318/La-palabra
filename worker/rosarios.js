@@ -151,7 +151,7 @@ export async function listar(request, env) {
       texto: await leerTexto(env, x.texto, x.peticion_id), autor: x.anonima ? null : x.autor_nombre,
       misterios: x.n_misterios, serie: x.serie, rezados: x.rezados,
       mis_rezados: x.mios ? [...new Set(String(x.mios).split(',').map(Number))].sort((a, b) => a - b) : [],
-      cierre_en: x.cierre_en, cerrado_en: x.cerrado_en });
+      cierre_en: x.cierre_en, cerrado_en: x.cerrado_en, ...(propios.has(x.id) ? { tuyo: true } : {}) });   // tuyo: «lo pediste tú», «en tu Rosario» (Juan, 2 ene 2027)
   }
   // ?vistos={id: fecha}: si hay una intención de otro llegada después (T154). Solo sí o no, nunca la fecha ni de quién.
   // Una sola consulta para todos: la lista no pasa del tope de consultas por petición (Segurio).
@@ -161,8 +161,7 @@ export async function listar(request, env) {
         ON ru.rosario_id = json_extract(j.value, '$[0]') AND ru.intencion_en >= json_extract(j.value, '$[1]')
       WHERE ru.intencion IS NOT NULL AND ru.usuario_id != ?2 AND ru.intencion_en < ?3`).bind(JSON.stringify(pares), yo, hastaVisible()).all();
     const con = new Set(hay.map(h => h.id));
-    // tuyo: «en tu Rosario», como el aviso. La intención de quien pidió es la petición: no está en rosario_unidos con texto propio.
-    for (const x of lista) if (con.has(x.id)) Object.assign(x, { intencion_nueva: true }, propios.has(x.id) ? { tuyo: true } : {});
+    for (const x of lista) if (con.has(x.id)) x.intencion_nueva = true;
   }
   return json(lista);
 }

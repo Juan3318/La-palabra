@@ -22,6 +22,9 @@ const rosQuien = v => v.autor || 'alguien de la familia';
 // Quién lo ofrece: quien pide o, si lo ha ofrecido otra persona, esa.
 const rosOfrece = v => (v.de_otro ? v.ofrece || 'alguien de la familia' : rosQuien(v));
 const rosPropia = v => v.propia ?? v.mio;   // la petición por la que se reza es mía
+// Quién lo pidió, con el mismo verbo que el aviso: «Lo pidió Ana», o «Lo pediste tú» si es tuyo (Juan, 2 ene 2027, a propuesta de Textio).
+const rosPidio = v => !v.de_otro ? (rosPropia(v) ? 'Lo pediste tú' : `Lo pidió ${rosQuien(v)}`)
+  : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pediste` : `Lo pidió ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}`;
 
 // «Termina hoy a las 21:00», «Termina mañana a las 12:00», «Termina el lunes 14 a las 12:00».
 function rosCierreTxt(iso) {
@@ -117,7 +120,7 @@ function rosPintar(v, cab, hueco, op = {}) {
       capDecir(rosFallo(r), true);
     }, true, 'rosMeUno');
     hueco.replaceChildren(...[
-      capEl('p', { clase: 'ros-lo-pide', texto: !v.de_otro ? `Lo pide ${rosQuien(v)}` : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pides` : `Lo pide ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}` }),
+      capEl('p', { clase: 'ros-lo-pide', texto: rosPidio(v) }),   // el mismo verbo que el aviso (Juan, 2 ene 2027, a propuesta de Textio)
       capEl('p', { clase: 'ros-invita', texto: `Te invitan a rezar un Rosario en familia: cada uno reza un misterio desde su casa, cuando puede.` }),
       rosRezanContigo(v), capEl('p', { clase: 'ros-cierre', texto: rosCierreTxt(v.cierre_en) }),
       capEl('div', { clase: 'cap-acciones' }, meUno)].filter(Boolean));
@@ -127,7 +130,7 @@ function rosPintar(v, cab, hueco, op = {}) {
   const serie = v.serie ? ` · misterios ${v.serie}` : ' · los 20 misterios';
   const nodos = [
     // Como el aviso, «que pidió Ana»: el mismo verbo en el aviso, la fila y aquí (Sesento; Juan, 2 ene 2027).
-    capEl('p', { clase: 'ros-lo-inicio', texto: (!v.de_otro ? `Lo pidió ${rosQuien(v)}` : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pediste` : `Lo pidió ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}`) + serie }),
+    capEl('p', { clase: 'ros-lo-inicio', texto: rosPidio(v) + serie }),
     capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v, v.abierto ? undefined : 'Se unieron')),
   ];
   if (!v.abierto) nodos.push(capEl('p', { clase: 'ros-fin', texto: v.completo ? 'Entre todos habéis rezado el Rosario completo por vuestras intenciones.'
@@ -360,7 +363,7 @@ function rosRezadoCierre(v, hueco) {
 /* ---------- mi intención ----------
    Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
    El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
-function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', avisaremos = ' Avisaremos a quienes rezan este Rosario.', clave } = {}) {
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', avisaremos = ' Avisaremos a quienes rezan este Rosario, sin decir qué has pedido.', clave } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
   // Lo escrito se guarda en el móvil (capMedias) con la clave de este Rosario, para que no se pierda al dar «atrás».
@@ -591,7 +594,7 @@ function rosConvoca(v, cab, hueco) {
 /* ---------- Rezar juntos: los Rosarios en marcha, empezar uno y la memoria (Juan, 23 dic) ---------- */
 // Una línea de la lista: la intención, el avance y lo mío. Toda la línea abre el Rosario.
 function rosFila(x) {
-  const quien = x.autor ? `lo pidió ${x.autor}` : 'lo pidió alguien de la familia';
+  const quien = x.tuyo ? 'lo pediste tú' : x.autor ? `lo pidió ${x.autor}` : 'lo pidió alguien de la familia';
   const mio = x.misterio_pendiente ? ' · tu misterio, pendiente' : x.mis_rezados.length ? ' · tu misterio, rezado' : '';
   const avance = x.rezados ? `${x.rezados} de ${x.misterios} rezados` : 'Acaba de empezar';
   return capEl('button', { type: 'button', clase: 'ros-fila', on: () => capIr('rosario', x.intencion_nueva ? { id: x.id, ver: 'nueva' } : { id: x.id }) },   // si dice «Una intención nueva», lleva a ella (Sesento)
@@ -655,7 +658,7 @@ CAP_PANTALLAS.juntos = () => {
 // La memoria: lo rezado entre todos y lo mío, para dar gracias. Nunca lo que faltó.
 function rosMem(x) {
   const mes = new Date(x.cerrado_en).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid', month: 'long' });
-  const quien = x.autor ? `lo pidió ${x.autor}` : 'lo pidió alguien de la familia';
+  const quien = x.tuyo ? 'lo pediste tú' : x.autor ? `lo pidió ${x.autor}` : 'lo pidió alguien de la familia';
   const juntos = x.rezados === x.misterios ? 'Entre todos rezasteis el Rosario completo.'
     : x.rezados ? `Entre todos rezasteis ${capPlural(x.rezados, 'misterio', 'misterios')}.` : 'Gracias por uniros en oración.';
   const mios = x.mis_rezados.map(n => rosMisterio(x.serie, n).titulo);
