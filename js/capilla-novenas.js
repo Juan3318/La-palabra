@@ -134,7 +134,8 @@ function nvIntenciones(v, repintar) {
       let r = null;
       try { r = await api(`/api/novenas/${v.clave}/intencion`, { metodo: 'PUT', cuerpo: { texto, anonima } }); } catch {}
       guardar.disabled = false;
-      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); return; }
+      // Se dice que avisaremos, nunca cuándo: así no delata la hora (Tormento; Juan, 2 ene 2027). A solas, no avisa a nadie.
+      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); if (!nvSola(r.datos || v)) capDecir('Tu intención ya está en la novena. Avisaremos a quienes la rezan.'); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       capDecir(r && r.estado === 404 ? NV_YA_NO : CAP_FALLO_GUARDAR, true);   // lo escrito sigue a la vista
     });
@@ -284,7 +285,7 @@ CAP_PANTALLAS.novena = d => {
     nvPintar(x.v, cab, hueco, true);
     const nueva = (x.v.intenciones || []).some(i => i.nueva);
     intVistas(`nov:${d.clave}`, nueva);
-    if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.nv-ints li.recien'); if (li) li.scrollIntoView({ block: 'center' }); }
+    if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.nv-ints li.recien'); if (li) capVerNueva(li); }
   })();
   return [sub, capMsg(), hueco];
 };

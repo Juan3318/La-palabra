@@ -94,7 +94,7 @@ CAP_PANTALLAS.rosario = d => {
     const nueva = (r.datos.intenciones || []).some(i => i.nueva);
     intVistas(`ros:${d.id}`, nueva);
     // Desde el aviso, a la intención recién llegada, sin sobresaltos.
-    if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.ros-lista li.recien'); if (li) li.scrollIntoView({ block: 'center' }); }
+    if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.ros-lista li.recien'); if (li) capVerNueva(li); }
   };
   cargar();
   return [cab, capMsg(), hueco];
@@ -359,7 +359,7 @@ function rosRezadoCierre(v, hueco) {
 /* ---------- mi intención ----------
    Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
    El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
-function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', clave } = {}) {
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona. Avisaremos a quienes rezan este Rosario.', clave } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
   // Lo escrito se guarda en el móvil (capMedias) con la clave de este Rosario, para que no se pierda al dar «atrás».
