@@ -239,7 +239,8 @@ const capClaves = k => { const l = guardado(k, []); return Array.isArray(l) ? l.
 const capAbiertos = () => capClaves('pl-juntos-abiertos');
 // Se ha abierto este Rosario o esta novena: deja de ser nuevo en la lista y su invitación deja de contar.
 function capAbierto(clave) {
-  if (!capAbiertos().includes(clave)) guardar('pl-juntos-abiertos', [...capAbiertos(), clave]);
+  // Si es nuevo, lo compartido puede ser de antes de que empezara: se olvida, para que la lista no lo dé por terminado (T156)
+  if (!capAbiertos().includes(clave)) { guardar('pl-juntos-abiertos', [...capAbiertos(), clave]); apiOlvidar(); }
   if (!capJuntos.nuevas.includes(`inv-${clave}`)) return;
   guardar('pl-juntos-vistos', [...new Set([...capJuntosLeer(), `inv-${clave}`])]);
   capJuntos.nuevas = capJuntos.nuevas.filter(k => k !== `inv-${clave}`); capJuntos.invitaciones--;
@@ -247,7 +248,7 @@ function capAbierto(clave) {
 }
 // Lo que está en marcha, de las tres listas que ya filtran lo que cada persona puede ver. Lo que no llega no se dice.
 async function capEnMarcha() {
-  const traer = ruta => api(ruta).then(r => (r.estado === 200 && Array.isArray(r.datos) ? r.datos : null), () => null);
+  const traer = ruta => apiCompartida(ruta).then(r => (r.estado === 200 && Array.isArray(r.datos) ? r.datos : null), () => null);
   const [ros, hor, nov] = await Promise.all(['/api/rosarios', '/api/horas', '/api/novenas'].map(traer));
   const marcha = { ros: (ros || []).filter(x => x.abierto), hor: (hor || []).filter(x => x.fase !== 'despues'), nov: (nov || []).filter(x => x.tipo === 'intencion' && !x.terminada) };
   if (ros && hor && nov) {   // lo que ya terminó se olvida, solo si se sabe todo
@@ -276,9 +277,22 @@ function capFranjasRezo(p, marcha, callado) {
   });
 }
 
+/* ---------- tu vela: una por petición (Juan, 2 ene 2027) ----------
+   Encendida, una frase con su fecha en lugar del botón. Se puede encender otra solo si quien pidió cuenta cómo va o dice
+   que sigamos rezando (p.otra, del servidor). Un servidor anterior no manda mi_vela: se ve el botón de siempre. */
+function capDesde(dia) {
+  const d = new Date(`${dia}T12:00:00`), hoy = new Date();
+  if (d.toDateString() === hoy.toDateString()) return 'hoy';
+  return `el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', ...(d.getFullYear() !== hoy.getFullYear() && hoy - d > 180 * 864e5 ? { year: 'numeric' } : {}) })}`;
+}
+const capVelaMia = p => capEl('p', { clase: 'cap-vela-mia', texto: `Tu vela está encendida desde ${capDesde(p.mi_vela)}` });
+// Sin nombre, nunca se dice de quién es.
+const capPorqueOtra = p => (p.otra === 'novedad' ? (p.autor ? `${p.autor} ha contado cómo va` : 'Hay noticias de esta petición')
+  : p.autor ? `${p.autor} pide que sigamos rezando` : 'Se pide que sigamos rezando');
+
 /* ---------- tarjeta de una petición ---------- */
 function capTarjeta(p, { detalle = false, extra = null, marcha = null } = {}) {
-  // En tu petición, «5 velas de 3 personas»: cada persona puede encender una al día.
+  // «5 velas de 3 personas», si el número no coincide con las personas (servidor anterior).
   const personas = p.quienes && p.quienes.length && p.quienes.length !== p.velas ? ` de ${capPlural(p.quienes.length, 'persona', 'personas')}` : '';
   // El emoji es adorno: el lector de pantalla dice solo «5 velas».
   const velas = capEl('span', { clase: 'cap-velas' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), `${capVelasTexto(p.velas)}${personas}`);
@@ -290,8 +304,11 @@ function capTarjeta(p, { detalle = false, extra = null, marcha = null } = {}) {
   }
   if (!p.velas) velas.hidden = true;   // sin velas no se dice «0 velas»: aparece con la primera
   const acciones = capEl('div', { clase: 'cap-tarjeta-btns' });
-  if (!p.mia && p.estado === 'pide') acciones.append(capBotonVela(p, velas));
-  if (!detalle) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
+  const pideVela = !p.mia && p.estado === 'pide', conVela = pideVela && !!p.mi_vela, otra = conVela ? p.otra : null;
+  const leer = otra === 'novedad' && !detalle;   // primero, leer lo que cuenta; dentro de la petición ya se lee más abajo
+  if (leer) acciones.append(capEl('button', { type: 'button', clase: 'btn primary cap-leer', texto: 'Leer lo que cuenta', on: () => capIr('detalle', { id: p.id }) }));
+  if (pideVela && (!conVela || otra)) acciones.append(capBotonVela(p, velas));
+  if (!detalle && !leer) acciones.append(capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: p.id }) }));
   for (const x of [].concat(extra)) if (x) acciones.append(x);
   // La respuesta de otro que llega después de la última vez es nueva; la mía, nunca.
   const graciasNuevas = detalle && !p.mia && capEsNuevo(p, p.gracias_en) && p.gracias_en !== p.creada_en;
@@ -300,13 +317,15 @@ function capTarjeta(p, { detalle = false, extra = null, marcha = null } = {}) {
   return capEl('article', { clase: 'cap-tarjeta' + (p.estado === 'gracias' ? ' gracias' : '') + (nueva || franja ? ' con-aviso' : '') + (franja ? ' con-franja' : '') },
     nueva,
     capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: capQuien(p) }), capEl('span', { texto: ` · ${capHace(p.estado === 'gracias' && p.gracias_en ? p.gracias_en : p.creada_en)}` }),
-      !detalle && !franja && p.novedad_en && p.estado === 'pide' ? capEl('span', { clase: 'cap-hay-nov', texto: `Hay novedades · ${capDiaCorto(p.novedad_en)}` }) : null),
+      !detalle && !franja && !leer && p.novedad_en && p.estado === 'pide' ? capEl('span', { clase: 'cap-hay-nov', texto: `Hay novedades · ${capDiaCorto(p.novedad_en)}` }) : null),
     capParaTexto(p) ? capEl('p', { clase: p.para && p.para.tu ? 'cap-para cap-para-ti' : 'cap-para', texto: capParaTexto(p) }) : null,
     capEl('p', { clase: 'cap-texto', texto: p.texto }),
     p.respuesta ? capEl('p', { clase: 'cap-respuesta' + (graciasNuevas ? ' cap-es-nuevo' : '') }, graciasNuevas ? capEtiquetaNuevo() : null, p.respuesta) : null,
     p.estado === 'pide' ? velas : null,
+    conVela ? capVelaMia(p) : null,
     franja,
     ...capFranjasRezo(p, marcha, !!(nueva || franja)),
+    otra && !(franja && leer) ? capEl('p', { clase: 'cap-otra', texto: capPorqueOtra(p) }) : null,   // la franja ya dice que ha contado cómo va
     acciones.children.length ? acciones : null);
 }
 // Reinicia una animación CSS aunque ya se hubiera hecho antes.
@@ -321,7 +340,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) capVe
 function capBotonVela(p, contador) {
   const b = capEl('button', { type: 'button', clase: 'btn cap-vela' });
   // aria-disabled y no disabled: así el foco se queda en el botón y nadie pierde el sitio.
-  const poner = encendida => { b.textContent = encendida ? 'Vela encendida' : 'Encender una vela'; b.setAttribute('aria-disabled', String(encendida)); b.classList.toggle('on', encendida); };
+  const otra = !!p.otra && !!p.mi_vela;
+  const poner = encendida => { b.textContent = encendida ? 'Vela encendida' : otra ? 'Encender otra vela' : 'Encender una vela'; b.setAttribute('aria-disabled', String(encendida)); b.classList.toggle('on', encendida); };
   const contarla = n => { p.velas = n; contador.replaceChildren(capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capVelasTexto(n)); contador.hidden = !n; };
   poner(p.vela_hoy);
   b.addEventListener('click', () => {
@@ -333,7 +353,7 @@ function capBotonVela(p, contador) {
     const quitarDeshacer = () => { if (document.activeElement === deshacer) b.focus(); deshacer.remove(); };
     const deshacer = capEl('button', { type: 'button', clase: 'btn link cap-deshacer', texto: 'Deshacer', on: () => {
       clearTimeout(reloj); capVela.enviar = null;
-      apagar(); quitarDeshacer(); capDecir('La vela no se ha encendido.');
+      apagar(); quitarDeshacer(); capDecir(otra ? 'No se ha encendido otra vela. La tuya sigue encendida.' : 'La vela no se ha encendido.');
     } });
     const enviar = async () => {
       clearTimeout(reloj); capVela.enviar = null; quitarDeshacer();
@@ -356,7 +376,7 @@ function capBotonVela(p, contador) {
     b.append(v); setTimeout(() => v.remove(), 1500);
     const sitio = b.getBoundingClientRect().top;
     b.after(deshacer);
-    capDecir('Has encendido una vela. Puedes deshacerlo.');
+    capDecir(`Has encendido ${otra ? 'otra' : 'una'} vela. Puedes deshacerlo.`);
     // El mensaje de arriba empuja la tarjeta: se compensa, para que el botón no se mueva del dedo, y «Deshacer» se tiene que ver.
     scrollBy({ top: b.getBoundingClientRect().top - sitio, behavior: 'instant' }); capALaVista(deshacer);
     capVela.enviar = enviar; esperar();
@@ -398,11 +418,11 @@ CAP_PANTALLAS.peticiones = d => {
       (pest === 'pide' ? tGracias : tPide).poner(pest === 'pide' ? t.gracias : t.peticiones);
       bs.forEach((b, i) => { const v = CAP_FILTROS[i][0]; if (v !== filtro) b.poner(de[v]); });
     }
-    // Lo que se reza llega a la vez que la lista; si tarda, la lista no espera más de tres segundos (nada aparece después bajo el dedo).
-    const enMarcha = Promise.race([capEnMarcha(), new Promise(ok => setTimeout(ok, 3000, null))]);
+    // Lo que se reza se pide a la vez que la lista. Si tarda más que ella, se le espera segundo y medio (nada aparece después bajo el dedo).
+    const enMarcha = capEnMarcha();
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
     if (!lista || !hueco.isConnected) return;
-    const marcha = pest === 'pide' ? await enMarcha : null;
+    const marcha = pest === 'pide' ? await Promise.race([enMarcha, new Promise(ok => setTimeout(ok, 1500, null))]) : null;
     if (!hueco.isConnected) return;
     let estas = lista.filter(p => p.estado === pest);
     // Las que tienen avisos, primero; el orden se queda mientras no se salga de la lista, para que nada salte bajo el dedo.
@@ -457,7 +477,11 @@ CAP_PANTALLAS.detalle = d => {
     if (d.gracias) { delete d.gracias; try { history.replaceState({ ...history.state, datos: d }, ''); } catch {} }
     // Con una vela nueva, quién la ha encendido sube justo bajo la petición: es a lo que se viene.
     const velaNueva = (p.quienes || []).some(q => capEsNuevo(p, q.cuando));
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), velaNueva ? mia.velas : null, ...capJuntosPor(p), pregunta, mia.acciones, capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
+    const tarjeta = capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] });
+    // Si quien pidió ha contado cómo va, primero se lee, justo bajo la petición, y después se ofrece la otra vela (Sesento, 2 ene 2027).
+    const antesLeer = !p.mia && p.estado === 'pide' && p.otra === 'novedad' ? capNovedades(p) : null;
+    const luego = antesLeer ? capEl('div', { clase: 'cap-otra-luego' }, tarjeta.querySelector('.cap-otra'), (tarjeta.querySelector('.cap-vela') || {}).parentNode) : null;
+    hueco.replaceChildren(...[tarjeta, antesLeer, luego, velaNueva ? mia.velas : null, ...capJuntosPor(p), pregunta, mia.acciones, antesLeer ? null : capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];
@@ -470,7 +494,7 @@ function capMiPeticion(p) {
     capEl('h2', { clase: 'cap-h2', texto: 'Quién ha encendido vela por ti' }),
     quienes.length ? capEl('ul', { clase: 'cap-quienes' }, ...capNuevosPrimero(p, quienes, q => q.cuando).map(q => capEl('li', { clase: capEsNuevo(p, q.cuando) ? 'cap-es-nuevo' : '' },
       capEsNuevo(p, q.cuando) ? capEtiquetaNuevo() : null,
-      capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }), capEl('span', { clase: 'cap-cuando', texto: ` · ${capHace(q.cuando)}` }))))
+      capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }), capEl('strong', { texto: q.nombre }))))   // sin la fecha: «hace 3 semanas» parecería un olvido (Juan, 2 ene 2027)
       : capEl('p', { clase: 'cap-opc-sub', texto: 'Cuando alguien encienda una vela por ti, lo verás aquí.' }));
   const hueco = capEl('div', { clase: 'cap-mias-acc' });
   // Dadas las gracias no queda nada que hacer aquí (decisión de Juan, 18 dic): ni contar ni cambiar el texto. Única excepción, más abajo: lo que quedó a medias (T74).
@@ -670,7 +694,8 @@ async function capContarJuntos() {
 async function capContarJuntosYa() {
   const vez = capJuntos.vez, empezo = Date.now();
   let r, v, h;
-  try { [r, v, h] = await Promise.all([api(intRuta('/api/rosarios', 'ros', 'contar')), api(intRuta('/api/novenas', 'nov', 'contar')), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
+  // Compartidas, como en la 171 (T156), y con lo ya visto de cada una (T154).
+  try { [r, v, h] = await Promise.all([apiCompartida(intRuta('/api/rosarios', 'ros', 'contar')), apiCompartida(intRuta('/api/novenas', 'nov', 'contar')), apiCompartida('/api/horas').catch(() => null)]); } catch { return capJuntos; }
   if (vez !== capJuntos.vez) return capJuntos;   // se ha salido mientras llegaba: no se cuenta ni se guarda nada
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null,
     hor = h && h.estado === 200 && Array.isArray(h.datos) ? h.datos : null;
@@ -710,4 +735,4 @@ function capOlvidarJuntos() {
   Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, intenciones: [], claves: [], alLlegar: false, vez: capJuntos.vez + 1 });
 }
 pintarNumeroCapilla();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarNumeroCapilla(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { apiOlvidar(); pintarNumeroCapilla(); } });

@@ -50,7 +50,7 @@ test('en la entrada pregunta debajo de «Deja aquí lo que traes», con las vela
   const { red, errores } = await preparar(page);
   await expect(caja(page)).toContainText('¿Seguimos rezando por esto?');
   await expect(caja(page)).toContainText('«Por mi madre, que está con el tratamiento.»');
-  await expect(caja(page)).toContainText('Lo pediste el 16 de diciembre. 3 personas han encendido una vela por ti.');
+  await expect(caja(page)).toContainText('Lo pediste el 16 de diciembre. 3 personas han encendido una vela por ti, y siguen encendidas.');
   const y = async s => (await page.locator(s).boundingBox()).y;
   expect(await y('.cap-pregunta')).toBeGreaterThan(await y('.cap-traes'));
   await boton(page, 'Sí, seguid rezando').click();
@@ -67,14 +67,14 @@ test('en la entrada pregunta debajo de «Deja aquí lo que traes», con las vela
 test('sin velas no dice cuántas hay; con una, en singular; sin nada que preguntar (o con el servidor anterior), no sale', async ({ page, browser }) => {
   await preparar(page, { pregunta: { ...PREGUNTA, velas: 0 } });
   await expect(caja(page)).toContainText('Lo pediste el 16 de diciembre.');
-  await expect(caja(page)).not.toContainText('vela');
+  await expect(caja(page)).not.toContainText('una vela por ti');
   for (const [pregunta, n] of [[{ ...PREGUNTA, velas: 1 }, 1], [null, 0], [undefined, 0]]) {
     const c = await browser.newContext({ baseURL: 'http://localhost:8765', serviceWorkers: 'block', timezoneId: 'Europe/Madrid' }), p = await c.newPage();
     // «undefined» en las opciones pondría la de serie: el servidor anterior se imita quitando la clave.
     await preparar(p, pregunta === undefined ? { pregunta: null } : { pregunta });
     await expect(p.locator('.cap-puerta').first()).toBeVisible(); await p.waitForTimeout(300);
     await expect(caja(p)).toHaveCount(n);
-    if (n) await expect(caja(p)).toContainText('1 persona ha encendido una vela por ti.');
+    if (n) await expect(caja(p)).toContainText('1 persona ha encendido una vela por ti, y sigue encendida.');
     await c.close();
   }
 });

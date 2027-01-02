@@ -27,7 +27,7 @@ const CAP_BIENVENIDAS = [
   'Rezas con los tuyos, aunque cada uno esté en su casa.',
   'Aquí cabe todo lo que traes, y también quien lo trae.',
   'Nadie está de más en esta capilla.',
-  '★Hoy ya hay velas encendidas. Puedes sumar la tuya.',
+  '★Hoy ya hay velas encendidas en la capilla.',
   'Pasa y descansa. Él está aquí.',
   'Un momento de silencio basta. Él hace el resto.',
   'Vengas como vengas, Él te espera.',
@@ -277,7 +277,9 @@ function capAlVerse(el, hacer) {
 function capAcompanar(a) {
   const quien = a.autor || 'alguien de la familia';
   const aviso = capEl('p', { clase: 'cap-msg', role: 'status' });   // la entrada no tiene #capMsg: el aviso va aquí
-  const b = capBoton('Encender una vela', async () => {
+  const leer = a.otra === 'novedad';   // primero, leer lo que cuenta; la otra vela, después
+  const ver = () => capIr('detalle', { id: a.id });
+  const b = capBoton(a.otra ? 'Encender otra vela' : 'Encender una vela', async () => {
     if (b.getAttribute('aria-disabled') === 'true') return;
     b.setAttribute('aria-disabled', 'true');
     let r = null;
@@ -286,7 +288,7 @@ function capAcompanar(a) {
     if (r && r.estado === 200) {
       contar('capilla-vela');
       const otras = Math.max(0, (r.datos.velas || 1) - 1), por = a.autor ? `por lo que pide ${a.autor}` : 'por esta petición';
-      capCierre('vela', otras ? `Junto a la de ${capPlural(otras, 'persona más', 'personas más')}, ${por}.` : `Es la primera vela ${por}.`);
+      capCierre('vela', otras ? `Junto a la de ${capPlural(otras, 'persona más', 'personas más')}, ${por}.` : a.otra ? `Has encendido otra ${por}.` : `Es la primera vela ${por}.`);
       return;
     }
     if (r && r.estado === 401) { cap.vista = 'volver'; pintarCapilla(); return; }   // en la entrada no hay nada escrito que guardar
@@ -294,12 +296,13 @@ function capAcompanar(a) {
       b.remove(); aviso.classList.remove('cap-error'); aviso.textContent = 'Esta petición ya no está entre las peticiones.'; return;
     }
     aviso.textContent = 'No se ha podido encender la vela. Inténtalo de nuevo.'; aviso.classList.add('cap-error');
-  }, true, 'capAcompanarVela');
+  }, !leer, 'capAcompanarVela');
   return capEl('section', { clase: 'cap-acompana', 'aria-labelledby': 'capAcompanaT' },
     capEl('h2', { clase: 'cap-h2', id: 'capAcompanaT', texto: 'Acompaña ahora' }),
     capEl('p', { clase: 'cap-quien' }, capEl('strong', { texto: `Por lo que pide ${quien}` })),
     capEl('p', { clase: 'cap-texto', texto: a.texto }),
-    capEl('div', { clase: 'cap-tarjeta-btns' }, b, capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: () => capIr('detalle', { id: a.id }) })), aviso);
+    a.otra ? capEl('p', { clase: 'cap-otra', texto: capPorqueOtra(a) }) : null,
+    capEl('div', { clase: 'cap-tarjeta-btns' }, leer ? capBoton('Leer lo que cuenta', ver, true) : null, b, leer ? null : capEl('button', { type: 'button', clase: 'btn link', texto: 'Ver la petición', on: ver })), aviso);
 }
 
 /* ---------- cierres: cada gesto termina con calma ---------- */
@@ -406,24 +409,29 @@ CAP_PANTALLAS.rato = () => {
       capBoton('Amén · Siguiente', sinPrisa(() => pintar(lista, paso + 1)), true, 'capAmen'));
   };
   const terminar = lista => {
-    const ids = lista.filter(x => !x.mia).map(x => x.id), una = ids.length === 1;
+    // Solo se ofrece la vela que aún no está encendida (x.vela): una por petición (Juan, 2 ene 2027).
+    const otros = lista.filter(x => !x.mia), faltan = otros.filter(x => !x.vela), ids = faltan.map(x => x.id);
+    const una = ids.length === 1, otra = una && faltan[0].otra;   // otra: mi vela sigue, y quien pidió cuenta cómo va o pide seguir
+    const ya = otra ? otros.length : otros.length - ids.length;   // las que ya tienen mi vela
     const aviso = capEl('p', { clase: 'cap-msg cap-error', role: 'status' });
-    const vela = capBoton(una ? 'Encender una vela' : 'Encender una vela por todas', async () => {
+    const vela = capBoton(otra ? 'Encender otra vela' : una ? 'Encender una vela' : ya ? 'Encender una vela por las demás' : 'Encender una vela por todas', async () => {
       if (vela.getAttribute('aria-disabled') === 'true') return;
       vela.setAttribute('aria-disabled', 'true'); aviso.textContent = '';
       let r = null;
       try { r = await api('/api/rato/velas', { metodo: 'POST', cuerpo: { ids } }); } catch {}
       vela.removeAttribute('aria-disabled');
       if (!vela.isConnected) return;   // se ha salido mientras se encendía: no se cambia la pantalla en la que esté
-      if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capNav.ratoEmpezado = false; capCierre('todas', '', { base: una ? 'Por la intención que has rezado.' : 'Por todas las intenciones que has rezado.' }); return; }
+      if (r && r.estado === 200) { if (r.datos.encendidas) contar('capilla-vela'); capNav.ratoEmpezado = false; capCierre('todas', '', { base: ya ? `Junto a ${ya === 1 ? 'la que ya tenías' : 'las que ya tenías'}, por ${otros.length === 1 ? 'la intención que has rezado' : 'todas las intenciones que has rezado'}.` : una ? 'Por la intención que has rezado.' : 'Por todas las intenciones que has rezado.' }); return; }
       if (r && r.estado === 401) { capSesionCaducada('Para encender la vela, tienes que volver a entrar.'); return; }
       aviso.textContent = 'No se ha podido encender. Inténtalo de nuevo.';   // junto al botón, no arriba
       scrollTo(0, document.documentElement.scrollHeight);   // el aviso empuja el Amén: que se vean los dos
     }, false, 'capVelaTodas');
     // La vela va antes del Amén, para que lo último sea el Amén (Juan, 30 dic 2026, A114)
-    escena([capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }), titulo(capRatoAlTerminar(ids.length, lista.length - ids.length)),
+    escena([capEl('p', { clase: 'cap-rato-paso', texto: 'Para terminar' }), titulo(capRatoAlTerminar(otros.length, lista.length - otros.length)),
       capEl('p', { clase: 'cap-rato-oracion', texto: ORACIONES.padrenuestro }), capEl('p', { clase: 'cap-rato-texto', texto: CAP_CRUZ })],
-      ...(ids.length ? [nota(una ? 'Si enciendes una vela, quien lo pidió verá tu nombre y sabrá que le acompañas.'
+      ...(ya ? [capEl('p', { clase: 'cap-rato-nota cap-rato-ya', texto: ids.length && !otra ? `Tu vela ya está encendida por ${ya === 1 ? 'una' : ya} de estas intenciones.` : ya === 1 ? 'Tu vela sigue encendida.' : 'Tus velas siguen encendidas.' })] : []),
+      ...(otra ? [nota(`${capPorqueOtra(faltan[0])}.`)] : []),
+      ...(ids.length ? [nota(otra ? `Si enciendes otra vela, ${faltan[0].autor ? 'verá' : 'quien lo pidió verá'} tu nombre y sabrá que le acompañas.` : una ? (ya ? `Si enciendes una vela por lo que pide ${faltan[0].autor || 'alguien de la familia'}, verá tu nombre y sabrá que le acompañas.` : 'Si enciendes una vela, quien lo pidió verá tu nombre y sabrá que le acompañas.')
         : 'Si enciendes una vela, quienes lo pidieron verán tu nombre y sabrán que los acompañas.'), vela, aviso] : []),
       capBoton('Amén · Volver a la capilla', sinPrisa(() => { capNav.ratoEmpezado = false; capAPortada(); }), true, 'capAmenFin'));
   };

@@ -6710,7 +6710,7 @@ test.describe('La capilla · peticiones', () => {
       window.capDiaDelAno = real;
       return { sin, con, otra, siguiente: CAP_BIENVENIDAS[i + 1], n: CAP_BIENVENIDAS.length, vengas: CAP_BIENVENIDAS.includes('Vengas como vengas, Él te espera.') && !CAP_BIENVENIDAS.some(f => /siempre está encendida/.test(f)), alguna16: CAP_BIENVENIDAS.some(f => /Alguna también es por ti/.test(f)) };
     });
-    expect(r.con).toBe('Hoy ya hay velas encendidas. Puedes sumar la tuya.');
+    expect(r.con).toBe('Hoy ya hay velas encendidas en la capilla.');
     expect(r.sin).not.toMatch(/velas/); expect(r.sin).not.toBe(r.siguiente);   // sin velas, nunca se dice que las hay, ni se adelanta la de mañana
     expect(r.otra).not.toBe(r.con);
     expect(r.n).toBe(29);

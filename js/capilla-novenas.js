@@ -76,7 +76,7 @@ function nvEnJuntos(hueco, tiles) {
    Solo lleva a La capilla: en Hoy no se reza por nadie. Sin red o con error no se dice nada. */
 function nvLineaCapillaHoy(box) {
   if (capLeer('pl-capilla-estado') !== 'miembro') return;
-  api('/api/novenas').then(r => {
+  apiCompartida('/api/novenas').then(r => {
     if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !box.isConnected) return;
     r.datos.filter(v => v.tipo === 'intencion' && v.unido && !v.terminada && v.dia >= 1 && !(nvRezadas()[v.clave] || []).includes(v.dia))
       .forEach(v => {

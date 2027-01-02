@@ -682,7 +682,7 @@ CAP_PANTALLAS['ros-memoria'] = () => {
    Sin red o con error no se dice nada: Hoy sigue siendo la oración personal. */
 function rosLineaHoy(box) {
   if (capLeer('pl-capilla-estado') !== 'miembro') return;
-  api('/api/rosarios').then(r => {
+  apiCompartida('/api/rosarios').then(r => {
     if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !box.isConnected) return;
     const pendiente = r.datos.find(x => x.misterio_pendiente);
     if (!pendiente || box.querySelector('.ros-misterio')) return;   // Hoy puede dibujarse dos veces

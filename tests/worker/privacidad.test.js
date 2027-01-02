@@ -10,7 +10,7 @@ const QUE_GUARDA = {
   usuarios: ['id google_sub correo nombre estado es_admin consentimiento_version consentimiento_en creado_en nombre_google aprobado_en visto_en peticiones_vistas_en gracias_vistas_en avisos prueba_en vistas_desde',
     'El nombre, la familia. El correo y el nombre de Google, el administrador. Lo demás, nadie', 'Hasta la baja'],
   sesiones: ['token_hash usuario_id caduca_en', 'Cuántas tiene cada uno, el administrador', '180 días, o al cerrar'],
-  peticiones: ['id autor_id estado texto respuesta para_todos grupo_nombre anonima creada_en gracias_en velas_vistas_en vela_avisada_en renovada_en',
+  peticiones: ['id autor_id estado texto respuesta para_todos grupo_nombre anonima creada_en gracias_en velas_vistas_en vela_avisada_en renovada_en sigue_en',
     'Quien elige el autor. El nombre del grupo, solo el autor. Si es sin nombre, nadie sabe de quién es', 'Hasta que se retira o la baja'],
   destinatarios: ['peticion_id usuario_id', 'El autor', 'Lo que la petición'],
   velas: ['peticion_id usuario_id dia creada_en', 'Quién, el autor. Cuántas, quien ve la petición', 'Lo que la petición'],
