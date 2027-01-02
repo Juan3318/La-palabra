@@ -410,7 +410,7 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       try { r = await api(`${base}/intencion`, { metodo: 'PUT', cuerpo: { texto: area.value.trim(), anonima } }); } catch {}
       guardar.disabled = false;
       // «Avisaremos» solo con una intención nueva: al cambiarla no se avisa, y no se promete lo que no pasa (Versiono).
-      if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada + (mia ? '' : avisaremos)); return; }
+      if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada + (mia ? '' : avisaremos)); if (!mia && avisaremos) capALaVista($('#capMsg')); return; }   // que se vea (Experiencio)
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       if (rosYaNo(r) || (r && r.estado === 409)) { capDecir('Este Rosario ya ha terminado y no admite más intenciones. Puedes copiar lo escrito y pedir oración con ello.', true); return; }
       capDecir(CAP_FALLO_GUARDAR, true);

@@ -18,7 +18,8 @@ const intAhora = () => new Date().toISOString();
 // si caben los dos. Si no caben, gana la intención (Sesento; Juan, 2 ene 2027).
 function capVerNueva(li) {
   // Lo que tapa abajo: toda la barra fija (con el reproductor y el hueco del iPhone), no solo los botones (Versiono).
-  const barra = document.getElementById('bar'), arriba = barra && barra.offsetParent ? barra.getBoundingClientRect().top : innerHeight;
+  // offsetHeight, no offsetParent: la barra es fija y su offsetParent siempre es null (Experiencio).
+  const barra = document.getElementById('bar'), arriba = barra && barra.offsetHeight ? barra.getBoundingClientRect().top : innerHeight;
   const alto = Math.min(innerHeight, arriba) - 16, caja = li.getBoundingClientRect();
   if (caja.top >= 0 && caja.bottom <= alto) return;   // ya se ve
   scrollBy(0, Math.min(caja.bottom - alto, caja.top - 16));   // lo justo; si no cabe entera, su principio arriba
