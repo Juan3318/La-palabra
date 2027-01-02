@@ -10,6 +10,7 @@ const CAP_TXT = {
   espera: 'Juan revisará tu solicitud. Vuelve aquí más tarde o pulsa «Comprobar ahora».',   // «Te avisaremos» cuando haya avisos (Fase 1C)
   rechazo: 'No se ha podido completar tu solicitud. Si crees que es un error, habla con Juan.',
   sinRed: 'Sin conexión. La capilla necesita internet; lo demás de la app funciona.',
+  sinServidor: 'La capilla no responde ahora. No es tu conexión: inténtalo en un rato.',   // hay red, pero falla el servidor (T43)
   errorEntrar: 'No se ha podido entrar. Inténtalo de nuevo.',
 };
 
@@ -21,13 +22,25 @@ const capGuardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : lo
 
 /* ---------- servidor ---------- */
 // Devuelve { estado, datos }. Si no hay red, lanza Error('sin-conexion').
-async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
-  let r;
+// Al leer hay un límite de espera: con mala cobertura, «Un momento…» acaba en «Reintentar» y no se queda para siempre.
+// Al enviar no lo hay: el servidor puede haberlo guardado ya, y repetirlo lo mandaría dos veces.
+// alSalir: la petición sigue aunque se cierre la app mientras se envía.
+const ESPERA_LEER = 15_000;
+async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
+  const leer = metodo === 'GET';
+  // La vela, antes de leer. Si no termina de enviarse, no se la espera más de cinco segundos
+  if (leer && typeof capVela !== 'undefined' && capVela.enCurso) try { await Promise.race([capVela.enCurso, new Promise(ok => setTimeout(ok, 5000))]); } catch {}
+  // Reloj propio y no AbortSignal.timeout: los iPhone con iOS anterior a 16 no lo tienen
+  const corte = leer ? new AbortController() : null, reloj = leer ? setTimeout(() => corte.abort(), ESPERA_LEER) : 0;
+  let r, datos = null;
   try {
-    r = await fetch(ruta, { method: metodo, credentials: 'same-origin',
-      headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    r = await fetch(ruta, { method: metodo, credentials: 'same-origin', keepalive: alSalir,
+      headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      signal: corte ? corte.signal : undefined });
+    try { const texto = await r.text(); datos = texto ? JSON.parse(texto) : null; }   // vacía vale: la copia sin activar contesta así
+    catch (e) { if (leer && r.status === 200) throw e; }                              // ha llegado cortada
   } catch { throw new Error('sin-conexion'); }
-  let datos = null; try { datos = await r.json(); } catch {}
+  finally { clearTimeout(reloj); }
   return { estado: r.status, datos };
 }
 
@@ -36,7 +49,7 @@ const cap = { vista: 'cargando', aviso: '', persona: null, edad: false, consient
 const capEnIphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
 const capInstalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-/* ---------- Google: el script se carga solo cuando hace falta, nunca al abrir la app ---------- */
+/* ---------- Google: su código se carga al marcar las dos casillas (o al volver a entrar), nunca antes ---------- */
 let capGoogle = null;
 function cargarGoogle() {
   if (!capGoogle) capGoogle = new Promise((ok, mal) => {
@@ -52,10 +65,14 @@ function cargarGoogle() {
   return capGoogle;
 }
 function pintarBotonGoogle(hueco) {
+  hueco.replaceChildren(capEl('p', { clase: 'cap-nota', texto: 'Un momento…' }));
   cargarGoogle().then(() => {
     if (!hueco.isConnected) return;
+    hueco.replaceChildren();
     google.accounts.id.renderButton(hueco, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'es', width: 300 });
-  }).catch(() => { cap.aviso = CAP_TXT.sinRed; pintarCapilla(); });
+  }).catch(() => hueco.replaceChildren(   // sin repintar la página: no se pierde el sitio ni se reintenta solo una y otra vez
+    capEl('p', { clase: 'cap-nota', role: 'alert', texto: CAP_TXT.sinRed }),
+    capEl('button', { clase: 'btn', type: 'button', texto: 'Volver a intentarlo', on: () => pintarBotonGoogle(hueco) })));
 }
 
 /* ---------- abrir y cerrar (con el historial, para que «atrás» vuelva a Hoy) ---------- */
@@ -67,27 +84,73 @@ function abrirCapilla() {
     document.body.classList.add('en-capilla');
     $('#navCapilla').setAttribute('aria-current', 'page');
     capNav.pantalla = 'portada'; capNav.datos = {}; capNav.n = 0;
-    try { history.pushState({ capilla: 1, n: 0 }, ''); } catch {}
+    // Desde las lecturas ocupa su paso: si no, al salir quedaría un «atrás» que no hace nada (T141)
+    try { history[history.state && history.state.leer ? 'replaceState' : 'pushState']({ capilla: 1, n: 0 }, ''); } catch {}
+    // Dentro, la posición la pone la app (siempre arriba). Si además la mueve el móvil al volver «atrás», en el iPhone de Juan
+    // quedó media pantalla sin pintar (28 dic). Vale para las pantallas que se abran desde aquí; Hoy conserva la suya.
+    try { history.scrollRestoration = 'manual'; } catch {}
   }
   scrollTo(0, 0);
   return comprobarCapilla();
 }
+// El botón de la barra: desde cualquier pantalla de dentro lleva a la entrada (Juan, 28 dic). Vuelve por el historial, como
+// «atrás»: así se pregunta por un grupo sin guardar y, desde la entrada, «atrás» sale a Hoy sin repetir pantallas.
+function tocarCapilla() {
+  if (!cap.abierta || cap.vista !== 'miembro' || capNav.pantalla === 'portada') return abrirCapilla();
+  if (!capNav.n) return capSustituir('portada');
+  capNav.aEntrada = true; history.go(-capNav.n);
+}
 function ocultarCapilla() {
   if (!cap.abierta) return;
+  capVelaEnviar(); cap.guardia = null; capNav.aEntrada = false;
   cap.abierta = false;
+  capDejarDeRezar();
   $('#capilla').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hero').classList.remove('hidden');
   document.body.classList.remove('en-capilla');
   $('#navCapilla').removeAttribute('aria-current');
 }
 // Salir de La capilla vuelve atrás tantas pantallas como se haya entrado (portada incluida).
-function cerrarCapilla() { const s = history.state; if (s && s.capilla) history.go(-((s.n || 0) + 1)); else ocultarCapilla(); }
+let capSaliendoAHoy = false;   // lo lee mas.js: salir con «Hoy» no reabre los Ajustes
+function cerrarCapilla() { const s = history.state; if (s && s.capilla) { capSaliendoAHoy = true; history.go(-((s.n || 0) + 1)); } else ocultarCapilla(); }
+// Un grupo cambiado y sin guardar: se vuelve a su sitio y se pregunta, sea cual sea el camino de salida («‹», el «atrás»
+// del móvil o «Hoy»). Va en captura, antes que las demás escuchas: hasta que se contesta, nadie se entera de la salida.
+// La pregunta es una hoja, y las hojas apuntan su propio paso en el historial (base.js): se espera a que acabe cada paso.
+const capSinHoja = async () => { for (let k = 0; k < 50 && history.state && history.state.hoja; k++) await new Promise(ok => setTimeout(ok, 20)); };
+addEventListener('popstate', async e => {
+  if (cap.volviendo) { const listo = cap.volviendo; cap.volviendo = null; e.stopImmediatePropagation(); listo(); return; }   // el regreso al formulario
+  const g = cap.guardia, s = history.state;
+  if (!g || !g.hayCambios() || (s && s.hoja)) return;
+  const pasos = capNav.n - (s && s.capilla ? s.n || 0 : -1), aHoy = capSaliendoAHoy, aEntrada = capNav.aEntrada;
+  if (!pasos) { e.stopImmediatePropagation(); return; }   // no se sale, solo se ha cerrado una hoja: no se redibuja, que se perdería lo cambiado
+  if (pasos < 0) return;
+  // El destino se olvida mientras se pregunta: un «atrás» en ese momento no puede llevar a la entrada sin contestar
+  e.stopImmediatePropagation(); capSaliendoAHoy = false; capNav.aEntrada = false;
+  await new Promise(ok => { cap.volviendo = ok; history.go(pasos); });
+  const que = await capPreguntarGuardar(g);
+  if (!que) return;   // cerrada sin elegir: se sigue en el formulario
+  await capSinHoja();
+  const salir = () => { cap.guardia = null; capSaliendoAHoy = aHoy; capNav.aEntrada = aEntrada; history.go(-pasos); };
+  if (que === 'si') g.guardar(salir); else salir();
+}, true);
 addEventListener('popstate', () => {
   const s = history.state;
   if (!(s && s.capilla)) ocultarCapilla(); else if (cap.abierta) capVolverA(s);
 });
 
+// Cierra las pantallas de «Más» antes de abrir La capilla. Tarda unas centésimas: si entretanto se toca «Hoy»,
+// devuelve false y La capilla no se abre por encima de lo último que ha pedido la persona.
+async function cerrarMasParaCapilla() {
+  let hoy = false; const alTocar = () => { hoy = true; }, b = $('#navToday');
+  b.addEventListener('click', alTocar);
+  await cerrarPantallasMas();
+  b.removeEventListener('click', alTocar);
+  return !hoy;
+}
+
 /* ---------- qué toca mostrar ---------- */
 function segunPersona(p) {
+  const antes = capLeer('pl-capilla-nombre');
+  if (antes && antes !== p.nombre) capOlvidarBorradores();   // otra persona en el mismo móvil: no ve lo que alguien dejó a medias
   cap.persona = p;
   if (p.estado === 'pendiente') { capGuardar('pl-capilla-estado', 'pendiente'); cap.vista = 'espera'; return; }
   capGuardar('pl-capilla-estado', 'miembro');
@@ -105,8 +168,8 @@ async function comprobarCapilla() {
       const antes = capLeer('pl-capilla-estado');
       if (antes === 'pendiente') { capGuardar('pl-capilla-estado', null); cap.vista = 'rechazado'; }
       else cap.vista = antes === 'miembro' ? 'volver' : 'invitar';
-    } else { cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }
-  } catch { cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }   // quien ya es de La capilla entra igual: la lámpara no se apaga sin red
+    } else { cap.falla = true; cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }
+  } catch { cap.falla = false; cap.vista = capConocida() ? 'miembro' : 'sin-conexion'; }   // quien ya es de La capilla entra igual: la lámpara no se apaga sin red
   pintarCapilla();
 }
 async function capEntrar(credential) {
@@ -167,10 +230,9 @@ const CAP_VISTAS = {
     const listo = cap.edad && cap.consiento;
     const hueco = capHuecoGoogle(listo);
     const alCambiar = () => { const h = $('#gsiHueco'); if (h) h.replaceWith(capHuecoGoogle(cap.edad && cap.consiento)); };
-    cargarGoogle().catch(() => {});   // se adelanta la carga mientras se leen las casillas
     return [
       capCabecera(CAP_LEMA),
-      capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un Rosario o una novena entre todos.' }),
+      capEl('p', { clase: 'cap-intro', texto: 'Aquí rezamos unos por otros, damos gracias juntos y nos unimos en la oración: una vela por quien lo está pasando mal, un rato rezando por todos y un Rosario entre todos.' }),
       capEl('ol', { clase: 'cap-pasos' },
         capEl('li', { texto: 'Entras con tu cuenta de Google.' }),
         capEl('li', { texto: 'Juan te da paso.' }),
@@ -232,36 +294,142 @@ const CAP_VISTAS = {
 
   'sin-conexion': () => [
     capCabecera(CAP_LEMA),
-    capEstado(CAP_TXT.sinRed),
+    capEstado(cap.falla ? CAP_TXT.sinServidor : CAP_TXT.sinRed),
     capBoton('Reintentar', comprobarCapilla, false),
   ],
 };
 
 function pintarCapilla() {
   const caja = $('#capIn');
-  caja.replaceChildren(...CAP_VISTAS[cap.vista]().filter(Boolean));
+  capDejarDeRezar();   // la pantalla que se reza lo vuelve a pedir (capRezar)
+  cap.guardia = null;   // la pantalla que lo necesite, lo pone
+  caja.replaceChildren(...solasEnVista(cap.vista, CAP_VISTAS[cap.vista]().filter(Boolean)));   // a-solas.js
   if (typeof pintarMasCapilla === 'function') pintarMasCapilla();
 }
 
-/* ---------- «Más»: administrar (solo Juan) y darse de baja (Tarea 6) ---------- */
+/* ---------- Mi perfil (boceto del 23 dic): lo tuyo, según quién eres ----------
+   Cuatro perfiles: sin registrar, esperando paso, miembro y administrador. El botón del calendario lleva el
+   nombre de pila registrado en La capilla (recordado en el móvil, para verlo también sin red) o «Mi perfil». */
+const PERFIL_INVITA = {
+  nuevo: { txt: 'Un lugar para pedir oración, dar gracias y rezar unos por otros, solo con la familia. Lo que compartes no es público: solo lo ven las personas que tú eliges.',
+    boton: 'Unirme a La capilla', nota: 'Entrarás con tu cuenta de Google y Juan te dará paso.' },
+  espera: { txt: 'Juan revisará tu solicitud. Cuando te dé paso, lo verás aquí.', boton: 'Ver mi solicitud', nota: '' },
+};
 function pintarMasCapilla() {
-  const sec = $('#capMas'); if (!sec) return;
-  const p = cap.persona;
-  sec.hidden = !p;
-  $('#abrirAdmin').hidden = !(p && p.es_admin);
-  $('#darmeDeBaja').hidden = !p;
-  $('#salirTodos').hidden = !p;
-  $('#misGrupos').hidden = !(p && p.estado === 'aprobado');
+  if (!$('#perfil')) return;
+  const p = cap.persona, guardado = capLeer('pl-capilla-estado');
+  const miembro = !!(p && p.estado === 'aprobado'), admin = miembro && !!p.es_admin;
+  const espera = p ? p.estado === 'pendiente' : guardado === 'pendiente';
+  if (miembro) capGuardar('pl-capilla-nombre', p.nombre);
+  // Mientras el servidor contesta, quien ya es miembro ve su nombre recordado; nada de La capilla hasta saber quién es.
+  const nombre = miembro ? p.nombre : (!p && guardado === 'miembro' ? capLeer('pl-capilla-nombre') || '' : '');
+  const pila = String(nombre).trim().split(/\s+/)[0] || '';
+  $('#perfilNombre').textContent = pila || 'Mi perfil';
+  $('#perfilBtn').setAttribute('aria-label', pila ? `${pila}, mi perfil` : 'Mi perfil');
+  $('#perfilT').textContent = pila || 'Mi perfil';
+  $('#perfilQuien').hidden = !pila;
+  $('#perfilIni').textContent = pila.charAt(0).toUpperCase(); $('#perfilQuienN').textContent = nombre;
+  $('#perfilEtq').hidden = !admin;
+  $('#capMasAdmin').hidden = !admin;
+  $('#capMas').hidden = !p; $('#capSalir').hidden = !p;
+  $('#darmeDeBaja').hidden = !p; $('#salirTodos').hidden = !p;
+  $('#misGrupos').hidden = !miembro;
   $('#abrirAvisos').hidden = !p;
+  const inv = $('#perfilInvita'), cual = espera ? PERFIL_INVITA.espera : PERFIL_INVITA.nuevo;
+  inv.hidden = miembro || (!p && guardado === 'miembro');
+  $('#perfilInvitaTxt').textContent = cual.txt;
+  if (espera && typeof avisosRevisarPerfil === 'function') avisosRevisarPerfil();   // «te avisaremos», solo si de verdad se le va a avisar
+  $('#perfilUnirme').textContent = cual.boton;
+  $('#perfilInvitaNota').textContent = cual.nota; $('#perfilInvitaNota').hidden = !cual.nota;
   if (typeof pintarResumenAvisos === 'function') pintarResumenAvisos();
-  if (p && p.es_admin) pintarResumen();
+  if (admin) { pintarResumen(); if ($('#perfil').open) { pintarPublicado(); pintarVersion(); pintarUltimaCopia(); } }
+  else { $('#publicado').replaceChildren(); $('#appVersion').replaceChildren(); $('#appCopia').replaceChildren(); }
+}
+
+/* Lo publicado (Juan, 26 dic): qué lecturas y meditaciones hay en la web de este mes y del siguiente.
+   Se pregunta a la web, no al móvil. Primero con HEAD («¿existe?», sin descargar el fichero): la copia sin
+   conexión de la app (sw.js) solo atiende las descargas normales, así que no puede contestar en su lugar. */
+const ESPERA_PUBLICADO = 10_000;
+const pedirPublicado = (ruta, method) => fetch(ruta, { method, cache: method === 'HEAD' ? 'no-store' : 'no-cache', signal: AbortSignal.timeout(ESPERA_PUBLICADO) });
+async function estaPublicado(ruta) {
+  const r = await pedirPublicado(ruta, 'HEAD');
+  if (r.ok) return true;
+  if (r.status === 404) return false;
+  throw new Error('la web contesta ' + r.status);   // un fallo de la web no es un «aún no»
+}
+async function lecturasPublicadas(y, m) {
+  for (const n of pdfNames(y, m)) if (await estaPublicado('data/pdf/' + encodeURIComponent(n))) return true;
+  return false;
+}
+// null: aún no hay fichero; si lo hay, cuántos días del mes están sin preparar (0 = completo).
+async function diasSinMeditacion(y, m) {
+  const mes = `${y}-${String(m).padStart(2, '0')}`, ruta = `data/meditaciones/${mes}.json`;
+  if (!await estaPublicado(ruta)) return null;
+  const r = await pedirPublicado(ruta, 'GET');
+  if (!r.ok) throw new Error('la web contesta ' + r.status);
+  const dias = (await r.json()).dias || {};
+  let faltan = 0;
+  for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) if (!meditacionLista(dias[`${mes}-${String(d).padStart(2, '0')}`])) faltan++;
+  return faltan;
+}
+async function lineaPublicado(y, m) {
+  const nombre = `${mayus(MESES[m - 1])} de ${y}`;
+  // Cada dato va en su trozo para que no se parta entre dos renglones. El ✓ se ve; el lector de pantalla dice «publicadas».
+  const dato = (...t) => ['\u00a0· ', capEl('span', { clase: 'pub-dato' }, ...t)];
+  const hecho = que => dato(`${que} `, capEl('span', { 'aria-hidden': 'true', texto: '✓' }), capEl('span', { clase: 'sr', texto: 'publicadas' }));
+  try {
+    const [lecturas, faltan] = await Promise.all([lecturasPublicadas(y, m), diasSinMeditacion(y, m)]);
+    return [capEl('b', { texto: nombre }), ...(lecturas ? hecho('Lecturas') : dato('Lecturas: aún no')),
+      ...(faltan === 0 ? hecho('Meditaciones') : dato(faltan === null ? 'Meditaciones: aún no' : `Meditaciones: ${faltan === 1 ? 'falta 1 día' : `faltan ${faltan} días`}`))];
+  } catch { return [capEl('b', { texto: nombre }), ...dato('No se puede comprobar ahora')]; }
+}
+let turnoPublicado = 0;
+async function pintarPublicado() {
+  const turno = ++turnoPublicado, ul = $('#publicado'), hoy = parseISO(todayISO());
+  const meses = [0, 1].map(k => new Date(hoy.getFullYear(), hoy.getMonth() + k, 1)).map(f => [f.getFullYear(), f.getMonth() + 1]);
+  if (!ul.children.length) ul.replaceChildren(...meses.map(([y, m]) => capEl('li', {}, capEl('b', { texto: `${mayus(MESES[m - 1])} de ${y}` }), ' · Comprobando…')));
+  const lineas = await Promise.all(meses.map(([y, m]) => lineaPublicado(y, m)));
+  if (turno !== turnoPublicado || !(cap.persona && cap.persona.es_admin)) return;   // otra comprobación más reciente, o ya ha salido
+  ul.replaceChildren(...lineas.map(l => capEl('li', {}, ...l)));
+}
+/* La versión de la app y la última copia, en «Mi perfil» (Juan, 28 dic). La versión publicada se pregunta a la web;
+   la de este móvil es la de la página abierta (VERSION_APP, en base.js). */
+async function versionPublicada() {
+  const r = await fetch('sw.js', { cache: 'no-store', signal: AbortSignal.timeout(ESPERA_PUBLICADO) });
+  const m = r.ok && /VERSION = 'v(\d+)'/.exec(await r.text());
+  if (!m) throw new Error('sin versión');
+  return Number(m[1]);
+}
+const lineaApp = (li, nombre, ...t) => li.replaceChildren(capEl('b', { texto: nombre }), '\u00a0· ', ...t);
+let turnoVersion = 0;
+async function pintarVersion() {
+  const turno = ++turnoVersion, li = $('#appVersion');
+  if (!li.childNodes.length) lineaApp(li, 'App', `versión ${VERSION_APP}`);
+  let texto;
+  try {
+    const web = await versionPublicada();
+    texto = web > VERSION_APP ? `versión ${web}. En este móvil, la ${VERSION_APP}: cierra la app y vuelve a abrirla` : `versión ${VERSION_APP}`;
+  } catch { texto = `en este móvil, la versión ${VERSION_APP}. No se puede comprobar ahora si hay otra`; }
+  if (turno !== turnoVersion || !(cap.persona && cap.persona.es_admin)) return;
+  lineaApp(li, 'App', texto);
+}
+// El servidor contesta null si la copia no está puesta en marcha: entonces no sale la línea.
+async function pintarUltimaCopia() {
+  const li = $('#appCopia'), nombre = 'Copia de seguridad';
+  let c; try { const r = await api('/api/admin/copia'); if (r.estado === 200) c = r.datos; } catch {}
+  if (!(cap.persona && cap.persona.es_admin)) return;
+  if (c === null) return li.replaceChildren();
+  if (!c) return lineaApp(li, nombre, 'no se puede comprobar ahora');
+  if (!c.bien) return lineaApp(li, nombre, 'no se está guardando: avisa a Claude');
+  if (!c.ultima) return lineaApp(li, nombre, 'la primera, esta madrugada');
+  lineaApp(li, nombre, capEl('span', { clase: 'pub-dato' }, cuandoCopia(c.ultima) + ' ', capEl('span', { 'aria-hidden': 'true', texto: '✓' }), capEl('span', { clase: 'sr', texto: 'bien' })));
 }
 // El número junto a «Administrar La capilla»: solicitudes que esperan + avisos de baja sin ver.
 async function pintarResumen() {
   let n = 0;
   try { const r = await api('/api/admin/resumen'); if (r.estado === 200) n = r.datos.solicitudes + r.datos.bajas; } catch {}
   const num = $('#adminNum'); num.textContent = n > 9 ? '9+' : String(n); num.hidden = !n;
-  $('#adminResumen').textContent = n ? (n === 1 ? '1 novedad' : `${n} novedades`) : 'Solicitudes y miembros';
+  $('#adminResumen').textContent = n ? (n === 1 ? '1 novedad' : `${n} novedades`) : 'Dar paso, cambiar nombres y bajas';
 }
 // Al abrir «Más» sin haber pasado por La capilla, se pregunta al servidor quién eres (solo si este móvil ya entró alguna vez).
 function capMasAlAbrir() {
@@ -271,12 +439,16 @@ function capMasAlAbrir() {
 }
 
 // Confirmación con <dialog> nativo: devuelve true solo si se pulsa el botón de la acción.
-function capConfirmar(titulo, texto, accion) {
-  const d = $('#capConfirma');
+function capConfirmar(titulo, texto, accion) { return capPreguntar(titulo, texto, accion, 'Cancelar').then(v => v === 'si'); }
+const capPreguntarGuardar = g => capPreguntar(g.titulo, g.texto(), 'Guardar', 'Salir sin guardar');
+// Devuelve 'si', 'no' o '' (cerrada sin elegir).
+function capPreguntar(titulo, texto, accion, no, apilados = false) {
+  const d = $('#capConfirma'); d.classList.toggle('apilados', apilados);   // apilados: un botón debajo del otro
+  $('#capConfirmaNo').textContent = no;
   $('#capConfirmaT').textContent = titulo; $('#capConfirmaTxt').textContent = texto; $('#capConfirmaSi').textContent = accion;
   return new Promise(ok => {
     const fin = v => { d.removeEventListener('close', alCerrar); ok(v); };
-    const alCerrar = () => fin(d.returnValue === 'si');
+    const alCerrar = () => fin(d.returnValue);
     d.returnValue = ''; d.addEventListener('close', alCerrar);
     d.showModal(); $('#capConfirmaT').focus();
   });
@@ -303,12 +475,13 @@ async function cargarAdmin() {
     if (adm.bajas.length) api('/api/admin/bajas/vistas', { metodo: 'POST', cuerpo: { hasta: Math.max(...adm.bajas.map(x => x.id)) } }).then(pintarResumen).catch(() => {});
   } catch { $('#adminNovedades').replaceChildren(); adminAviso(CAP_TXT.sinRed, true); }
 }
-async function adminAccion(metodo, ruta, hecho, cuerpo) {
+// «avisar»: dónde se dice si falla. Con una ventana abierta encima, tiene que ser en ella.
+async function adminAccion(metodo, ruta, hecho, cuerpo, avisar = adminAviso) {
   try {
     const r = await api(ruta, { metodo, cuerpo });
     if (r.estado >= 200 && r.estado < 300) { hecho(r.datos); pintarAdmin(); pintarResumen(); return true; }
-    adminAviso(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido hacer. Inténtalo de nuevo.');
-  } catch { adminAviso(CAP_TXT.sinRed); }
+    avisar(r.estado === 400 ? 'Escribe un nombre de 1 a 60 letras.' : 'No se ha podido hacer. Inténtalo de nuevo.');
+  } catch { avisar(CAP_TXT.sinRed); }
   return false;
 }
 // «Dar paso…»: primero se elige el nombre con el que la verá la familia (viene el de Google escrito).
@@ -415,22 +588,22 @@ async function bajaDesdeFicha() {
   if (!await capConfirmar(`¿Dar de baja a ${m.nombre}?`, 'Se borrará su nombre, su correo y todo lo que haya compartido. No se puede deshacer.', 'Dar de baja')) return;
   const hecho = await adminAccion('DELETE', `/api/admin/miembros/${m.id}`, () => {
     adm.miembros = adm.miembros.filter(x => x.id !== m.id);
-  });
+  }, undefined, t => { const e = $('#fichaEstado'); e.textContent = t; e.hidden = false; e.focus(); });
   if (hecho) { $('#ficha').close(); adminAviso(`${m.nombre} ya no forma parte de La capilla. Se ha borrado todo lo suyo.`); }
 }
-function abrirAdmin() {
-  $('#more').close();
+// Encima de los Ajustes, sin cerrarlos: «atrás» vuelve a ellos (Juan, 23 dic).
+async function abrirAdmin() {
   $('#admin').showModal();
   cargarAdmin();
 }
 async function darmeDeBaja() {
-  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido.', 'Darme de baja')) return;
+  if (!await capConfirmar('¿Darte de baja de La capilla?', 'Se borrará tu nombre, tu correo y todo lo que hayas compartido. Lo de tu móvil (oraciones, intenciones, eventos) no se toca. Juan recibirá un aviso de que te has ido. Si alguien reza contigo por lo que pides, sabrá que termina, sin decir por qué.', 'Darme de baja')) return;
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
-  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null);
+  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null); capGuardar('pl-capilla-nombre', null); capOlvidarBorradores();
   cap.persona = null; cap.edad = false; cap.consiento = false; pintarMasCapilla();
-  $('#more').close();
+  await cerrarPantallasMas();
   await abrirCapilla();
   cap.aviso = 'Te has dado de baja. Se ha borrado todo lo tuyo.'; cap.avisoBien = true; pintarCapilla();
 }
@@ -441,10 +614,13 @@ async function salirTodos() {
   let r;
   try { r = await api('/api/salir-todos', { metodo: 'POST', cuerpo: {} }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
-  cap.persona = null; pintarMasCapilla();
-  $('#more').close();
+  const esperaba = cap.persona ? cap.persona.estado === 'pendiente' : capLeer('pl-capilla-estado') === 'pendiente';
+  if (esperaba) capGuardar('pl-capilla-estado', null);   // su solicitud sigue en pie: que no se lea como un rechazo
+  cap.persona = null; capGuardar('pl-capilla-nombre', null); capOlvidarBorradores(); pintarMasCapilla();
+  await cerrarPantallasMas();
   await abrirCapilla();
-  cap.aviso = 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
+  cap.aviso = esperaba ? 'Has cerrado La capilla en todos tus móviles. Tu solicitud sigue en pie: para verla, entra con Google.'
+    : 'Has cerrado La capilla en todos tus móviles. Para volver, entra con Google.'; cap.avisoBien = true; pintarCapilla();
 }
 
 /* ---------- puesta en marcha ---------- */
@@ -458,10 +634,15 @@ async function salirTodos() {
   const eh = $('#escucharHoy'); eh.hidden = false;
   eh.disabled = $('#navListen').disabled;
   eh.addEventListener('click', () => $('#navListen').click());
-  $('#navCapilla').addEventListener('click', abrirCapilla);
+  $('#navCapilla').addEventListener('click', tocarCapilla);
   $('#navToday').addEventListener('click', cerrarCapilla);
   $('#privX').addEventListener('click', () => $('#privacidad').close());
+  // El nombre del botón se ve al abrir el calendario; el perfil, al tocarlo.
   $('#moreBtn').addEventListener('click', capMasAlAbrir);
+  $('#perfilBtn').addEventListener('click', capMasAlAbrir);
+  $('#perfilPanel').addEventListener('click', () => abrirPanel());   // en capilla-panel.js, que carga después
+  $('#perfilUnirme').addEventListener('click', async () => { if (await cerrarMasParaCapilla()) await abrirCapilla(); });
+  pintarMasCapilla();
   $('#abrirAdmin').addEventListener('click', abrirAdmin);
   $('#darmeDeBaja').addEventListener('click', darmeDeBaja);
   $('#salirTodos').addEventListener('click', salirTodos);

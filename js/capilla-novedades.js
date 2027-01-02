@@ -1,4 +1,4 @@
-/* capilla-novedades.js — Fase 2, parte 1: «Contar cómo va» (novedades), reacciones y «Decírselo por WhatsApp».
+/* capilla-novedades.js — Fase 2, parte 1: «Contar cómo va» (novedades), reacciones y «Decírselo a…» por WhatsApp.
    Lo propio cuenta cómo va; lo de otros recibe una reacción (una por persona: otra la cambia, la misma la quita).
    Quien escribió ve quién ha reaccionado; los demás, solo su propia reacción. Nunca hay recuentos a la vista. */
 
@@ -56,20 +56,26 @@ function capQuienReacciona(lista, p = null) {
   return caja;
 }
 
-// Icono verde de WhatsApp (el mismo de «Compartir»): abre WhatsApp con el texto escrito; cada uno elige a quién.
-function capBotonWhatsApp(texto) {
-  const b = capEl('button', { type: 'button', clase: 'cap-wa', 'aria-label': 'Decírselo por WhatsApp', title: 'Decírselo por WhatsApp' });
-  const ico = $('#optWa svg'); if (ico) b.append(ico.cloneNode(true));
-  b.addEventListener('click', () => { contar('capilla-whatsapp'); window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank', 'noopener'); });
+// «Decírselo a María»: abre WhatsApp con el texto escrito; cada uno elige a quién (la app no guarda teléfonos).
+// Con texto y no solo el icono (decisión de Juan, 27 dic): el icono solo se confundía con «Compartir».
+function capBotonWhatsApp(nombre, texto) {
+  const icono = capEl('span', { clase: 'cap-wa-ico', 'aria-hidden': 'true' });
+  const svg = $('#optWa svg'); if (svg) icono.append(svg.cloneNode(true));
+  const b = capEl('button', { type: 'button', clase: 'cap-wa', 'aria-label': `Decírselo a ${nombre} por WhatsApp` },
+    icono, capEl('span', { texto: `Decírselo a ${nombre}` }));
+  b.addEventListener('click', () => { contar('capilla-whatsapp'); window.open(enlaceWa(texto), '_blank', 'noopener'); });
   return b;
 }
-// Textos de 7.6 (con corazón rojo). Sin nombre o en lo propio no hay WhatsApp.
+// Textos de 7.6: dicen a qué se responde y de qué día, pero nunca copian lo que escribió la otra persona
+// (WhatsApp deja enviarlo a cualquiera). Sin nombre o en lo propio no hay WhatsApp.
 const capTextoWa = {
-  peticion: n => `🙏 ${n}, te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️`,
-  novedad: n => `❤️ Gracias por contarnos, ${n}. Seguimos rezando contigo 🙏`,
-  gracias: n => `🙌 ¡Qué alegría, ${n}! Damos gracias a Dios contigo ✨🙏`,
+  peticion: (n, dia) => `🙏 ${n}, he leído tu petición del ${dia} en La capilla y te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️`,
+  novedad: (n, dia) => `❤️ Gracias por contarnos cómo va, ${n}. He leído en La capilla lo que escribiste el ${dia}. Seguimos rezando contigo 🙏`,
+  gracias: (n, dia) => `🙌 ¡Qué alegría, ${n}! He leído tu acción de gracias del ${dia} en La capilla. Damos gracias a Dios contigo ✨🙏`,
 };
-const capWaDe = (p, tipo) => (!p.mia && p.autor ? capBotonWhatsApp(capTextoWa[tipo](p.autor)) : null);
+const capDiaWa = iso => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Madrid' });
+// cuando: el día de lo que se responde (la petición, la novedad o las gracias).
+const capWaDe = (p, tipo, cuando) => (!p.mia && p.autor ? capBotonWhatsApp(p.autor, capTextoWa[tipo](p.autor, capDiaWa(cuando))) : null);
 
 // Sección «Novedades» del detalle, o null si no hay.
 function capNovedades(p) {
@@ -86,7 +92,7 @@ function capNovedades(p) {
         // Quien la contó puede corregirla, también ya dadas las gracias (decisión de Juan, 18 dic).
         p.mia ? capEl('button', { type: 'button', clase: 'btn link cap-nov-cambiar', texto: 'Cambiar', 'aria-label': 'Cambiar lo que contaste', on: () => capFormCambiarNovedad(n, art, pintar) }) : null,
         p.mia ? capQuienReacciona(n.reacciones, p) : capReacciones({ novedad: n.id }, n.mi_reaccion),
-        capWaDe(p, 'novedad')].filter(Boolean));
+        capWaDe(p, 'novedad', n.creada_en)].filter(Boolean));
       pintar();
       return art;
     }));
@@ -95,7 +101,7 @@ function capNovedades(p) {
 // Corregir lo contado: no vuelve a avisar a nadie.
 function capFormCambiarNovedad(n, art, volver) {
   const id = `capNovEd${n.id}`;
-  const area = capEl('textarea', { id, rows: '4' }); area.value = n.texto;
+  const area = capEl('textarea', { id, rows: '4' }), medias = capMediasEn(`contado:${n.id}`, area, n.texto);
   const ok = capBoton('Guardar', async () => {
     const t = area.value.trim(), largo = [...t].length;
     if (!largo) { capDecir('El texto no puede quedar vacío.', true); area.focus(); return; }
@@ -104,35 +110,39 @@ function capFormCambiarNovedad(n, art, volver) {
     let r = null;
     try { r = await api(`/api/novedades/${n.id}`, { metodo: 'PATCH', cuerpo: { texto: t } }); } catch {}
     ok.disabled = false;
-    if (r && r.estado === 200) { capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
+    if (r && r.estado === 200) { medias.olvidar(); capNav.aviso = 'Cambiado.'; capNav.foco = true; pintarCapilla(); return; }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir(r && r.estado === 429 ? 'Hoy ya has cambiado muchos textos. Mañana podrás seguir.' : 'No se ha podido guardar. Inténtalo de nuevo.', true);
+    capDecir(r && r.estado === 429 ? 'Hoy ya has cambiado muchos textos. Mañana podrás seguir.' : CAP_FALLO_GUARDAR, true);
   }, true);
-  art.replaceChildren(capCampo(id, 'Lo que contaste', area, 'Se corrige sin avisar otra vez a nadie.'),
-    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
+  art.replaceChildren(...[medias.nota, capCampo(id, 'Lo que contaste', area, 'Se corrige sin avisar otra vez a nadie.'),
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }
 
 // «Contar cómo va»: unas líneas que se añaden debajo de la petición y avisan a quienes la ven.
+const capContando = new Set();   // peticiones con un envío en camino: aunque se salga y se vuelva, no se cuenta dos veces
 function capFormNovedad(p, hueco, volver) {
-  const area = capEl('textarea', { id: 'capNovedad', rows: '4' });
+  const area = capEl('textarea', { id: 'capNovedad', rows: '4' }), medias = capMediasEn(`contar:${p.id}`, area);
   const ok = capBoton('Contar', async () => {
     const t = area.value.trim(), n = [...t].length;
     if (!n) { capDecir('Escribe cómo va antes de contarlo.', true); area.focus(); return; }
     if (n > 280) { capDecir('Es un poco largo: como mucho 280 letras.', true); area.focus(); return; }
-    ok.disabled = true;
+    if (capContando.has(p.id)) { capDecir('Se está enviando. Un momento…'); return; }
+    ok.disabled = area.readOnly = true; capContando.add(p.id);
     let r = null;
     try { r = await api(`/api/peticiones/${p.id}/novedades`, { metodo: 'POST', cuerpo: { texto: t } }); } catch {}
-    ok.disabled = false;
+    ok.disabled = area.readOnly = false; capContando.delete(p.id);
     if (r && r.estado === 201) {
+      medias.enviado(t);   // si se salió, se volvió y se escribió otra cosa mientras se enviaba, eso se queda
       contar('capilla-novedad');
+      if (!capSigueAqui(area, t, p.id)) { capRepintarDebajo(area); return; }
       capCierre('contar', '');
       return;
     }
     if (r && r.estado === 401) { capSesionCaducada(); return; }
-    capDecir(r && r.estado === 429 ? 'Hoy ya has contado muchas veces. Mañana podrás seguir.' : 'No se ha podido enviar. Inténtalo de nuevo.', true);
+    capDecir(r && r.estado === 429 ? 'Hoy ya has contado muchas veces. Mañana podrás seguir.' : CAP_FALLO_ENVIAR, true);
   }, true, 'capNovedadOk');
-  hueco.replaceChildren(capCampo('capNovedad', '¿Cómo va?', area, 'Lo verán las mismas personas que tu petición, y les llegará un aviso.'),
-    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', volver, false)));
+  hueco.replaceChildren(...[medias.nota, capCampo('capNovedad', '¿Cómo va?', area, 'Lo verán las mismas personas que tu petición, y les llegará un aviso.'),
+    capEl('div', { clase: 'cap-pie-btns' }, ok, capBoton('Cancelar', () => { medias.olvidar(); volver(); }, false))].filter(Boolean));
   area.focus();
 }

@@ -99,7 +99,7 @@ Las pantallas siguen los bocetos. Textos e iconos se afinarán al construir.
 - «5 personas rezan por ti», con los nombres de quienes rezan y las últimas oraciones («Ana ha rezado por ti · hace 10 min»; «Luis la ha ofrecido en el Rosario»).
 - **«Ha llegado la respuesta: dar gracias»**: la petición pasa a acción de gracias, la ven las mismas personas y les llega aviso.
 - Editar y retirar.
-- **Caducidad** [propuesta]: se retira sola a los 14 días de crearse o de renovarse, salvo que se pulse «Mantenerla más tiempo». Lo agradecido se retira a los 30 días, como en «Mis intenciones».
+- *(26 dic: sustituido por `2026-12-26-peticiones-en-reposo-design.md`.)* **Caducidad** [propuesta]: se retira sola a los 14 días de crearse o de renovarse, salvo que se pulse «Mantenerla más tiempo». Lo agradecido se retira a los 30 días, como en «Mis intenciones».
 
 ### 6.6 Mis grupos
 - Cada persona crea **sus propios grupos** con usuarios registrados (decisión de Juan). Solo ella los ve.
@@ -192,7 +192,9 @@ Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus est
   1. Título, frase de bienvenida y «+ Pedir o dar gracias».
   2. **Para ti**: las últimas novedades dirigidas a ti (velas por lo tuyo, novedades y peticiones que te llegan, invitaciones a rezar juntos). Cada una lleva a su sitio. Lo no visto se marca con un punto.
   3. **Rezando juntos**: todas las oraciones compartidas en marcha (cada Rosario viviente, cada novena, el Rosario en directo), una fila por oración con su avance y tu estado («Tu misterio: …», «Puedes unirte», «✓ Te has unido»), y «+ Proponer». Cada fila abre su detalle.
-  - **«Te tengo presente»** (propuesta de Claude, aprobada por Juan el 13 dic). Al guardar una intención en «Mis intenciones» (que sigue siendo personal y solo en el móvil), quien es miembro puede indicar, si quiere, que es por alguien de la familia y marcar «Decirle que le tengo presente» (desmarcado de serie). A esa persona solo le llega «[nombre] te tiene presente en su oración», en «Para ti» y en el número del icono; el motivo nunca sale del móvil. Un único aviso por intención; solo para personas concretas, nunca para grupos. Quien lo recibe puede darle las gracias por WhatsApp. El servidor solo guarda quién avisa a quién y cuándo, sin texto.
+  - **«Te tengo presente»** (propuesta de Claude, aprobada por Juan el 13 dic). **Cambio del 26 dic: ya no se envía desde «Mis intenciones», que es solo para rezar a solas (`2026-12-26-mis-intenciones-design.md`); desde el 27 dic (A45) es la tercera puerta de La capilla: se elige a una persona, sin escribir nada, y se dice qué le llegará.** Diseño original: Al guardar una intención en «Mis intenciones» (que sigue siendo personal y solo en el móvil), quien es miembro puede indicar, si quiere, que es por alguien de la familia y marcar «Decirle que le tengo presente» (desmarcado de serie). A esa persona solo le llega «[nombre] te tiene presente en su oración», en «Para ti» y en el número del icono; el motivo nunca sale del móvil. Un único aviso por intención; solo para personas concretas, nunca para grupos. Quien lo recibe puede darle las gracias por WhatsApp. El servidor solo guarda quién avisa a quién y cuándo, sin texto.
+  - **Rezar juntos por una petición que ya existe** (decisión de Juan, 27 dic, A44): desde una petición, «Rezar juntos por esto» ofrece un Rosario o una novena sin escribir nada. Puede ofrecerlo cualquiera que la vea; lo ven las mismas personas y se dice quién lo ofrece. Si la petición es anónima, lo sigue siendo. Cada petición tiene como mucho un Rosario y una novena: si ya los hay, se llega a ellos. Convoca (pedir ayuda, alargar) quien lo ofrece; dar gracias sigue siendo de quien pidió. A quien pidió se le avisa de que es por lo suyo, y al terminar el Rosario, de cuánto se ha rezado por él (28 dic, A76). Si quien lo ofreció se da de baja, lo rezado no se borra (`migrations/0017_ofrecer.sql`).
+  - **Vela sin querer** (decisión de Juan, 27 dic, A41): al encender una vela sale «Deshacer» unos segundos, y se envía después; por eso quien pidió no recibe un aviso equivocado.
   - **Proponer una oración** (decisión de Juan, 13 dic): arriba de «Rezar juntos», un solo botón «+ Proponer una oración» que abre una pantalla para elegir entre las tres formas (Rosario viviente, novena o Rosario en directo), cada una con una frase que la explica. El paso 1 pide lo propio de cada forma (Rosario: por qué y fecha límite; novena: cuál y cuándo empieza; directo: cuándo); el paso 2 es el mismo que en las peticiones (quién lo ve, con o sin nombre, resumen). Va arriba y no al final porque, al crecer la lista, un botón al final queda escondido.
   4. **Peticiones**: las 3 más recientes y «Ver todas», con filtro Todas · Para mí · Mías. Una petición que también se reza en un Rosario o novena lo indica y enlaza.
   5. **Gracias**: la más reciente y «Ver todas».
@@ -204,6 +206,9 @@ Regla del proyecto (`CLAUDE.md`): se diseñan los recorridos completos y sus est
 Decisiones de Juan del 13 dic 2026. Sustituyen al Rosario viviente diario y permanente del primer borrador. **Lo funcional sigue abierto en detalle**: lo que no está aquí se decide al planificar la Fase 2.
 
 ### 7.1 Un único modelo: la oración compartida
+
+> **Al publicar el Rosario viviente (22 dic 2026):** la invitación a La capilla dice «Pronto, también un Rosario entre todos.» Ese «Pronto» se quita el mismo día, y la prueba «la invitación solo promete lo que ya existe» se actualiza con él. Las novenas no se nombran hasta que existan.
+
 El Rosario viviente, la novena en comunidad y el Rosario en directo son tres formas de lo mismo: alguien propone una oración **por una intención** y otros se unen.
 - **Se lanza como una petición**: a toda la comunidad, a uno de mis grupos o a personas elegidas; con mi nombre o sin él. Puede nacer desde cero o desde una petición existente («Ofrecer un Rosario / una novena por esto»).
 - **Las intenciones se suman**: quien se une puede añadir la suya (con su nombre o sin él), y se reza por todas. Cada persona solo escribe y actualiza **su propia** intención.
@@ -237,7 +242,7 @@ El Rosario viviente, la novena en comunidad y el Rosario en directo son tres for
 
 **Fase 2, parte 1: novedades y reacciones (decidido con Juan el 17 dic 2026).** Orden de la Fase 2: 1) novedades y reacciones, 2) Rosario viviente, 3) novenas. No habrá memoria de gracias esta Navidad (La capilla se estrenó el 15 y no hay acciones de gracias suficientes); la primera será en Pascua.
 - **«Contar cómo va» y «Dar gracias» al mismo nivel** (decisión de Juan): uno junto al otro, con el mismo aspecto; ninguno destaca.
-- **WhatsApp como icono** (decisión de Juan): el círculo verde que ya usa «Compartir», de 48 px, con el nombre «Decírselo por WhatsApp» para el lector de pantalla.
+- **WhatsApp como icono** (decisión de Juan; sustituida el 27 dic por el botón «Decírselo a…», ver 7.6): el círculo verde que ya usa «Compartir», de 48 px, con el nombre «Decírselo por WhatsApp» para el lector de pantalla.
 - **«Contar cómo va»** en la propia petición, junto a «Cambiar el texto» (que sigue sustituyendo el texto sin avisar). Cada novedad se añade debajo con su fecha, sin borrar las anteriores; se puede contar varias veces. Solo su autor. Si la petición va sin nombre, la novedad también.
 - **Aviso al móvil (decisión de Juan): a todas las personas que ven la petición**, hayan encendido vela o no, respetando la preferencia de cada uno («Solo lo que me piden a mí» cuenta si la petición iba a esa persona) y el silencio nocturno. Texto: «María cuenta cómo va 🙏» o «Alguien de la familia cuenta cómo va»; nunca el texto de la novedad en la pantalla de bloqueo. [propuesta de Claude] También entra en «Para ti» y en el número del icono.
 - Quien ve la petición lee las novedades dentro, de la más reciente a la más antigua. En la lista, solo «Hay novedades · 17 dic».
@@ -253,6 +258,15 @@ Botón junto a «Rezo por» que abre WhatsApp con un mensaje ya escrito, editabl
 - Acción de gracias: «🙌 ¡Qué alegría, María! Damos gracias a Dios contigo ✨🙏»
 
 No aparece en peticiones sin nombre.
+
+**Cambio aprobado por Juan el 27 dic 2026 (programado el mismo día, tarea T46 del plan, adelantada por decisión de Juan).** Origen: Borja creyó que el icono servía para compartir, y el mensaje no decía a qué respondía. Sustituye a «WhatsApp como icono» (17 dic, 7.5) y a los tres textos de arriba:
+- Botón ancho con el icono verde y texto visible: **«Decírselo a María»** (el nombre de quien escribió).
+- Petición: «🙏 María, he leído tu petición del 26 de diciembre en La capilla y te tengo presente en mi oración. Que el Señor te dé paz y fuerza en estos días. Un abrazo grande ❤️»
+- Novedad: «❤️ Gracias por contarnos cómo va, María. He leído en La capilla lo que escribiste el 26 de diciembre. Seguimos rezando contigo 🙏»
+- Acción de gracias: «🙌 ¡Qué alegría, María! He leído tu acción de gracias del 26 de diciembre en La capilla. Damos gracias a Dios contigo ✨🙏»
+- **Nunca se copia lo que escribió la otra persona**: WhatsApp deja enviarlo a cualquiera, y lo compartido llega solo a quien se eligió.
+- Sigue sin aparecer en lo propio ni en lo que va sin nombre.
+- Bocetos: `img/decirselo-a-1.webp` (botón y mensajes) y `img/decirselo-a-2.webp` (cómo está hoy, modo noche y letra al máximo).
 
 ### 7.7 Memoria de gracias
 - Personal: cada uno recibe **la suya**, con las acciones de gracias que ha podido ver.

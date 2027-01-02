@@ -12,13 +12,14 @@ function buildSection(s, k, o = {}) {
   if (s.antiphon) sec.append(elx('p', 'ant', 'R. ' + s.antiphon));
   const di = s.kind === 'prose' ? s.body.findIndex((p, i) => i < 2 && p.length > 50 && /^[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p)) : -1;
   if (s.kind === 'prose') s.body.forEach((p, j) => sec.append(elx('p', j === di ? 'first' : null, p)));
-  else s.body.forEach(st => { const d = elx('div', 'st'); st.forEach((ln, j) => { const sp = elx('span', null, ln); if (s.antiphon && j === st.length - 1) { sp.append(' '); sp.append(elx('em', null, 'R.')); } d.append(sp); }); sec.append(d); });
+  else s.body.forEach(st => { const d = elx('div', 'st'); st.forEach(ln => d.append(elx('span', null, ln))); sec.append(d); if (s.antiphon) sec.append(elx('p', 'ant ant-r', s.antiphon)); });   // la respuesta entera tras cada estrofa, como al escucharlo (idea de Borja, A30)
   return sec;
 }
 
 /* ---------- tarjetas de lectura: una por lectura, se pasan deslizando ---------- */
 const reader = { idx: 0, key: '', n: 0, scene: {} };
 const SHORT = { 'Primera lectura': '1ª lectura', 'Segunda lectura': '2ª lectura', 'Salmo responsorial': 'Salmo' };
+const ICONO_COMPARTIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const cardStep = () => $('#rtrack').clientWidth + 12;
 function goCard(i, smooth = true) { $('#rtrack').scrollTo({ left: i * cardStep(), behavior: smooth ? 'smooth' : 'auto' }); }
 function fitTrack() { const t = $('#rtrack'), c = t.children[reader.idx]; if (c && c.offsetHeight) t.style.height = c.offsetHeight + 'px'; }
@@ -45,7 +46,7 @@ function renderReader(day, mass) {
   if (key !== reader.key) { reader.key = key; reader.idx = 0; }
   const santo = getSanto(day.date);
   const secs = visSecs(mass), n = secs.length + (santo ? 1 : 0);
-  const names = [...secs.map(s => SHORT[s.name] || s.name), ...(santo ? ['Santo del día'] : [])];
+  const names = [...secs.map(s => SHORT[s.name] || s.name), ...(santo ? [rotuloSanto(santo)] : [])];
   const card = (label, i, extra) => {
     const a = elx('article', 'rcard'); a.setAttribute('aria-label', `${label}, tarjeta ${i + 1} de ${n}`);
     const band = elx('div', 'rband');
@@ -70,10 +71,14 @@ function renderReader(day, mass) {
     const c = card(s.name, k, acc.childNodes.length ? acc : null);
     const b = elx('div', 'read');
     const av = k === 0 && avisoLecturas(day.date); if (av) b.append(elx('p', 'aviso-lect', av));   // fiesta grande diocesana
-    b.append(buildSection(s, k), nav(k)); c.append(b); track.append(c);
+    const comp = elx('button', 'rcompartir'); comp.type = 'button'; comp.innerHTML = ICONO_COMPARTIR; comp.append('Compartir esta lectura');
+    comp.addEventListener('click', () => compartirLectura(day.date, s));
+    const bib = botonBiblia(s.ref);
+    b.append(buildSection(s, k), ...(bib ? [bib] : []), comp, nav(k)); c.append(b); track.append(c);
   });
   // Tarjeta del santo del día, al final
-  if (santo) { const c = card('Santo del día', n - 1); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
+  if (santo) { const oir = 'speechSynthesis' in window ? elx('div', 'rband-acc') : null; if (oir) oir.append(secPlayBtn('santo', santo.nombre));
+    const c = card(rotuloSanto(santo), n - 1, oir); const b = elx('div', 'read'); b.append(santoContenido(santo), nav(n - 1)); c.append(b); track.append(c); }
   names.forEach((nm, i) => { const b = elx('button', null, nm); b.addEventListener('click', () => goCard(i)); prog.append(b); });
   if (!prog.dataset.bordes) { prog.dataset.bordes = '1'; prog.addEventListener('scroll', bordesPestanas, { passive: true }); addEventListener('resize', bordesPestanas); }
   requestAnimationFrame(bordesPestanas);
@@ -106,6 +111,7 @@ function applyFs() {
   document.documentElement.style.setProperty('--fs', FS[fsI] + 'px');
   document.documentElement.style.setProperty('--ui', fsI >= 5 ? 1.18 : fsI >= 3 ? 1.08 : 1);   // con letra grande, también botones y etiquetas
   document.documentElement.style.setProperty('--fsk', (1 + (FS[fsI] / 19 - 1) * 0.6).toFixed(3));   // la oración crece algo menos: su letra ya es grande
+  document.documentElement.classList.toggle('letra-grande', fsI >= 4);
   $('#fsDown').disabled = fsI === 0; $('#fsUp').disabled = fsI === FS.length - 1;
   const od = $('#ovFsDown'), ou = $('#ovFsUp'); if (od) { od.disabled = fsI === 0; ou.disabled = fsI === FS.length - 1; }
   try { localStorage.setItem('pl-fs', FS[fsI]); } catch {}

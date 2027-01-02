@@ -5,10 +5,10 @@
 /* ---------- guardar y compartir ---------- */
 /* Abre el menú de compartir del móvil (WhatsApp, Fotos, Archivos…).
    Si el navegador no lo permite (por ejemplo, en un ordenador), descarga el archivo. */
-async function shareFile(filename, data) {
+async function shareFile(filename, data, title = 'La Palabra de hoy') {
   const file = new File([data], filename, { type: data.type });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'La Palabra de hoy' }); return 'shared'; }
+    try { await navigator.share({ files: [file], title }); return 'shared'; }
     catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; console.warn('share', e); }
   }
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: filename });
@@ -54,21 +54,38 @@ async function buildPdf() {
 $('#savePdf').addEventListener('click', async () => {
   await ensureCards(); if (state.blobs && state.blobs.pdf) save(fname('pdf'), state.blobs.pdf);
 });
+// Una lectura como texto para WhatsApp (*negrita* y _cursiva_). El salmo repite la respuesta tras cada estrofa.
+function lecturaTexto(s, titulo) {
+  const out = [titulo];
+  if (s.title) out.push(`_${s.title}_`);
+  if (s.ref) out.push(s.ref);
+  if (s.antiphon) out.push(`*R. ${s.antiphon}*`);
+  out.push('');
+  if (s.kind === 'prose') s.body.forEach(p => out.push(p, ''));
+  else s.body.forEach(st => out.push(st.join('\n'), ...(s.antiphon ? [`_${s.antiphon}_`] : []), ''));
+  return out;
+}
+// «Compartir esta lectura»: solo esa, con su cita y la fuente. Sin la dirección de la app (Juan, 27 dic 2026).
+async function compartirLectura(fecha, s) {
+  const d = parseISO(fecha);
+  const text = [...lecturaTexto(s, `*${s.name}* · ${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`), 'Lecturas: Archidiócesis de Madrid'].join('\n');
+  contar('compartir');
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; console.warn('share', e); }   // ha cerrado el menú: no se dice nada
+  }
+  try { await navigator.clipboard.writeText(text); msg('Lectura copiada. Pégala en WhatsApp.'); }
+  catch { msg('No se pudo compartir la lectura en este navegador.', true); }
+}
 function whatsappText() {
   const day = allDays().find(d => d.date === state.date); const m = day.masses[state.mass] || day.masses[0];
   const d = parseISO(day.date);
   const santo = getSanto(day.date);
-  const out = [`*La Palabra de hoy* · ${DIAS[d.getDay()]}, ${longDate(day.date)}`, `_${m.celebration}_`, m.season, ...(santo ? [`Santo del día: ${santo.nombre}` + (santo.general ? ` (en nuestra diócesis; también ${santo.general.nombre})` : '')] : []), ...eventosDe(day.date).map(lineaCompartir), ''];
+  const out = [`*La Palabra de hoy* · ${DIAS[d.getDay()]}, ${longDate(day.date)}`, `_${m.celebration}_`, m.season, ...(santo ? [`${rotuloSanto(santo)}: ${santo.nombre}` + (santo.general ? ` (${santo.diocesano ? 'en nuestra diócesis; ' : ''}también ${santo.general.nombre})` : '')] : []), ...eventosDe(day.date).map(lineaCompartir), ''];
   for (const s of visSecs(m)) {
-    out.push(`*${s.name.toUpperCase()}*`);
-    if (s.title) out.push(`_${s.title}_`);
-    if (s.ref) out.push(s.ref);
-    if (s.antiphon) out.push(`*R. ${s.antiphon}*`);
-    out.push('');
-    if (s.kind === 'prose') s.body.forEach(p => out.push(p, ''));
-    else s.body.forEach(st => out.push(st.join('\n') + (s.antiphon ? ' *R.*' : ''), ''));
+    out.push(...lecturaTexto(s, `*${s.name.toUpperCase()}*`));
   }
-  out.push(`— Preparado por _${AUTOR}_ para ${PARROQUIA}` + ' · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
+  out.push(`— Preparado por *_${AUTOR}_* para mis grupos de _Emaús_, _Effetá_ y _PAC_ Valdemoro` + ' · Lecturas: Archidiócesis de Madrid (archimadrid.org)');
   return out.join('\n');
 }
 $('#copyTxt').addEventListener('click', async () => {

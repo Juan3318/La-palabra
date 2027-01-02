@@ -19,9 +19,9 @@ module.exports = defineConfig({
     serviceWorkers: 'block',                 // solo la prueba «sin conexión» lo activa
     trace: 'off',
   },
-  // Sirve la carpeta del proyecto como una web, igual que GitHub Pages
+  // Sirve la carpeta como una web, con las mismas cabeceras de seguridad que Cloudflare (_headers)
   webServer: {
-    command: 'python3 -m http.server 8765',
+    command: 'python3 tests/servidor.py 8765',
     url: 'http://localhost:8765/index.html',
     reuseExistingServer: !process.env.CI,
     stdout: 'ignore',

@@ -40,7 +40,7 @@ export async function entrar(request, env, jwks, ctx) {
     .bind(google.sub, google.correo, google.nombre, google.nombre, admin ? 'aprobado' : 'pendiente', admin ? 1 : 0, cuerpo.consentimiento, ahora, ahora, admin ? ahora : null).first();
   if (usuario.creado_en === ahora && usuario.estado === 'pendiente') {   // solo la primera vez
     await sumar(env, 'solicitudes');
-    await despues(ctx, avisarSolicitud(env, usuario.nombre));
+    await despues(ctx, avisarSolicitud(env, usuario));
   }
   return json(publico(usuario), 200, { 'Set-Cookie': await abrirSesion(env, usuario.id) });
 }

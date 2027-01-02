@@ -76,7 +76,7 @@ Nunca cuenta lo que yo he hecho ni lo que falta («no has encendido vela»).
 
 **Las tarjetas con avisos van primero** dentro de su filtro (decisión de Juan, 19 dic), de la que tiene el aviso más reciente a la más antigua, y luego el resto por fecha, como ahora. Así una tarjeta antigua con una vela nueva no se queda abajo. Al abrirla y volver, se queda en su sitio hasta que sales de la lista, para que nada salte bajo el dedo.
 
-**Qué cuenta como visto.** Abrir una tarjeta la marca como vista para mí, aunque no baje hasta el final. Mirar la lista no marca nada. Abrir la entrada marca como vistos los «te tiene presente».
+**Qué cuenta como visto.** Abrir una tarjeta la marca como vista para mí, aunque no baje hasta el final. Mirar la lista no marca nada. Los «te tiene presente» se marcan como vistos cuando su tarjeta sale de verdad en la pantalla, por encima de la barra, o al tocarla (decisión de Juan, 29 dic 2026, A98; antes bastaba con abrir la entrada).
 
 **Dentro de la tarjeta**, cada vela, novedad o reacción posterior a la última vez que la abrí aparece en negrita, con la etiqueta «Nuevo» y arriba de su lista. Así se ve también con vista cansada y lo oye el lector de pantalla. La próxima vez ya se ve normal.
 

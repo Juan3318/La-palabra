@@ -1,10 +1,10 @@
 # Cada vez que se sube un cambio a main, GitHub:
+#   0. Comprueba que lo que entra pasó por una pull request (o es el PDF de cada mes).
 #   1. Ejecuta las pruebas automáticas (tests/app.spec.js) en un móvil simulado.
-#   2. Solo si todas pasan, publica la app en dos sitios a la vez:
-#      GitHub Pages (juan3318.github.io/La-palabra) y Cloudflare (lapalabradehoy.org).
-#      Son independientes: si uno falla, el otro se publica igual.
+#   2. Solo si todo pasa, publica la app en Cloudflare (lapalabradehoy.org).
+# La dirección antigua (juan3318.github.io/La-palabra) ya no se actualiza: quedó congelada con el aviso de mudanza.
 # Si una prueba falla, la app sigue con la versión anterior y GitHub avisa por correo.
-# El informe de la prueba fallida queda en la pestaña «Actions», en «informe-pruebas».
+# El informe de la prueba fallida queda en la pestaña «Actions», en «informe-pruebas-1» o «-2».
 name: Probar y publicar
 
 on:
@@ -14,17 +14,34 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pull-requests: read       # para saber si un cambio viene de una pull request
+  actions: read             # para saber cuál fue la última publicación que salió bien
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  origen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comprobar que nada ha entrado sin revisión
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/revisar-origen.mjs
+
+  # Las mismas pruebas, repartidas en dos mitades a la vez: juntas tardaban casi 15 minutos, que era el límite.
+  # Solo se publica si pasan las dos.
   pruebas:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        parte: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,49 +50,24 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Pruebas del servidor de la comunidad (worker/)
+        if: matrix.parte == 1
         run: npm run test:worker
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test --fully-parallel --shard=${{ matrix.parte }}/2
       - name: Guardar el informe si algo falla
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: informe-pruebas
+          name: informe-pruebas-${{ matrix.parte }}
           path: playwright-report
           retention-days: 14
 
-  # Se prepara el paquete en un paso y se publica en otro: así el paquete ya está
-  # registrado en GitHub cuando se publica (juntos fallaba a veces con «No artifacts found»).
-  preparar:
-    needs: pruebas
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Reunir solo los ficheros de la app
-        run: |
-          mkdir _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data privacidad _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
-  publicar:
-    needs: preparar
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
-    steps:
-      - id: despliegue
-        uses: actions/deploy-pages@v4
-
-  # Copia de la app en Cloudflare, en lapalabradehoy.org (configuración en wrangler.jsonc).
-  # Reúne los mismos ficheros que «preparar» y los sube con wrangler.
+  # La app, en lapalabradehoy.org (Cloudflare; configuración en wrangler.jsonc).
+  # Reúne solo los ficheros de la app y los sube con wrangler.
   # Necesita los secretos CLOUDFLARE_API_TOKEN y CLOUDFLARE_ACCOUNT_ID
   # (Settings → Secrets and variables → Actions).
   publicar-cloudflare:
-    needs: pruebas
+    needs: [origen, pruebas]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -83,13 +75,19 @@ jobs:
       - name: Reunir solo los ficheros de la app
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons vendor data privacidad _headers _site/
+          cp -r index.html manifest.webmanifest sw.js .nojekyll css js icons img vendor data privacidad _headers _site/
       # El servidor (worker/) usa la biblioteca jose: wrangler la empaqueta desde node_modules
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+      # La base de las copias de seguridad: la primera vez se crea, en la Unión Europea; después solo se comprueba que está.
+      - name: Preparar la base de copias
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/preparar-copias.mjs
       # Primero se crean o actualizan las tablas de la base de datos (migrations/) y después se publica
       - uses: cloudflare/wrangler-action@v3
         with:
@@ -98,4 +96,5 @@ jobs:
           wranglerVersion: "4"
           command: |
             d1 migrations apply DB --remote
+            d1 migrations apply COPIAS --remote
             deploy

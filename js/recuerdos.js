@@ -11,15 +11,16 @@ const DIAS_AVISO_CUMPLE = 2;   // y de un cumpleaños
 
 /* Vuelve a dibujar el día que se está viendo (tras llegar datos que antes no estaban) */
 function repintarDia() {
-  const day = state.date && allDays().find(d => d.date === state.date);
+  const day = diaVisto();
   if (!day) return;
   const mass = day.masses[state.mass] || day.masses[0];
   renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa();
   if ($('#more').open) renderCal();
 }
 
-/* Onomásticas: fecha fija (MM-DD) o fiesta móvil. La Santísima Trinidad es el domingo después
-   de Pentecostés: 56 días después del domingo de Pascua (cálculo gregoriano de Meeus). */
+/* Onomásticas: fecha fija (MM-DD) o fiesta móvil, a tantos días del domingo de Pascua (cálculo gregoriano de Meeus).
+   La Santísima Trinidad es el domingo después de Pentecostés, y el Rocío, el lunes de Pentecostés. */
+const MOVILES = { trinidad: { dias: 56, nombre: 'Santísima Trinidad' }, rocio: { dias: 50, nombre: 'lunes de Pentecostés' } };
 function pascua(y) {
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
   const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
@@ -27,8 +28,8 @@ function pascua(y) {
   return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
 }
 function fechaOnom(o, y) {
-  if (o.movil !== 'trinidad') return o.fecha;
-  const p = pascua(y), t = new Date(p.getFullYear(), p.getMonth(), p.getDate() + 56);
+  if (!Object.keys(MOVILES).includes(o.movil)) return o.fecha;
+  const p = pascua(y), t = new Date(p.getFullYear(), p.getMonth(), p.getDate() + MOVILES[o.movil].dias);
   return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 }
 const mayus = t => t[0].toUpperCase() + t.slice(1);
@@ -62,7 +63,7 @@ function iconoEvento(tipo, px = 24) {
 /* Botón de WhatsApp de las tarjetas */
 function botonWa(texto, etiqueta) {
   const wa = elx('a', 'rc-wa'); wa.target = '_blank'; wa.rel = 'noopener';
-  wa.href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  wa.href = enlaceWa(texto);
   wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span></span>';
   wa.querySelector('span').textContent = etiqueta;
   return wa;
@@ -118,7 +119,37 @@ function celebraBloque(e) {
   box.append(botonWa(c.wa(e, t), 'Felicitar por WhatsApp'));
   return box;
 }
-function tarjetaEvento(e) {
+/* «Rezar por Ana» (Juan, 27 dic): una oración breve y la palabra del día. Los textos los aprobó Juan (A43).
+   El aniversario de un difunto no lo lleva: su tarjeta ya es una oración. */
+const REZAR_POR = {
+  cumple: { boton: e => `Rezar por ${e.nombre}`, titulo: e => `Por ${e.nombre}, en su cumpleaños`,
+    texto: e => `Gracias, Señor, por la vida de ${e.nombre}. Acompaña cada paso de su nuevo año y que nunca le falte tu alegría.` },
+  santo: { boton: e => `Rezar por ${e.nombre}`, titulo: e => `Por ${e.nombre}, en su santo`,
+    // Solo se nombra a quien es santo o santa: «Santísima Trinidad» o «Nuestra Señora» no encajan en la frase.
+    texto: e => `Gracias, Señor, por ${e.nombre}. ` + (/^(San|Santa|Santo) /.test(santoCorto(e)) && !/ y /.test(santoCorto(e))
+      ? `Que ${santoCorto(e)}, cuyo nombre lleva, interceda por su vida y le acerque siempre a ti.` : 'Cuida su vida y acércale siempre a ti.') },
+  boda: { boton: e => `Rezar por ${e.nombre}`, titulo: e => `Por ${e.nombre}, en su aniversario`,
+    texto: e => `Gracias, Señor, por el amor de ${e.nombre}. Renueva hoy su sí y sé tú el descanso de su casa.` },
+  otra: { boton: () => 'Rezar por este día', titulo: e => mayus(e.nombre),
+    texto: () => 'Gracias, Señor, por este día. Quédate con nosotros y con quienes hoy celebran.' },
+};
+function abrirRezarPor(e, palabra) {
+  const r = REZAR_POR[e.tipo];
+  $('#rezarPorT').textContent = r.titulo(e); $('#rezarPorTxt').textContent = r.texto(e);
+  $('#rezarPorPal').hidden = !palabra.frase;
+  $('#rezarPorFrase').textContent = palabra.frase ? `«${palabra.frase}»` : ''; $('#rezarPorCita').textContent = palabra.cita || '';
+  $('#rezarPor').showModal(); $('#rezarPorT').focus({ preventScroll: true });
+}
+// palabra: función que da la frase del día que se está viendo. Sin ella (vista previa al crear un evento) no hay botón.
+function tarjetaEvento(e, palabra = null) {
+  const box = tarjetaDe(e);
+  if (!palabra || !REZAR_POR[e.tipo]) return box;
+  const b = elx('button', 'btn ev-rezar', REZAR_POR[e.tipo].boton(e)); b.type = 'button';
+  b.addEventListener('click', () => abrirRezarPor(e, palabra()));
+  box.querySelector('.rc-wa').before(b);
+  return box;
+}
+function tarjetaDe(e) {
   return e.tipo === 'aniv' ? recuerdoBloque(e) : e.tipo === 'cumple' ? cumpleBloque(e) : e.tipo === 'santo' ? onomBloque(e) : celebraBloque(e);
 }
 
@@ -168,7 +199,7 @@ function proximosBloque(lista) {
     t.append(elx('b', null, `${mayus(cuando(p.dias))} · ${tituloEvento(p.e)}`), elx('small', null, subAviso(p.e, `${p.d} de ${MESES[p.m - 1]}`)));
     btn.append(t);
     const iso = `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
-    btn.addEventListener('click', () => { if (hasDay(iso)) goDay(iso); else { cal.key = iso.slice(0, 7); cal.sel = iso; renderCal(); more.showModal(); } });
+    btn.addEventListener('click', () => { if (hasDay(iso)) goDay(iso, { volver: { hoy: 1 } }); else { cal.key = iso.slice(0, 7); cal.sel = iso; abrirCalendario(); } });
     li.append(btn); ul.append(li);
   }
   box.append(ul); return box;

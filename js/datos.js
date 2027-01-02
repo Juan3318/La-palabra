@@ -22,6 +22,7 @@ const idb = (() => {
 
 function addMonth(days, source) {
   // Recalcula el color litúrgico (así los meses ya guardados recogen las mejoras del lector)
+  LM.separarMisas(days);
   days.forEach(d => d.masses.forEach(ms => { ms.color = LM.colorFor(ms); }));
   const key = days[0].date.slice(0, 7);
   const prev = state.months[key];
@@ -34,9 +35,8 @@ async function boot() {
   const cached = await idb.all();
   for (const v of Object.values(cached)) addMonth(v.days, { id: v.id, created: v.created, warns: v.warns || LM.check(v.days) });
   if (Object.keys(state.months).length) state.booting = false;
-  render();
-  await autoMonths();
-  state.booting = false; render();
+  state.buscando = true; render();
+  try { await autoMonths(); } finally { state.booting = false; state.buscando = false; render(); }
 }
 async function onPick(ev) {
   const f = ev.target.files[0]; ev.target.value = '';
@@ -90,17 +90,18 @@ function pdfNames(y, m) {
   return [`${mes[0].toUpperCase() + mes.slice(1)}_${y}.pdf`, `${mes}_${y}.pdf`, `${y}-${String(m).padStart(2, '0')}.pdf`];
 }
 async function autoMonths() {
-  if (!navigator.onLine) return;
+  state.sinRed = !navigator.onLine;   // para decir en la portada por qué faltan
+  if (state.sinRed) return;
   autoLast = Date.now();
   const t = parseISO(todayISO());
   const wanted = [0, 1].map(k => new Date(t.getFullYear(), t.getMonth() + k, 1));
-  const nuevos = [];
-  for (const d of wanted) {
+  let llegan = false;
+  for (const [k, d] of wanted.entries()) {
     const y = d.getFullYear(), m = d.getMonth() + 1, key = `${y}-${String(m).padStart(2, '0')}`;
     if (state.months[key]) continue;   // ya lo tiene (descargado o cargado a mano)
     for (const name of pdfNames(y, m)) {
       try {
-        const res = await fetch('data/pdf/' + encodeURIComponent(name), { cache: 'no-cache' });
+        let res; try { res = await fetch('data/pdf/' + encodeURIComponent(name), { cache: 'no-cache' }); } catch (e) { if (!k) state.sinRed = true; throw e; }
         if (!res.ok) continue;         // aún no publicado con este nombre
         const days = await parseBuffer(await res.arrayBuffer());
         const real = days[0].date.slice(0, 7);
@@ -110,19 +111,34 @@ async function autoMonths() {
         addMonth(days, { id, created });
         const warns = LM.check(days); state.months[real].warns = warns;
         idb.put(real, { id, created, days, warns });
-        nuevos.push(real);
+        llegan = true;
         break;
       } catch (e) { console.warn('Descarga automática de', name, e); }
     }
   }
-  if (nuevos.length) {
-    state.booting = false; render();
-    if (nuevos.length === 1 && nuevos[0] === todayISO().slice(0, 7)) return;   // la primera vez que se abre, no hace falta avisar
-    const [y, m] = nuevos.sort().pop().split('-').map(Number);
-    msg(`Ya están las lecturas de ${MESES[m - 1]} de ${y}.`);
-  }
+  // Llegan en silencio, sin aviso (Juan, 26 dic 2026). Qué meses hay publicados lo ve el administrador en su perfil.
+  if (llegan) { state.booting = false; render(); }
 }
 // Si la app se queda abierta en segundo plano, vuelve a mirar al recuperarla (como mucho cada 6 horas)
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - autoLast > 6 * 3600e3) autoMonths(); });
+// Si lo que falta es lo de hoy, no espera: mira en cuanto se vuelve a la app (como mucho cada minuto) o vuelve la red
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || state.booting) return;
+  if (faltaHoy()) { if (Date.now() - autoLast > 60e3) buscarLecturas(); }
+  else if (Date.now() - autoLast > 6 * 3600e3) autoMonths();
+});
+addEventListener('online', () => { if (!state.booting && faltaHoy()) buscarLecturas(); });
+async function buscarLecturas() {
+  if (state.buscando) return;
+  state.buscando = true; pintarFaltan();
+  try { await autoMonths(); } finally { state.buscando = false; }
+  if (faltaHoy()) pintarFaltan(); else render();
+}
 
 function allDays() { return Object.values(state.months).sort((a, b) => a.key < b.key ? -1 : 1).flatMap(m => m.days); }
+const faltaHoy = () => !allDays().some(d => d.date === todayISO());
+/* El día que se está viendo. Si es hoy y aún no hay lecturas, un día sin lecturas: así se puede rezar y ver el santo igual */
+function diaVisto() {
+  const d = allDays().find(x => x.date === state.date);
+  if (d || !state.date || state.date !== todayISO()) return d;
+  return { date: state.date, falta: true, masses: [{ celebration: '', color: '', season: '', sections: [] }] };
+}

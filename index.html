@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="La Palabra">
 <title>La Palabra de hoy</title>
 <link href="vendor/fuentes/fuentes.css" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=77">
+<link rel="stylesheet" href="css/app.css?v=169">
 </head>
 <body>
 <header class="hero" id="hero"><div class="in">
@@ -22,50 +22,48 @@
   <p class="eyebrow" id="eyebrow">Lecturas de la misa</p>
   <h1 id="title">Cada día, la Palabra</h1>
   <p class="cele" id="cele">Las lecturas de la misa, listas para leer y compartir.</p>
+  <p class="felicita hidden" id="felicita"></p>
 </div></header>
 <div class="wrap">
+  <!-- Solo en la dirección antigua (js/app.js). Fuera de la portada, para que también salga cuando allí no queden lecturas -->
+  <section id="mudanza" class="mudanza hidden" aria-labelledby="mudanzaT">
+    <h2 id="mudanzaT">Nos hemos mudado</h2>
+    <p>La Palabra de hoy está ahora en <b>lapalabradehoy.org</b>. Aquí dejarán de llegar lecturas nuevas.</p>
+    <a class="btn primary" href="https://lapalabradehoy.org/" target="_blank" rel="noopener">Abrir la nueva</a>
+  </section>
   <div id="install" class="banner install hidden">
     <div><b>Instálala en tu móvil</b><span id="installT"></span></div>
     <button class="btn primary hidden" id="installBtn">Instalar</button>
     <button class="x" id="installX" aria-label="Cerrar aviso">×</button>
   </div>
-  <div id="banner" class="banner hidden">
-    <div><b id="bannerT"></b><span id="bannerS">Llegarán solas cuando <span class="firma">jtrifón</span> las publique. Si tienes el PDF, descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">archimadrid</a> y cárgalo aquí.</span></div>
-    <label class="btn primary">Cargar PDF<input type="file" accept="application/pdf,.pdf" class="pick"></label>
-  </div>
-
   <div id="loading" class="hidden" style="margin-top:22px"><div class="skel"></div><p class="note">Cargando tus lecturas…</p></div>
-
-  <section id="empty" class="empty hidden">
-    <h2>Las lecturas aún no han llegado</h2>
-    <p>Las lecturas de cada mes llegan solas en cuanto <span class="firma">jtrifón</span> las publica: basta con abrir la app con conexión.</p>
-    <p>Si tienes prisa, puedes cargar tú el PDF del mes:</p>
-    <ol>
-      <li>Descárgalo en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">oracionyliturgia.archimadrid.org</a>.</li>
-      <li>Pulsa el botón y elígelo. Se queda guardado en este móvil.</li>
-    </ol>
-    <label class="btn primary">Cargar PDF del mes<input type="file" accept="application/pdf,.pdf" class="pick"></label>
-  </section>
 
   <main id="main" class="hidden">
     <!-- Portada: un índice del día en bloques. Al tocar una lectura se abre el lector, a pantalla completa. -->
     <div id="home">
       <section class="w camino hidden" id="camino" aria-labelledby="caminoT"></section>
       <section class="w orar-blq" id="orarHome" aria-label="Orar"></section>
-      <section class="w palabra" aria-labelledby="palT">
+      <section class="w palabra" id="palabra" aria-labelledby="palT">
         <h2 class="k" id="palT">Palabra del día</h2>
         <blockquote class="frase hidden" id="frase"><p id="fraseT"></p><cite id="fraseR"></cite></blockquote>
         <button class="btn go-leer" id="leerBtn">Leer las lecturas</button>
         <button class="btn go-escuchar" id="escucharHoy" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Escuchar las lecturas</button>
       </section>
+      <!-- Si aún no están las lecturas de hoy (T37): se dice por qué y se puede seguir rezando -->
+      <section class="w faltan hidden" id="empty" aria-labelledby="faltanK">
+        <h2 class="k" id="faltanK">Lecturas de hoy</h2>
+        <div role="status"><p class="faltan-t" id="faltanT"></p><p id="faltanS"></p></div>
+        <button class="btn go-leer" id="faltanOtra">Volver a intentarlo</button>
+        <button class="btn faltan-dia" id="faltanDia">Leer las de otro día</button>
+      </section>
       <div class="read fam hidden" id="familia"></div>
-      <section class="w" aria-labelledby="lecT">
+      <section class="w" id="lecturas" aria-labelledby="lecT">
         <h2 class="k" id="lecT">Lecturas</h2>
         <div class="masses" id="masses" role="group" aria-label="Misa"></div>
         <ul class="rindex" id="rindex"></ul>
       </section>
       <section class="w hidden" id="santoHome" aria-label="Santo del día"></section>
-      <section class="w semana" aria-labelledby="diasT">
+      <section class="w semana" id="semana" aria-labelledby="diasT">
         <div class="w-h"><h2 class="k" id="diasT">Días</h2><button class="link" id="verMes">Ver el mes ›</button></div>
         <div class="strip">
           <button class="today-btn hidden" id="todayBtn">Hoy</button>
@@ -78,7 +76,7 @@
     <div id="lector" class="hidden">
       <h1 class="sr" id="lectorT" tabindex="-1">Lecturas</h1>
       <div class="ltop"><button class="back" id="backBtn">‹ Hoy</button>
-        <div class="fsz" role="group" aria-label="Tamaño de letra"><button id="fsDown" aria-label="Letra más pequeña">A−</button><button id="fsUp" aria-label="Letra más grande">A+</button></div></div>
+        <div class="fsz" role="group" aria-label="Tamaño de letra"><button id="fsDown" aria-label="A−, letra más pequeña">A−</button><button id="fsUp" aria-label="A+, letra más grande">A+</button></div></div>
       <div id="viewReader">
         <div class="rtool"><nav class="rprog" id="rprog" aria-label="Partes de la lectura"></nav></div>
         <div class="rtrack" id="rtrack"></div>
@@ -90,15 +88,16 @@
     <section id="capilla" class="capilla hidden" aria-labelledby="capT"><div id="capIn"></div></section>
   </main>
 
-  <footer><p class="credit"><b>La Palabra de hoy</b><br>Hecha por <span class="firma">jtrifón</span> para <b class="psvp">PSVP</b><br>Lecturas de la Archidiócesis de Madrid</p></footer>
+  <footer><p class="credit"><b>La Palabra de hoy</b><br>Hecha por <span class="firma autor">jtrifón</span> para mis grupos de<br><span class="firma">Emaús</span>, <span class="firma">Effetá</span> y <span class="firma junta">PAC</span> Valdemoro<br>Lecturas de la Archidiócesis de Madrid</p></footer>
 </div>
 
 <div class="bar hidden" id="bar">
   <div class="mini hidden" id="player" aria-label="Lectura en voz alta">
       <button class="pbtn main" id="pPlay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><span>Escuchar todo</span></button>
-      <button class="pbtn hidden" id="pStop" aria-label="Parar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg></button>
-      <button class="pbtn rate" id="pRate" aria-label="Velocidad">1×</button>
-      <span class="pnow" id="pNow"></span>
+      <button class="pbtn hidden" id="pStop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg><span>Parar</span></button>
+      <button class="pbtn rate" id="pLento">Más despacio</button>
+      <button class="pbtn rate" id="pRapido">Más deprisa</button>
+      <span class="pnow" id="pNow"></span><span class="sr" id="pVel" role="status"></span>
     </div>
   <nav class="tabbar" aria-label="Navegación principal">
     <button id="navToday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><rect x="7.5" y="13.5" width="4" height="4" rx="1" fill="currentColor" stroke="none"/></svg><span>Hoy</span></button>
@@ -109,7 +108,7 @@
 </div>
 <dialog class="sheet" id="share" aria-labelledby="shareT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="shareT">Compartir las lecturas</h2><button class="x" id="shareX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="shareT" tabindex="-1" autofocus>Compartir las lecturas</h2><button class="x" id="shareX" aria-label="Cerrar">×</button></div>
   <p class="sh-sub" id="shareSub"></p>
   <a class="opt wa" id="optWa" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span><span><b>Enviar el texto por WhatsApp</b><small>Abre WhatsApp con las lecturas ya escritas</small></span></a>
   <button class="opt" id="savePdf"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span><span><b>Tarjetas en PDF</b><small>Todas las tarjetas en un solo archivo</small></span></button>
@@ -124,63 +123,129 @@
 </div></dialog>
 <dialog class="sheet" id="guardadas" aria-labelledby="guardT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="guardT">Guardadas</h2><button class="x" id="guardX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="guardT" tabindex="-1" autofocus>Guardadas</h2><button class="x" id="guardX" aria-label="Cerrar">×</button></div>
   <p class="note" id="guardVacio">Aún no has guardado nada. Toca el marcador en «Palabra del día», en una lectura o al terminar de orar, y lo tendrás aquí para volver a ello.</p>
   <ul class="gd-lista" id="guardList"></ul>
   <p class="note">Solo se guardan en este móvil. Entran en la copia de seguridad.</p>
 </div></dialog>
 <dialog class="sheet" id="privacidad" aria-labelledby="privT"><div class="sh-in priv">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="privT">Privacidad en La capilla</h2><button class="x" id="privX" aria-label="Cerrar">×</button></div>
-  <p class="sh-sub">Borrador pendiente de revisión.</p>
+  <div class="sh-head"><h2 id="privT" tabindex="-1" autofocus>Privacidad en La capilla</h2><button class="x" id="privX" aria-label="Cerrar">×</button></div>
   <h3>Quién es el responsable</h3><p>Juan, como particular, que administra La Palabra de hoy para su familia.</p>
   <h3>Qué datos se tratan</h3><p>Al unirte, tu nombre y tu correo, y un identificador interno de tu cuenta de Google que no se muestra a nadie. Google nos los da cuando eliges «Continuar con Google»; no recibimos tu contraseña.</p><p>Lo que compartes: peticiones, novedades, acciones de gracias, reacciones, velas, intenciones en oraciones en común, propuestas de Rosarios y novenas, tus grupos y los avisos de «te tengo presente» (de estos solo se guarda quién avisa a quién y cuándo; el motivo nunca sale de tu móvil).</p><p>Para que funcione: una cookie de sesión y, si aceptas avisos, la dirección técnica de tu móvil para enviártelos. No hay publicidad ni seguimiento.</p><p>Pueden mostrar tus creencias religiosas, que son datos especialmente protegidos.</p>
   <h3>Para qué</h3><p>Solo para que La capilla funcione: admitir a los miembros, mostrar lo que compartes a quien eliges, contar velas y oraciones y enviarte los avisos que aceptes. No se venden ni se ceden.</p>
   <h3>Por qué se pueden tratar</h3><p>Por tu consentimiento expreso (artículos 6.1.a y 9.2.a del RGPD), que das al marcar la casilla. Puedes retirarlo cuando quieras dándote de baja.</p>
-  <h3>Quién lo ve</h3><p>Las personas que eliges cada vez: toda la familia, un grupo tuyo o personas concretas. Si eliges «sin mi nombre», los demás no ven que es tuyo; la app sí lo registra para que puedas gestionarlo y borrarlo. Los nombres de quienes encienden una vela por tu petición solo los ves tú.</p>
-  <h3>Proveedores</h3><p>Cloudflare aloja la app y su base de datos, guardada en la Unión Europea. Google te identifica al entrar. Los servicios de avisos de tu móvil (Apple, Google o Mozilla) transportan los avisos cifrados, sin poder leerlos. GoatCounter cuenta de forma anónima qué partes de la app se usan (por ejemplo, que se ha encendido una vela), sin cookies y sin enviar nunca nombres, textos ni quién lo hace.</p>
-  <h3>Cuánto tiempo</h3><p>Mientras seas miembro. Si te das de baja, o te dan de baja, se borra todo lo tuyo al momento. Si tu solicitud no se admite, se borra en el momento. Las sesiones caducan a los 180 días. La dirección de avisos de tu móvil se borra al desactivarlos en «Más» → «Avisos» o cuando el servicio de avisos dice que ya no existe; los avisos que llegan de noche esperan a las 8:00 y se borran al enviarse. Las copias de seguridad automáticas del proveedor pueden conservar lo borrado hasta 30 días.</p>
+  <h3>Quién lo ve</h3><p>Las personas que eliges cada vez: toda la familia, un grupo tuyo o personas concretas. Si eliges «sin mi nombre», los demás no ven que es tuyo; la app sí lo registra para que puedas gestionarlo y borrarlo. Los nombres de quienes encienden una vela por tu petición solo los ves tú.</p><p>Los avisos al móvil pueden decir el nombre de quien reza por ti, nunca lo que alguien ha escrito. Se leen en la pantalla bloqueada si tu móvil lo permite.</p><p>En un Rosario en común, quienes pueden verlo ven también el nombre de quienes se unen. En un Rosario a una hora ven además quién está rezando en ese momento; al cerrarse solo queda cuántos habéis sido. Si añades una intención a un Rosario o a una novena, la ven todos los que pueden ver ese Rosario o esa novena; en las novenas del calendario, toda la familia. Puedes ponerla sin tu nombre, aunque, si sois pocos, alguien podría imaginar que es tuya.</p>
+  <h3>Proveedores</h3><p>Cloudflare aloja la app y su base de datos, guardada en la Unión Europea. Google te identifica al entrar. Los servicios de avisos de tu móvil (Apple, Google, Mozilla o Microsoft) transportan los avisos cifrados, sin poder leerlos. GoatCounter cuenta de forma anónima qué partes de la app se usan (por ejemplo, que se ha encendido una vela), sin cookies y sin enviar nunca nombres, textos ni quién lo hace.</p>
+  <h3>Cuánto tiempo</h3><p>Mientras seas miembro. Si una petición lleva semanas abierta y no dices si seguimos rezando, pasa a reposo: solo la ves tú, hasta que la retires o vuelvas a compartirla. Si te das de baja, o te dan de baja, se borra todo lo tuyo al momento. Solo queda un aviso para Juan con tu nombre y la fecha de la baja, que se borra cuando lo ve o, como mucho, a los 30 días. Si tu solicitud no se admite, se borra en el momento. Las sesiones caducan a los 180 días. La dirección de avisos de tu móvil se borra al desactivarlos en «Más» → «Avisos» o cuando el servicio de avisos dice que ya no existe; los avisos que llegan de noche esperan a las 8:00 y se borran al enviarse. Cada noche se guarda además una copia cifrada, en la Unión Europea. Lo que borras puede seguir en las copias de seguridad hasta 30 días.</p>
   <h3>Cómo se protegen</h3><p>Conexión cifrada, texto de peticiones y acciones de gracias cifrado en el servidor, cifrado del proveedor, sesiones guardadas solo como huella y miembros admitidos uno a uno.</p>
   <h3>Tus derechos</h3><p>Puedes pedir acceso, corrección, borrado, limitación, oposición o portabilidad, y retirar tu consentimiento, hablando con Juan. Lo más rápido para borrarlo todo es «Más» → «Darme de baja y borrar lo mío». Puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
-  <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app no envía datos a ningún sitio y la puede usar cualquiera.</p>
+  <h3>«A solas con Él»</h3><p>«A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.</p>
+  <h3>Tu calendario</h3><p>Si pones un santo en el calendario del móvil, pasan el nombre y el día, y solo cuando tocas el botón. Van a Google, o a tu iPhone y a iCloud si lo usas. Si te lo envías por correo, pasan también por tu correo. Allí se rigen por sus normas, y siguen hasta que los borres tú, aunque te des de baja en La capilla.</p>
+  <h3>Menores</h3><p>Para unirse hay que ser mayor de edad (18 años o más). La parte personal de la app la puede usar cualquiera. Lo que escribes en ella se queda en tu móvil, salvo que lo compartas, lo pongas en tu calendario o lo busques en internet. Solo se cuenta, de forma anónima, qué partes se usan.</p>
 </div></dialog>
-<dialog class="sheet" id="more" aria-labelledby="moreT"><div class="sh-in">
-  <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="moreT">Calendario y más</h2><button class="x" id="moreX" aria-label="Cerrar">×</button></div>
+<dialog class="sheet pantalla-mas" id="more" aria-labelledby="moreT"><div class="sh-in">
+  <div class="sh-head cal-cab"><h2 id="moreT" tabindex="-1">Calendario</h2><div class="cal-acc"><button class="perfil-btn" id="perfilBtn" aria-label="Mi perfil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="perfilNombre">Mi perfil</span></button><button class="ajustes-btn" id="ajustesBtn" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
   <section class="cal" aria-label="Calendario">
     <div class="cal-head"><button id="calPrev" aria-label="Mes anterior">‹</button><b id="calTitle"></b><button id="calNext" aria-label="Mes siguiente">›</button></div>
     <div class="cal-grid" id="calGrid"></div>
+    <p class="cal-colores-t hidden" id="calColoresT">El color de cada día en la misa</p>
+    <ul class="cal-colores hidden" id="calColores" aria-labelledby="calColoresT"></ul>
     <div class="cal-quick"><button class="btn" id="goToday">Hoy</button><button class="btn primary" id="goSunday">Próximo domingo</button></div>
     <p class="note hidden" id="sundayNote"></p>
     <div class="cal-dia hidden" id="calDia" aria-live="polite"></div>
     <div class="cal-eventos" id="calEventos"></div>
     <div class="ev-accesos" id="evAccesos"><button class="fila-guard" id="evVer"><span><b>Mis eventos</b><small id="evVerN"></small></span><span aria-hidden="true">›</span></button><button class="btn" id="evAnadir"><span aria-hidden="true">+</span> Añadir un evento</button><button class="btn" id="evRecibidos">Añadir los eventos recibidos</button></div>
   </section>
-  <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
-  <div class="noche" role="group" aria-labelledby="llamaT"><span id="llamaT">Llama de La capilla</span><div class="seg"><button data-llama="mueve" aria-pressed="true">Se mueve</button><button data-llama="quieta" aria-pressed="false">Quieta</button></div></div>
-  <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
+  <button class="fila-guard" id="verSantos"><span><b>Buscar un santo</b><small>Busca un nombre y guarda la fecha</small></span><span aria-hidden="true">›</span></button>
   <button class="fila-guard" id="verGuardadas"><span><b>Guardadas</b><small></small></span><span aria-hidden="true">›</span></button>
+  <button class="fila-guard" id="verBiblia"><span><b>La Biblia</b><small>El texto oficial, libro a libro</small></span><span aria-hidden="true">›</span></button>
+</div></dialog>
+<dialog class="sheet pantalla-mas" id="biblia" aria-labelledby="bibliaT"><div class="sh-in">
+  <div class="sh-head aj-head"><button class="aj-volver" id="bibliaX" aria-label="Volver al calendario">‹</button><h2 id="bibliaT" tabindex="-1">La Biblia</h2></div>
+  <p class="note">El texto oficial de la Conferencia Episcopal, en su página web. Hace falta internet.</p>
+  <div id="bibliaListas"></div>
+</div></dialog>
+<dialog class="sheet pantalla-mas" id="ajustes" aria-labelledby="ajustesT"><div class="sh-in">
+  <div class="sh-head aj-head"><button class="aj-volver" id="ajustesX" aria-label="Volver al calendario">‹</button><h2 id="ajustesT" tabindex="-1">Ajustes</h2></div>
+  <h3 class="aj-sec">Lectura</h3>
+  <div class="aj-caja">
+  <div class="noche" role="group" aria-labelledby="formaT"><span id="formaT">Forma de leer</span><div class="seg" role="tablist"><button role="tab" id="tabCards" aria-selected="true">Por lecturas</button><button role="tab" id="tabRead" aria-selected="false">Todo seguido</button></div></div>
+  </div>
+  <h3 class="aj-sec" id="ajSolo">Oración</h3>
+  <div class="aj-caja"><div class="noche" role="group" aria-labelledby="soloT"><span id="soloT">Al orar</span><div class="seg"><button data-solo="no" aria-pressed="true">Con meditación</button><button data-solo="si" aria-pressed="false">Sin meditación</button></div></div><p class="note solo-nota"></p></div>
+  <h3 class="aj-sec">Aspecto</h3>
+  <div class="aj-caja">
+  <div class="noche" role="group" aria-labelledby="nocheT"><span id="nocheT">Modo noche</span><div class="seg"><button data-noche="auto" aria-pressed="true">Automático</button><button data-noche="no" aria-pressed="false">No</button><button data-noche="si" aria-pressed="false">Sí</button></div></div>
+  <div class="noche" role="group" aria-labelledby="llamaT"><span id="llamaT">Llama de La capilla</span><div class="seg"><button data-llama="mueve" aria-pressed="true">Se mueve</button><button data-llama="quieta" aria-pressed="false">Quieta</button></div></div>
+  </div>
+  <details class="months" id="months">
+    <summary id="monthsSum">Lecturas cargadas</summary>
+    <ul id="monthList"></ul>
+    <label class="btn">Cargar el PDF de un mes<input type="file" accept="application/pdf,.pdf" class="pick"></label>
+    <p class="note">Las lecturas llegan solas. Si algún mes falta, puedes descargar su PDF en <a href="https://oracionyliturgia.archimadrid.org/" target="_blank" rel="noopener">oracionyliturgia.archimadrid.org</a> y cargarlo aquí.</p>
+    <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
+  </details>
+  <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>
+</div></dialog>
+<dialog class="sheet pantalla-mas" id="perfil" aria-labelledby="perfilT"><div class="sh-in">
+  <div class="sh-head aj-head"><button class="aj-volver" id="perfilX" aria-label="Volver al calendario">‹</button><h2 id="perfilT" tabindex="-1">Mi perfil</h2></div>
+  <div class="perfil-quien" id="perfilQuien" hidden><span class="perfil-ini" id="perfilIni" aria-hidden="true"></span><div><b id="perfilQuienN"></b><small>En La capilla</small><span class="perfil-etq" id="perfilEtq" hidden>Administrador</span></div></div>
+  <section class="perfil-invita" id="perfilInvita" aria-labelledby="perfilInvitaT" hidden>
+    <h3 id="perfilInvitaT">La capilla</h3>
+    <p id="perfilInvitaTxt"></p>
+    <button class="btn primary" id="perfilUnirme"></button>
+    <p class="note" id="perfilInvitaNota"></p>
+  </section>
+  <section class="cap-mas" id="capMasAdmin" aria-labelledby="capAdminT" hidden>
+    <h3 id="capAdminT" class="aj-sec">Administrar La capilla</h3>
+    <div class="aj-caja">
+    <button class="fila-guard" id="abrirAdmin"><span><b>Solicitudes y miembros</b><small id="adminResumen">Dar paso, cambiar nombres y bajas</small></span><span class="num-nov" id="adminNum" hidden></span><span aria-hidden="true">›</span></button>
+    <button class="fila-guard" id="perfilPanel"><span><b>Panel de la familia</b><small>Cómo va La capilla, en totales y sin nombres</small></span><span aria-hidden="true">›</span></button>
+    <ul class="publicado" aria-label="La app y la copia de seguridad"><li id="appVersion"></li><li id="appCopia"></li></ul>
+    <ul class="publicado" id="publicado" aria-label="Lecturas y meditaciones publicadas"></ul>
+    </div>
+  </section>
+  <section class="cap-mas" id="capMas" aria-labelledby="capMasT" hidden>
+    <h3 id="capMasT" class="aj-sec">La capilla</h3>
+    <div class="aj-caja">
+    <button class="fila-guard" id="abrirAvisos"><span><b>Avisos</b><small id="avisosResumen">Qué te avisa La capilla en este móvil</small></span><span aria-hidden="true">›</span></button>
+    <button class="fila-guard" id="misGrupos"><span><b>Mis grupos</b><small>Para elegir rápido a quién va lo que compartes</small></span><span aria-hidden="true">›</span></button>
+    </div>
+  </section>
   <section class="copia" aria-labelledby="copiaT">
-    <h3 id="copiaT">Lo tuyo, a salvo</h3>
+    <h3 id="copiaT" class="aj-sec">Lo tuyo, a salvo</h3>
     <p class="note" id="copiaNota"></p>
     <div class="copia-btns"><button class="btn" id="copiaGuardar">Guardar copia</button><label class="btn">Recuperar copia<input type="file" accept="application/json,.json" id="copiaFile"></label></div>
     <p class="note" id="copiaEstado" aria-live="polite"></p>
   </section>
-  <section class="cap-mas" id="capMas" aria-labelledby="capMasT" hidden>
-    <h3 id="capMasT">La capilla</h3>
-    <button class="fila-guard" id="abrirAdmin" hidden><span><b>Administrar La capilla</b><small id="adminResumen">Solicitudes y miembros</small></span><span class="num-nov" id="adminNum" hidden></span><span aria-hidden="true">›</span></button>
-    <button class="fila-guard" id="abrirAvisos" hidden><span><b>Avisos</b><small id="avisosResumen">Qué te avisa La capilla en este móvil</small></span><span aria-hidden="true">›</span></button>
-    <button class="fila-guard" id="misGrupos" hidden><span><b>Mis grupos</b><small>Para elegir rápido a quién va lo que compartes</small></span><span aria-hidden="true">›</span></button>
+  <div class="cap-mas" id="capSalir" hidden>
     <button class="btn link mas-discreto" id="salirTodos" hidden>Cerrar La capilla en todos mis móviles</button>
     <button class="btn link mas-discreto mas-baja" id="darmeDeBaja" hidden>Darme de baja y borrar lo mío</button>
+  </div>
+  <section class="cap-mas" aria-labelledby="sobreAppT">
+    <h3 id="sobreAppT" class="aj-sec">Sobre la app</h3>
+    <div class="aj-caja">
+    <button class="fila-guard" id="verUsoIA"><span><b>Cómo usamos la inteligencia artificial</b><small>Qué textos ayuda a preparar y quién los lee</small></span><span aria-hidden="true">›</span></button>
+    </div>
   </section>
-  <p class="note uso-nota">Para mejorar la app, contamos de forma anónima qué partes se usan, sin cookies. Nunca se envía lo que escribes ni lo que guardas.</p>
-  <details class="months hidden" id="months">
-    <summary id="monthsSum">Lecturas cargadas</summary>
-    <ul id="monthList"></ul>
-    <label class="btn">Cargar otro PDF mensual<input type="file" accept="application/pdf,.pdf" class="pick"></label>
-    <p class="note" id="storeNote">Las lecturas se guardan en este móvil y se leen sin conexión.</p>
-  </details>
+  <p class="note perfil-version" id="perfilVersion"></p>
+</div></dialog>
+<!-- Cómo usamos la inteligencia artificial (T84, A131). Se abre desde «Mi perfil» y desde la línea del final de la meditación. -->
+<dialog class="sheet pantalla" id="usoIA" aria-labelledby="usoIAT"><div class="sh-in priv uso-ia">
+  <div class="pa-head"><button class="pa-atras" id="usoIAX" aria-label="Volver">‹</button><h2 id="usoIAT" tabindex="-1" autofocus>Cómo usamos la inteligencia artificial</h2></div>
+  <p>Las meditaciones y otras frases de «Orar», las vidas de los santos, algunas frases de las novenas y del Rosario, y los dibujos de los misterios se han hecho con ayuda de inteligencia artificial.</p>
+  <p>Las lecturas de la misa, no: son las que publica la Archidiócesis de Madrid.</p>
+  <h3>Quién lo lee antes</h3><p>Juan, que hace esta app para su familia y sus grupos de fe, lee las meditaciones y las vidas de los santos antes de publicarlas. También ha leído las frases de «Orar» que acompañan lo que llevas en el corazón, otras que se rezan allí y las peticiones que la app propone en el Rosario, y ha aprobado sus dibujos y las novenas.</p>
+  <h3>Tu oración no va a ninguna inteligencia artificial</h3><p>Ni lo que apuntas al orar ni lo que pides en La capilla.</p>
+  <h3>Aquí rezan personas</h3><p>No hablas con una máquina. En La capilla, quien pide y quien reza son personas.</p>
+  <p class="uso-ia-cita">Los textos hechos con inteligencia artificial son solo una ayuda. Una máquina no reza ni ha sufrido. Lo importante es el Evangelio, tu oración y las personas que tienes cerca.</p>
+  <h3>Si prefieres orar sin meditación</h3><p>Puedes rezar con el Evangelio entero, más silencio y oraciones de la Iglesia. Las preguntas del silencio se inspiran en la <i lang="la">lectio divina</i>, la forma de rezar con la Biblia que recuerda Benedicto XVI.</p>
+  <div class="aj-caja uso-solo"><div class="noche" role="group" aria-labelledby="soloT2"><span id="soloT2">Al orar</span><div class="seg"><button data-solo="no" aria-pressed="true">Con meditación</button><button data-solo="si" aria-pressed="false">Sin meditación</button></div></div><p class="note solo-nota"></p><p class="note" id="usoSoloCuando" hidden>Lo notarás la próxima vez que ores.</p></div>
+  <h3>Lo que dice el Papa</h3><p>León XIV ha escrito sobre la inteligencia artificial en la encíclica «Magnifica humanitas». Pide que siempre quede claro quién responde de lo que se hace con ella, y recuerda que la técnica puede ayudarnos a cuidar unos de otros. Así intentamos usarla.</p>
+  <p class="note">Es nuestra manera de entender la encíclica, no una aprobación de la Iglesia.</p>
+  <p><a class="uso-ia-enlace" href="https://www.vatican.va/content/leo-xiv/es/encyclicals/documents/20260515-magnifica-humanitas.html" target="_blank" rel="noopener">Leer la encíclica en la web del Vaticano <span aria-hidden="true">›</span></a></p>
+  <button class="btn" id="usoIAVolver">Volver</button>
 </div></dialog>
 <!-- La capilla: administración, ficha y «Dar paso». Solo se crean si La capilla está activa (js/capilla.js). -->
 <template id="capPlantillas">
@@ -201,8 +266,9 @@
 <!-- La capilla: panel del administrador. Solo totales de la familia, nunca por persona (js/capilla-panel.js). -->
 <dialog class="sheet pantalla" id="panel" aria-labelledby="panelT"><div class="sh-in">
   <div class="pa-head"><button class="pa-atras" id="panelX" aria-label="Volver">‹</button><h2 id="panelT" tabindex="-1" autofocus>Panel de la familia</h2></div>
-  <p class="adm-pista">Totales de La capilla. Nunca se ve qué ha hecho cada persona.</p>
-  <div class="panel-filtros">
+  <div class="panel-que"><p class="panel-resumen" id="panelResumen" aria-live="polite"></p>
+    <button class="btn" id="panelCambiar" aria-expanded="false" aria-controls="panelFiltros">Cambiar</button></div>
+  <div class="panel-filtros" id="panelFiltros" hidden>
     <div><label for="panelTipo">Periodo</label>
       <select id="panelTipo"><option value="semana">Semana</option><option value="mes">Mes</option><option value="trimestre">Trimestre</option><option value="año">Año</option><option value="medida">Unas fechas concretas</option></select></div>
     <div id="panelCualCaja"><label for="panelCual">Cuál</label><select id="panelCual"></select></div>
@@ -215,7 +281,6 @@
       <div><label for="panelCDesde">Comparar desde</label><input type="date" id="panelCDesde"></div>
       <div><label for="panelCHasta">Hasta</label><input type="date" id="panelCHasta"></div></div>
   </div>
-  <p class="panel-resumen" id="panelResumen" aria-live="polite"></p>
   <p class="adm-estado" id="panelEstado" role="status" hidden></p>
   <button class="btn" id="panelReintentar" hidden>Reintentar</button>
   <div id="panelDatos"></div>
@@ -224,7 +289,9 @@
     <button class="btn" id="panelCsv">Descargar en una hoja de cálculo</button>
     <a class="link" href="https://lapalabrs.goatcounter.com" target="_blank" rel="noopener">Ver el uso de la app en GoatCounter ›</a>
   </div>
+  <p class="adm-pista">Totales de La capilla. Nunca se ve qué ha hecho cada persona.</p>
   <p class="adm-pista" id="panelNota"></p>
+  <p class="adm-pista" id="panelCopia" hidden></p>
 </div></dialog>
 <!-- La capilla: ficha de una persona (nombre que ve la familia, datos y baja) -->
 <dialog class="sheet pantalla" id="ficha" aria-labelledby="fichaT"><div class="sh-in">
@@ -262,32 +329,51 @@
   <p id="capConfirmaTxt"></p>
   <div class="copia-btns"><button class="btn" id="capConfirmaNo" value="no">Cancelar</button><button class="btn primary" id="capConfirmaSi" value="si"></button></div>
 </form></dialog>
-<!-- «Mis eventos»: la lista para editar, borrar y compartir -->
+<!-- «Rezar juntos por esto»: ofrecer un Rosario o una novena por una petición (js/capilla-compartir.js) -->
+<dialog class="sheet cap-confirma" id="capJuntosPor" aria-labelledby="capJuntosT" aria-describedby="capJuntosQuien"><form method="dialog" class="sh-in cap-juntos-por">
+  <h2 id="capJuntosT" tabindex="-1" autofocus>Rezar juntos por esto</h2>
+  <blockquote class="cap-juntos-cita" id="capJuntosTxt"></blockquote>
+  <p id="capJuntosQuien">Lo verán las mismas personas que ya ven la petición.</p>
+  <button class="btn" id="capJuntosRos" value="ros">Un Rosario entre todos</button>
+  <button class="btn" id="capJuntosNov" value="nov">Una novena, nueve días</button>
+  <button class="btn link" value="">Ahora no</button>
+</form></dialog>
+<!-- «Mis intenciones»: la lista, para rezar a solas. Todo se pinta en js/intenciones-ui.js -->
 <dialog class="sheet" id="intenciones" aria-labelledby="inT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="inT">Mis intenciones</h2><button class="x" id="inX" aria-label="Cerrar">×</button></div>
-  <p class="sh-sub">Las personas y motivos que llevas a la oración y al Rosario. Cuando algo se cumpla, pásalo a «Dar gracias».</p>
-  <h3 class="in-h">Pido por</h3>
-  <ul class="in-lista" id="inPido"></ul>
-  <h3 class="in-h in-h-gracias" id="inGraciasH">Doy gracias por</h3>
-  <ul class="in-lista in-gracias" id="inGracias"></ul>
-  <p class="note" id="inGraciasNota">Se guarda un mes para recordar lo recibido. Después se borra solo.</p>
-  <form class="in-add" id="inForm">
-    <h3 class="in-h">Añadir una intención</h3>
-    <div class="in-fam" id="inFam" hidden>
-      <label>¿Es por alguien de la familia?<select id="inFamQuien"><option value="">No, o prefiero no decirlo</option></select></label>
-      <div id="inPresenteFila" hidden><label class="cap-casilla in-presente" for="inPresente"><input type="checkbox" id="inPresente" aria-describedby="inPresenteAyuda"><span>Decirle que le tengo presente</span></label>
-      <p class="cap-opc-sub in-presente-ayuda" id="inPresenteAyuda">Le llegará: «<span id="inYo">Tu nombre</span> te tiene presente en su oración». El motivo no sale de tu móvil.</p></div>
-    </div>
-    <label>Por quién o por qué<input id="inN" maxlength="40" autocomplete="off" placeholder="Mamá, el trabajo de Luis…"></label>
-    <label>Motivo (opcional)<input id="inM" maxlength="60" autocomplete="off" placeholder="Por ejemplo: la operación"></label>
-    <button class="btn primary" type="submit">Añadir</button>
-  </form>
+  <div class="sh-head"><h2 id="inT" tabindex="-1" autofocus>Mis intenciones</h2><button class="x" id="inX" aria-label="Cerrar">×</button></div>
+  <p class="sh-sub">Entre Dios y tú. Nadie más las ve.</p>
+  <div class="in-estado" id="inEstado" role="status"></div>
+  <div id="inEscribir"></div>
+  <div id="inPidoBloque">
+    <h3 class="in-h">Pido por</h3>
+    <ul class="in-lista" id="inPido"></ul>
+  </div>
+  <div id="inGraciasBloque">
+    <h3 class="in-h in-h-gracias">Doy gracias por</h3>
+    <ul class="in-lista in-gracias" id="inGracias"></ul>
+    <p class="note">Se guarda un mes para recordar lo recibido. Después se borra solo.</p>
+  </div>
+  <button class="btn primary in-ancho" id="inRezar" type="button">Rezar ahora</button>
   <p class="note">Solo en este móvil. Entran en la copia de seguridad.</p>
 </div></dialog>
+<!-- Encima de la lista: lo que se puede hacer con una intención. «Atrás» vuelve a la lista -->
+<dialog class="sheet" id="intencion" aria-labelledby="in1T"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="in1T" tabindex="-1" autofocus></h2><button class="x" id="in1X" aria-label="Volver a mis intenciones">×</button></div>
+  <div id="in1C"></div>
+</div></dialog>
+<!-- «Mis eventos»: la lista para editar, borrar y compartir -->
+<!-- «Rezar por Ana»: desde la tarjeta de un cumpleaños, un santo o una celebración (js/recuerdos.js) -->
+<dialog class="sheet" id="rezarPor" aria-labelledby="rezarPorT"><form method="dialog" class="sh-in rezar-por">
+  <h2 id="rezarPorT" tabindex="-1" autofocus></h2>
+  <p class="rp-txt" id="rezarPorTxt"></p>
+  <p class="rp-pal" id="rezarPorPal"><span id="rezarPorFrase"></span> <small id="rezarPorCita"></small></p>
+  <button class="btn primary rp-amen" id="rezarPorAmen">Amén</button>
+</form></dialog>
 <dialog class="sheet" id="eventos" aria-labelledby="evListaT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="evListaT">Mis eventos</h2><button class="x" id="evListaX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="evListaT" tabindex="-1" autofocus>Mis eventos</h2><button class="x" id="evListaX" aria-label="Cerrar">×</button></div>
   <p class="sh-sub" id="evListaSub">Toca uno para cambiarlo, borrarlo o compartirlo.</p>
   <div class="ev-vacio hidden" id="evVacio"><p class="note">Aún no tienes eventos. Añade cumpleaños, santos o aniversarios y saldrán en la portada y en el calendario.</p><button class="btn primary" id="evVacioAnadir">Añadir un evento</button></div>
   <ul class="ev-lista" id="evLista"></ul>
@@ -301,7 +387,7 @@
 <!-- Recibir eventos que comparte otra persona (por enlace o, en iPhone, copiados) -->
 <dialog class="sheet" id="recibir" aria-labelledby="recT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="recT">Te comparten fechas</h2><button class="x" id="recX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="recT" tabindex="-1" autofocus>Te comparten fechas</h2><button class="x" id="recX" aria-label="Cerrar">×</button></div>
   <p class="sh-sub">Para La Palabra de hoy. Elige las que quieras añadir a tu calendario.</p>
   <ul class="ev-lista" id="recLista"></ul>
   <div class="rec-app" id="recApp"><button class="btn primary" id="recAnadir">Añadir</button></div>
@@ -312,15 +398,36 @@
     <button class="link" id="recAqui">Uso La Palabra en el navegador: añadirlas aquí</button>
     <details class="rec-instalar"><summary>¿Aún no tienes la app?</summary><p class="note">En iPhone, en Safari, pulsa Compartir y luego «Añadir a pantalla de inicio». En Android, en el menú de Chrome, «Instalar aplicación». Después vuelve a tocar el enlace del mensaje.</p></details>
   </div>
-  <p class="note">Se guardan solo en este móvil.</p>
+  <p class="note">Se guardan en este móvil.</p>
+</div></dialog>
+<!-- «Buscar un santo»: buscar un nombre. Con varios santos, el elegido se ve en la segunda hoja, y «atrás» vuelve a la lista -->
+<dialog class="sheet" id="santos" aria-labelledby="santosT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="santosT" tabindex="-1">Buscar un santo</h2><button class="x" id="santosX" aria-label="Cerrar">×</button></div>
+  <label class="campo" id="santosCampo"><span>¿Qué nombre buscas?</span><input id="santosQ" type="search" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"></label>
+  <p class="sr" id="santosDice" role="status"></p>
+  <div class="santos-caja" id="santosRes"></div>
+</div></dialog>
+<dialog class="sheet" id="santoFicha" aria-labelledby="santoFichaT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="santoFichaT" tabindex="-1" autofocus></h2><button class="x" id="santoFichaX" aria-label="Cerrar">×</button></div>
+  <div class="santos-caja" id="santoFichaRes"></div>
+</div></dialog>
+<!-- Llevar una fecha al calendario del móvil: Google Calendar o el del iPhone -->
+<dialog class="sheet" id="calendario" aria-labelledby="calT"><div class="sh-in">
+  <div class="sh-grab"></div>
+  <div class="sh-head"><h2 id="calT" tabindex="-1" autofocus>¿En qué calendario?</h2><button class="x" id="calX" aria-label="Cerrar">×</button></div>
+  <div class="santos-caja" id="calRes"></div>
 </div></dialog>
 <!-- «Añadir un evento» / editarlo: se guarda solo en este móvil -->
 <dialog class="sheet" id="evento" aria-labelledby="evT"><div class="sh-in">
   <div class="sh-grab"></div>
-  <div class="sh-head"><h2 id="evT">Añadir un evento</h2><button class="x" id="evX" aria-label="Cerrar">×</button></div>
+  <div class="sh-head"><h2 id="evT" tabindex="-1" autofocus>Añadir un evento</h2><button class="x" id="evX" aria-label="Cerrar">×</button></div>
   <form id="evForm" novalidate>
+    <p class="note ev-sigue hidden" id="evSigue">Aquí sigue lo que estabas escribiendo. <button type="button" class="btn link">Borrarlo</button></p>
     <div class="ev-tipos" role="group" aria-label="¿Qué es?" id="evTipos"></div>
-    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <label class="campo"><span id="evNomL">¿De quién?</span><input id="evNombre" maxlength="40" autocomplete="off" enterkeyhint="done" aria-describedby="evNombreE"></label>
+    <p class="ev-error" id="evNombreE" role="alert"></p>
     <label class="campo hidden" id="evSantoC"><span>¿Qué santo?</span><input id="evSanto" maxlength="60" autocomplete="off" placeholder="Por ejemplo, San Francisco Javier"></label>
     <div class="campo hidden" id="evEllaC" role="group" aria-labelledby="evEllaT"><span id="evEllaT">En la oración decimos</span>
       <div class="seg"><button type="button" data-ella="0" aria-pressed="true">Él</button><button type="button" data-ella="1" aria-pressed="false">Ella</button></div></div>
@@ -331,55 +438,69 @@
     <p class="ev-error" id="evError" role="alert"></p>
     <div class="ev-prev"><small>Así se verá ese día</small><div class="read" id="evPrev" inert></div></div>
     <button class="btn primary" id="evGuardar" type="submit">Guardar</button>
-    <p class="note">Se guarda solo en este móvil. Después podrás compartirlo.</p>
+    <p class="note">Se guarda en este móvil. Después podrás compartirlo.</p>
     <div class="ev-acciones hidden" id="evAcciones"><button type="button" class="btn" id="evCompartir">Compartir</button><button type="button" class="btn" id="evBorrar">Borrar</button></div>
   </form>
 </div></dialog>
 <!-- Modo oración: a pantalla completa, oscuro y cálido, un paso cada vez -->
 <div class="ov" id="orar" hidden role="dialog" aria-modal="true" aria-label="Orar">
   <div class="ov-top"><button class="ov-x" id="ovX" aria-label="Salir de la oración">×</button><span class="ov-dots" id="ovDots" aria-hidden="true"></span>
-    <span class="ov-fs"><button id="ovFsDown" aria-label="Letra más pequeña">A−</button><button id="ovFsUp" aria-label="Letra más grande">A+</button></span>
+    <span class="ov-fs"><button id="ovFsDown" aria-label="A−, letra más pequeña">A−</button><button id="ovFsUp" aria-label="A+, letra más grande">A+</button></span>
     <span class="ov-vela" aria-hidden="true"><span class="ll"></span><span class="cera" id="ovCera"></span></span></div>
   <p class="ov-paso" id="ovPaso"></p>
   <button class="ov-fin" id="ovFin" hidden>Tu tiempo ha terminado. Puedes quedarte lo que quieras.</button>
   <div class="ov-c" id="ovC"></div>
+  <div class="rs-zona" id="rsZona" hidden></div>
   <div class="ov-nav"><button class="ov-atras" id="ovAtras" aria-label="Paso anterior">‹</button><button class="ov-alt" id="ovAlt" hidden></button><button class="ov-sig" id="ovSig">Seguir</button></div>
   <p class="sr" id="ovLive" aria-live="polite"></p>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- El código está repartido por temas. El orden importa: cada fichero puede usar lo definido en los anteriores. -->
-<script defer src="js/lector-pdf.js?v=77"></script>
-<script defer src="js/base.js?v=77"></script>
-<script defer src="js/uso.js?v=77"></script>
-<script defer src="js/datos.js?v=77"></script>
-<script defer src="js/pantalla.js?v=77"></script>
-<script defer src="js/camino.js?v=77"></script>
-<script defer src="js/voz.js?v=77"></script>
-<script defer src="js/meses.js?v=77"></script>
-<script defer src="js/ilustraciones.js?v=77"></script>
-<script defer src="js/tarjetas-imagen.js?v=77"></script>
-<script defer src="js/compartir.js?v=77"></script>
-<script defer src="js/santoral.js?v=77"></script>
-<script defer src="js/recuerdos.js?v=77"></script>
-<script defer src="js/eventos.js?v=77"></script>
-<script defer src="js/tarjetas-lectura.js?v=77"></script>
-<script defer src="js/orar.js?v=77"></script>
-<script defer src="js/intenciones.js?v=77"></script>
-<script defer src="js/intenciones-ui.js?v=77"></script>
-<script defer src="js/rosario.js?v=77"></script>
-<script defer src="js/copia.js?v=77"></script>
-<script defer src="js/hoja-compartir.js?v=77"></script>
-<script defer src="js/mas.js?v=77"></script>
-<script defer src="js/eventos-ui.js?v=77"></script>
-<script defer src="js/guardadas.js?v=77"></script>
-<script defer src="js/capilla.js?v=77"></script>
-<script defer src="js/capilla-peticiones.js?v=77"></script>
-<script defer src="js/capilla-novedades.js?v=77"></script>
-<script defer src="js/capilla-compartir.js?v=77"></script>
-<script defer src="js/capilla-panel.js?v=77"></script>
-<script defer src="js/capilla-avisos.js?v=77"></script>
-<script defer src="js/capilla-entrada.js?v=77"></script>
-<script defer src="js/app.js?v=77"></script>
+<script defer src="js/lector-pdf.js?v=169"></script>
+<script defer src="js/base.js?v=169"></script>
+<script defer src="js/uso.js?v=169"></script>
+<script defer src="js/datos.js?v=169"></script>
+<script defer src="js/pantalla.js?v=169"></script>
+<script defer src="js/camino.js?v=169"></script>
+<script defer src="js/fiestas.js?v=169"></script>
+<script defer src="js/novenas-fechas.js?v=169"></script>
+<script defer src="js/voz.js?v=169"></script>
+<script defer src="js/meses.js?v=169"></script>
+<script defer src="js/ilustraciones.js?v=169"></script>
+<script defer src="js/tarjetas-imagen.js?v=169"></script>
+<script defer src="js/compartir.js?v=169"></script>
+<script defer src="js/santoral.js?v=169"></script>
+<script defer src="js/recuerdos.js?v=169"></script>
+<script defer src="js/eventos.js?v=169"></script>
+<script defer src="js/biblia.js?v=169"></script>
+<script defer src="js/tarjetas-lectura.js?v=169"></script>
+<script defer src="js/orar.js?v=169"></script>
+<script defer src="js/intenciones.js?v=169"></script>
+<script defer src="js/intenciones-ui.js?v=169"></script>
+<script defer src="js/intenciones-papa.js?v=169"></script>
+<script defer src="js/rosario.js?v=169"></script>
+<script defer src="js/novenas.js?v=169"></script>
+<script defer src="js/copia.js?v=169"></script>
+<script defer src="js/hoja-compartir.js?v=169"></script>
+<script defer src="js/mas.js?v=169"></script>
+<script defer src="js/eventos-ui.js?v=169"></script>
+<script defer src="js/santos.js?v=169"></script>
+<script defer src="js/santos-ui.js?v=169"></script>
+<script defer src="js/calendario.js?v=169"></script>
+<script defer src="js/guardadas.js?v=169"></script>
+<script defer src="js/capilla.js?v=169"></script>
+<script defer src="js/capilla-peticiones.js?v=169"></script>
+<script defer src="js/capilla-novedades.js?v=169"></script>
+<script defer src="js/capilla-reposo.js?v=169"></script>
+<script defer src="js/capilla-compartir.js?v=169"></script>
+<script defer src="js/capilla-panel.js?v=169"></script>
+<script defer src="js/capilla-avisos.js?v=169"></script>
+<script defer src="js/capilla-entrada.js?v=169"></script>
+<script defer src="js/capilla-rosario.js?v=169"></script>
+<script defer src="js/capilla-hora.js?v=169"></script>
+<script defer src="js/capilla-novenas.js?v=169"></script>
+<script defer src="js/a-solas.js?v=169"></script>
+<script defer src="js/app.js?v=169"></script>
 </body>
 </html>

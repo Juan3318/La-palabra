@@ -1,0 +1,2250 @@
+[
+{
+"id": "mary_mother_of_god",
+"nombre": "María, Madre de Dios",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "01-01",
+"fijo": true
+},
+{
+"id": "basil_the_great_and_gregory_nazianzen_bishops",
+"nombre": "San Basilio Magno y San Gregorio Nacianceno, obispos y doctores de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "01-02",
+"fijo": true
+},
+{
+"id": "christmas_time_january_3",
+"nombre": "3 de enero",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-03",
+"fijo": true
+},
+{
+"id": "most_holy_name_of_jesus",
+"nombre": "Santísimo Nombre de Jesús",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-03",
+"fijo": true
+},
+{
+"id": "christmas_time_january_4",
+"nombre": "4 de enero",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-04",
+"fijo": true
+},
+{
+"id": "epiphany_of_the_lord",
+"nombre": "Epifanía",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "01-06",
+"fijo": true
+},
+{
+"id": "tuesday_after_epiphany",
+"nombre": "Martes después de la Epifanía",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-07",
+"fijo": true
+},
+{
+"id": "raymond_of_penyafort_priest",
+"nombre": "San Raimundo de Peñafort, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-07",
+"fijo": true
+},
+{
+"id": "wednesday_after_epiphany",
+"nombre": "Miércoles después de la Epifanía",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-08",
+"fijo": false
+},
+{
+"id": "thursday_after_epiphany",
+"nombre": "Jueves después de la Epifanía",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-09",
+"fijo": false
+},
+{
+"id": "eulogius_of_cordoba_bishop",
+"nombre": "San Eulogio de Córdoba, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-09",
+"fijo": true
+},
+{
+"id": "friday_after_epiphany",
+"nombre": "Viernes después de la Epifanía",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-10",
+"fijo": false
+},
+{
+"id": "saturday_after_epiphany",
+"nombre": "Sábado después de la Epifanía",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-11",
+"fijo": false
+},
+{
+"id": "baptism_of_the_lord",
+"nombre": "Bautismo del Señor",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "01-12",
+"fijo": false
+},
+{
+"id": "hilary_of_poitiers_bishop",
+"nombre": "San Hilario de Poitiers, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-13",
+"fijo": true
+},
+{
+"id": "anthony_of_egypt_abbot",
+"nombre": "San Antonio de Egipto, Abad",
+"rango": "memoria",
+"color": "blanco",
+"dia": "01-17",
+"fijo": true
+},
+{
+"id": "saturday_memorial_of_the_blessed_virgin_mary",
+"nombre": "Santa María en sábado",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-18",
+"fijo": false
+},
+{
+"id": "fabian_i_pope",
+"nombre": "San Fabiano, papa y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "01-20",
+"fijo": true
+},
+{
+"id": "sebastian_of_milan_martyr",
+"nombre": "San Sebastián, mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "01-20",
+"fijo": true
+},
+{
+"id": "fructuosus_of_tarragona_bishop_and_augurius_of_tarragona_and_eulogius_of_tarragona_deacons_martyrs",
+"nombre": "Santos Fructuoso, obispo, y Augurio y Eulogio, diáconos, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "01-20",
+"fijo": true
+},
+{
+"id": "agnes_of_rome_virgin",
+"nombre": "Santa Inés, virgen y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "01-21",
+"fijo": true
+},
+{
+"id": "vincent_of_saragossa_deacon",
+"nombre": "San Vicente de Zaragoza, diácono y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "01-22",
+"fijo": true
+},
+{
+"id": "ildephonsus_of_toledo_bishop",
+"nombre": "San Ildefonso, obispo de Toledo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-23",
+"fijo": true
+},
+{
+"id": "francis_de_sales_bishop",
+"nombre": "San Francisco de Sales, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "01-24",
+"fijo": true
+},
+{
+"id": "conversion_of_saint_paul_the_apostle",
+"nombre": "Conversión de San Pablo, apóstol",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "01-25",
+"fijo": true
+},
+{
+"id": "angela_merici_virgin",
+"nombre": "Santa Ángela Merici, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "01-27",
+"fijo": true
+},
+{
+"id": "thomas_aquinas_priest",
+"nombre": "Santo Tomás de Aquino, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "01-28",
+"fijo": true
+},
+{
+"id": "john_bosco_priest",
+"nombre": "San Juan Bosco, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "01-31",
+"fijo": true
+},
+{
+"id": "presentation_of_the_lord",
+"nombre": "Presentación de Jesús en el Templo",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "02-02",
+"fijo": true
+},
+{
+"id": "blaise_of_sebaste_bishop",
+"nombre": "San Blás, obispo y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "02-03",
+"fijo": true
+},
+{
+"id": "ansgar_of_hamburg_bishop",
+"nombre": "San Ascario, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-03",
+"fijo": true
+},
+{
+"id": "agatha_of_sicily_virgin",
+"nombre": "Santa Águeda, virgen y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "02-05",
+"fijo": true
+},
+{
+"id": "paul_miki_and_companions_martyrs",
+"nombre": "Santos Pablo Miki y compañeros, mártires",
+"rango": "memoria",
+"color": "rojo",
+"dia": "02-06",
+"fijo": true
+},
+{
+"id": "jerome_emiliani",
+"nombre": "San Jerónimo Emiliani",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-08",
+"fijo": true
+},
+{
+"id": "josephine_bakhita_virgin",
+"nombre": "Santa Josefina Bakhita, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-08",
+"fijo": true
+},
+{
+"id": "scholastica_of_nursia_virgin",
+"nombre": "Santa Escolástica, virgen",
+"rango": "memoria",
+"color": "blanco",
+"dia": "02-10",
+"fijo": true
+},
+{
+"id": "our_lady_of_lourdes",
+"nombre": "Nuestra Señora de Lourdes",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-11",
+"fijo": true
+},
+{
+"id": "cyril_constantine_the_philosopher_monk_and_methodius_michael_of_thessaloniki_bishop",
+"nombre": "Santos Cirilo, monje, y Metodio, obispo, patronos de Europa",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "02-14",
+"fijo": true
+},
+{
+"id": "seven_holy_founders_of_the_servite_order",
+"nombre": "Los Santos Siete Fundadores de la Orden de los Servitas",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-17",
+"fijo": true
+},
+{
+"id": "peter_damian_bishop",
+"nombre": "San Pedro Damián, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-21",
+"fijo": true
+},
+{
+"id": "chair_of_saint_peter_the_apostle",
+"nombre": "Cátedra de San Pedro, apóstol",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "02-22",
+"fijo": true
+},
+{
+"id": "gregory_of_narek_abbot",
+"nombre": "San Gregorio de Narek, Abad y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "02-27",
+"fijo": true
+},
+{
+"id": "casimir_of_poland",
+"nombre": "San Casimiro",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "03-04",
+"fijo": true
+},
+{
+"id": "ash_wednesday",
+"nombre": "Miércoles de Ceniza",
+"rango": "ferial",
+"color": "morado",
+"dia": "03-05",
+"fijo": false
+},
+{
+"id": "thursday_after_ash_wednesday",
+"nombre": "Jueves después de Miércoles de Ceniza",
+"rango": "ferial",
+"color": "morado",
+"dia": "03-06",
+"fijo": false
+},
+{
+"id": "friday_after_ash_wednesday",
+"nombre": "Viernes después de Miércoles de Ceniza",
+"rango": "ferial",
+"color": "morado",
+"dia": "03-07",
+"fijo": false
+},
+{
+"id": "perpetua_of_carthage_and_felicity_of_carthage_martyrs",
+"nombre": "Santas Perpetua y Felicidad, mártires",
+"rango": "memoria",
+"color": "",
+"dia": "03-07",
+"fijo": true
+},
+{
+"id": "saturday_after_ash_wednesday",
+"nombre": "Sábado después de Miércoles de Ceniza",
+"rango": "ferial",
+"color": "morado",
+"dia": "03-08",
+"fijo": false
+},
+{
+"id": "john_of_god_duarte_cidade_religious",
+"nombre": "San Juan de Dios, religioso",
+"rango": "memoria opcional",
+"color": "",
+"dia": "03-08",
+"fijo": true
+},
+{
+"id": "patrick_of_ireland_bishop",
+"nombre": "San Patricio, obispo",
+"rango": "memoria opcional",
+"color": "",
+"dia": "03-17",
+"fijo": true
+},
+{
+"id": "cyril_of_jerusalem_bishop",
+"nombre": "San Cirilio de Jerusalén, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "",
+"dia": "03-18",
+"fijo": true
+},
+{
+"id": "joseph_spouse_of_mary",
+"nombre": "José, Esposo de María",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "03-19",
+"fijo": false
+},
+{
+"id": "annunciation_of_the_lord",
+"nombre": "Anunciación",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "03-25",
+"fijo": false
+},
+{
+"id": "francis_of_paola_hermit",
+"nombre": "San Francisco de Paula, ermitaño",
+"rango": "memoria opcional",
+"color": "",
+"dia": "04-02",
+"fijo": true
+},
+{
+"id": "vincent_ferrer_priest",
+"nombre": "San Vicente Ferrer, presbítero",
+"rango": "memoria opcional",
+"color": "",
+"dia": "04-05",
+"fijo": true
+},
+{
+"id": "john_baptist_de_la_salle_priest",
+"nombre": "San Juan Bautista de la Salle, presbítero",
+"rango": "memoria",
+"color": "",
+"dia": "04-07",
+"fijo": true
+},
+{
+"id": "stanislaus_of_szczepanow_bishop",
+"nombre": "San Estanislao de Cracovia, obispo y mártir",
+"rango": "memoria",
+"color": "",
+"dia": "04-11",
+"fijo": true
+},
+{
+"id": "holy_monday",
+"nombre": "Lunes de Semana Santa",
+"rango": "ferial",
+"color": "morado",
+"dia": "04-14",
+"fijo": false
+},
+{
+"id": "holy_tuesday",
+"nombre": "Martes de Semana Santa",
+"rango": "ferial",
+"color": "morado",
+"dia": "04-15",
+"fijo": false
+},
+{
+"id": "holy_wednesday",
+"nombre": "Miércoles de Semana Santa",
+"rango": "ferial",
+"color": "morado",
+"dia": "04-16",
+"fijo": false
+},
+{
+"id": "holy_thursday",
+"nombre": "Jueves de Semana Santa",
+"rango": "ferial",
+"color": "morado",
+"dia": "04-17",
+"fijo": false
+},
+{
+"id": "thursday_of_the_lords_supper",
+"nombre": "$(names:holy_thursday)",
+"rango": "ferial",
+"color": "blanco",
+"dia": "04-17",
+"fijo": false
+},
+{
+"id": "friday_of_the_passion_of_the_lord",
+"nombre": "Viernes Santo",
+"rango": "ferial",
+"color": "rojo",
+"dia": "04-18",
+"fijo": false
+},
+{
+"id": "holy_saturday",
+"nombre": "Sábado Santo",
+"rango": "ferial",
+"color": "",
+"dia": "04-19",
+"fijo": false
+},
+{
+"id": "peter_chanel_priest",
+"nombre": "San Pedro Chanel, presbítero y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "04-28",
+"fijo": true
+},
+{
+"id": "louis_grignion_de_montfort_priest",
+"nombre": "San Luis María Grignion de Montfort, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "04-28",
+"fijo": true
+},
+{
+"id": "catherine_of_siena_virgin",
+"nombre": "Santa Catalina de Siena, virgen, doctora de la Iglesia y Patrona Secundaria de Europa",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "04-29",
+"fijo": true
+},
+{
+"id": "pius_v_pope",
+"nombre": "San Pío V, papa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "04-30",
+"fijo": true
+},
+{
+"id": "joseph_the_worker",
+"nombre": "San José Obrero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-01",
+"fijo": true
+},
+{
+"id": "athanasius_of_alexandria_bishop",
+"nombre": "San Atanasio de Alejandría, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "05-02",
+"fijo": true
+},
+{
+"id": "philip_and_james_apostles",
+"nombre": "Santos Felipe y Santiago, apóstoles",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "05-03",
+"fijo": true
+},
+{
+"id": "john_of_avila_priest",
+"nombre": "San Juan de Ávila, presbítero y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "05-10",
+"fijo": true
+},
+{
+"id": "nereus_of_terracina_and_achilleus_of_terracina_martyrs",
+"nombre": "Santos Nereo y Aquileo, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "05-12",
+"fijo": true
+},
+{
+"id": "pancras_of_rome_martyr",
+"nombre": "San Pancracio, mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "05-12",
+"fijo": true
+},
+{
+"id": "our_lady_of_fatima",
+"nombre": "Nuestra Señora de Fátima",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-13",
+"fijo": true
+},
+{
+"id": "matthias_apostle",
+"nombre": "San Matías, apóstol",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "05-14",
+"fijo": true
+},
+{
+"id": "isidore_the_farmer",
+"nombre": "San Isidro Labrador",
+"rango": "memoria",
+"color": "blanco",
+"dia": "05-15",
+"fijo": true
+},
+{
+"id": "paschal_baylon_religious",
+"nombre": "San Pascual Bailón, religioso",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-17",
+"fijo": true
+},
+{
+"id": "bernardine_of_siena_priest",
+"nombre": "San Bernardino de Siena, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-20",
+"fijo": true
+},
+{
+"id": "christopher_magallanes_priest_and_companions_martyrs",
+"nombre": "San Cristóbal Magallanes, presbítero y Compañeros, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "05-21",
+"fijo": true
+},
+{
+"id": "rita_of_cascia_religious",
+"nombre": "Santa Rita de Cascia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-22",
+"fijo": true
+},
+{
+"id": "joaquina_of_saint_francis_of_assisi_de_vedruna_religious",
+"nombre": "Santa Joaquina de Vedruna, religiosa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-22",
+"fijo": true
+},
+{
+"id": "philip_neri_priest",
+"nombre": "San Felipe Neri, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "05-26",
+"fijo": true
+},
+{
+"id": "augustine_of_canterbury_bishop",
+"nombre": "San Agustín de Canterbury, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-27",
+"fijo": true
+},
+{
+"id": "ascension_of_the_lord",
+"nombre": "Ascensión del Señor",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "05-29",
+"fijo": false
+},
+{
+"id": "ferdinand_iii_of_castile",
+"nombre": "San Fernando",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-30",
+"fijo": true
+},
+{
+"id": "visitation_of_mary",
+"nombre": "Visitación de la Santísima Virgen María",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "05-31",
+"fijo": true
+},
+{
+"id": "marcellinus_of_rome_and_peter_the_exorcist_martyrs",
+"nombre": "Santos Marcelino y Pedro, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "06-02",
+"fijo": true
+},
+{
+"id": "charles_lwanga_and_companions_martyrs",
+"nombre": "Santos Carlos Luanga y compañeros, mártires",
+"rango": "memoria",
+"color": "rojo",
+"dia": "06-03",
+"fijo": true
+},
+{
+"id": "boniface_of_mainz_bishop",
+"nombre": "San Bonifacio, obispo y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "06-05",
+"fijo": true
+},
+{
+"id": "norbert_of_xanten_bishop",
+"nombre": "San Norberto, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-06",
+"fijo": true
+},
+{
+"id": "pentecost_sunday",
+"nombre": "Pentecostés",
+"rango": "solemnidades",
+"color": "rojo",
+"dia": "06-08",
+"fijo": false
+},
+{
+"id": "mary_mother_of_the_church",
+"nombre": "María, Madre de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "06-09",
+"fijo": false
+},
+{
+"id": "barnabas_apostle",
+"nombre": "San Bernabé, apóstol",
+"rango": "memoria",
+"color": "rojo",
+"dia": "06-11",
+"fijo": true
+},
+{
+"id": "our_lord_jesus_christ_the_eternal_high_priest",
+"nombre": "Jesucristo, Sumo y Eterno Sacerdote",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "06-12",
+"fijo": false
+},
+{
+"id": "anthony_of_padua_priest",
+"nombre": "San Antonio de Padua, presbítero y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "06-13",
+"fijo": true
+},
+{
+"id": "most_holy_trinity",
+"nombre": "Domingo de la Santísima Trinidad",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "06-15",
+"fijo": false
+},
+{
+"id": "most_holy_body_and_blood_of_christ",
+"nombre": "Corpus Christi",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "06-19",
+"fijo": false
+},
+{
+"id": "aloysius_gonzaga_religious",
+"nombre": "San Luis Gonzaga, religioso",
+"rango": "memoria",
+"color": "blanco",
+"dia": "06-21",
+"fijo": true
+},
+{
+"id": "nativity_of_john_the_baptist",
+"nombre": "Nacimiento de Juan Bautista",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "06-24",
+"fijo": true
+},
+{
+"id": "pelagius_of_cordoba_martyr",
+"nombre": "San Pelayo, mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "06-26",
+"fijo": true
+},
+{
+"id": "most_sacred_heart_of_jesus",
+"nombre": "Sagrado Corazón de Jesús",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "06-27",
+"fijo": false
+},
+{
+"id": "immaculate_heart_of_mary",
+"nombre": "Inmaculado Corazón de María",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-28",
+"fijo": false
+},
+{
+"id": "irenaeus_of_lyon_bishop",
+"nombre": "San Ireneo de Lyon, obispo, mártir y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "06-28",
+"fijo": true
+},
+{
+"id": "peter_and_paul_apostles",
+"nombre": "San Pedro y San Pablo, apóstoles",
+"rango": "solemnidades",
+"color": "rojo",
+"dia": "06-29",
+"fijo": true
+},
+{
+"id": "first_martyrs_of_the_holy_roman_church",
+"nombre": "Primeros mártires de la Iglesia de Roma",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "06-30",
+"fijo": true
+},
+{
+"id": "thomas_apostle",
+"nombre": "Santo Tomás, apóstol",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "07-03",
+"fijo": true
+},
+{
+"id": "elizabeth_of_portugal",
+"nombre": "Santa Isabel de Portugal",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-04",
+"fijo": true
+},
+{
+"id": "anthony_zaccaria_priest",
+"nombre": "San Antonio María Zaccaría, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-05",
+"fijo": true
+},
+{
+"id": "augustine_zhao_rong_priest_and_companions_martyrs",
+"nombre": "San Agustín Zhao Rong, presbítero, y compañeros, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "07-09",
+"fijo": true
+},
+{
+"id": "benedict_of_nursia_abbot",
+"nombre": "San Benito, abad, patrono de Europa",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "07-11",
+"fijo": true
+},
+{
+"id": "camillus_de_lellis_priest",
+"nombre": "San Camilo de Lelis, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-14",
+"fijo": true
+},
+{
+"id": "bonaventure_of_bagnoregio_bishop",
+"nombre": "San Buenaventura, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "07-15",
+"fijo": true
+},
+{
+"id": "our_lady_of_mount_carmel",
+"nombre": "Nuestra Señora del Monte Carmelo",
+"rango": "memoria",
+"color": "blanco",
+"dia": "07-16",
+"fijo": true
+},
+{
+"id": "lawrence_of_brindisi_priest",
+"nombre": "San Lorenzo de Brindis, presbítero y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-21",
+"fijo": true
+},
+{
+"id": "mary_magdalene",
+"nombre": "Santa María Magdalena",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "07-22",
+"fijo": true
+},
+{
+"id": "bridget_of_sweden_religious",
+"nombre": "Santa Brígida, religiosa, patrona de Europa",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "07-23",
+"fijo": true
+},
+{
+"id": "sharbel_makhluf_priest",
+"nombre": "San Sarbelio Makhluf, presbítero y eremita",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-24",
+"fijo": true
+},
+{
+"id": "james_apostle",
+"nombre": "Santiago, apóstol, Patrono de España",
+"rango": "solemnidades",
+"color": "rojo",
+"dia": "07-25",
+"fijo": true
+},
+{
+"id": "joachim_and_anne_parents_of_mary",
+"nombre": "San Joaquín y Santa Ana",
+"rango": "memoria",
+"color": "blanco",
+"dia": "07-26",
+"fijo": true
+},
+{
+"id": "martha_of_bethany_mary_of_bethany_and_lazarus_of_bethany",
+"nombre": "Santos Marta, María y Lázaro",
+"rango": "memoria",
+"color": "blanco",
+"dia": "07-29",
+"fijo": true
+},
+{
+"id": "peter_chrysologus_bishop",
+"nombre": "San Pedro Crisólogo, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-30",
+"fijo": true
+},
+{
+"id": "ignatius_of_loyola_priest",
+"nombre": "San Ignacio de Loyola, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "07-31",
+"fijo": true
+},
+{
+"id": "alphonsus_mary_liguori_bishop",
+"nombre": "San Alfonso María de Ligorio, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-01",
+"fijo": true
+},
+{
+"id": "eusebius_of_vercelli_bishop",
+"nombre": "San Eusebio de Vercelli, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-02",
+"fijo": true
+},
+{
+"id": "peter_julian_eymard_priest",
+"nombre": "San Pedro Julián Eymard, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-02",
+"fijo": true
+},
+{
+"id": "john_mary_vianney_priest",
+"nombre": "San Juan María Vianney, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-04",
+"fijo": true
+},
+{
+"id": "dedication_of_the_basilica_of_saint_mary_major",
+"nombre": "Dedicación de la Basílica de Santa María Mayor",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-05",
+"fijo": true
+},
+{
+"id": "transfiguration_of_the_lord",
+"nombre": "Transfiguración",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "08-06",
+"fijo": true
+},
+{
+"id": "sixtus_ii_pope_and_companions_martyrs",
+"nombre": "Santos Sixto II, papa, y compañeros, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "08-07",
+"fijo": true
+},
+{
+"id": "cajetan_of_thiene_priest",
+"nombre": "San Cayetano de Thiene, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-07",
+"fijo": true
+},
+{
+"id": "dominic_de_guzman_priest",
+"nombre": "Santo Domingo de Guzmán, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-08",
+"fijo": true
+},
+{
+"id": "teresa_benedicta_of_the_cross_stein_virgin",
+"nombre": "Santa Teresa Benedicta de la Cruz (Edith Stein), virgen, mártir y Patrona Secundaria de Europa",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "08-09",
+"fijo": true
+},
+{
+"id": "clare_of_assisi_virgin",
+"nombre": "Santa Clara, virgen",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-11",
+"fijo": true
+},
+{
+"id": "jane_frances_de_chantal_religious",
+"nombre": "Santa Juana Francisca de Chantal, religiosa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-12",
+"fijo": true
+},
+{
+"id": "pontian_i_pope_and_hippolytus_of_rome_priest",
+"nombre": "San Ponciano, papa y San Hipólito, presbítero, mártires,",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "08-13",
+"fijo": true
+},
+{
+"id": "maximilian_mary_raymund_kolbe_priest",
+"nombre": "San Maximiliano María Kolbe, presbítero y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "08-14",
+"fijo": true
+},
+{
+"id": "assumption_of_the_blessed_virgin_mary",
+"nombre": "La Asunción de la Santísima Virgen María",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "08-15",
+"fijo": true
+},
+{
+"id": "stephen_i_of_hungary",
+"nombre": "San Esteban de Hungría",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-16",
+"fijo": true
+},
+{
+"id": "john_eudes_priest",
+"nombre": "San Juan Eudes, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-19",
+"fijo": true
+},
+{
+"id": "ezequiel_moreno_bishop",
+"nombre": "San Ezequiel Moreno, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-19",
+"fijo": true
+},
+{
+"id": "bernard_of_clairvaux_abbot",
+"nombre": "San Bernardo, abad y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-20",
+"fijo": true
+},
+{
+"id": "pius_x_pope",
+"nombre": "San Pío X, papa",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-21",
+"fijo": true
+},
+{
+"id": "queenship_of_the_blessed_virgin_mary",
+"nombre": "Santísima Virgen María, Reina del Cielo",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-22",
+"fijo": true
+},
+{
+"id": "rose_of_lima_virgin",
+"nombre": "Santa Rosa de Lima, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-23",
+"fijo": true
+},
+{
+"id": "louis_ix_of_france",
+"nombre": "San Luis",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-25",
+"fijo": true
+},
+{
+"id": "joseph_of_calasanz_priest",
+"nombre": "San José de Calasanz, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "08-25",
+"fijo": true
+},
+{
+"id": "teresa_of_jesus_jornet_ibars_virgin",
+"nombre": "Santa Teresa de Jesús Jornet e Ibars, virgen",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-26",
+"fijo": true
+},
+{
+"id": "monica_of_hippo",
+"nombre": "Santa Mónica",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-27",
+"fijo": true
+},
+{
+"id": "augustine_of_hippo_bishop",
+"nombre": "San Agustín de Hipona, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "08-28",
+"fijo": true
+},
+{
+"id": "passion_of_saint_john_the_baptist",
+"nombre": "Martirio de San Juan Bautista",
+"rango": "memoria",
+"color": "rojo",
+"dia": "08-29",
+"fijo": true
+},
+{
+"id": "gregory_i_the_great_pope",
+"nombre": "San Gregorio Magno, papa y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "09-03",
+"fijo": true
+},
+{
+"id": "teresa_of_calcutta_virgin",
+"nombre": "Santa Teresa de Calcuta, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "09-05",
+"fijo": true
+},
+{
+"id": "nativity_of_the_blessed_virgin_mary",
+"nombre": "Natividad de la Bienaventurada Virgen María",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "09-08",
+"fijo": true
+},
+{
+"id": "peter_claver_priest",
+"nombre": "San Pedro Claver, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "09-09",
+"fijo": true
+},
+{
+"id": "most_holy_name_of_mary",
+"nombre": "Santo Nombre de la Santísima Virgen María",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "09-12",
+"fijo": true
+},
+{
+"id": "john_chrysostom_bishop",
+"nombre": "San Juan Crisóstomo, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "09-13",
+"fijo": true
+},
+{
+"id": "exaltation_of_the_holy_cross",
+"nombre": "Exaltación de la Santa Cruz",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "09-14",
+"fijo": true
+},
+{
+"id": "our_lady_of_sorrows",
+"nombre": "Bienaventurada Virgen María de los dolores",
+"rango": "memoria",
+"color": "blanco",
+"dia": "09-15",
+"fijo": true
+},
+{
+"id": "cornelius_i_pope_and_cyprian_of_carthage_bishop_martyrs",
+"nombre": "San Cornelio, papa, y Cipriano, obispo, mártires",
+"rango": "memoria",
+"color": "rojo",
+"dia": "09-16",
+"fijo": true
+},
+{
+"id": "hildegard_of_bingen_abbess",
+"nombre": "Santa Hildegarda de Bingen, abadesa y doctora de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "09-17",
+"fijo": true
+},
+{
+"id": "robert_bellarmine_bishop",
+"nombre": "San Roberto Bearmino, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "09-17",
+"fijo": true
+},
+{
+"id": "januarius_i_of_benevento_bishop",
+"nombre": "San Jenaro, obispo y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "09-19",
+"fijo": true
+},
+{
+"id": "andrew_kim_tae_gon_priest_paul_chong_ha_sang_and_companions_martyrs",
+"nombre": "Santos Andrés Kim Taegon, presbítero, Pablo Chong Hasang y compañeros, mártires",
+"rango": "memoria",
+"color": "rojo",
+"dia": "09-20",
+"fijo": true
+},
+{
+"id": "pius_francesco_forgione_priest",
+"nombre": "San Pío de Pietrelcina, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "09-23",
+"fijo": true
+},
+{
+"id": "cosmas_of_cilicia_and_damian_of_cilicia_martyrs",
+"nombre": "Santos Cosme y Damián, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "09-26",
+"fijo": true
+},
+{
+"id": "vincent_de_paul_priest",
+"nombre": "San Vicente de Paúl, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "09-27",
+"fijo": true
+},
+{
+"id": "michael_gabriel_and_raphael_archangels",
+"nombre": "Santos Arcángeles Miguel, Gabriel y Rafael",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "09-29",
+"fijo": true
+},
+{
+"id": "jerome_of_stridon_priest",
+"nombre": "San Jerónimo, presbítero y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "09-30",
+"fijo": true
+},
+{
+"id": "therese_of_the_child_jesus_and_the_holy_face_of_lisieux_virgin",
+"nombre": "Santa Teresita del Niño Jesús, virgen y doctora de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "10-01",
+"fijo": true
+},
+{
+"id": "holy_guardian_angels",
+"nombre": "Santos Ángeles Custodios",
+"rango": "memoria",
+"color": "blanco",
+"dia": "10-02",
+"fijo": true
+},
+{
+"id": "francis_borgia_priest",
+"nombre": "San Francisco de Borja, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-03",
+"fijo": true
+},
+{
+"id": "francis_of_assisi",
+"nombre": "San Francisco de Asís",
+"rango": "memoria",
+"color": "blanco",
+"dia": "10-04",
+"fijo": true
+},
+{
+"id": "bruno_of_cologne_priest",
+"nombre": "San Bruno, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-06",
+"fijo": true
+},
+{
+"id": "our_lady_of_the_rosary",
+"nombre": "Bienaventurada Virgen María del Rosario",
+"rango": "memoria",
+"color": "blanco",
+"dia": "10-07",
+"fijo": true
+},
+{
+"id": "denis_of_paris_bishop_and_companions_martyrs",
+"nombre": "Santos Dionisio, obispo, y compañeros, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "10-09",
+"fijo": true
+},
+{
+"id": "john_leonardi_priest",
+"nombre": "San Juan Leonardi, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-09",
+"fijo": true
+},
+{
+"id": "john_henry_newman_priest",
+"nombre": "San John Henry Newman, presbítero y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-09",
+"fijo": true
+},
+{
+"id": "thomas_of_villanova_bishop",
+"nombre": "Santo Tomás de Villanueva, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-10",
+"fijo": true
+},
+{
+"id": "john_xxiii_pope",
+"nombre": "papa San Juan XXIII",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-11",
+"fijo": true
+},
+{
+"id": "mary_soledad_torres_acosta_virgin",
+"nombre": "Santa María Soledad Torres Acosta, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-11",
+"fijo": true
+},
+{
+"id": "callistus_i_pope",
+"nombre": "San Calixto I, papa y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "10-14",
+"fijo": true
+},
+{
+"id": "teresa_of_jesus_of_avila_virgin",
+"nombre": "Santa Teresa de Jesús, virgen y doctora de la Iglesia",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "10-15",
+"fijo": true
+},
+{
+"id": "hedwig_of_silesia_religious",
+"nombre": "Santa Eduviges, religiosa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-16",
+"fijo": true
+},
+{
+"id": "margaret_mary_alacoque_virgin",
+"nombre": "Santa Margarita María de Alacoque",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-16",
+"fijo": true
+},
+{
+"id": "ignatius_of_antioch_bishop",
+"nombre": "San Ignacio de Antioquía, obispo y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "10-17",
+"fijo": true
+},
+{
+"id": "luke_evangelist",
+"nombre": "San Lucas, evangelista",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "10-18",
+"fijo": true
+},
+{
+"id": "john_paul_ii_pope",
+"nombre": "papa San Juan Pablo II",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-22",
+"fijo": true
+},
+{
+"id": "john_of_capistrano_priest",
+"nombre": "San Juan de Capistrano, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-23",
+"fijo": true
+},
+{
+"id": "anthony_mary_claret_bishop",
+"nombre": "San Antonio María Claret, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-24",
+"fijo": true
+},
+{
+"id": "simon_and_jude_apostles",
+"nombre": "Santos Simón y Judas, apóstoles",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "10-28",
+"fijo": true
+},
+{
+"id": "all_saints",
+"nombre": "Todos los Santos",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "11-01",
+"fijo": true
+},
+{
+"id": "commemoration_of_all_the_faithful_departed",
+"nombre": "Conmemoración de todos los fieles difuntos",
+"rango": "solemnidades",
+"color": "morado,negro",
+"dia": "11-02",
+"fijo": true
+},
+{
+"id": "martin_de_porres_religious",
+"nombre": "San Martín de Porres, religioso",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-03",
+"fijo": true
+},
+{
+"id": "charles_borromeo_bishop",
+"nombre": "San Carlos Borromeo, obispo",
+"rango": "memoria",
+"color": "blanco",
+"dia": "11-04",
+"fijo": true
+},
+{
+"id": "peter_poveda_and_innocent_of_mary_immaculate_canoura_priests_and_companions_martyrs",
+"nombre": "Santos Pedro Poveda Castroverde e Inocencio de la Inmaculada Canoura Arnau, presbíteros, y compañeros, mártires",
+"rango": "memoria",
+"color": "blanco",
+"dia": "11-06",
+"fijo": true
+},
+{
+"id": "dedication_of_the_lateran_basilica",
+"nombre": "Dedicación de la basílica de Letrán",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "11-09",
+"fijo": true
+},
+{
+"id": "leo_i_the_great_pope",
+"nombre": "San León Magno, papa y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "11-10",
+"fijo": true
+},
+{
+"id": "martin_of_tours_bishop",
+"nombre": "San Martín de Tours, obispo",
+"rango": "memoria",
+"color": "blanco",
+"dia": "11-11",
+"fijo": true
+},
+{
+"id": "josaphat_kuntsevych_bishop",
+"nombre": "San Josafat Kuncewicz, obispo y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "11-12",
+"fijo": true
+},
+{
+"id": "leander_of_seville_bishop",
+"nombre": "San Leandro de Sevilla, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-13",
+"fijo": true
+},
+{
+"id": "albert_the_great_bishop",
+"nombre": "San Alberto Magno, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-15",
+"fijo": true
+},
+{
+"id": "elizabeth_of_hungary_religious",
+"nombre": "Santa Isabel de Hungría, religiosa",
+"rango": "memoria",
+"color": "blanco",
+"dia": "11-17",
+"fijo": true
+},
+{
+"id": "dedication_of_the_basilicas_of_saints_peter_and_paul_apostles",
+"nombre": "Dedicación de las Basílicas de San Pedro y San Pablo, apóstoles",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-18",
+"fijo": true
+},
+{
+"id": "presentation_of_the_blessed_virgin_mary",
+"nombre": "Presentación de la Santísima Virgen María",
+"rango": "memoria",
+"color": "blanco",
+"dia": "11-21",
+"fijo": true
+},
+{
+"id": "cecilia_of_rome_virgin",
+"nombre": "Santa Cecilia, virgen y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "11-22",
+"fijo": true
+},
+{
+"id": "our_lord_jesus_christ_king_of_the_universe",
+"nombre": "Jesucristo, Rey del Universo",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "11-23",
+"fijo": false
+},
+{
+"id": "andrew_dung_lac_priest_and_companions_martyrs",
+"nombre": "Santos Andrés Dung-Lac, presbítero, y compañeros, mártires",
+"rango": "memoria",
+"color": "rojo",
+"dia": "11-24",
+"fijo": true
+},
+{
+"id": "catherine_of_alexandria_virgin",
+"nombre": "Santa Catalina de Alexandria, virgen y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "11-25",
+"fijo": true
+},
+{
+"id": "francis_xavier_priest",
+"nombre": "San Francisco Javier, presbítero",
+"rango": "memoria",
+"color": "blanco",
+"dia": "12-03",
+"fijo": true
+},
+{
+"id": "john_damascene_priest",
+"nombre": "San Juan Damasceno, presbítero y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "12-04",
+"fijo": true
+},
+{
+"id": "nicholas_of_myra_bishop",
+"nombre": "San Nicolás, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "12-06",
+"fijo": true
+},
+{
+"id": "immaculate_conception_of_the_blessed_virgin_mary",
+"nombre": "Inmaculada Concepción de María",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "12-08",
+"fijo": true
+},
+{
+"id": "juan_diego_cuauhtlatoatzin",
+"nombre": "San Juan Diego Cuauhtlatoatzin",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "12-09",
+"fijo": true
+},
+{
+"id": "our_lady_of_loreto",
+"nombre": "Nuestra Señora de Loreto",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "12-10",
+"fijo": true
+},
+{
+"id": "eulalia_of_merida_virgin",
+"nombre": "Santa Eulalia de Mérida, virgen y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "12-10",
+"fijo": true
+},
+{
+"id": "damasus_i_pope",
+"nombre": "San Dámaso I, papa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "12-11",
+"fijo": true
+},
+{
+"id": "our_lady_of_guadalupe",
+"nombre": "Nuestra Señora de Guadalupe",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "12-12",
+"fijo": true
+},
+{
+"id": "lucy_of_syracuse_virgin",
+"nombre": "Santa Lucía, virgen y mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "12-13",
+"fijo": true
+},
+{
+"id": "advent_december_17",
+"nombre": "17 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-17",
+"fijo": true
+},
+{
+"id": "advent_december_18",
+"nombre": "18 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-18",
+"fijo": true
+},
+{
+"id": "advent_december_19",
+"nombre": "19 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-19",
+"fijo": true
+},
+{
+"id": "advent_december_20",
+"nombre": "20 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-20",
+"fijo": true
+},
+{
+"id": "advent_december_22",
+"nombre": "22 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-22",
+"fijo": true
+},
+{
+"id": "advent_december_23",
+"nombre": "23 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-23",
+"fijo": true
+},
+{
+"id": "john_of_kanty_priest",
+"nombre": "San Juan Kety, presbítero",
+"rango": "memoria opcional",
+"color": "",
+"dia": "12-23",
+"fijo": true
+},
+{
+"id": "advent_december_24",
+"nombre": "24 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-24",
+"fijo": true
+},
+{
+"id": "nativity_of_the_lord",
+"nombre": "Navidad",
+"rango": "solemnidades",
+"color": "blanco",
+"dia": "12-25",
+"fijo": true
+},
+{
+"id": "stephen_the_first_martyr",
+"nombre": "San Esteban, Primer mártir",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "12-26",
+"fijo": true
+},
+{
+"id": "john_apostle",
+"nombre": "San Juan, apóstol y evangelista",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "12-27",
+"fijo": true
+},
+{
+"id": "holy_family_of_jesus_mary_and_joseph",
+"nombre": "Sagrada Familia",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "12-28",
+"fijo": false
+},
+{
+"id": "thomas_becket_bishop",
+"nombre": "San Tomás Becket, obispo y mártir",
+"rango": "memoria opcional",
+"color": "",
+"dia": "12-29",
+"fijo": true
+},
+{
+"id": "sylvester_i_pope",
+"nombre": "San Silvestre I, papa",
+"rango": "memoria opcional",
+"color": "",
+"dia": "12-31",
+"fijo": true
+},
+{
+"id": "christmas_time_january_5",
+"nombre": "5 de enero",
+"rango": "ferial",
+"color": "blanco",
+"dia": "01-05",
+"fijo": true
+},
+{
+"id": "timothy_of_ephesus_and_titus_of_crete_bishops",
+"nombre": "Santos Timoteo y Tito, obispos",
+"rango": "memoria",
+"color": "blanco",
+"dia": "01-26",
+"fijo": true
+},
+{
+"id": "polycarp_of_smyrna_bishop",
+"nombre": "San Policarpo, obispo y mártir",
+"rango": "memoria",
+"color": "",
+"dia": "02-23",
+"fijo": true
+},
+{
+"id": "frances_of_rome_religious",
+"nombre": "Santa Francisca Romana, religiosa",
+"rango": "memoria opcional",
+"color": "",
+"dia": "03-09",
+"fijo": true
+},
+{
+"id": "turibius_of_mogrovejo_bishop",
+"nombre": "Santo Toribio de Mogrovejo, obispo",
+"rango": "memoria opcional",
+"color": "",
+"dia": "03-23",
+"fijo": true
+},
+{
+"id": "martin_i_pope",
+"nombre": "San Martín I, papa y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "04-13",
+"fijo": true
+},
+{
+"id": "hermenegild_the_visigoths_martyr",
+"nombre": "San Hermenegildo, mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "04-13",
+"fijo": true
+},
+{
+"id": "anselm_of_canterbury_bishop",
+"nombre": "San Anselmo de Canterbury, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "04-21",
+"fijo": true
+},
+{
+"id": "george_of_lydda_martyr",
+"nombre": "San Jorge, mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "04-23",
+"fijo": true
+},
+{
+"id": "adalbert_of_prague_bishop",
+"nombre": "San Adalberto, obispo y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "04-23",
+"fijo": true
+},
+{
+"id": "fidelis_of_sigmaringen_priest",
+"nombre": "San Fidel de Sigmaringa, presbítero y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "04-24",
+"fijo": true
+},
+{
+"id": "mark_evangelist",
+"nombre": "San Marcos, evangelista",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "04-25",
+"fijo": true
+},
+{
+"id": "john_i_pope",
+"nombre": "San Juan I, papa y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "05-18",
+"fijo": true
+},
+{
+"id": "paul_vi_pope",
+"nombre": "San Pablo VI, papa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-29",
+"fijo": true
+},
+{
+"id": "justin_martyr",
+"nombre": "San Justino, mártir",
+"rango": "memoria",
+"color": "rojo",
+"dia": "06-01",
+"fijo": true
+},
+{
+"id": "ephrem_the_syrian_deacon",
+"nombre": "San Efrén de Siria, Diácono y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-09",
+"fijo": true
+},
+{
+"id": "maria_micaela_of_the_blessed_sacrament_desmaisieres_virgin",
+"nombre": "Santa María Micaela del Santísimo Sacramento, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-15",
+"fijo": true
+},
+{
+"id": "romuald_of_ravenna_abbot",
+"nombre": "San Romualdo, Abad",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-19",
+"fijo": true
+},
+{
+"id": "paulinus_of_nola_bishop",
+"nombre": "San Paulino de Nola, obispo",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-22",
+"fijo": true
+},
+{
+"id": "john_fisher_bishop_and_thomas_more_martyrs",
+"nombre": "Santos Juan Fisher, obispo, y Tomás Moro, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "06-22",
+"fijo": true
+},
+{
+"id": "cyril_of_alexandria_bishop",
+"nombre": "San Cirilio de Alexandria, obispo y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "06-27",
+"fijo": true
+},
+{
+"id": "maria_goretti_virgin",
+"nombre": "Santa María Goretti, virgen y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "07-06",
+"fijo": true
+},
+{
+"id": "henry_ii_emperor",
+"nombre": "San Enrique",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "07-13",
+"fijo": true
+},
+{
+"id": "apollinaris_of_ravenna_bishop",
+"nombre": "San Apolinar, obispo y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "07-20",
+"fijo": true
+},
+{
+"id": "lawrence_of_rome_deacon",
+"nombre": "San Lorenzo, diácono y mártir",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "08-10",
+"fijo": true
+},
+{
+"id": "bartholomew_apostle",
+"nombre": "San Bartolomé, apóstol",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "08-24",
+"fijo": true
+},
+{
+"id": "matthew_apostle",
+"nombre": "San Mateo, apóstol y evangelista",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "09-21",
+"fijo": true
+},
+{
+"id": "wenceslaus_i_of_bohemia_martyr",
+"nombre": "San Wenceslao de Bohemia, mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "09-28",
+"fijo": true
+},
+{
+"id": "lawrence_ruiz_and_companions_martyrs",
+"nombre": "San Lorenzo Ruiz y Compañeros, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "09-28",
+"fijo": true
+},
+{
+"id": "faustina_kowalska_virgin",
+"nombre": "Santa Faustina Kowalska, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-05",
+"fijo": true
+},
+{
+"id": "our_lady_of_the_pillar",
+"nombre": "Nuestra Señora del Pilar",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "10-12",
+"fijo": true
+},
+{
+"id": "john_de_brebeuf_isaac_jogues_priests_and_companions_martyrs",
+"nombre": "Santos Juan de Brébeuf e Isaac Jogues, presbíteros, y compañeros, mártires",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "10-19",
+"fijo": true
+},
+{
+"id": "paul_of_the_cross_priest",
+"nombre": "San Pablo de la Cruz, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-19",
+"fijo": true
+},
+{
+"id": "peter_of_alcantara_priest",
+"nombre": "San Pedro de Alcántara, presbítero",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "10-19",
+"fijo": true
+},
+{
+"id": "margaret_of_scotland",
+"nombre": "Santa Margarita de Escocia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-16",
+"fijo": true
+},
+{
+"id": "gertrude_the_great_virgin",
+"nombre": "Santa Gertrudis la Grande, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-16",
+"fijo": true
+},
+{
+"id": "clement_i_pope",
+"nombre": "San Clemente I, papa y mártir",
+"rango": "memoria opcional",
+"color": "rojo",
+"dia": "11-23",
+"fijo": true
+},
+{
+"id": "columban_of_luxeuil_abbot",
+"nombre": "San Columbano, Abad",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "11-23",
+"fijo": true
+},
+{
+"id": "andrew_apostle",
+"nombre": "San Andrés, apóstol",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "11-30",
+"fijo": true
+},
+{
+"id": "ambrose_of_milan_bishop",
+"nombre": "San Ambrosio, obispo y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "12-07",
+"fijo": true
+},
+{
+"id": "john_of_the_cross_priest",
+"nombre": "San Juan de la Cruz, presbítero y doctor de la Iglesia",
+"rango": "memoria",
+"color": "blanco",
+"dia": "12-14",
+"fijo": true
+},
+{
+"id": "advent_december_21",
+"nombre": "21 de diciembre",
+"rango": "ferial",
+"color": "morado",
+"dia": "12-21",
+"fijo": true
+},
+{
+"id": "peter_canisius_priest",
+"nombre": "San Pedro Canisio, presbítero y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "",
+"dia": "12-21",
+"fijo": true
+},
+{
+"id": "holy_innocents_martyrs",
+"nombre": "Santos Inocentes, mártires",
+"rango": "fiesta",
+"color": "rojo",
+"dia": "12-28",
+"fijo": true
+},
+{
+"id": "isidore_of_seville_bishop",
+"nombre": "San Isidoro, obispo y doctor de la Iglesia",
+"rango": "fiesta",
+"color": "blanco",
+"dia": "04-26",
+"fijo": true
+},
+{
+"id": "bede_the_venerable_priest",
+"nombre": "San Beda el Venerable, presbítero y doctor de la Iglesia",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-25",
+"fijo": true
+},
+{
+"id": "gregory_vii_pope",
+"nombre": "San Gregorio VII, papa",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-25",
+"fijo": true
+},
+{
+"id": "mary_magdalene_de_pazzi_virgin",
+"nombre": "Santa María Magdalena de Pazzi, virgen",
+"rango": "memoria opcional",
+"color": "blanco",
+"dia": "05-25",
+"fijo": true
+}
+]

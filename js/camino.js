@@ -69,10 +69,10 @@ function pintarCamino(day) {
   c.tramos.forEach((t, k) => {
     const b = elx('button', 'cm-t' + (k === c.actual ? ' on' : ''));
     const di = parseISO(t.ini);
-    b.style.setProperty('--c', COLORS[t.color][0]); b.style.setProperty('--p', t.lleno);
+    b.style.setProperty('--p', t.lleno);
     const fe = elx('span'); fe.append(elx('b', null, String(di.getDate())), ' ', elx('small', null, MESES[di.getMonth()].slice(0, 3)));
-    b.append(elx('i'), fe);
-    b.setAttribute('aria-label', `${DIAS[di.getDay()]} ${di.getDate()} de ${MESES[di.getMonth()]}, ${t.nombre}` + (k === c.actual ? ', semana actual' : ''));
+    const barra = elx('i'); barra.dataset.lit = litDe(t.color); b.append(barra, fe);
+    b.setAttribute('aria-label', `${di.getDate()} ${MESES[di.getMonth()].slice(0, 3)}, ${DIAS[di.getDay()]}, ${t.nombre}` + (k === c.actual ? ', semana actual' : ''));
     if (k === c.actual) b.setAttribute('aria-current', 'step');
     if (cargados.has(t.ini) && t.ini !== day.date) b.addEventListener('click', () => { state.date = t.ini; state.mass = 0; state.alt = false; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
     else b.disabled = true;

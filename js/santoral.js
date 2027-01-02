@@ -32,11 +32,25 @@ function avisoLecturas(iso) {
   return p && p.grande ? `En nuestra diócesis, la misa de hoy puede tener lecturas propias de ${p.nombre}.` : null;
 }
 
-/* Santo de una fecha (AAAA-MM-DD): el diocesano si lo hay, con el general dentro; si no, el general */
+/* Santo de una fecha (AAAA-MM-DD): el diocesano si lo hay, con el general dentro; si no, el general.
+   En las grandes fiestas (fiestas.js) la fiesta va delante y el santo queda en «general». Su ficha, si la
+   tiene, está en el fichero del mes, en «fiestas»; si el santoral ya trae la fiesta ese día, vale la suya. */
 function getSanto(iso) {
-  const g = santoGeneral(iso), p = getPropio(iso);
+  const anun = anunciacionDe(Number(iso.slice(0, 4))), trasladada = !anun.endsWith('-03-25');
+  // La Anunciación, cuando se traslada: su ficha es la del 25 de marzo. Ese día no se enseña otro santo.
+  if (trasladada && iso === anun) {
+    const a = santoGeneral(iso.slice(0, 4) + '-03-25'), otro = getPropio(iso) || santoGeneral(iso);
+    if (a) return { ...a, fiesta: true, ...(otro ? { general: otro } : {}) };
+  }
+  const g = trasladada && iso.endsWith('-03-25') ? null : santoGeneral(iso), p = getPropio(iso), f = granFiesta(iso);
+  if (f && g) {
+    if (f.santoral.test(g.nombre)) return { ...g, fiesta: true, general: p };
+    const fichas = santoral.meses[iso.slice(5, 7)].fiestas || {};
+    return { nombre: f.nombre, ...fichas[f.id], fiesta: true, general: p || g };
+  }
   return p ? { ...p, diocesano: true, general: g } : g;
 }
+const rotuloSanto = s => s.fiesta ? 'Hoy celebramos' : 'Santo del día';
 
 /* Santo general de una fecha si su mes ya está cargado; si no, lo pide y repinta al llegar */
 function santoGeneral(iso) {
@@ -57,8 +71,9 @@ async function cargarSantoral(m) {
     return;
   }
   if ($('#more').open) renderCal();
+  if (m === '03' && state.date && state.date === anunciacionDe(Number(state.date.slice(0, 4))) && state.date.slice(5, 7) !== m) repintarDia();
   if (santoral.meses[m] && state.date && state.date.slice(5, 7) === m) {
-    const day = allDays().find(d => d.date === state.date);
+    const day = diaVisto();
     if (day) { const mass = day.masses[state.mass] || day.masses[0]; renderHome(day, mass); renderReader(day, mass); renderRead(day, mass); updateWa(); }
     // Descarga por adelantado las imágenes de los próximos días, para tenerlas sin conexión
     const hoy = Number(state.date.slice(8, 10));
@@ -73,7 +88,7 @@ function santoFila(s, irA) {
   const b = elx('button', 'rsanto');
   if (s.imagen) { const im = elx('img'); im.src = santoImg(s); im.alt = ''; im.loading = 'lazy'; b.append(im); }
   else b.append(elx('span', 'rsanto-ph', '✠'));   // sin imagen: círculo con el color litúrgico, nunca un hueco
-  const t = elx('span'); t.append(elx('small', null, s.diocesano ? 'En nuestra diócesis' : 'Santo del día'), elx('b', null, s.nombre));
+  const t = elx('span'); t.append(elx('small', null, s.diocesano ? 'En nuestra diócesis' : rotuloSanto(s)), elx('b', null, s.nombre));
   if (s.general) t.append(elx('em', 'rsanto-tb', `También hoy: ${s.general.nombre}`));
   b.append(t);
   b.addEventListener('click', () => openReader(irA));
@@ -82,9 +97,15 @@ function santoFila(s, irA) {
 
 /* Contenido completo: imagen, nombre, quién fue, biografía y crédito de la imagen.
    Un santo diocesano añade su lema, el enlace a la web de la diócesis y, plegado, el santo general. */
+/* La invocación de siempre (A39). Solo para santos, beatos y la Virgen: en fiestas como la Navidad no sale */
+function invocacionSanto(s) {
+  const n = String(s.nombre || '').split(',')[0].trim();
+  if (!/^(San|Santa|Santo|Santos|Santas|Beat[oa]s?|Nuestra Señora) /.test(n)) return '';
+  return `${n}, ${/^(Santos|Santas|Beat[oa]s) | y compañer/.test(n) ? 'rogad' : 'ruega'} por nosotros.`;
+}
 function santoContenido(s, conTitulo) {
   const sec = elx('section', 'santo');
-  if (conTitulo) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, 'Santo del día')); sec.append(hd); }
+  if (conTitulo) { const hd = elx('div', 'shead'); hd.append(elx('h2', null, rotuloSanto(s))); sec.append(hd); }
   if (s.imagen) {
     const f = elx('figure', 'santo-fig'); const im = elx('img'); im.src = santoImg(s); im.alt = s.nombre; im.loading = 'lazy';
     f.append(im); sec.append(f);
@@ -99,6 +120,7 @@ function santoContenido(s, conTitulo) {
     a.href = s.enlace; a.target = '_blank'; a.rel = 'noopener'; sec.append(a);
   }
   if (s.credito) sec.append(elx('p', 'santo-cred', s.credito));
+  const inv = invocacionSanto(s); if (inv) sec.append(elx('p', 'santo-inv', inv));
   if (s.general) {
     const d = elx('details', 'santo-tb');
     d.append(elx('summary', null, `Hoy también se celebra a ${s.general.nombre}`));

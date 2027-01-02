@@ -1,0 +1,11 @@
+// Servidor de recuperación. No lo publica GitHub: se despliega a mano solo si hay que recuperar una copia, y se borra al terminar.
+// Antes de usarlo: poner el identificador de «la-palabra-copias» y los secretos TEXTO_CLAVE y RECUPERAR_CLAVE (32 caracteres o más).
+{
+  "name": "la-palabra-recuperar",
+  "compatibility_date": "2026-12-01",
+  "main": "index.js",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "la-palabra", "database_id": "becccf14-5e0d-401c-8749-e7c48b6011b6" },
+    { "binding": "COPIAS", "database_name": "la-palabra-copias", "database_id": "PENDIENTE" }
+  ]
+}

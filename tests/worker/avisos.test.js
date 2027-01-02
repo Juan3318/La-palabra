@@ -2,8 +2,9 @@
 // Cada aviso se descifra aquí como lo haría el móvil (RFC 8291), para comprobar el texto real.
 import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { entrar, llamar, miembro } from './ayuda.js';
-import { enviarPendientes } from '../../worker/avisos.js';
+import { cookieDe, entrar, llamar, miembro } from './ayuda.js';
+import { tokenDePrueba } from './claves-prueba.js';
+import { avisarEspera, enviarPendientes } from '../../worker/avisos.js';
 
 const b64 = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deB64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -47,7 +48,7 @@ beforeEach(() => {
     if (!u.startsWith('https://push.ejemplo/')) return fetchOriginal(url, init);
     expect(init.headers.authorization).toMatch(/^vapid t=.+, k=.+/);
     expect(init.headers['content-encoding']).toBe('aes128gcm');
-    llegados.push({ a: u, ...await descifrar(u, new Uint8Array(init.body)) });
+    llegados.push({ a: u, ttl: String(init.headers.ttl ?? init.headers.TTL), ...await descifrar(u, new Uint8Array(init.body)) });
     return new Response(null, { status: respuesta });
   };
 });
@@ -259,6 +260,44 @@ describe('silencio de 22:00 a 8:00', () => {
   });
 });
 
+describe('a las 8:00, si lo que esperaba era compañía, el aviso dice de quién (A98)', () => {
+  const noche = { ...env, AVISOS_HORA: '23' };
+  const deNoche = (ruta, quien, cuerpo = {}) => llamar(ruta, { metodo: 'POST', cookie: quien.cookie, entorno: noche, cuerpo });
+  const publicar = async quien => (await deNoche('/api/peticiones', quien, { estado: 'pide', texto: 'x', anonima: false, para: { todos: true } })).datos.id;
+  const amanece = async e => { await enviarPendientes({ ...env, AVISOS_HORA: '8' }); return llegados.filter(l => l.a === e).map(l => [l.cuerpo, l.destino]); };
+
+  it('«te tengo presente» y velas de varias personas: sus nombres', async () => {
+    const a = await miembro('g-av-n1', 'Ana'), luis = await miembro('g-av-n2', 'Luis'), maria = await miembro('g-av-n3', 'María');
+    const e = await conMovil(a), id = await publicar(a);
+    await deNoche('/api/presente', luis, { a: a.id }); await deNoche(`/api/peticiones/${id}/vela`, maria);
+    expect(await amanece(e)).toEqual([['Luis y María te han acompañado esta noche en su oración ❤️', 'capilla']]);
+  });
+
+  it('una persona con dos gestos por la misma petición: en singular, y abre la petición si todo era por ella', async () => {
+    const a = await miembro('g-av-n4', 'Ana'), luis = await miembro('g-av-n5', 'Luis');
+    const e = await conMovil(a), id = await publicar(a);
+    await deNoche('/api/presente', luis, { a: a.id }); await deNoche(`/api/peticiones/${id}/vela`, luis);
+    expect(await amanece(e)).toEqual([['Luis te ha acompañado esta noche en su oración ❤️', 'capilla']]);
+    llegados = [];
+    const eva = await miembro('g-av-n6', 'Eva'), pablo = await miembro('g-av-n7', 'Pablo');
+    await deNoche(`/api/peticiones/${id}/vela`, eva);
+    await deNoche(`/api/peticiones/${id}/vela`, pablo);
+    expect(await amanece(e)).toEqual([['Eva y Pablo te han acompañado esta noche en su oración ❤️', `detalle:${id}`]]);
+  });
+
+  it('muchas personas: tres nombres y cuántas más; dos con el mismo nombre cuentan como dos', async () => {
+    const a = await miembro('g-av-n8', 'Ana'), e = await conMovil(a);
+    for (const [i, n] of ['Luis', 'Luis', 'Eva', 'Rita', 'Pablo'].entries()) await deNoche('/api/presente', await miembro(`g-av-n9${i}`, n), { a: a.id });
+    expect(await amanece(e)).toEqual([['Luis, Eva, Rita y 2 personas más te han acompañado esta noche en su oración ❤️', 'capilla']]);
+  });
+
+  it('si hay algo más, se queda como estaba', async () => {
+    const a = await miembro('g-av-na', 'Ana'), luis = await miembro('g-av-nb', 'Luis'), e = await conMovil(a);
+    await deNoche('/api/presente', luis, { a: a.id }); await publicar(luis);
+    expect(await amanece(e)).toEqual([['Mientras descansabas: 2 novedades en La capilla.', 'capilla']]);
+  });
+});
+
 describe('revisión de seguridad', () => {
   it('cerrar la sesión en todos los móviles (o que Juan las cierre) apaga sus avisos', async () => {
     const a = await miembro('g-av-r1'), b = await miembro('g-av-r2');
@@ -325,4 +364,60 @@ describe('revisión de seguridad', () => {
     const r = await llamar('/api/avisos/clave', { entorno: { ...env, AVISOS_CLAVE: '{' } });
     expect(r.estado).toBe(503);
   });
+});
+
+describe('al irse una persona, los avisos en espera que llevan su nombre se van con ella', () => {
+  const noche = { ...env, AVISOS_HORA: '23' };
+  const cola = async id => (await env.DB.prepare('SELECT cuerpo FROM avisos_pendientes WHERE usuario_id = ? ORDER BY id').bind(id).all()).results.map(r => r.cuerpo);
+  const publicar = async quien => (await llamar('/api/peticiones', { metodo: 'POST', cookie: quien.cookie, entorno: noche, cuerpo: { estado: 'pide', texto: 'x', anonima: false, para: { todos: true } } })).datos.id;
+  const deNoche = (ruta, quien, cuerpo = {}) => llamar(ruta, { metodo: 'POST', cookie: quien.cookie, entorno: noche, cuerpo });
+  const admin = async sub => { const j = await miembro(sub, 'Juan'); await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(j.id).run(); return j; };
+
+  it('la vela y «te tengo presente», y no los de otra persona con el mismo nombre', async () => {
+    const a = await miembro('g-av-ir-a', 'Ana'), luis = await miembro('g-av-ir-b', 'Luis'), otroLuis = await miembro('g-av-ir-c', 'Luis');
+    const id = await publicar(a);
+    await conMovil(a);
+    expect((await deNoche(`/api/peticiones/${id}/vela`, luis)).estado).toBeLessThan(300);
+    expect((await deNoche('/api/presente', luis, { a: a.id })).estado).toBe(204);
+    expect((await deNoche('/api/presente', otroLuis, { a: a.id })).estado).toBe(204);
+    expect(await cola(a.id)).toHaveLength(3);
+    expect((await llamar('/api/yo', { metodo: 'DELETE', cookie: luis.cookie })).estado).toBe(204);
+    expect(await cola(a.id)).toEqual(['Luis te tiene presente en su oración ❤️']);
+  });
+
+  it('la vela por todas, también cuando es el administrador quien da de baja', async () => {
+    const j = await admin('g-av-ir-j1'), a = await miembro('g-av-ir-d', 'Ana'), luis = await miembro('g-av-ir-e', 'Luis');
+    const id = await publicar(a);
+    expect((await deNoche('/api/rato/velas', luis, { ids: [id] })).estado).toBeLessThan(300);
+    expect((await cola(a.id)).filter(c => c.startsWith('Luis'))).toHaveLength(1);
+    expect((await llamar(`/api/admin/miembros/${luis.id}`, { metodo: 'DELETE', cookie: j.cookie })).estado).toBe(204);
+    expect((await cola(a.id)).filter(c => c.startsWith('Luis'))).toEqual([]);
+  });
+
+  it('quien retira su solicitud: ya no queda «pide entrar»', async () => {
+    const j = await admin('g-av-ir-j2');
+    const credential = await tokenDePrueba({ sub: 'g-av-ir-f', given_name: 'Rita' });
+    const r = await llamar('/api/entrar', { metodo: 'POST', entorno: noche, cuerpo: { credential, consentimiento: 'borrador-1' } });
+    expect(await cola(j.id)).toContain('Rita pide entrar en La capilla.');
+    expect((await llamar('/api/yo', { metodo: 'DELETE', cookie: cookieDe(r.setCookie) })).estado).toBe(204);
+    expect(await cola(j.id)).not.toContain('Rita pide entrar en La capilla.');
+  });
+
+  it('el aviso de la propia baja sí espera: Juan se entera', async () => {
+    const j = await admin('g-av-ir-j3'), luis = await miembro('g-av-ir-g', 'Lucas');
+    await llamar('/api/yo', { metodo: 'DELETE', cookie: luis.cookie, entorno: noche });
+    expect(await cola(j.id)).toContain('Lucas se ha dado de baja.');
+  });
+});
+
+it('el recordatorio de quien espera dice cuántos son, sin nombres, y lleva a «Administrar» (T143)', async () => {
+  const j = await miembro('g-av-esp-j'), e = await conMovil(j), otro = await conMovil(await miembro('g-av-esp-o'));
+  await env.DB.prepare('UPDATE usuarios SET es_admin = 0').run(); await env.DB.prepare("DELETE FROM usuarios WHERE estado = 'pendiente'").run();
+  await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(j.id).run();
+  const pide = async sub => { await entrar({ sub, given_name: 'Inventada' }); await env.DB.prepare('UPDATE usuarios SET creado_en = ? WHERE google_sub = ?').bind(new Date(Date.now() - 13 * 36e5).toISOString(), sub).run(); };
+  const diez = { ...env, AVISOS_HORA: '10' }, mios = () => llegados.filter(l => l.a === e).map(l => [l.cuerpo, l.destino]);
+  await pide('g-av-esp-1'); await avisarEspera(diez); expect(mios()).toEqual([['Hay una persona esperando para entrar en La capilla.', 'admin']]);
+  expect(llegados.find(l => l.a === e).ttl).toBe('14400');   // 4 horas: que no llegue cuando ya no espera nadie
+  await pide('g-av-esp-2'); await pide('g-av-esp-3'); await env.DB.prepare('DELETE FROM topes').run(); await avisarEspera(diez);
+  expect(mios()[1]).toEqual(['Hay 3 personas esperando para entrar en La capilla.', 'admin']); expect(para(otro)).toEqual([]);
 });

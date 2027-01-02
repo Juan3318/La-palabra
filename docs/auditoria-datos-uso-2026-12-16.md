@@ -97,3 +97,23 @@ La regla que lo ordena todo: **el panel mide si la app cumple su propósito, nun
 - **El uso de la app** (leer, Orar, Rosario) está en GoatCounter. Para traerlo al panel con los mismos periodos y comparaciones hace falta su clave de acceso, guardada como secreto en Cloudflare. Primera versión: enlace al panel de GoatCounter; segunda: integrado.
 
 **Coste revisado:** captura de totales diarios y cierres de periodo, 1 sesión (lo urgente); panel con periodos, comparaciones y PDF, 2 sesiones; uso de GoatCounter integrado, 1 sesión.
+
+## 11. Revisión del panel (25 dic 2026)
+
+**Fase 1, que diga la verdad (aprobada por Juan):**
+
+- Un periodo en curso se compara con **los mismos días** del otro periodo («hasta el 20 de noviembre»), no con el otro entero. Con menos de 7 días no se compara.
+- Si alguno de los dos periodos empezó antes de que hubiera datos, se enseña la cifra pero **no la diferencia**.
+- La gráfica no pinta semanas anteriores a los datos ni semanas que no han llegado, y dice si la última está sin terminar.
+- Horas y días, con un decimal como mucho (también en el PDF y en la hoja de cálculo).
+- Se cuentan «convocar un Rosario viviente» y «activar los avisos», que se perdían por no estar en la lista de `js/uso.js`. Una prueba comprueba ahora que no vuelva a pasar.
+
+**Fase 2, tres preguntas (boceto aprobado por Juan el 25 dic):**
+
+- **¿Se acompaña a quien pide?**, **¿Está viva La capilla?** y **¿Cómo está la familia?** Lo demás, velas incluidas, en «Ver más detalle». Los filtros se recogen tras «Cambiar».
+- **48 horas de margen** antes de contar una petición como «sin vela»; las recientes se dicen aparte. Por eso un periodo se cierra dos días después de terminar, y las velas se miran hasta 48 horas después del periodo. Lo que se cerró antes de este cambio se queda como estaba.
+- **Rosarios vivientes y novenas por una intención**, aparte de las peticiones (`rosarios` y `novenas` en `resumen_dia`; también siguen dentro de `peticiones`, que es el total pedido). Los anteriores se recuperan en la migración 0013, salvo los ya retirados.
+- «Han acompañado» pasa a decir **«han pedido, dado gracias o acompañado»**, que es lo que siempre ha contado.
+- «Menos de 3» también en «sin nombre» y «retiradas».
+
+**Descartado:** objetivos, semáforos y alertas de «ha bajado»; medir «Un rato por todos».

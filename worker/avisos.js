@@ -8,6 +8,7 @@
 import { buildPushPayload } from '@block65/webcrypto-web-push';
 import { json, error } from './respuestas.js';
 import { leerSesion } from './sesion.js';
+import { pasaTope } from './topes.js';
 
 const TITULO = 'La capilla';
 const ESPERA_VELAS = 3 * 36e5;   // como mucho un aviso de velas cada 3 horas por petición
@@ -103,20 +104,20 @@ export async function prueba(request, env) {
 
 /* ---------- enviar ---------- */
 // Hora de Madrid (0-23). En las pruebas se fija con AVISOS_HORA.
-function horaMadrid(env) {
+export function horaMadrid(env) {
   if (env.AVISOS_HORA !== undefined) return Number(env.AVISOS_HORA);
   return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 }
 const deNoche = env => { const h = horaMadrid(env); return h >= 22 || h < 8; };
 
 // Envía un aviso a todos los móviles de una persona. Los que ya no existen (404/410) se borran.
-async function enviarA(env, usuarioId, { cuerpo, destino }) {
+async function enviarA(env, usuarioId, { cuerpo, destino, ttl = 24 * 3600 }) {
   const c = claves(env);
   if (!c) return;
   const { results } = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM suscripciones WHERE usuario_id = ?').bind(usuarioId).all();
   await Promise.all(results.map(async s => {
     try {
-      const carga = await buildPushPayload({ data: JSON.stringify({ titulo: TITULO, cuerpo, destino }), options: { ttl: 24 * 3600, urgency: 'normal' } },
+      const carga = await buildPushPayload({ data: JSON.stringify({ titulo: TITULO, cuerpo, destino }), options: { ttl, urgency: 'normal' } },
         { endpoint: s.endpoint, expirationTime: null, keys: { p256dh: s.p256dh, auth: s.auth } }, c);
       const r = await fetch(s.endpoint, carga);
       if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM suscripciones WHERE endpoint = ?').bind(s.endpoint).run();
@@ -124,24 +125,44 @@ async function enviarA(env, usuarioId, { cuerpo, destino }) {
   }));
 }
 
-// Reparte avisos: [{ a, nivel: 'todo' | 'mio', cuerpo, destino }]. «todo» solo llega a quien eligió «Todo
+// Reparte avisos: [{ a, nivel: 'todo' | 'mio', cuerpo, destino, de }]. «de» es el id de quien lo provoca, si el aviso
+// lleva su nombre: si se va antes de las 8:00, su aviso en espera se borra con él (migrations/0014). «todo» solo llega a quien eligió «Todo
 // lo de la familia»; «mio» también a quien eligió «Solo lo que me piden a mí». Nunca lanza errores.
 export async function avisar(env, lista) {
   try {
     lista = lista.filter(x => x && x.a);
     if (!lista.length || !claves(env)) return;
     const ids = [...new Set(lista.map(x => x.a))];
-    const { results } = await env.DB.prepare(`SELECT id, avisos FROM usuarios WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all();
+    // La lista va en un solo parámetro: D1 admite 100 por consulta, y con más personas no saldría ningún aviso.
+    const { results } = await env.DB.prepare('SELECT id, avisos FROM usuarios WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(ids)).all();
     const quiere = new Map(results.map(u => [u.id, u.avisos || 'todo']));
     const van = lista.filter(x => { const q = quiere.get(x.a); return q === 'todo' || (q === 'mio' && x.nivel === 'mio'); });
     if (!van.length) return;
     if (deNoche(env)) {
       const ahora = new Date().toISOString();
-      await env.DB.batch(van.map(x => env.DB.prepare('INSERT INTO avisos_pendientes (usuario_id, cuerpo, destino, creado_en) VALUES (?, ?, ?, ?)').bind(x.a, x.cuerpo, x.destino, ahora)));
+      await env.DB.batch(van.map(x => env.DB.prepare('INSERT INTO avisos_pendientes (usuario_id, cuerpo, destino, creado_en, de_id) VALUES (?, ?, ?, ?, ?)').bind(x.a, x.cuerpo, x.destino, ahora, x.de ?? null)));
       return;
     }
     await Promise.all(van.map(x => enviarA(env, x.a, x)));
   } catch (e) { console.warn('avisar', e && e.message); }
+}
+
+// Los dos gestos de compañía. Su final sirve también para reconocerlos en la cola de la noche.
+const PRESENTE = ' te tiene presente en su oración ❤️', VELA = ' ha encendido una vela por ti 🕯️';
+
+// Si todo lo que esperaba era compañía, un solo aviso que dice de quién (A98); si hay algo más, null.
+function acompanado(avisos) {
+  const personas = new Map();
+  for (const x of avisos) {
+    const fin = [PRESENTE, VELA].find(f => x.cuerpo.endsWith(f));
+    if (!fin || x.de_id === null) return null;
+    personas.set(x.de_id, x.cuerpo.slice(0, -fin.length));
+  }
+  const partes = [...new Set(personas.values())].slice(0, 3), mas = personas.size - partes.length;
+  if (mas) partes.push(mas === 1 ? '1 persona más' : `${mas} personas más`);
+  const quien = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes[0];
+  return { cuerpo: `${quien} ${personas.size > 1 ? 'te han' : 'te ha'} acompañado esta noche en su oración ❤️`,
+    destino: avisos.every(x => x.destino === avisos[0].destino) ? avisos[0].destino : 'capilla' };
 }
 
 // Desde la tarea horaria: a partir de las 8:00 sale lo que esperaba de la noche. Varios avisos de la misma
@@ -149,7 +170,7 @@ export async function avisar(env, lista) {
 export async function enviarPendientes(env) {
   if (deNoche(env) || !claves(env)) return;   // sin clave, la cola espera
   // La elección de cada persona se mira ahora: si a las 8:00 ya ha elegido «Nada», no suena.
-  const { results } = await env.DB.prepare(`SELECT a.id, a.usuario_id, a.cuerpo, a.destino, u.avisos FROM avisos_pendientes a
+  const { results } = await env.DB.prepare(`SELECT a.id, a.usuario_id, a.cuerpo, a.destino, a.de_id, u.avisos FROM avisos_pendientes a
     JOIN usuarios u ON u.id = a.usuario_id ORDER BY a.id`).all();
   if (!results.length) return;
   const porPersona = new Map();
@@ -158,7 +179,7 @@ export async function enviarPendientes(env) {
   await Promise.all([...porPersona].map(async ([a, avisos]) => {
     try {
       if (avisos[0].avisos !== 'nada') await enviarA(env, a, avisos.length === 1 ? avisos[0]
-        : { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'capilla' });
+        : acompanado(avisos) || { cuerpo: `Mientras descansabas: ${avisos.length} novedades en La capilla.`, destino: 'capilla' });
       await env.DB.prepare('DELETE FROM avisos_pendientes WHERE usuario_id = ? AND id <= ?').bind(a, avisos.at(-1).id).run();
     } catch (e) { console.warn('pendientes', e && e.message); }
   }));
@@ -208,28 +229,105 @@ export async function avisarNovedad(env, peticionId) {
   return avisar(env, ven.filter(a => a !== p.autor_id).map(a => ({ a, nivel: suyos.has(a) ? 'mio' : 'todo', cuerpo, destino: `detalle:${p.id}` })));
 }
 
-// Una vela por lo de otro: al autor, como mucho una vez cada 3 horas por petición.
+// Hasta cuándo tiene que ser el último aviso de vela para que salga otro. De noche no hay espera: nada suena, y a las
+// 8:00 sale un solo aviso que tiene que nombrar a todos los que han acompañado (A98).
+const sinRepetirDesde = env => new Date(Date.now() - (deNoche(env) ? 0 : ESPERA_VELAS)).toISOString();
+
+// Una vela por lo de otro («quien» es la persona, { id, nombre }): al autor, como mucho una vez cada 3 horas por petición.
 export async function avisarVela(env, peticionId, quien) {
-  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
-  const p = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ? WHERE id = ? AND (vela_avisada_en IS NULL OR vela_avisada_en < ?) RETURNING autor_id`)
+  const desde = sinRepetirDesde(env);
+  const p = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ? WHERE id = ? AND (vela_avisada_en IS NULL OR vela_avisada_en <= ?) RETURNING autor_id`)
     .bind(new Date().toISOString(), peticionId, desde).first();
-  if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`, destino: `detalle:${peticionId}` }]);
+  if (p) return avisar(env, [{ a: p.autor_id, nivel: 'mio', de: quien.id, cuerpo: quien.nombre + VELA, destino: `detalle:${peticionId}` }]);
 }
 
 // La vela por todas (Un rato por todos): un solo aviso por autor, aunque haya encendido en varias peticiones suyas,
 // y con la misma espera entre avisos de vela que una vela normal. Pocas consultas, sea cual sea el número de velas.
 export async function avisarVelas(env, ids, quien) {
   if (!ids.length) return;
-  const desde = new Date(Date.now() - ESPERA_VELAS).toISOString();
+  const desde = sinRepetirDesde(env);
   const { results } = await env.DB.prepare(`UPDATE peticiones SET vela_avisada_en = ?1 WHERE id IN (SELECT value FROM json_each(?2))
-    AND (vela_avisada_en IS NULL OR vela_avisada_en < ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
+    AND (vela_avisada_en IS NULL OR vela_avisada_en <= ?3) RETURNING id, autor_id`).bind(new Date().toISOString(), JSON.stringify(ids), desde).all();
   const porAutor = new Map();
   for (const r of results) porAutor.set(r.autor_id, [...(porAutor.get(r.autor_id) || []), r.id]);
-  return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', cuerpo: `${quien} ha encendido una vela por ti 🕯️`,
+  return avisar(env, [...porAutor].map(([a, suyas]) => ({ a, nivel: 'mio', de: quien.id, cuerpo: quien.nombre + VELA,
     destino: suyas.length === 1 ? `detalle:${suyas[0]}` : 'capilla' })));
 }
 
-export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${quien} te tiene presente en su oración ❤️`, destino: 'capilla' }]);
-export const avisarSolicitud = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} pide entrar en La capilla.`, destino: 'admin' })));
+export const avisarPresente = (env, a, quien) => avisar(env, [{ a, nivel: 'mio', de: quien.id, cuerpo: quien.nombre + PRESENTE, destino: 'capilla' }]);
+// Entrar y borrarse una y otra vez no hace sonar el móvil sin parar: seis al día como mucho. La solicitud sale igual en la lista (T133).
+export async function avisarSolicitud(env, quien) {
+  const a = [];
+  for (const id of await admins(env)) if (await pasaTope(env, id, 'avisar-solicitud')) a.push(id);
+  return avisar(env, a.map(x => ({ a: x, nivel: 'mio', de: quien.id, cuerpo: `${quien.nombre} pide entrar en La capilla.`, destino: 'admin' })));
+}
+// Un recordatorio al día, entre las 10 y las 14 de Madrid, si alguien lleva 12 horas o más esperando: si se han gastado los seis
+// avisos de arriba, una solicitud de verdad no suena (T143). Sin nombres. Caduca en 4 horas: que no llegue cuando ya no espera nadie.
+export async function avisarEspera(env) {
+  const h = horaMadrid(env); if (h < 10 || h >= 14) return;
+  const { n } = await env.DB.prepare("SELECT COUNT(*) n FROM usuarios WHERE estado = 'pendiente' AND creado_en <= ?").bind(new Date(Date.now() - 12 * 36e5).toISOString()).first();
+  if (!n) return;   // sin nadie esperando, no se apunta nada
+  const a = [];
+  for (const id of await admins(env)) if (await pasaTope(env, id, 'avisar-espera')) a.push(id);
+  const cuerpo = `Hay ${n === 1 ? 'una persona' : `${n} personas`} esperando para entrar en La capilla.`;
+  return avisar(env, a.map(x => ({ a: x, nivel: 'mio', cuerpo, destino: 'admin', ttl: 4 * 3600 })));
+}
+// Sin «de»: tiene que llegar aunque la persona ya no esté.
 export const avisarBaja = async (env, nombre) => avisar(env, (await admins(env)).map(a => ({ a, nivel: 'mio', cuerpo: `${nombre} se ha dado de baja.`, destino: 'admin' })));
-export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', cuerpo: `${admin} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
+export const avisarPaso = (env, a, admin) => avisar(env, [{ a, nivel: 'mio', de: admin.id, cuerpo: `${admin.nombre} te ha dado paso. Ya puedes entrar en La capilla.`, destino: 'capilla' }]);
+
+/* ---------- Rosario viviente (nunca con el texto de la petición) ---------- */
+// Reparte la invitación a rezar juntos. Si se ofrece por la petición de otra persona (x.deOtro), a quien pidió (x.pide)
+// se le dice que es por lo suyo, y le llega también con «Solo lo que me piden a mí» (Juan, 28 dic, A76).
+async function invitar(env, x, { todos, tuya, ofrece, destino }) {
+  const de = x.deOtro ? x.autor_id : null;   // si quien ofrece se va, su aviso en espera se va con él
+  const ids = (x.todos ? await miembrosMenos(env, x.autor_id) : x.ids).filter(a => a !== x.autor_id && !(x.deOtro && a === x.pide));
+  const lista = ids.map(a => ({ a, nivel: x.todos ? 'todo' : 'mio', cuerpo: x.todos ? todos : tuya, destino, de }));
+  if (x.deOtro) lista.push({ a: x.pide, nivel: 'mio', cuerpo: ofrece, destino, de });
+  return avisar(env, lista);
+}
+
+// La invitación a un Rosario a una hora: { id, cuando, anonima, autor, autor_id, todos, ids }.
+export async function avisarHora(env, x) {
+  const quien = quienEs(x), destino = `hora:${x.id}`;
+  if (x.todos) return avisar(env, (await miembrosMenos(env, x.autor_id)).map(a => ({ a, nivel: 'todo', cuerpo: `${quien} invita a rezar el Rosario ${x.cuando} 📿`, destino })));
+  return avisar(env, x.ids.filter(a => a !== x.autor_id).map(a => ({ a, nivel: 'mio', cuerpo: `${quien} te invita a rezar el Rosario ${x.cuando} 📿`, destino })));
+}
+
+// La invitación: { rosario, anonima, autor, autor_id, todos, ids, deOtro, pide }.
+export function avisarInvitacion(env, x) {
+  const quien = quienEs(x);
+  return invitar(env, x, { todos: `${quien} invita a rezar un Rosario 📿`, tuya: `${quien} te invita a rezar un Rosario 📿`,
+    ofrece: `${quien} ofrece un Rosario por lo que pides 📿`, destino: `rosario:${x.rosario}` });
+}
+
+// La invitación a una novena por una intención: { clave, a, anonima, autor, autor_id, todos, ids, deOtro, pide }.
+export function avisarNovena(env, x) {
+  // x.a: a quién se reza, «» o « a San José»; nunca el texto de la intención.
+  const quien = quienEs(x), a_quien = x.a || '';
+  return invitar(env, x, { todos: `${quien} invita a una novena${a_quien} 🙏`, tuya: `${quien} te invita a una novena${a_quien} 🙏`,
+    ofrece: `${quien} ofrece una novena por lo que pides 🙏`, destino: `novena:${x.clave}` });
+}
+
+// «Pedir ayuda para terminar»: a quienes ven la petición, menos a quien convoca. { rosario, peticion, ofrece }:
+// ofrece es la persona que lo convoca ({ id, nombre }) si no es quien escribió la petición.
+export async function avisarAyuda(env, { rosario, peticion, ofrece = null }) {
+  const p = await env.DB.prepare('SELECT p.autor_id, p.anonima, p.para_todos, u.nombre FROM peticiones p JOIN usuarios u ON u.id = p.autor_id WHERE p.id = ?').bind(peticion).first();
+  if (!p) return;
+  const quien = ofrece ? ofrece.nombre : quienEs({ anonima: p.anonima === 1, autor: p.nombre }), yo = ofrece ? ofrece.id : p.autor_id, de = ofrece ? yo : null;
+  const cuerpo = `${quien} pide ayuda para terminar el Rosario. ¿Rezas un misterio más? 📿`, destino = `rosario:${rosario}`;
+  if (p.para_todos) return avisar(env, (await miembrosMenos(env, yo)).map(a => ({ a, nivel: 'todo', cuerpo, destino, de })));
+  const { results } = await env.DB.prepare('SELECT usuario_id FROM destinatarios WHERE peticion_id = ?').bind(peticion).all();
+  return avisar(env, [p.autor_id, ...results.map(x => x.usuario_id)].filter(a => a !== yo).map(a => ({ a, nivel: 'mio', cuerpo, destino, de })));
+}
+
+// Los avisos en cola (esperando a las 8:00) de lo que ha escrito esta persona: sus peticiones y sus Rosarios.
+// (Los que llevan su nombre por un gesto suyo, como una vela, se borran solos: ver «de» en avisar.)
+// Se borran con ella al darse de baja, para que nadie reciba por la mañana un aviso de algo que ya no existe.
+export const borrarColaDeAutor = (env, uid) => env.DB.prepare(`DELETE FROM avisos_pendientes WHERE destino IN (
+  SELECT 'detalle:' || id FROM peticiones WHERE autor_id = ?1
+  UNION SELECT 'rosario:' || r.id FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id WHERE p.autor_id = ?1
+  UNION SELECT 'hora:' || h.id FROM rosarios_hora h JOIN peticiones p ON p.id = h.peticion_id WHERE p.autor_id = ?1
+  UNION SELECT 'novena:' || n.clave FROM novenas n JOIN peticiones p ON p.id = n.peticion_id WHERE p.autor_id = ?1)
+  -- «Ana y Luis se han unido»: lleva su nombre y no se puede deshacer en parte. Quien convoca lo sigue viendo al abrir el Rosario.
+  OR (cuerpo LIKE '% unido a tu Rosario%' AND instr(cuerpo, (SELECT nombre FROM usuarios WHERE id = ?1)) > 0 AND destino IN (SELECT 'rosario:' || rosario_id FROM rosario_unidos WHERE usuario_id = ?1))`).bind(uid);

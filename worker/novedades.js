@@ -27,6 +27,7 @@ export async function contarNovedad(request, env, _jwks, [id], ctx) {
   try {
     await env.DB.prepare('UPDATE novedades SET texto = ? WHERE id = ?').bind(await cifrar(env, texto, atadoNovedad(fila.id)), fila.id).run();
   } catch (e) { await env.DB.prepare('DELETE FROM novedades WHERE id = ?').bind(fila.id).run(); throw e; }
+  await env.DB.prepare('UPDATE peticiones SET renovada_en = ? WHERE id = ?').bind(new Date().toISOString(), p.id).run();   // quien cuenta cómo va sigue pidiendo
   await sumar(env, 'novedades');
   await despues(ctx, avisarNovedad(env, p.id));
   return json({ id: fila.id }, 201);

@@ -6,10 +6,12 @@ const guardadas = () => guardado('pl-guardadas', []);
 const estaGuardada = id => guardadas().some(g => g.id === id);
 const ICONO_GUARDAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg>';
 
-function alternarGuardada(item) {
+// Al final de Orar lo dice el propio botón; un aviso quedaría debajo de esa pantalla (T142)
+const avisoGuardada = (t, b) => { if (b.closest('#orar')) $('#ovLive').textContent = t; else msgJunto(t, b); };
+function alternarGuardada(item, b) {
   const l = guardadas(), i = l.findIndex(g => g.id === item.id);
-  if (i >= 0) { l.splice(i, 1); msg('Quitada de Guardadas.'); }
-  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); msg('Guardada. La tienes en «Guardadas».'); }
+  if (i >= 0) { l.splice(i, 1); avisoGuardada('Quitada de Guardadas.', b); }
+  else { contar('guardar'); l.unshift({ ...item, t: new Date().toISOString() }); avisoGuardada('Guardada. La tienes en «Guardadas».', b); }
   guardar('pl-guardadas', l);
   pintarBotonesGuardar(); pintarAccesoGuardadas();
 }
@@ -19,7 +21,7 @@ function botonGuardar(id, hazItem, etiqueta, conTexto = false) {
   const b = elx('button', 'guardar' + (conTexto ? ' con-texto' : '')); b.type = 'button';
   b.dataset.gid = id; b.dataset.etq = etiqueta;
   b.innerHTML = ICONO_GUARDAR + (conTexto ? '<span></span>' : '');
-  b.addEventListener('click', e => { e.stopPropagation(); const it = hazItem(); if (it) alternarGuardada(it); });
+  b.addEventListener('click', e => { e.stopPropagation(); const it = hazItem(); if (it) alternarGuardada(it, b); });
   pintarBoton(b);
   return b;
 }
@@ -27,14 +29,14 @@ function pintarBoton(b) {
   const si = estaGuardada(b.dataset.gid);
   b.setAttribute('aria-pressed', si);
   b.setAttribute('aria-label', si ? `Quitar ${b.dataset.etq} de Guardadas` : `Guardar ${b.dataset.etq}`);
-  const s = b.querySelector('span'); if (s) s.textContent = si ? 'Guardada' : 'Guardar esta palabra';
+  const s = b.querySelector('span'); if (s) s.textContent = si ? 'La tienes en «Guardadas»' : 'Guardar esta palabra';
 }
 const pintarBotonesGuardar = () => document.querySelectorAll('button.guardar').forEach(pintarBoton);
 
 /* Qué se guarda de cada cosa */
-function itemPalabra(iso) {
+function itemPalabra(iso, solo = soloEvangelio()) {
   const day = allDays().find(d => d.date === iso); if (!day) return null;
-  const med = meditacionDe(iso, day.masses[state.mass] || day.masses[0]);
+  const m = meditacionDe(iso, day.masses[state.mass] || day.masses[0]), med = solo ? { ...m, ia: false } : m;
   return { id: 'p:' + iso, tipo: 'palabra', iso, titulo: 'Palabra del día', frase: med.frase, cita: med.cita || '',
     texto: med.ia ? med.meditacion : [], pregunta: med.ia ? med.pregunta : '', oracion: med.ia ? med.oracion : '' };
 }
@@ -61,17 +63,21 @@ function pintarAccesoGuardadas() {
 }
 
 /* La hoja de Guardadas: de la más reciente a la más antigua; cada una se despliega para releerla */
-function abrirGuardadas() {
-  const more = $('#more'); if (more.open) more.close();
+// Encima del calendario, sin cerrarlo: «atrás» vuelve a él (Juan, 23 dic).
+// `id`: la guardada desde la que se fue a un día; al volver con «atrás» se queda en ella (T136)
+async function abrirGuardadas(id) {
+  msg('');   // el aviso de haber guardado ya no hace falta
   pintarListaGuardadas();
   $('#guardadas').showModal();
+  const li = typeof id === 'string' && [...$('#guardList').children].find(x => x.dataset.id === id);
+  if (li) { li.scrollIntoView({ block: 'center' }); const ir = li.querySelector('.gd-ir'); if (ir) ir.focus({ preventScroll: true }); }
 }
 function pintarListaGuardadas() {
   const ul = $('#guardList'); ul.innerHTML = '';
   const l = guardadas();
   $('#guardVacio').hidden = !!l.length;
   l.forEach(g => {
-    const li = elx('li', 'gd');
+    const li = elx('li', 'gd'); li.dataset.id = g.id;
     const cab = elx('p', 'gd-k', `${g.titulo} · ${longDate(g.iso)}`);
     const det = elx('details');
     const sum = elx('summary');
@@ -83,10 +89,15 @@ function pintarListaGuardadas() {
     (g.texto || []).forEach(p => cuerpo.append(elx('p', null, p)));
     if (g.pregunta) cuerpo.append(elx('p', 'gd-preg', g.pregunta));
     if (g.oracion) cuerpo.append(elx('p', 'gd-or', g.oracion));
-    if (!cuerpo.childNodes.length) cuerpo.append(elx('p', 'note', 'Ese día no había meditación preparada: solo se guardó la frase.'));
+    if (!cuerpo.childNodes.length) cuerpo.append(elx('p', 'note', 'Aquí guardaste solo la frase.'));
+    // Solo la meditación se guarda con texto en «palabra»: si lo hay, está hecha con ayuda de IA, también en las de antes (T132)
+    if (g.tipo === 'palabra' && (g.texto || []).length) {
+      const ia = elx('button', 'link gd-ia', 'Hecho con ayuda de inteligencia artificial. Saber más'); ia.type = 'button';
+      ia.addEventListener('click', abrirUsoIA); cuerpo.append(ia);
+    }
     det.append(cuerpo);
     const acc = elx('div', 'gd-acc');
-    if (hasDay(g.iso)) { const ir = elx('button', 'link', 'Ir a ese día ›'); ir.addEventListener('click', () => { $('#guardadas').close(); goDay(g.iso); }); acc.append(ir); }
+    if (hasDay(g.iso)) { const ir = elx('button', 'link gd-ir', 'Ir a ese día ›'); ir.addEventListener('click', () => goDay(g.iso, { volver: { gd: g.id, cal: more.open } })); acc.append(ir); }
     const q = elx('button', 'link gd-quitar', 'Quitar'); q.setAttribute('aria-label', `Quitar de Guardadas: ${g.titulo} del ${longDate(g.iso)}`);
     q.addEventListener('click', () => { guardar('pl-guardadas', guardadas().filter(x => x.id !== g.id)); pintarListaGuardadas(); pintarBotonesGuardar(); pintarAccesoGuardadas(); });
     acc.append(q);

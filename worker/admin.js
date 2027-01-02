@@ -1,17 +1,23 @@
 // Pantalla de administración (solo Juan): solicitudes en espera y miembros de la comunidad.
 // Rechazar o dar de baja borra a la persona; sus sesiones se borran con ella (ON DELETE CASCADE).
 import { sumarSql, datosPanel } from './resumen.js';
+import { borrarPersona } from './baja.js';
+import { borrarAnotando } from './borrados.js';
+import { estadoCopia } from './copia.js';
 import { json, error } from './respuestas.js';
 import { leerSesion, cerrarTodas } from './sesion.js';
 import { avisarPaso, despues } from './avisos.js';
+
+// Los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto. También cada hora (index.js).
+export const limpiarAvisosAdmin = env => env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?')
+  .bind(new Date(Date.now() - 30 * 864e5).toISOString()).run();
 
 // Devuelve la persona administradora, o la respuesta de error que corresponda.
 async function soloAdmin(request, env) {
   const usuario = await leerSesion(env, request);
   if (!usuario) return { respuesta: error('sin-sesion', 401) };
   if (usuario.es_admin !== 1 || usuario.estado !== 'aprobado') return { respuesta: error('no-admin', 403) };
-  // De paso, los avisos de baja de más de 30 días desaparecen aunque nadie los haya visto.
-  await env.DB.prepare('DELETE FROM avisos_admin WHERE creado_en < ?').bind(new Date(Date.now() - 30 * 864e5).toISOString()).run();
+  await limpiarAvisosAdmin(env);
   return { usuario };
 }
 
@@ -36,7 +42,9 @@ export async function decidir(request, env, _jwks, [id, decision], ctx) {
   const { usuario: admin, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (decision === 'rechazar') {
-    const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id)).run();
+    const espera = await env.DB.prepare("SELECT 1 FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id)).first();
+    if (!espera) return error('no-existe', 404);
+    const [{ meta }] = await borrarAnotando(env, 'usuario', Number(id), 0, () => [env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'pendiente'").bind(Number(id))]);
     return meta.changes ? json(null, 204) : error('no-existe', 404);
   }
   const cuerpo = await request.json().catch(() => ({})) || {};
@@ -46,7 +54,7 @@ export async function decidir(request, env, _jwks, [id, decision], ctx) {
     .bind(new Date().toISOString(), nombre ?? null, Number(id)).run();
   if (meta.changes) {
     await sumarSql(env, 'altas').run().catch(() => {});
-    await despues(ctx, avisarPaso(env, Number(id), admin.nombre));
+    await despues(ctx, avisarPaso(env, Number(id), admin));
   }
   return meta.changes ? json(null, 204) : error('no-existe', 404);
 }
@@ -62,13 +70,14 @@ export async function miembros(request, env) {
 }
 
 // DELETE /api/admin/miembros/:id
-export async function darDeBaja(request, env, _jwks, [id]) {
+export async function darDeBaja(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   if (Number(id) === usuario.id) return error('eres-tu', 400);
-  const { meta } = await env.DB.prepare("DELETE FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).run();
-  if (meta.changes) await sumarSql(env, 'bajas').run().catch(() => {});
-  return meta.changes ? json(null, 204) : error('no-existe', 404);
+  if (!await env.DB.prepare("SELECT 1 FROM usuarios WHERE id = ? AND estado = 'aprobado'").bind(Number(id)).first()) return error('no-existe', 404);
+  const decir = await borrarPersona(env, Number(id), [], true);
+  if (decir) { await despues(ctx, decir()); await sumarSql(env, 'bajas').run().catch(() => {}); }
+  return decir ? json(null, 204) : error('no-existe', 404);
 }
 
 // POST /api/admin/miembros/:id/cerrar-sesiones: cierra sus sesiones sin borrarla (móvil perdido).
@@ -101,6 +110,14 @@ export async function resumen(request, env) {
   return json({ solicitudes: fila.solicitudes, bajas: fila.bajas });
 }
 
+// GET /api/admin/copia: cómo va la copia de seguridad, para «Mi perfil». null si no está puesta en marcha.
+export async function copia(request, env) {
+  const { respuesta } = await soloAdmin(request, env);
+  if (respuesta) return respuesta;
+  const c = await estadoCopia(env);
+  return json(c && { ultima: c.ultima, bien: c.bien });
+}
+
 // GET /api/admin/bajas: los avisos de baja pendientes de ver.
 export async function bajas(request, env) {
   const { respuesta } = await soloAdmin(request, env);
@@ -125,5 +142,7 @@ export async function panel(request, env) {
   const { respuesta } = await soloAdmin(request, env);
   if (respuesta) return respuesta;
   const d = await datosPanel(env, Object.fromEntries(new URL(request.url).searchParams));
-  return d.error ? error(d.error, 400) : json(d);
+  if (d.error) return error(d.error, 400);
+  const c = await estadoCopia(env);
+  return json(c ? { ...d, copia: { ultima: c.ultima, bien: c.bien } } : d);
 }

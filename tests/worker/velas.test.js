@@ -19,6 +19,7 @@ describe('velas', () => {
     const a = await miembro('g-ve-b1'), b = await miembro('g-ve-b2', 'Bea');
     const { id } = (await publicar(a.cookie)).datos;
     await env.DB.prepare("INSERT INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, '2000-01-01', '2000-01-01T10:00:00Z')").bind(id, b.id).run();
+    expect((await pedir(`/api/peticiones/${id}`, b.cookie)).datos).toMatchObject({ vela_hoy: false, ya_cuento: true });   // hoy puede encender otra, pero no suma
     await vela(id, b.cookie);
     const d = (await pedir(`/api/peticiones/${id}`, a.cookie)).datos;
     expect(d.velas).toBe(1);

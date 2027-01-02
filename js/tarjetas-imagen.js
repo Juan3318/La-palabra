@@ -3,27 +3,16 @@
 'use strict';
 
 /* ---------- tarjetas en canvas ---------- */
-const W = 1080, PAD = 92, BAND = 176, TOP = 250, BOT = 150, MINH = 1350, MAXH = 1920;
+const W = 1080, PAD = 92, BAND = 176, TOP = 250, BOT = 184, MINH = 1350, MAXH = 1920;
 const F = {
-  label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif', firma: '400 34px "Pinyon Script", cursive',
+  label: '600 30px Inter, sans-serif', small: '500 27px Inter, sans-serif', foot: '400 23px Inter, sans-serif', footB: '600 23px Inter, sans-serif', firma: '400 34px "Pinyon Script", cursive', firmaB: '700 34px "Pinyon Script", cursive',
   title: 'italic 500 50px "EB Garamond", Georgia, serif', body: '400 35px "Source Serif 4", Georgia, serif',
-  bodyB: '600 35px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
+  bodyB: '600 35px "Source Serif 4", Georgia, serif', antR: '600 28px "Source Serif 4", Georgia, serif', big: '500 96px "EB Garamond", Georgia, serif', brand: '600 38px "EB Garamond", Georgia, serif',
   cele: '600 50px "EB Garamond", Georgia, serif', quote: 'italic 500 58px "EB Garamond", Georgia, serif', ref: '400 31px "Source Serif 4", Georgia, serif',
   drop: '600 120px "EB Garamond", Georgia, serif'
 };
 const INK = '#1b1a17', MUTE = '#6b675e';
-const AUTOR = 'jtrifón', PARROQUIA = 'PSVP';   // la firma, en caligrafía antigua (Pinyon Script) en el pie
-/* Insignia «para PSVP» dibujada en las imágenes (borde y texto blancos, sobre fondo oscuro) */
-function badge(x, right, y, size) {
-  const t1 = 'para ', t2 = PARROQUIA;
-  const f1 = `500 ${size}px Inter, sans-serif`, f2 = `600 ${Math.round(size * 1.2)}px "EB Garamond", Georgia, serif`;
-  x.font = f1; const w1 = x.measureText(t1).width; x.font = f2; const w2 = x.measureText(t2).width + size * .3;
-  const padX = size * .8, h = size * 2, w = w1 + w2 + padX * 2, X = right - w, Y = y - h * .68;
-  x.save(); x.shadowColor = 'transparent';
-  rrect(x, X, Y, w, h, h / 2); x.fillStyle = 'rgba(255,255,255,.16)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 2; x.stroke();
-  x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = f1; x.fillText(t1, X + padX, y);
-  x.font = f2; x.letterSpacing = '0.08em'; x.fillText(t2, X + padX + w1, y + size * .05); x.letterSpacing = '0px'; x.restore();
-}
+const AUTOR = 'jtrifón';   // la firma, en caligrafía antigua (Pinyon Script) y negrita en el pie
 let fontsReady = null;
 const ensureFonts = () => fontsReady || (fontsReady = Promise.all(Object.values(F).map(f => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready));
 
@@ -43,13 +32,17 @@ function shortRef(ref) {
   if (/^(Sal|Aleluya|Versículo)\b/.test(head) || head.split(' ').length <= 2) return ref.replace(/^Aleluya\s+/, '');
   const toks = head.split(' '); const book = [];
   for (let i = toks.length - 1; i >= 0 && /^[A-ZÁÉÍÓÚ]/.test(toks[i]); i--) book.unshift(toks[i]);
-  const n = /primera carta/i.test(head) ? '1 ' : /segunda carta/i.test(head) ? '2 ' : /tercera carta/i.test(head) ? '3 ' : '';
+  // Dos títulos no acaban en el nombre del libro: «Hechos de los Apóstoles» y «Cantar de los cantares»
+  if (/hechos de los apóstoles$/i.test(head)) return 'Hechos ' + m[2];
+  if (/cantar de los cantares$/i.test(head)) return 'Cantar de los Cantares ' + m[2];
+  // El número del libro va delante: «primera carta… a los Corintios» → 1 Corintios; «segundo libro de Samuel» → 2 Samuel
+  const n = /(primera carta|primer libro)/i.test(head) ? '1 ' : /(segunda carta|segundo libro)/i.test(head) ? '2 ' : /tercera carta/i.test(head) ? '3 ' : '';
   return (book.length ? n + book.join(' ') : head) + ' ' + m[2];
 }
 
 function sectionLines(ctx, s) {
   const L = []; const width = W - PAD * 2;
-  const push = (font, color, text, lh, opts = {}) => { ctx.font = font; wrap(ctx, text, width - (opts.indent || 0) - (opts.box ? 72 : 0)).forEach((t, k) => L.push({ font, color, text: t, lh, x: PAD + (k ? (opts.hang || 0) : 0) + (opts.indent || 0) + (opts.box ? 36 : 0), gap: k ? 0 : (opts.gap || 0), keep: opts.keep, box: opts.box, suffix: null })); };
+  const push = (font, color, text, lh, opts = {}) => { ctx.font = font; wrap(ctx, text, width - (opts.indent || 0) - (opts.box ? 72 : 0)).forEach((t, k) => L.push({ font, color, text: t, lh, x: PAD + (k ? (opts.hang || 0) : 0) + (opts.indent || 0) + (opts.box ? 36 : 0), gap: k ? 0 : (opts.gap || 0), keep: opts.keep, box: opts.box })); };
   if (s.title) push(F.title, INK, s.title, 62, { keep: true });
   if (s.ref) push(F.small, MUTE, s.ref, 40, { gap: s.title ? 18 : 0, keep: true });
   if (s.antiphon) push(F.bodyB, RUBRICA, 'R. ' + s.antiphon, 50, { gap: 34, keep: true });
@@ -61,11 +54,11 @@ function sectionLines(ctx, s) {
     ctx.font = F.body; const words = m[3].split(' '); const lines = []; let line = '';
     for (const w of words) { const lim = lines.length < 2 ? width - dw : width; const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > lim && line) { lines.push(line); line = w; } else line = t; }
     if (line) lines.push(line);
-    lines.forEach((t, i) => L.push({ font: F.body, color: INK, text: t, lh: 53, x: PAD + (i < 2 ? dw : 0), gap: i ? 0 : 34, keep: i === 0, drop: i === 0 ? lead : null, suffix: null }));
+    lines.forEach((t, i) => L.push({ font: F.body, color: INK, text: t, lh: 53, x: PAD + (i < 2 ? dw : 0), gap: i ? 0 : 34, keep: i === 0, drop: i === 0 ? lead : null }));
   });
   else s.body.forEach((st, k) => {
     st.forEach((ln, j) => push(F.body, INK, ln, 51, { gap: j ? 0 : (k || !s.antiphon ? 32 : 30), hang: 36 }));
-    if (s.antiphon) L[L.length - 1].suffix = 'R.';
+    if (s.antiphon) { L[L.length - 1].keep = true; push(F.antR, RUBRICA, s.antiphon, 42, { gap: 8 }); }   // la respuesta no se separa del final de su estrofa
   });
   L.push({ cross: true, lh: 46, gap: 18, text: '', x: PAD });
   return L;
@@ -90,17 +83,25 @@ function paginate(L) {
   return pages;
 }
 function canvasFor(h) { const c = document.createElement('canvas'); c.width = W; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, h); x.textBaseline = 'alphabetic'; return [c, x]; }
+/* Pie de tres líneas: firma y número de imagen, a quién va dedicada y de dónde son las lecturas */
 function footer(ctx, h, i, n) {
-  ctx.fillStyle = '#e7e2d6'; ctx.fillRect(PAD, h - 118, W - PAD * 2, 2);
+  const y1 = h - 108, y2 = h - 74, y3 = h - 40; let x = PAD;
+  // Escribe un trozo a continuación del anterior; «junta» acerca las letras (para «PAC»).
+  // Los «x +=» dejan aire donde los rasgos de la caligrafía se salen de su hueco y tocarían la palabra vecina.
+  const pon = (t, font, color, junta) => {
+    ctx.font = font; ctx.fillStyle = color; if (junta) ctx.letterSpacing = '-0.1em';
+    ctx.fillText(t, x, y); x += ctx.measureText(t).width; ctx.letterSpacing = '0px';
+  };
+  ctx.fillStyle = '#e7e2d6'; ctx.fillRect(PAD, h - 152, W - PAD * 2, 2);
   ctx.textAlign = 'left';
-  ctx.font = F.footB; ctx.fillStyle = INK; const t1 = 'La Palabra de hoy';
-  ctx.fillText(t1, PAD, h - 74); const w1 = ctx.measureText(t1 + ' ').width;
-  ctx.font = F.foot; ctx.fillStyle = MUTE; let x = PAD + w1;
-  ctx.fillText('· por ', x, h - 74); x += ctx.measureText('· por ').width;
-  ctx.font = F.firma; ctx.fillStyle = INK; ctx.fillText(AUTOR, x, h - 74); x += ctx.measureText(AUTOR + ' ').width;
-  ctx.font = F.foot; ctx.fillStyle = MUTE; ctx.fillText(`para ${PARROQUIA}`, x, h - 74);
-  ctx.fillText('Lecturas: Archidiócesis de Madrid · archimadrid.org', PAD, h - 40);
-  ctx.textAlign = 'right'; ctx.fillText(`${i} / ${n}`, W - PAD, h - 74); ctx.textAlign = 'left';
+  let y = y1;
+  pon('La Palabra de hoy', F.footB, INK); pon(' · por ', F.foot, MUTE); x += 7; pon(AUTOR, F.firmaB, INK);
+  x = PAD; y = y2;
+  pon('para mis grupos de ', F.foot, MUTE); pon('Emaús', F.firma, INK); pon(', ', F.foot, MUTE); pon('Effetá', F.firma, INK);
+  pon(' y ', F.foot, MUTE); pon('PAC', F.firma, INK, true); x += 9; pon(' Valdemoro', F.foot, MUTE);
+  x = PAD; y = y3;
+  pon('Lecturas: Archidiócesis de Madrid · archimadrid.org', F.foot, MUTE);
+  ctx.textAlign = 'right'; ctx.fillText(`${i} / ${n}`, W - PAD, y1); ctx.textAlign = 'left';
 }
 function rrect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 function bandOverlay(x, h, accent) {
@@ -115,7 +116,6 @@ function drawCover(day, mass, accent, colName, sections) {
   x.drawImage(sc0, 0, 0); shadeLeft(x, W, 460, .62); drawVeil(x, W, 460, v0);
   x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = 14;
   x.fillStyle = '#fff'; x.font = F.brand; x.fillText('La Palabra de hoy', PAD, 112);
-  badge(x, W - PAD, 108, 26);
   x.fillStyle = '#fff'; x.font = F.big; x.fillText(`${d.getDate()} de ${MESES[d.getMonth()]}`, PAD, 262);
   x.font = F.small; x.fillStyle = 'rgba(255,255,255,.92)';
   x.fillText(`${DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1)} · ${d.getFullYear()} · ${mass.season.replace(/\s*·\s*Ciclo.*$/, '')}${mass.cycle ? ' · Ciclo ' + mass.cycle : ''}`, PAD, 338);
@@ -183,7 +183,6 @@ async function drawCards(day, mass) {
       x.font = l.font; x.fillStyle = l.color === 'ACCENT' ? accent : l.color;
       x.fillText(l.text, l.x, pos[i] - 14);
       if (l.drop) { x.font = F.drop; x.fillStyle = RUBRICA; x.fillText(l.drop, PAD - 4, pos[i] - 14 + 53); }
-      if (l.suffix) { const w = x.measureText(l.text + ' ').width; x.font = F.bodyB; x.fillStyle = RUBRICA; x.fillText(l.suffix, l.x + w, pos[i] - 14); }
     });
     if (p.more) { x.font = 'italic 400 28px "Source Serif 4", Georgia, serif'; x.fillStyle = MUTE; x.textAlign = 'right'; x.fillText('continúa →', W - PAD, y + 50); x.textAlign = 'left'; }
     footer(x, h, k + 2, total);

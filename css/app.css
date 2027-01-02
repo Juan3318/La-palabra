@@ -32,7 +32,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 .by .para b{font:500 15px/1 Fraunces,Georgia,serif;letter-spacing:.08em}
 .eyebrow{font:600 14px Inter,sans-serif;color:var(--lit-t);margin:0;min-height:1em}
 .meta{display:flex;align-items:center;gap:8px;margin:14px 0 0;font:500 14px Inter,sans-serif;color:var(--mute)}
-.meta i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--lit)}
+.meta i{flex:none;width:12px;height:12px;border-radius:50%}
 h1{font:500 clamp(28px,7.4vw,40px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:4px 0 4px;text-wrap:balance}
 .cele{font:italic 400 17px/1.4 Fraunces,Georgia,serif;color:var(--mute);margin:0;text-wrap:pretty}
 .frase{margin:20px 0 0;padding:0}
@@ -50,19 +50,27 @@ h1{font:500 clamp(28px,7.4vw,40px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.
 .rbtns .btn{flex:1 1 140px;min-height:46px;font-size:15px}
 .credit{text-align:center;font-size:14px;color:var(--mute);margin-top:30px}
 .credit b{font:500 16px Fraunces,serif;color:var(--ink)}
-.credit b.psvp{font-size:15px;letter-spacing:.08em;color:var(--lit-t)}
 /* Firma «jtrifón» en caligrafía de plumilla del XIX (decisión de Juan, 15 dic) */
 .firma{font-family:'Pinyon Script',cursive;font-size:1.55em;line-height:1;color:var(--ink);font-weight:400;padding:0 .08em}
+.firma.autor{font-weight:700}   /* Pinyon Script no tiene negrita: la genera el navegador */
+.firma.junta{letter-spacing:-.1em;margin-right:.15em}   /* «PAC»: las mayúsculas, más juntas, se leen como una sola palabra */
 body.en-capilla footer{display:none}   /* en La capilla no se repite el pie */
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);border-left:4px solid var(--lit);border-radius:10px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 .banner b{display:block}
 .banner .btn{min-height:44px;font-size:15px}
+/* «Nos hemos mudado»: solo en la dirección antigua */
+.mudanza{margin:14px 0 0;padding:20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.mudanza>*{zoom:var(--fsk,1)}
+.mudanza h2{font:500 25px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
+.mudanza p{margin:0 0 16px;font-size:17px;line-height:1.5}
+.mudanza .btn{font-size:17px;text-decoration:none}
+body.leyendo .mudanza,body.en-capilla .mudanza{display:none}
 .strip{display:flex;align-items:center;gap:8px;margin-top:14px}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 8px;scrollbar-width:none;flex:1}
 .days::-webkit-scrollbar{display:none}
 .day{flex:none;scroll-snap-align:center;width:54px;min-height:66px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:500 14px/1.2 Inter,sans-serif;display:grid;place-items:center;padding:6px 0;cursor:pointer;position:relative}
 .day b{font:500 22px/1 Fraunces,serif;display:block}
-.day i{display:block;width:8px;height:8px;border-radius:50%;margin:4px auto 0}
+.day i{display:block;width:12px;height:12px;border-radius:50%;margin:4px auto 0}
 .day.sun b{color:var(--lit-t)}
 .day.today{border-color:var(--ink)}
 .day[aria-current=true]{background:var(--lit);color:#fff;border-color:transparent}
@@ -118,10 +126,10 @@ body.en-capilla footer{display:none}   /* en La capilla no se repite el pie */
 .read p.first::first-letter{float:left;font:500 3.4em/.82 Fraunces,Georgia,serif;color:var(--rub);margin:.08em .1em 0 0}
 .read h3{font:italic 500 25px/1.2 Fraunces,Georgia,serif;margin:0 0 6px;text-wrap:balance}
 .read .ref{font:500 14px Inter,sans-serif;color:var(--mute);margin:0 0 12px}
-.read .ant{font:600 18px/1.45 Fraunces,Georgia,serif;color:var(--rub);margin:0 0 12px}
+.read .ant{font:600 var(--fs)/1.45 Fraunces,Georgia,serif;color:var(--rub);margin:0 0 12px}
 .read p,.read .st{font:400 19px/1.65 Fraunces,Georgia,serif;margin:0 0 12px;max-width:66ch}
 .read .st span{display:block;padding-left:1.2em;text-indent:-1.2em}
-.read .st em{font-style:normal;font-weight:600;color:var(--rub)}
+.read .ant-r{font-size:calc(var(--fs) * .8);font-weight:500;margin:-6px 0 18px}
 .read .src{font-size:14px;color:var(--mute);margin-top:22px}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:6px max(2vw,8px) calc(4px + env(safe-area-inset-bottom))!important;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
 /* Barra de navegación inferior */
@@ -138,15 +146,16 @@ body.en-capilla footer{display:none}   /* en La capilla no se repite el pie */
 .btn svg{width:20px;height:20px;flex:none}
 .btn.primary{background:var(--lit);border-color:transparent;color:#fff}
 .btn[disabled]{opacity:.55;cursor:wait}
-.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;z-index:6;max-width:min(92vw,520px);background:#1b1a17;color:#fff;border-radius:12px;padding:12px 16px;font-size:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;z-index:6;max-width:min(92vw,520px);background:#1b1a17;color:#fff;border-radius:12px;padding:12px 16px;font-size:calc(14px*var(--fsk,1));box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .2s,transform .2s;pointer-events:none}
 body:has(#player:not(.hidden)) .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast.err{background:#8c1d18}
 .note{font-size:14px;color:var(--mute);margin:8px 2px 0}
-.empty{background:var(--card);border-radius:16px;padding:28px 22px;margin-top:22px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.empty h2{font:500 28px/1.1 Fraunces,serif;margin:0 0 8px}
-.empty ol{padding-left:1.2em;margin:10px 0 20px}
-.empty li{margin-bottom:6px}
+.faltan-t{font:600 23px/1.3 Fraunces,Georgia,serif;margin:4px 0 8px}
+.faltan #faltanS{margin:0 0 16px;line-height:1.5}
+.faltan .btn{width:100%}
+.faltan .btn+.btn{margin-top:10px}
+.faltan .btn[aria-disabled=true]{opacity:.6}
 details.months{margin-top:34px;border-top:1px solid var(--line);padding-top:6px}
 details.months summary{cursor:pointer;font:600 15px Inter,sans-serif;padding:12px 0;min-height:44px;list-style-position:inside}
 .months ul{list-style:none;padding:0;margin:0 0 14px}
@@ -225,6 +234,21 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .santo-fig{margin:16px 0 10px;display:flex;justify-content:center}
 .santo-fig img{display:block;max-width:100%;max-height:min(46vh,380px);border-radius:12px;box-shadow:0 10px 26px -14px rgba(0,0,0,.45)}
 .read .santo-cred{font-size:14px;line-height:1.4;color:var(--mute);margin-top:14px}
+.rcompartir{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;margin:18px 0 4px;border-radius:26px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 17px Inter,sans-serif;padding:8px 16px;cursor:pointer}
+.rcompartir svg{width:22px;height:22px;flex:none}
+/* La Biblia: enlaces al texto oficial, fuera de la app */
+.rbiblia{box-sizing:border-box;text-decoration:none;text-align:center}
+.rbiblia+.rcompartir{margin-top:10px}
+#biblia a.fila-guard{box-sizing:border-box;text-decoration:none}
+.biblia-caja{padding-bottom:2px}
+.biblia-caja .fila-guard{margin:0;padding:12px 0;min-height:60px}
+.biblia-caja>:first-child,.biblia-caja>:first-child>.fila-guard{border-top:0}
+.biblia-grupo>summary{list-style:none}
+.biblia-grupo>summary::-webkit-details-marker{display:none}
+.biblia-grupo[open]>summary>span:last-child{transform:rotate(90deg)}
+.biblia-parte{font:600 14px Inter,sans-serif;color:var(--mute);margin:10px 0 2px}
+.biblia-libros{list-style:none;margin:0 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9.5em),1fr));column-gap:14px;font:500 16px Inter,sans-serif}
+.biblia-libros a{display:flex;align-items:center;min-height:44px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}
 .rnav{display:flex;gap:8px;align-items:center;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
 .rnav button{min-height:48px;min-width:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;padding:0 16px;cursor:pointer}
 .rnav .go{flex:1;background:var(--lit);border-color:transparent;color:#fff}
@@ -235,6 +259,7 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .sh-grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 6px}
 .sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sh-head h2{font:500 25px/1.1 Fraunces,Georgia,serif;margin:0}
+.sh-head h2:focus{outline:none}   /* al abrir, el foco va al título; así la × no sale recuadrada */
 .sh-head .x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:28px;cursor:pointer}
 .sh-sub{margin:0 0 14px;color:var(--mute);font-size:14px}
 .opt{display:flex;align-items:center;gap:14px;width:100%;min-height:70px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer}
@@ -255,12 +280,12 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 .cal-wd{font:600 14px Inter,sans-serif;color:var(--mute);padding:2px 0 4px}
 .cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:46px;padding:0;border:1px solid transparent;border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
 .cal-day b{font:500 18px/1 Fraunces,Georgia,serif}
-.cal-day i{width:6px;height:6px;border-radius:50%}
+.cal-day i{width:13px;height:13px;border-radius:50%}
 .cal-day.sun b{color:var(--lit-t)}
 .cal-day.today{border-color:var(--ink)}
 .cal-day[aria-current=date]{background:var(--lit);border-color:transparent}
-.cal-day[aria-current=date] b{color:#fff}
-.cal-day[aria-current=date] i{box-shadow:0 0 0 2px #fff}
+.cal-day[aria-current=date] b{color:light-dark(#fff,#1b1511)}
+.cal-day[aria-current=date] i{box-shadow:0 0 0 2px light-dark(#fff,#1b1511)}
 .cal-day:disabled{background:none;color:var(--mute);opacity:.45;cursor:default}
 .cal-day.nolect b{color:var(--mute)}
 .cal-day.nolect{background:color-mix(in srgb,var(--card) 55%,transparent)}
@@ -298,7 +323,7 @@ dialog.sheet::backdrop{background:rgba(10,8,6,.5)}
 #more details.months{margin-top:18px}
 .sh-more{margin-top:6px;border-top:1px solid var(--line)}
 .sh-more summary{cursor:pointer;min-height:48px;padding:12px 0;font:600 15px Inter,sans-serif;list-style-position:inside}
-detailsdetails.install{position:relative;padding-right:44px}
+.install{position:relative;padding-right:44px}
 .install .x{position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:22px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 
@@ -342,10 +367,13 @@ detailsdetails.install{position:relative;padding-right:44px}
 .day.today{border-color:var(--lit)}
 .rsanto{border:0;background:var(--soft);border-radius:20px}
 .read .recuerdo,.read .cumple,.read .onom{border-radius:22px}
-.bar{background:color-mix(in srgb,var(--bg) 82%,transparent)}
+/* Casi opaca: con menos, un botón oscuro que pase por debajo quita contraste a los textos (AA pide 4,5) */
+.bar{background:color-mix(in srgb,var(--bg) 97%,transparent)}
 /* Avisos: se pueden tocar para cerrarlos */
 .toast{pointer-events:none;cursor:pointer;border-radius:16px;background:var(--ink);color:var(--bg)}
+.toast.err{color:#fff}   /* de noche salía oscuro sobre rojo y no se leía (Juan, 26 dic 2026) */
 .toast.on{pointer-events:auto}
+.toast[data-junto]{position:absolute;left:auto;bottom:auto!important;width:max-content;padding:9px 14px;transform:none}   /* baja y sube con la página (T137) */
 /* Modo noche en «Calendario y más» */
 .noche{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line);font:600 15px Inter,sans-serif}
 .seg{display:flex;background:var(--soft);border-radius:22px;padding:3px}
@@ -365,6 +393,8 @@ detailsdetails.install{position:relative;padding-right:44px}
 .eyebrow{font:500 15px Inter,sans-serif;color:var(--mute)}
 h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em;margin:6px 0 8px}
 .cele{font-size:18px}
+/* Felicitación de Navidad y de Pascua, bajo la fecha */
+.felicita{font:500 22px/1.3 Fraunces,Georgia,serif;color:var(--rub);margin:10px 0 0}
 #home{padding-bottom:8px}
 .w{background:var(--card);border-radius:24px;padding:20px;margin-top:14px;box-shadow:0 1px 2px rgba(60,40,20,.05)}
 .w-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -390,10 +420,10 @@ h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em
 .semana .strip{margin-top:6px}
 .semana .day{background:none;border:0;width:46px;min-height:62px;color:var(--mute)}
 .semana .day b{font:500 20px/1 Fraunces,Georgia,serif;color:var(--ink);width:38px;height:38px;line-height:38px;border-radius:50%;margin-top:4px}
-.semana .day i{width:6px;height:6px;margin-top:3px}
+.semana .day i{width:12px;height:12px;margin-top:3px}
 .semana .day.today span{color:var(--rub);font-weight:600}
 .semana .day[aria-current=true]{background:none}
-.semana .day[aria-current=true] b{background:var(--rub);color:#fff}
+.semana .day[aria-current=true] b{background:var(--rub);color:var(--bg)}
 .semana .day[aria-current=true] i{box-shadow:none}
 .semana .day[aria-current=true] span{color:var(--rub)}
 /* Lector a pantalla completa: volver, tamaño de letra siempre a la vista y pestañas */
@@ -419,7 +449,6 @@ h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em
 /* Un solo color de acento en toda la app: rojo litúrgico para lo elegido, tinta para la acción principal */
 .cal-day[aria-current=date]{background:var(--rub)}
 .btn.primary{background:var(--ink);color:var(--card)}
-.credit b.psvp{color:var(--rub)}
 
 /* ---------- Orar (fase 2) ----------
    En la portada, un bloque oscuro y cálido que invita; al tocarlo, la pantalla entera se vuelve un espacio de oración:
@@ -434,13 +463,12 @@ h1{font:400 clamp(40px,12vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.03em
 .orar-min:active{transform:scale(.97);background:rgba(241,226,201,.22)}
 .orar-go{width:100%;margin-top:16px;min-height:54px;border:0;border-radius:16px;background:#f1e2c9;color:#1b1511;font:600 16px Inter,sans-serif;cursor:pointer}
 .orar-otra{color:#e8a07a;margin-top:6px}
-.orar-fila{display:flex;align-items:center;gap:8px;margin-top:10px;font:500 15px Inter,sans-serif}
-.orar-fila span{flex:1}
+.orar-fila{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px;font:500 15px Inter,sans-serif}
+.orar-fila>span{flex:none;max-width:100%}
+.orar-fila-min{display:flex;gap:min(10px,2vw);flex:1 0 auto;max-width:100%}   /* si el texto y los tres botones no caben en una línea, los botones bajan juntos */
+.orar-fila-min>.orar-min-s{flex:1 1 auto;padding:0 min(12px,2vw);white-space:nowrap}
 .orar-min-s{min-height:44px;padding:0 12px;border:0;border-radius:22px;background:rgba(241,226,201,.12);color:#f1e2c9;font:600 14px Inter,sans-serif;cursor:pointer}
-.orar-sem{display:flex;align-items:center;gap:10px;margin:16px 0 0;font:500 13px Inter,sans-serif;color:#c4ae8f}
-.orar-dots{display:flex;gap:6px}.orar-dots i{width:9px;height:9px;border-radius:50%;background:rgba(241,226,201,.2)}.orar-dots i.si{background:#e8a07a}
 .orar-blq.compacto{padding:16px 20px}
-.orar-blq.compacto .orar-sem{margin-top:10px}
 .pal-preg{font:400 18px/1.4 Fraunces,Georgia,serif;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 .pal-hecho{font:500 13px Inter,sans-serif;color:var(--mute);margin:8px 0 0}
 
@@ -480,22 +508,30 @@ body.orando .bar{display:none}
 .ov-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
 .ov-chips button{min-height:48px;padding:0 16px;border:0;border-radius:24px;background:rgba(241,226,201,.1);color:#efdfc4;font:500 15px Inter,sans-serif;cursor:pointer;transition:background .25s,color .25s}
 .ov-chips button[aria-pressed=true]{background:#f1e2c9;color:#1b1511;font-weight:600}
+.ov-estados-t{margin:26px 0 0;font:500 16px Inter,sans-serif;color:#c4ae8f}
+.ov-estados{margin-top:12px}
 .ov-ev{font:italic 400 clamp(28px,8.4vw,34px)/1.25 Fraunces,Georgia,serif;margin:0}
 .ov-ref{font:500 14px Inter,sans-serif;color:#b8a387;margin:18px 0 0}
 .ov-oir{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:24px;padding:0 18px;border:1px solid rgba(241,226,201,.35);border-radius:23px;background:none;color:#f1e2c9;font:600 14px Inter,sans-serif;cursor:pointer}
 .ov-oir svg{width:14px;height:14px}.ov-oir.on{background:#f1e2c9;color:#1b1511}
 .ov-med{font:400 calc(var(--fs) + 2px)/1.6 Fraunces,Georgia,serif;color:#efdfc4;margin:0 0 18px}
-.ov-ia{font:400 12px Inter,sans-serif;color:#8a7760;margin:10px 0 0}
+.ov-ia{display:block;width:100%;min-height:44px;padding:10px 0;border:0;background:none;text-align:left;font:400 15px/1.45 Inter,sans-serif;color:#b39c80;margin:10px 0 0;cursor:pointer}.ov-ia span{text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .ov-sil{display:flex;align-items:center;gap:12px;margin-top:18px;font:400 15px/1.4 Inter,sans-serif;color:#b8a387}
 .ov-aro{flex:none;width:28px;height:28px;border-radius:50%;background:conic-gradient(#e8a07a calc(var(--f,0) * 360deg),rgba(241,226,201,.15) 0);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)}
 .ov-sil.fin .ov-aro{background:#e8a07a;transition:background .6s}
+/* Pedir perdón: el hueco de la última frase está reservado desde el principio, para que nada salte al aparecer */
+.ov-perdon .ov-sil{font-size:17px}
+.ov-jesus{font:400 22px/1.5 Fraunces,Georgia,serif;color:#efdfc4;margin:28px 0 0}
+.ov-misericordia{font:400 18px/1.5 Fraunces,Georgia,serif;color:#e8c9a8;margin:24px 0 0;padding-bottom:22px;transition:opacity 1.2s}
+.ov-misericordia.espera{visibility:hidden;opacity:0}
 .ov-tema{margin-top:22px;padding:18px;border-radius:20px;background:rgba(241,226,201,.08)}
 .ov-tema .k{color:#e8a07a}.ov-tema p{font:400 18px/1.5 Fraunces,Georgia,serif;margin:8px 0 0}
 .ov-lista{list-style:none;margin:20px 0 0;padding:0}
 .ov-lista li{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid rgba(241,226,201,.12)}
 .ov-lista li div{flex:1}.ov-lista b{display:block;font:400 19px/1.3 Fraunces,Georgia,serif}.ov-lista small{display:block;font:400 14px Inter,sans-serif;color:#b8a387;margin-top:2px}
 .ov-lista .ov-vacio{display:block;font:400 15px/1.5 Inter,sans-serif;color:#b8a387}
-.ov-wa{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:22px;background:rgba(241,226,201,.1);color:#f1e2c9;font:600 13px Inter,sans-serif;text-decoration:none}
+.ov-lista .ov-quitada{color:#cbb99e;overflow-wrap:anywhere}
+.ov-deshacer{flex:none;min-height:44px;padding:0 6px;border:0;background:none;color:#f3e6cf;font:600 16px Inter,sans-serif;text-decoration:underline;cursor:pointer}
 .ov-quitar{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:#8a7760;font:300 24px/1 Inter,sans-serif;cursor:pointer}
 .ov-add{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .ov-add input{flex:1 1 100%;min-height:48px;padding:0 14px;border:1px solid rgba(241,226,201,.2);border-radius:14px;background:rgba(241,226,201,.06);color:#f1e2c9;font:400 16px Inter,sans-serif}
@@ -507,12 +543,46 @@ body.orando .bar{display:none}
 .ov-prim{background:#f1e2c9;color:#1b1511}.ov-sec{background:rgba(241,226,201,.12);color:#f1e2c9}
 @media(prefers-reduced-motion:reduce){.ov-resp,.ov-c>*,.ov-vela .ll,.ov-fin{animation:none}}
 .ov-oir.arriba{margin:0 0 22px}
-.orar-sem[hidden]{display:none}
+/* Orar con más hondura: empezar en el nombre del Padre, el Evangelio entero y la pantalla del silencio */
+.ov-resp.menor{flex:none;width:clamp(64px,14vh - 20px,120px);height:auto;aspect-ratio:1;margin-bottom:clamp(14px,3vh,32px);box-shadow:0 0 50px 12px rgba(240,165,58,.1)}
+.ov-suave{font:400 18px/1.5 Inter,sans-serif;color:#d8c3a5;text-align:center;text-wrap:balance;margin:0}
+.ov-suave+.ov-big{margin:clamp(14px,2.6vh,26px) 0;text-wrap:balance}
+.ov-leer{align-self:flex-start;min-height:48px;margin-top:14px;padding:10px 20px;border:0;border-radius:24px;background:rgba(241,226,201,.14);color:#f1e2c9;font:600 15px/1.3 Inter,sans-serif;text-align:left;cursor:pointer}
+.ov-evangelio{margin-top:30px;padding-top:24px;border-top:1px solid rgba(241,226,201,.18)}
+.ov-evangelio h2{font:600 15px/1.4 Inter,sans-serif;color:#e8a07a;margin:0 0 14px;scroll-margin-top:28px}
+.ov-evangelio p{font:400 calc(var(--fs) + 2px)/1.6 Fraunces,Georgia,serif;color:#efdfc4;margin:0 0 16px}
+.ov-evangelio mark{background:rgba(232,160,122,.24);color:#fff3df;border-radius:4px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ov-med+.ov-tema{margin-top:8px}.ov-tema+.ov-ia{margin-top:20px}
+/* En el silencio no queda nada más: ni los puntos de avance ni la vela, que también mide el tiempo */
+.ov:has(.ov-silencio) :is(.ov-dots,.ov-vela){visibility:hidden}
+.sil-preg{text-align:center;text-wrap:balance}
+.sil{position:relative;flex:none;width:clamp(140px,26vh,210px);aspect-ratio:1;margin:34px auto 26px}
+.sil>span{position:absolute;border-radius:50%}
+.sil-aro{inset:0;background:conic-gradient(#e8a07a calc(var(--f,0) * 360deg),rgba(241,226,201,.15) 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+.sil-luz{inset:14%;background:radial-gradient(circle,rgba(240,165,58,.6),rgba(240,165,58,.1) 62%,transparent 70%);animation:respira 10s ease-in-out infinite}
+.sil-txt{font:400 17px/1.5 Inter,sans-serif;color:#d8c3a5;text-align:center;text-wrap:balance;min-height:3em;margin:0}   /* sitio para dos líneas: al cambiar el texto no se mueve nada */
+/* «Quedarme más» se ve como un botón, junto a «Seguir»; en móviles estrechos la fila se aprieta para que quepa */
+.ov-silencio~.ov-nav{padding-left:14px;padding-right:18px;gap:8px}
+.ov-silencio~.ov-nav .ov-alt{flex:0 1 auto;margin-left:auto;min-height:54px;padding:0 14px;border:1px solid rgba(241,226,201,.4);border-radius:27px;color:#f1e2c9;text-align:center;white-space:nowrap}
+.ov-silencio~.ov-nav .ov-alt:not([hidden])+.ov-sig{margin-left:0;padding:0 24px}
+@media(prefers-reduced-motion:reduce){.sil-luz{animation:none}}
 /* Lo que llevas en el corazón: concretarlo y rezar por ello más adelante */
-.ov-concretar{margin-top:22px;display:flex;flex-direction:column;gap:10px}
-.ov-concretar label{display:flex;flex-direction:column;gap:6px;font:600 13px Inter,sans-serif;color:#e8a07a}
-.ov-concretar input{min-height:48px;padding:0 14px;border:1px solid rgba(241,226,201,.2);border-radius:14px;background:rgba(241,226,201,.06);color:#f1e2c9;font:400 16px Inter,sans-serif}
-.ov-concretar input::placeholder{color:#8a7760}
+.ov-concretar:empty{display:none}
+.ov-concretar{margin-top:20px;display:flex;flex-direction:column;gap:10px}
+.ov-concretar label{display:block;font:600 15px Inter,sans-serif;color:#e8a07a}
+.ov-crece{display:grid;margin-top:7px}   /* la copia invisible del texto da la altura al recuadro: nada queda cortado */
+.ov-crece::after{content:attr(data-t) ' ';visibility:hidden}
+.ov-crece::after,.ov-crece textarea{grid-area:1/1;min-width:0;min-height:48px;box-sizing:border-box;margin:0;padding:12px 14px;border:1px solid rgba(241,226,201,.45);border-radius:14px;font:400 16px/1.4 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.ov-crece textarea{width:100%;background:rgba(241,226,201,.06);color:#f1e2c9;resize:none;overflow:hidden}
+.ov-pregunta{margin:3px 0 0;font:400 15px/1.4 Inter,sans-serif;color:#d8c3a5}
+.ov-quedan{display:block;font:400 14px Inter,sans-serif;color:#d8c3a5}
+.ov-quedan:not(:empty){margin-top:6px}
+.ov-concretar .ov-mute{margin:0;font-size:14px}
+.ov-alegria{margin-bottom:30px;padding:20px 18px;border:1px solid rgba(243,196,107,.35);border-radius:20px;background:rgba(243,196,107,.12);text-align:center;text-wrap:balance}
+.ov-alegria h2{margin:0;font:600 15px/1.4 Inter,sans-serif;color:#f3c46b}
+.ov-alegria-t{margin:8px 0 0;font:italic 400 21px/1.4 Fraunces,Georgia,serif;color:#f1e2c9;overflow-wrap:anywhere}
+.ov-alegria-t+h2{margin-top:18px}
+.ov-alegria-c{margin:12px 0 0;font:400 16px/1.45 Inter,sans-serif;color:#d8c3a5}
 .ov-tema-det{font:italic 400 17px/1.4 Fraunces,Georgia,serif!important;color:#e8c9a8;margin:6px 0 0!important}
 .ov-peticiones{margin-top:22px;padding:18px;border-radius:20px;background:rgba(241,226,201,.08)}
 .ov-peticiones .k,.ov-personas{color:#e8a07a}
@@ -559,7 +629,6 @@ body.orando .bar{display:none}
 .rs-tap:active{background:rgba(241,226,201,.18);transform:scale(.99)}
 .rs-tap b{font:500 26px/1.2 Fraunces,Georgia,serif}
 .rs-tap small{font:500 14px Inter,sans-serif;color:#c4ae8f}
-.rs-deshacer{align-self:center;margin-top:8px;color:#e8a07a;font-weight:500}   /* la capa de oración es siempre oscura */
 .rs-tap:disabled{cursor:default;opacity:.75;transform:none}
 .rs-texto{margin-top:14px}
 .rs-texto summary{min-height:44px;display:flex;align-items:center;font:600 15px Inter,sans-serif;color:#e8a07a;cursor:pointer;list-style:none}
@@ -628,6 +697,7 @@ button.guardar:active svg{transform:scale(.9)}
 .fila-guard small{display:block;font:500 14px Inter,sans-serif;color:var(--mute);margin-top:2px}
 .fila-guard>span:last-child{font:400 24px Inter,sans-serif;color:var(--mute)}
 /* La hoja */
+#guardadas .sh-head{position:sticky;top:0;z-index:1;margin:0 -16px;padding:0 16px;background:var(--bg)}   /* la × siempre a la vista (T137) */
 .gd-lista{list-style:none;margin:10px 0 0;padding:0}
 .gd{padding:14px 0;border-bottom:1px solid var(--line)}
 .gd-k{margin:0;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--rub)}
@@ -640,6 +710,7 @@ button.guardar:active svg{transform:scale(.9)}
 .gd-texto p{font:400 calc(var(--fs,19px) - 1px)/1.6 Fraunces,Georgia,serif;margin:10px 0 0;white-space:pre-line}
 .gd-texto .gd-preg{font-weight:500}
 .gd-texto .gd-or{font-style:italic}
+.gd-texto .gd-ia{display:block;min-height:44px;padding:10px 0;text-align:left}
 .gd-acc{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
 .gd-quitar{color:var(--mute)!important;margin-left:auto}
 
@@ -703,24 +774,57 @@ button.guardar:active svg{transform:scale(.9)}
 .rec-hecho:empty{display:none}
 .rec-instalar summary{cursor:pointer;min-height:44px;padding:10px 0;font:600 15px Inter,sans-serif}
 .read .recuerdo .ev-cruz circle{opacity:.22}
-/* Mis intenciones */
-.in-h{margin:18px 0 6px;font:600 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--rub)}
-.in-h-gracias{color:#8a6114}
+/* Mis intenciones: la lista, para rezar a solas */
+:root{--in-oro:light-dark(#7a5410,#f3c46b);--in-oro-f:light-dark(#fbf1dc,rgba(243,196,107,.1));--in-oro-l:light-dark(#d9b468,rgba(243,196,107,.4))}
+.in-ancho{width:100%;min-height:52px}
+.in-h{margin:26px 0 8px;font:600 17px Inter,sans-serif;color:var(--rub)}
+.in-h-gracias{color:var(--in-oro)}
+/* «Rezar ahora», siempre a la vista aunque la lista sea larga; mientras se escribe no estorba */
+#inRezar{margin:24px 0 16px}
+@media (min-height:760px){
+  #inRezar{position:sticky;bottom:12px;z-index:1;box-shadow:0 0 0 12px var(--bg)}
+  #intenciones{scroll-padding-bottom:88px}
+  #intenciones:has(textarea:focus) #inRezar{position:static}
+}
 .in-lista{list-style:none;margin:0;padding:0}
-.in-lista li{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 2px;border-top:1px solid var(--line)}
-.in-lista li:first-child{border-top:0}
-.in-tx{flex:1;display:flex;flex-direction:column;min-width:0}
-.in-tx b{font-weight:600}.in-tx small{font-size:14px;color:var(--mute)}
-.in-dar{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #b8862f;background:#fff7e6;color:#6e4c10;font:600 14px Inter,sans-serif;cursor:pointer}
-.in-quitar{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:24px;cursor:pointer}
-.in-gracias li{padding-left:12px;border-radius:12px;border:1px solid #ecd3a0;background:#fbf1dc;margin-top:6px}
-.in-gracias li:first-child{border-top:1px solid #ecd3a0}
-.in-vacio{color:var(--mute);font-size:15px}
-.in-add{display:flex;flex-direction:column;gap:10px;margin-top:8px}
-.in-add label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
-.in-add input{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .in-gracias li{background:rgba(243,196,107,.1);border-color:rgba(243,196,107,.4)}:root:not([data-theme=light]) .in-dar{background:transparent;color:#f3c46b;border-color:#f3c46b}:root:not([data-theme=light]) .in-h-gracias{color:#f3c46b}}
-:root[data-theme=dark] .in-gracias li{background:rgba(243,196,107,.1);border-color:rgba(243,196,107,.4)}:root[data-theme=dark] .in-dar{background:transparent;color:#f3c46b;border-color:#f3c46b}:root[data-theme=dark] .in-h-gracias{color:#f3c46b}
+.in-lista li{position:relative;border-top:1px solid var(--line)}
+.in-fila{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 2px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.in-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.in-tx b{display:block;font-weight:600;font-size:17px}.in-tx small{font-size:15px;color:var(--mute)}.in-tx .in-pendiente{display:block;margin-top:2px;font-weight:600;color:var(--rub)}
+.in-flecha{flex:none;font-size:24px;line-height:1;color:var(--mute)}
+.in-gracias li{margin-top:6px;border:1px solid var(--in-oro-l);border-radius:12px;background:var(--in-oro-f)}
+.in-gracias .in-fila{padding:8px 12px}
+.btn.in-dar{border-color:var(--in-oro);background:transparent;color:var(--in-oro)}
+.in-dar+.btn,.btn+.in-dar{margin-top:14px}
+.btn.in-quitar{margin-top:10px;border-color:transparent;background:none;color:var(--rub)}
+.in-gracias .gracias-txt{right:36px;color:var(--in-oro)}
+/* Lo que acaba de pasar y «Deshacer»: siempre a la vista aunque la lista sea larga */
+.in-estado{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 12px;margin:0 0 14px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;overflow-wrap:anywhere}
+.in-estado:not(:empty){box-shadow:0 0 0 10px var(--bg)}
+.in-estado:empty{margin:0;padding:0;border:0}
+.in-estado span{padding:6px 0}
+.in-estado .in-aviso{flex:1 0 100%}
+.in-deshacer{min-height:44px;padding:0 6px;border:0;background:none;color:var(--ink);font:600 16px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+.in-add{display:flex;flex-direction:column}
+.in-tipo{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px;padding:4px;border:1px solid var(--line);border-radius:28px;background:var(--card)}
+.in-tipo button{min-height:48px;padding:4px 6px;border:0;border-radius:24px;background:none;color:var(--mute);font:600 16px/1.2 Inter,sans-serif;cursor:pointer}
+.in-tipo button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.in-frase{margin:4px 0 16px;font:400 21px/1.35 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.in-fallo{margin:4px 2px 0;font:600 16px/1.4 Inter,sans-serif;color:var(--rub)}.in-fallo:empty{margin:0}
+.in-add textarea{display:block;width:100%;min-height:84px;padding:14px;border:1px solid var(--mute);border-radius:14px;background:var(--card);color:var(--ink);font:400 20px/1.4 Fraunces,Georgia,serif;resize:none;field-sizing:content}
+.in-add textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+.in-add textarea::placeholder{color:var(--mute);opacity:1}
+.in-add .btn{margin-top:12px}
+.in-sigue{margin:0 2px 12px;font-size:16px;line-height:1.45}
+.in-add .in-sigue .btn{min-height:44px;margin:0}
+/* «Rezar ahora»: una intención cada vez */
+.ov-c.in-rezo{text-align:center;align-items:center}
+.in-rezo .ov-suave{margin-top:14px}
+.in-paso{margin:0;font:500 16px Inter,sans-serif;color:#d8c3a5}
+.in-llama{flex:none;width:24px;height:42px;margin:44px 0 48px;border-radius:50% 50% 45% 45%/65% 65% 35% 35%;background:radial-gradient(ellipse at 50% 72%,#fff3c4,#f3c46b 50%,#d9822f);box-shadow:0 0 70px 26px rgba(243,196,107,.3)}
+.in-pido{margin:0;font:400 21px/1.35 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.in-pido b{display:block;margin-top:6px;font:500 36px/1.2 Fraunces,Georgia,serif;text-wrap:balance}
+.in-motivo{margin:12px 0 0;font:400 21px/1.4 Fraunces,Georgia,serif;color:#d8c3a5;overflow-wrap:anywhere}
 /* Gratitud: brillo, «Gracias, Señor» y chispas que suben */
 @keyframes in-brillo{from{background-position:-200px 0}to{background-position:420px 0}}
 @keyframes in-txt{0%{opacity:0;transform:translateY(4px)}20%,80%{opacity:1;transform:none}100%{opacity:0}}
@@ -764,13 +868,15 @@ button.guardar:active svg{transform:scale(.9)}
 dialog.sheet{overscroll-behavior:contain}
 html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 
-/* Repaso UX dic 2026: Intenciones y Rosario en dos baldosas, una al lado de otra */
-.orar-par{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.orar-par>.orar-rosario,.orar-par>.orar-intenciones{margin-top:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;row-gap:4px;align-items:center;padding:12px;min-height:0}
-.orar-par .orar-rosario-i{width:24px;height:26px;grid-row:1}
-.orar-par>button>span:nth-child(2){display:contents}
-.orar-par b{font-size:16px;grid-row:1;grid-column:2}
-.orar-par small{grid-row:2;grid-column:1/3;line-height:1.3}
+/* Intenciones y Rosario en pareja, con el icono encima para que quepan también con la letra grande (Juan, 28 dic 2026, A51).
+   Solo si una palabra no cabe en su mitad (320 px con la letra al máximo) van una debajo de otra */
+.orar-par{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.orar-par>.orar-rosario,.orar-par>.orar-intenciones{flex:1 1 calc(50% - 5px);width:auto;min-width:min-content;margin-top:0;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;min-height:0}
+.orar-par .orar-rosario-i{width:24px;height:26px}
+.orar-par>.orar-rosario>span:nth-child(2),.orar-par>.orar-intenciones>span:nth-child(2){flex:none;width:100%;gap:3px}
+.orar-par b{font-size:16px}
+.orar-par small{line-height:1.3}
+.orar-par small>span{display:block}
 .orar-par .orar-rosario-flecha{display:none}
 /* La cabecera de cada lectura: si no caben título y botones, los botones bajan a su propia línea (letra grande, 360 px) */
 .rband{flex-wrap:wrap;row-gap:8px}
@@ -799,7 +905,7 @@ html:has(dialog.sheet[open]),html:has(dialog.sheet[open]) body{overflow:hidden}
 .cm-tramos{display:flex;gap:6px;margin-top:12px}
 .cm-t{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--mute);font:500 13px/1 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cm-t:disabled{cursor:default;color:var(--mute)}
-.cm-t i{display:block;width:100%;height:8px;border-radius:999px;background:linear-gradient(90deg,var(--c) calc(var(--p) * 100%),color-mix(in srgb,var(--mute) 22%,transparent) 0)}
+.cm-t i{display:block;width:100%;height:8px;border-radius:999px;background:linear-gradient(90deg,var(--pt) calc(var(--p) * 100%),color-mix(in srgb,var(--mute) 22%,transparent) 0)}
 .cm-t span{white-space:nowrap}
 .cm-t.on span{color:var(--ink);font-weight:700}
 .cm-t:not(:disabled) span{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--mute) 45%,transparent);text-underline-offset:3px}
@@ -834,8 +940,8 @@ body.en-capilla{background:var(--cap)}
 .cap-datos .link{min-height:44px;padding:0;border:0;background:none;color:var(--cap-ink);font:600 16px Inter,sans-serif;text-decoration:underline;cursor:pointer;text-align:left}
 .cap-resp{color:var(--mute)}
 .cap-casilla{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;min-height:44px;font-size:16px;line-height:1.45;cursor:pointer}
-.cap-casilla input{width:26px;height:26px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
-.cap-google{display:flex;justify-content:center;min-height:56px;margin:14px 0 8px}
+.cap-casilla input{width:26px;height:26px;flex:none;margin:-1px 0 0;accent-color:var(--ink)}
+.cap-google{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;margin:14px 0 8px}
 .cap-google .btn{width:100%;max-width:340px;border-radius:999px}
 .cap-estado{font-size:18px;line-height:1.5;text-align:center;margin:22px 0 16px}
 .cap-error{color:var(--rub);font-weight:600}
@@ -845,11 +951,17 @@ body.en-capilla{background:var(--cap)}
 .cap-vacio p{margin:0 0 8px}
 .priv h3{font:600 17px Inter,sans-serif;margin:18px 0 4px}
 .priv p{margin:0 0 8px;line-height:1.5}
+/* «Cómo usamos la inteligencia artificial» (T84) */
+.uso-ia{max-width:680px;margin:0 auto}.uso-ia .pa-head{position:sticky;top:0;z-index:1;padding-bottom:8px;margin-bottom:8px;background:var(--bg);border-bottom:1px solid var(--line)}   /* la flecha de volver, siempre a la vista */
+.uso-ia-cita{margin:20px 0!important;padding-left:14px;border-left:3px solid var(--rub);font:400 18px/1.45 Fraunces,Georgia,serif}
+.uso-ia-enlace{display:inline-block;padding:11px 0;font-weight:600;color:var(--rub);text-underline-offset:3px}
+.uso-ia .btn{width:100%;margin-top:12px}
 
 /* La capilla en «Más», administración y confirmación (Tarea 6) */
 .cap-mas{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
 .cap-mas h3{margin:0;font:600 15px Inter,sans-serif}
 .cap-mas .fila-guard{margin-top:6px;border-top:0}
+#sobreAppT{margin-bottom:8px}
 .cap-mas #salirTodos,.cap-mas #darmeDeBaja{width:100%;margin-top:12px}
 .adm-h{margin:22px 0 6px;font:600 15px Inter,sans-serif}
 .adm-lista{list-style:none;margin:0;padding:0}
@@ -919,10 +1031,10 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-puerta-sub{color:var(--mute);font-size:15px}
 .cap-puerta-ico{font-size:28px;line-height:1}
 /* Entrada: velas de hoy y «te tiene presente» (solo con datos verdaderos; sin ellos no aparecen) */
-.cap-arriba:empty,.cap-abajo:empty{display:none}
+.cap-abajo:empty{display:none}
 .cap-velas-hoy{margin:6px 0 12px;text-align:center;color:var(--mute);font-size:16px}
 .cap-abrazo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin:0 0 14px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;text-align:left;cursor:pointer}
-.cap-abrazo-ico{font-size:26px;line-height:1}
+.cap-abrazo-ico{font-size:26px;line-height:1;flex:none;width:1.3em;text-align:center}
 .cap-puerta .num-nov{margin:0}
 .cap-pests,.cap-filtros{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .cap-toggle{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
@@ -953,16 +1065,26 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-etiqueta{font:600 18px Inter,sans-serif;color:var(--ink);line-height:1.35}
 .cap-contador{margin:0;text-align:right;color:var(--mute);font:500 14px Inter,sans-serif}
 .cap-contador.cap-error{color:var(--rub)}
+.cap-contador:empty{display:none}
+.cap-sigue-aqui .btn,.ev-sigue .btn{min-height:44px}
+#capGuia{margin-bottom:12px}
 #capilla .campo textarea[aria-invalid=true]{border-color:var(--rub);box-shadow:0 0 0 1px var(--rub)}
 .cap-pie-btns{display:flex;flex-direction:column;gap:10px;margin:18px 0 8px}
 .cap-pie-btns .btn{width:100%;min-height:48px}
-.cap-pie-fijo{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:3;margin:12px -18px 0;padding:10px 18px 2px;background:var(--cap);border-top:1px solid var(--line)}
+/* Se apoya justo en la barra de abajo: 11px de sus márgenes y borde + 54px de sus botones, que crecen con --ui.
+   Se divide entre --fsk porque el zoom de La capilla (A− / A+) multiplica también esta distancia.
+   La sombra, del color del fondo, tapa cualquier rendija si el móvil redondea o mueve la barra. */
+.cap-pie-fijo{position:sticky;bottom:calc((11px + 54px*var(--ui,1) + env(safe-area-inset-bottom))/var(--fsk,1));z-index:3;margin:12px -18px 0;padding:10px 18px 2px;background:var(--cap);border-top:1px solid var(--line);box-shadow:0 12px 0 var(--cap)}
 .cap-pie-fijo .cap-pie-btns{margin:8px 0 6px}
 .mas-discreto{display:block;width:auto;margin:2px 0;padding:0 2px;border:0;background:none;color:var(--ink);text-decoration:underline;text-align:left}
 .mas-baja{color:var(--rub)}
 .cap-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .cap-opciones{border:1px solid var(--line);border-radius:16px;padding:6px 14px 10px;margin:0 0 14px;background:var(--card)}
-.cap-opciones legend{padding:0 6px;font:600 17px Inter,sans-serif;color:var(--ink)}
+/* float: saca el título del borde de la tarjeta y lo deja dentro, sin perder su función para el lector de pantalla */
+.cap-opciones legend{float:left;width:100%;padding:8px 4px 4px;font:600 17px Inter,sans-serif;color:var(--ink)}
+.cap-opciones legend+*{clear:both}
+.campo+.cap-opciones{margin-top:16px}
+.cap-opciones .cap-pista-grupo{padding:0 4px}
 .cap-opciones .cap-casilla span{display:flex;flex-direction:column}
 .cap-opc-sub{display:block;color:var(--mute);font-size:14px;margin:2px 0 0}
 .cap-sub-opc{margin:0 0 6px 38px;padding-left:10px;border-left:2px solid var(--line)}
@@ -1000,12 +1122,6 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .nav-num{position:absolute;top:2px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--rub);color:#fff;font:700 12px/20px Inter,sans-serif;text-align:center}
 :root[data-theme=dark] .nav-num{color:#1b1511}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .nav-num{color:#1b1511}}
-.in-fam{display:flex;flex-direction:column;gap:6px}
-.in-fam select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card)}
-.in-presente{color:var(--ink)}
-.in-presente span{display:flex;flex-direction:column}
-.in-add .in-presente{flex-direction:row;font-size:16px}
-.in-presente-ayuda{margin:0 0 4px 38px}
 /* Reacciones (decisión de Juan, 15 dic): «como WhatsApp» para todo y «sube y se va» para la vela.
    Se ven también con «reducir movimiento»: son cortas y solo ocurren al tocar. */
 .salta{animation:capSalta .45s cubic-bezier(.3,1.7,.5,1)!important}
@@ -1019,26 +1135,35 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-crear{width:100%;margin-top:6px}
 
 /* La capilla · panel del administrador */
-.panel-filtros{display:grid;gap:12px;margin:14px 0 6px}
+.panel-filtros{display:grid;gap:12px;margin:14px 0}
+.panel-filtros[hidden]{display:none}
 .panel-filtros label{display:block;font:600 14px Inter,sans-serif;margin-bottom:4px}
 .panel-filtros select,.panel-filtros input{width:100%;min-height:44px;font:inherit;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .panel-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .panel-fechas[hidden],#panelCualCaja[hidden]{display:none}
-.panel-resumen{margin:14px 0 4px;font-weight:600}
-.panel-cifras{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.panel-cifra{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.panel-cifra b{display:block;font:600 1.9em Fraunces,serif;line-height:1.1}
-.panel-cifra span{display:block}
-.panel-cifra small,.panel-familia small{display:block;margin-top:4px;color:var(--mute);font-size:.88em}
+.panel-resumen{margin:0}
+.panel-que{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:6px 0 14px}
+.panel-que .btn{flex:none;width:auto;min-height:44px}
+.panel-resumen b,.panel-resumen small{display:block}
+.panel-resumen small{color:var(--mute);font-size:.88em;font-weight:400}
+.panel-grande{font:600 1.15em Fraunces,serif}
+.panel-grande b{font-size:1.9em;line-height:1.1}
+.panel-tarjeta small{color:var(--mute);font-size:.88em}
+.panel-familia small{display:block;margin-top:4px}
+.panel-puntos{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.panel-puntos i{width:22px;height:12px;border-radius:6px;border:2px solid var(--rub)}
+.panel-puntos i.si{background:var(--rub)}
+.panel-puntos .pb-barra{flex:1}
+.panel-tarjeta summary{cursor:pointer;min-height:44px;padding:10px 0;font:600 15px Inter,sans-serif;font-size:1em;list-style-position:inside;color:var(--rub)}
 .panel-tarjeta{margin:14px 0;padding:14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.panel-tarjeta h3{margin:0 0 8px;font:600 1.05em Inter,sans-serif}
+.panel-tarjeta h3{margin:0 0 8px;font:600 1.2em Fraunces,serif}
 .panel-tarjeta p{margin:4px 0}
 .panel-barras{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .panel-barras li{display:grid;grid-template-columns:4.4em 1fr 2em;align-items:center;gap:8px;font-size:.9em}
 .pb-barra{height:12px;border-radius:6px;background:linear-gradient(var(--rub),var(--rub)) 0/var(--ancho,0%) 100% no-repeat,var(--soft)}
 .pb-n{text-align:right}
-.panel-cifra .nowrap,.panel-familia .nowrap{white-space:nowrap}
-.panel-familia{display:grid;grid-template-columns:1fr auto;gap:8px 12px;margin:0}
+.panel-tarjeta .nowrap{white-space:nowrap}
+.panel-familia{display:grid;grid-template-columns:minmax(min-content,1fr) fit-content(62%);gap:8px 12px;margin:10px 0 0}
 .panel-familia dd{margin:0;text-align:right}
 .panel-acciones{display:grid;gap:10px;margin:18px 0 8px}
 .panel-acciones[hidden]{display:none}
@@ -1091,13 +1216,21 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-reac-btn[aria-pressed=true]{background:var(--card);border-color:var(--cap-ink);box-shadow:inset 0 0 0 1px var(--cap-ink)}
 .cap-reac-e{display:inline-block;font-size:1.25em;line-height:1}
 .cap-reac-quien{margin:4px 0 0;font-size:15px;color:var(--mute)}
-.cap-wa{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-left:auto}
-.cap-wa svg{width:26px;height:26px}
-.cap-novedad>.cap-wa{display:flex;margin:8px 0 0 auto}
+.cap-wa{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:6px 16px 6px 8px;border-radius:26px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 17px Inter,system-ui,sans-serif;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.cap-wa>span{min-width:0}
+.cap-wa .cap-wa-ico{flex:none;width:40px;height:40px;border-radius:50%;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.cap-wa svg{width:23px;height:23px}
 
 /* Parte 2a (20 dic): número o «Nueva» en cada tarjeta, y lo nuevo en negrita dentro de ella */
 .cap-tarjeta.con-aviso{position:relative}
-.cap-tarjeta-num,.cap-nueva{float:right;margin:0 0 6px 10px}
+/* 26 dic: el número va junto a su explicación, y lo nuevo lleva el mismo resalte en la lista y al abrir la petición */
+.cap-tarjeta.con-franja{border-color:var(--rub)}
+.cap-franja,.cap-es-nuevo{background:color-mix(in srgb,var(--rub) 11%,var(--card))}
+.cap-franja{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:4px 0 8px;padding:10px 12px;border:0;border-left:4px solid var(--rub);border-radius:10px;color:var(--ink);font:600 16px/1.35 Inter,sans-serif;text-align:left;cursor:pointer}
+.cap-franja .num-nov{margin:0;flex:none}
+.cap-franja-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.cap-franja-f{color:var(--rub);font-size:22px;line-height:1}
+.cap-nueva{float:right;margin:0 0 6px 10px}
 .cap-nueva{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--rub);color:#fff;font:600 13px/20px Inter,sans-serif}
 :root[data-theme=dark] .cap-nueva{color:#1b1511}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-nueva{color:#1b1511}}
@@ -1106,6 +1239,8 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 :root[data-theme=dark] .cap-nuevo{color:#1b1511}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cap-nuevo{color:#1b1511}}
 .cap-es-nuevo,.cap-es-nuevo .cap-nov-texto{font-weight:700}
+.cap-es-nuevo{border-left:4px solid var(--rub);border-radius:10px;padding:10px 12px}
+.cap-quienes li.cap-es-nuevo{padding:12px;margin:0 0 6px;border-bottom:0}
 .cap-toggle{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
 .cap-acciones .btn{padding-left:10px;padding-right:10px}
 
@@ -1161,7 +1296,15 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-medio:empty{display:none}
 .cap-traes{margin:18px 0 6px;padding:14px 14px 4px;border-radius:20px;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--line)}
 .cap-traes-t{margin:0;text-align:center;font:italic 400 19px/1.3 Fraunces,Georgia,serif;color:var(--ink)}
-.cap-acompana,.cap-rato-inv{margin:16px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.cap-acompana,.cap-rato-inv,.cap-pregunta{margin:16px 0;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.cap-pregunta .cap-h2{margin-top:0}
+.cap-pregunta .cap-texto{font:400 17px/1.45 Fraunces,Georgia,serif;margin:6px 0 8px}
+.cap-pregunta .cap-opc-sub,.cap-reposo .cap-opc-sub{font-size:15px;line-height:1.45}
+.cap-pregunta .cap-mias-acc{margin:14px 0 0}
+.cap-pregunta .cap-mias-acc>.btn{margin-left:0;margin-right:0}
+.cap-pregunta .cap-mias-acc>.btn.cap-peligro{margin-top:0}
+.cap-reposo{margin-top:12px}
+.cap-reposo .cap-tarjeta{margin-top:12px}
 .cap-acompana .cap-texto{font:400 17px/1.45 Fraunces,Georgia,serif;margin:6px 0 12px}
 .cap-despedida{margin:26px 4px 6px;text-align:center}
 .cap-despedida{font:italic 400 16px/1.45 Fraunces,Georgia,serif;color:var(--mute)}
@@ -1172,15 +1315,447 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-cierre h1{font:600 24px/1.25 Fraunces,Georgia,serif;margin:8px 0}
 .cap-cierre p{max-width:30ch;margin:4px 0 14px;color:var(--mute);font-size:16px;line-height:1.45}
 .cap-cierre .btn{width:100%;max-width:300px}
+/* Rezar sin distracciones (T104): sin la barra de abajo y con «Salir» siempre arriba. Se divide entre --fsk porque el zoom de La capilla lo multiplica. */
+body.cap-rezando .bar,body.cap-rezando .cap-sub .pa-atras{display:none}
+body.cap-rezando .wrap{padding-bottom:0}
+body.cap-rezando .capilla{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.cap-salir{--arriba:calc(env(safe-area-inset-top)/var(--fsk,1));position:sticky;top:0;z-index:4;margin:calc(-1*var(--arriba)) -18px 0;padding:var(--arriba) 8px 0;background:var(--cap)}
+.cap-salir button{min-height:max(44px,calc(44px/var(--fsk,1)));min-width:44px;padding:0 10px;border:0;background:none;color:var(--cap-ink);font:600 16px Inter,sans-serif;cursor:pointer}
+.cap-salir+.cap-sub{margin-top:0}
+.cap-salir+.cap-sub .cap-sitio{margin-top:4px}
+html:has(body.cap-rezando){scroll-padding-top:calc(52px*var(--fsk,1) + env(safe-area-inset-top))}   /* lo que recibe el foco no queda debajo de «Salir» */
 /* «Un rato por todos»: penumbra, una intención cada vez */
-.cap-rato{min-height:72vh;margin:0 -18px;padding:28px 26px 40px;border-radius:0 0 24px 24px;background:#120d09;color:#f6e7cf;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.cap-rato .cap-lampara{transform:scale(.85);margin-bottom:0}
+.cap-rato{min-height:72vh;margin:0 -18px;padding:28px 26px 40px;border-radius:0 0 24px 24px;background:#120d09;color:#f6e7cf;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;isolation:isolate}
+.cap-rato .cap-lampara{zoom:calc(.68/(var(--fsk,1)*var(--fsk,1)));flex:none;margin-bottom:0}   /* con la letra grande, la lámpara deja sitio al texto */
 .cap-rato-paso{font:500 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#e9c48f;margin:6px 0}
 .cap-rato-quien{font:italic 400 17px/1.35 Fraunces,Georgia,serif;color:#e9c48f;margin:0;max-width:26ch}
-.cap-rato-texto{font:400 22px/1.4 Fraunces,Georgia,serif;margin:10px 0 18px;max-width:24ch;white-space:pre-line}
+.cap-rato-texto{font:400 22px/1.4 Fraunces,Georgia,serif;margin:10px 0;max-width:24ch;white-space:pre-line;overflow-wrap:anywhere}
+.cap-rato-nota{font:400 16px/1.45 Inter,sans-serif;color:#e9c48f;margin:8px 0;max-width:32ch}
+.cap-rato-oracion{font:400 20px/1.5 Fraunces,Georgia,serif;margin:18px 0 14px;max-width:34ch;text-align:left}
 .cap-rato .btn{width:100%;max-width:300px;background:#f6e7cf;color:#120d09;border-color:#f6e7cf}
-.cap-rato .btn.link{background:none;border-color:transparent;color:#e9c48f;text-decoration:underline}
+.cap-rato #capVelaTodas{background:none;color:#f6e7cf;border-color:#e9c48f}
 .cap-rato .cap-estado{color:#e9c48f}
+.cap-rato .cap-msg{color:#f6e7cf;background:none;margin:8px 0 0}
+.cap-rato :focus-visible{outline-color:#f1e2c9}
+.cap-rato h2:focus{outline:none}
+.cap-rato-medio{flex:1 0 auto;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cap-rato-pie{flex:none;width:100%;display:flex;flex-direction:column;align-items:center;margin-top:14px}
+.cap-rato-pie #capAmenFin:not(:first-child){margin-top:26px}   /* separados: que nadie encienda la vela sin querer */
+/* «El texto sigue»: solo mientras el botón queda más abajo. No ocupa sitio; al tocarla, baja. */
+.cap-rato-sigue{position:sticky;bottom:0;z-index:2;flex:none;width:100%;height:52px;margin-top:-52px;padding-top:20px;box-sizing:border-box;font:600 22px/1.2 Inter,sans-serif;color:#e9c48f;background:linear-gradient(rgba(18,13,9,0),#120d09 55%);cursor:pointer}
+.cap-rato-sigue[hidden]{display:none}
+/* Rezando, la penumbra llega hasta abajo de la pantalla */
+body.cap-rezando .capilla:has(.cap-rato){padding-bottom:0}
+body.cap-rezando #capIn:has(>.cap-rato){display:flex;flex-direction:column;min-height:calc(100vh - 18px - env(safe-area-inset-top));min-height:calc(100dvh - 18px - env(safe-area-inset-top))}
+body.cap-rezando .cap-rato{flex:1 0 auto;min-height:0;border-radius:0;padding:12px 20px calc(16px + env(safe-area-inset-bottom)/var(--fsk,1))}
 /* «Llama quieta» (Más) y «Reducir movimiento» del móvil */
 @media (prefers-reduced-motion:reduce){.cap-lampara .llama{animation:cap-llama-suave 4s ease-in-out infinite!important}.cap-lampara .aura,.cap-lampara .brillo{animation:none!important}}
 html.llama-quieta .cap-lampara .llama,html.llama-quieta .cap-lampara .aura,html.llama-quieta .cap-lampara .brillo{animation:none!important}
+
+/* ---------- Rosario viviente (capilla-rosario.js) ----------
+   La escena va siempre en oscuro cálido, como la lámpara de la entrada; el resto sigue el modo de la app. */
+.ros-lo-pide,.ros-lo-inicio{margin:0 0 6px;color:var(--cap-ink);font-weight:600;font-size:16px}
+.ros-invita{font-size:17px;line-height:1.5;margin:6px 0 10px}
+.ros-cierre,.ros-contigo{margin:8px 0;font-size:16px;line-height:1.45}
+.ros-escena{background:#231a12;color:#f3e9dc;border-radius:20px;padding:18px 16px;margin:12px 0}
+.ros-escena .cap-h2{color:#f3e9dc;text-align:center;margin-top:0}
+.ros-escena .ros-contigo{color:#e8d8c4;text-align:center}
+.ros-todos{list-style:none;margin:4px 0 8px;padding:0;font-size:17px;line-height:1.9;overflow-wrap:anywhere}
+.ros-ver{min-height:44px;padding:8px 22px;border-radius:24px;border:1px solid var(--cap-ink);background:transparent;color:var(--cap-ink);font:600 16px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+.ros-escena .ros-quienes{text-align:center}
+.ros-escena .ros-ver{border-color:#b08a55;color:#f6dca6}
+.ros-crece{text-align:center}
+.ros-cuentas{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:330px;margin:4px auto 10px}
+.ros-cuenta{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d6,#f2c46d 55%,#b87a2a);box-shadow:0 0 12px rgba(242,196,109,.55);animation:ros-brilla 3.4s ease-in-out infinite}
+.ros-cruz{position:relative;width:26px;height:36px;margin-left:6px}
+.ros-cruz::before,.ros-cruz::after{content:"";position:absolute;background:#f2c46d;border-radius:3px;box-shadow:0 0 12px rgba(242,196,109,.6)}
+.ros-cruz::before{left:10px;top:0;width:6px;height:36px}.ros-cruz::after{left:2px;top:9px;width:22px;height:6px}
+.ros-crece-txt{margin:0;font:600 18px/1.3 Fraunces,Georgia,serif;color:#f6d690}
+@keyframes ros-brilla{50%{box-shadow:0 0 20px rgba(242,196,109,.85)}}
+.ros-sigue{margin:18px 0 6px;font:500 24px/1.25 Fraunces,Georgia,serif;text-align:center}
+.ros-sigue:focus{outline:none}
+.ros-sigue+.cap-nota{text-align:center;font-size:17px}
+.ros-fin{font:500 19px/1.4 Fraunces,Georgia,serif;text-align:center;margin:14px 0}
+.ros-mio{border:1px solid var(--cap-ink);border-radius:18px;padding:14px 16px;margin:12px 0;background:var(--card)}
+.ros-mio-t{margin:0 0 6px;font:600 19px/1.3 Fraunces,Georgia,serif}
+.ros-mio-con,.ros-mio-estado{margin:4px 0;font-size:16px;line-height:1.45}
+.ros-mio-estado{color:var(--cap-ink);font-weight:600}
+.ros-mio .cap-acciones,.ros .cap-acciones{grid-template-columns:1fr}
+.ros-corona{position:relative;width:min(100%,300px);aspect-ratio:300/270;margin:0 auto 8px}
+.ros-aro{position:absolute;left:17%;top:6%;width:66%;height:76%;border:3px solid #3f6b3a;border-radius:50%}
+.ros-maria{position:absolute;left:50%;top:18%;height:52%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 0 14px rgba(255,236,190,.35))}
+.ros-rosa,.ros-hoja{position:absolute;transform:translate(-50%,-50%);display:block}
+.ros-rosa{width:38px;height:38px}.ros-hoja{width:16px;height:16px}
+.ros-rosa svg,.ros-hoja svg,.ros-rosa-mini svg{width:100%;height:100%;display:block}
+.ros-manos{position:absolute;left:0;right:0;bottom:0;margin:0;display:block;text-align:center;font:italic 500 16px/1.25 Fraunces,Georgia,serif;color:#f6d690}
+.ros-lista{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.ros-lista li{display:flex;gap:12px;align-items:center;background:rgba(243,233,220,.08);border-radius:14px;padding:10px 12px}
+.ros-lista small{display:block;color:#d9c7b2;font-size:14px;margin-top:2px}
+.ros-rosa-mini{flex:none;width:26px;height:26px}
+.ros-enlace{width:100%;margin:12px 0;min-height:52px;justify-content:center}
+@media (prefers-reduced-motion:reduce){.ros-cuenta{animation:none}}
+.ros-misterio{text-align:center}
+.ros-dibujo{display:block;width:100%;max-width:340px;height:auto;margin:0 auto 6px}
+.ros-nombre{margin:0;color:#f6d690;font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.ros-cita{margin:10px 0 6px;font:italic 500 19px/1.4 Fraunces,Georgia,serif}
+.ros-cita p{margin:0}.ros-cita cite{display:block;margin-top:4px;font:400 14px Inter,sans-serif;color:#d9c7b2;font-style:normal}
+.ros-idea{margin:6px 0 0;font-size:16px;line-height:1.5;color:#e8d8c4}
+.ros-rezo{margin:14px 0;text-align:center}
+.ros-decena{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px auto 10px;max-width:340px}
+.ros-cuenta-btn{width:44px;height:44px;border-radius:50%;border:2px solid var(--cap-ink);background:var(--card);cursor:pointer;padding:0;transition:background .25s,box-shadow .25s}
+.ros-cuenta-btn.grande{width:52px;height:52px}
+.ros-cuenta-btn[aria-pressed=true]{background:radial-gradient(circle at 35% 30%,#fff6d6,#f2c46d 55%,#b87a2a);border-color:#b87a2a;box-shadow:0 0 12px rgba(242,196,109,.7)}
+.ros-paso{margin:4px 0;font-size:16px;font-weight:600}
+.ros-ver{min-height:44px}
+.ros-texto{text-align:left;max-width:520px;margin:6px auto;font:400 18px/1.55 Fraunces,Georgia,serif}
+.ros-texto-t{font:600 14px Inter,sans-serif;color:var(--cap-ink);text-transform:uppercase;letter-spacing:.1em}
+.ros-cierre-escena{text-align:center;padding:28px 16px}
+.ros-engarza{display:inline-block;width:56px;height:56px;margin-bottom:12px;animation:ros-sube 900ms ease-out both}
+@keyframes ros-sube{from{transform:translateY(60px) scale(.6);opacity:0}60%{opacity:1}to{transform:none}}
+.ros-pregunta{font:500 19px/1.4 Fraunces,Georgia,serif;text-align:center;margin:16px 0 4px}
+@media (prefers-reduced-motion:reduce){.ros-engarza{animation:none}.ros-cuenta-btn{transition:none}}
+.ros-mia{margin:12px 0}
+.ros-elegir{display:grid;gap:8px;margin:10px 0}
+.ros-elegir-btn{min-height:52px;text-align:left;justify-content:flex-start;white-space:normal;line-height:1.35}
+.ros-elegir-btn.actual{border-color:var(--cap-ink)}
+.ros-convoca{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0;background:var(--card)}
+.ros-quedan{margin:0;font-weight:600;font-size:17px}
+.ros-alargar{display:grid;gap:8px}
+/* Calendario y Ajustes como pantallas (boceto del 22 dic): a pantalla completa, por debajo de la barra de abajo */
+dialog.sheet.pantalla-mas{position:fixed;inset:0;z-index:4;width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:0;overflow:auto}
+dialog.sheet.pantalla-mas .sh-in{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(4vw,16px) calc(110px + env(safe-area-inset-bottom))}
+.pantalla-mas .sh-head{margin:4px 0 12px}
+.pantalla-mas .sh-head h2{font-size:30px;outline:none}
+.ajustes-btn{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.ajustes-btn svg{width:22px;height:22px}
+.aj-head{justify-content:flex-start!important}
+.aj-volver{width:44px;height:44px;flex:none;border:0;background:none;color:var(--ink);font-size:30px;line-height:1;cursor:pointer;margin-left:-10px}
+.aj-sec{font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--rub);margin:22px 4px 8px}
+.aj-caja{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 14px 12px}
+.aj-caja .noche:first-child{border-top:0}
+#ajustes .copia,#ajustes .cap-mas{margin-top:0}
+/* Con el calendario o los Ajustes abiertos, la barra marca «Más», no «Hoy» */
+.tabbar #moreBtn[aria-current=page]{color:var(--rub)}
+body:has(dialog.pantalla-mas[open]) .tabbar #navToday{color:var(--mute)}
+
+/* ---------- «Deja aquí lo que traes» como «Orar», y «Rezar juntos» (Juan, 23 dic) ---------- */
+.cap-traes{padding:16px 16px 16px}
+.cap-traes-k{margin:0;font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cap-ink)}
+.cap-traes .cap-traes-t{margin:8px 0 14px;text-align:left;font:400 22px/1.25 Fraunces,Georgia,serif;font-style:normal;color:var(--ink)}
+.cap-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cap-tiles.dos{grid-template-columns:1fr 1fr}
+.cap-tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;padding:12px 6px;border:0;border-radius:18px;
+  background:color-mix(in srgb,var(--ink) 10%,var(--card));color:var(--ink);font:600 15px/1.2 Inter,sans-serif;text-align:center;cursor:pointer;transition:background .25s,transform .15s}
+.cap-tile:active{transform:scale(.97);background:color-mix(in srgb,var(--ink) 18%,var(--card))}
+.cap-tile-i{font-size:26px;line-height:1}
+.cap-tile-x{overflow-wrap:break-word;hyphens:none}
+.cap-tile-n{position:absolute;top:8px;right:8px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--rub);color:var(--card);font:700 12px/22px Inter,sans-serif}
+.cap-tile.ancho{align-items:flex-start;text-align:left;padding:14px}
+.cap-tile-s{color:var(--mute);font:400 13px/1.3 Inter,sans-serif}
+@media (max-width:370px){.cap-tiles{gap:8px}.cap-tile{font-size:14px}}
+.ros-k{margin:18px 2px 10px;font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cap-ink)}
+.ros-fila,.ros-mem{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.ros-fila-c{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ros-fila-t,.ros-mem-t{font:600 17px/1.3 Fraunces,Georgia,serif}
+.ros-fila-s,.ros-mem-f{color:var(--mute);font:400 14px/1.35 Inter,sans-serif}
+.ros-fila-fl{color:var(--mute);font-size:22px}
+.ros-cuentas.ros-mini{justify-content:flex-start;gap:5px;max-width:none;margin:4px 0 2px}
+.ros-mini .ros-cuenta{width:11px;height:11px;box-shadow:none;animation:none}
+.ros-cuenta.apagada{background:none;border:1.5px solid color-mix(in srgb,#f2c46d 55%,transparent);box-shadow:none;animation:none}
+.ros-mem{flex-direction:column;align-items:flex-start;gap:4px}
+.ros-mem-p{font:400 15px/1.4 Inter,sans-serif}
+.ros-mem-mio{color:var(--cap-ink);font:600 14px/1.4 Inter,sans-serif}
+.ros-mem-intro{margin:0 2px 12px;color:var(--mute)}
+.ros-memoria-enl{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;margin-top:16px;padding:0 4px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:500 16px Inter,sans-serif;cursor:pointer}
+.ros-mini .ros-cuenta.apagada{border-color:color-mix(in srgb,var(--cap-ink) 55%,transparent)}
+
+/* ---------- Mi perfil (boceto del 23 dic): tu nombre arriba y la rueda debajo ---------- */
+.cal-cab{align-items:flex-start!important}
+.cal-cab h2{padding-top:6px;min-width:0}
+.cal-acc{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-left:auto;flex:none}
+.perfil-btn{display:flex;align-items:center;gap:6px;min-height:44px;max-width:min(46vw,190px);padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.perfil-btn svg{width:22px;height:22px;flex:none}
+.perfil-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.perfil-quien{display:flex;align-items:center;gap:12px;margin:4px 0 6px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.perfil-quien b{display:block;font:600 19px/1.25 Fraunces,Georgia,serif}
+.perfil-quien small{display:block;color:var(--mute)}
+.perfil-ini{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--rub) 16%,var(--card));color:var(--rub);font:600 20px Fraunces,Georgia,serif}
+.perfil-etq{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--rub) 14%,transparent);color:var(--rub);font:600 12px Inter,sans-serif}
+.publicado{list-style:none;margin:10px 0 0;padding:12px 0 0;border-top:1px solid var(--line);font:500 14px/1.5 Inter,sans-serif;color:var(--mute)}
+.publicado li+li{margin-top:8px}
+.publicado+.publicado{margin-top:8px;padding-top:0;border-top:0}
+.publicado li:empty{display:none}
+.perfil-version{text-align:center;margin-top:26px}
+.publicado .pub-dato{white-space:nowrap}
+.publicado b{color:var(--ink);font-weight:600}
+.perfil-invita{margin:4px 0 6px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.perfil-invita h3{margin:0 0 6px;font:600 19px Fraunces,Georgia,serif}
+.perfil-invita p{margin:0 0 10px}
+.perfil-invita .btn{width:100%;min-height:52px}
+.perfil-invita .note{margin:8px 0 0}
+
+/* ---------- RU-10 (23 dic): el Rosario personal, ofrecido también por la familia ---------- */
+.rs-como{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.rs-como button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:14px 10px;border:1px solid rgba(241,226,201,.18);border-radius:18px;background:rgba(241,226,201,.08);color:#f1e2c9;text-align:center;cursor:pointer}
+.rs-como-i{font-size:30px;line-height:1}
+.rs-como b{font:600 17px/1.2 Inter,sans-serif}
+.rs-como small{color:#c4ae8f;font:400 13px/1.3 Inter,sans-serif}
+.rs-fam-t{margin:16px 0 0;font:600 15px Inter,sans-serif;color:#f1e2c9}
+.rs-fam-chips{margin-top:8px}
+.rs-fam-chips button{text-align:left;padding:8px 16px;line-height:1.3}
+.rs-vertodas{min-height:44px;margin-top:6px;padding:0;border:0;background:none;color:#e8a07a;font:600 15px Inter,sans-serif;text-decoration:underline;cursor:pointer}
+.rs-fam-priv{margin-top:14px!important}
+.rs-fam-lista label{display:flex;align-items:flex-start;gap:12px;min-height:52px;padding:12px 0;border-bottom:1px solid rgba(241,226,201,.14);cursor:pointer}
+.rs-fam-lista input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:#f1e2c9}
+.rs-fam-lista b{display:block;font:500 16px/1.35 Fraunces,Georgia,serif}
+.rs-fam-lista small{color:#c4ae8f;font-size:13px}
+.rs-fam-listo{width:100%;margin-top:16px}
+.rs-fin{text-align:center;padding-top:24px}
+.rs-fin.justo{padding-top:0}.rs-fin.justo>[hidden]{display:none}.rs-fin.justo>[hidden]+*{margin-top:0}.rs-fin.justo h2{margin:8px 0 4px}.rs-fin.justo .hora-fin-t{margin-top:4px}.rs-fin.justo .rs-fin-paz{margin-top:8px}
+.rs-fin-i{font-size:44px;line-height:1}
+.rs-fin-yo{padding-top:0}.rs-fin-yo small{display:block;margin-top:2px;font:italic 400 16px/1.4 Fraunces,Georgia,serif;color:#cdb79a}.rs-fin-yo .rs-fin-paz:first-child{margin-top:0}.rs-fin-yo h2+.rs-fin-paz{margin-top:0}
+.rs-papa-int{margin-top:18px}
+.rs-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
+.rs-fin-res p{margin:8px 0;font:400 17px/1.45 Inter,sans-serif}
+.rs-fin-res .ov-sec{width:100%;margin-top:12px}
+.rs-fam p.ov-mute{font:400 14px/1.45 Inter,sans-serif}
+
+/* ---------- Novenas, parte 1 (24 dic): en Hoy y su rezo ---------- */
+.orar-novenas{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.orar-novenas:empty{display:none}
+.orar-novena{display:flex;align-items:center;gap:12px;width:100%;padding:12px;min-height:60px;border:0;border-radius:18px;background:rgba(241,226,201,.08);color:#f1e2c9;text-align:left;cursor:pointer;font:inherit}
+.orar-novena:active{background:rgba(241,226,201,.16)}
+.orar-novena-i{font-size:24px;line-height:1;flex:none;width:32px;text-align:center}
+.orar-novena>span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.orar-novena b{font:500 16px/1.2 Fraunces,Georgia,serif}
+.orar-novena small{font:500 13px Inter,sans-serif;color:#c4ae8f}
+.nv-tema{font:500 15px Inter,sans-serif;color:#e8a07a;margin:6px 0 0;letter-spacing:.02em}
+.nv-cita p{font:italic 400 19px/1.45 Fraunces,Georgia,serif}
+.nv-linea{font:400 18px/1.5 Fraunces,Georgia,serif;margin:14px 0 0}
+.nv-final{font:400 17px/1.5 Fraunces,Georgia,serif;margin:16px 0 0}
+.nv-cuando{font:500 17px/1.45 Inter,sans-serif;margin:16px 0 0}
+.nv-otros-t{margin-top:26px}
+.nv-otros{margin-top:10px}
+.nv-fin{text-align:center;padding-top:24px}
+.nv-fin h2{margin:12px 0;font:600 25px/1.2 Fraunces,Georgia,serif}
+.nv-fin p{font:400 17px/1.45 Inter,sans-serif}
+
+/* ---------- Novenas, parte 3 (24 dic): en La capilla ---------- */
+.nv-fila-i{font-size:22px;line-height:1;flex:none}
+.nv-sub{margin:4px 2px 0;font:500 16px/1.4 Inter,sans-serif;color:var(--cap-ink)}
+.nv-quien,.nv-cuando,.nv-personas{margin:8px 2px 0;font-size:17px;line-height:1.45}
+.nv-gracias{margin:14px 0;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font:400 17px/1.5 Fraunces,Georgia,serif}
+.nv-unirme,.nv-unido{margin:16px 0;display:flex;flex-direction:column;gap:8px}
+.nv-unirme .btn,.nv-unido .btn{min-height:48px}
+.nv-ok{margin:0;color:var(--cap-ink);font:600 17px Inter,sans-serif}
+.nv-hecho{margin:0;font-size:16px}
+.nv-ints{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.nv-ints li{padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.nv-int-t{font:400 17px/1.45 Fraunces,Georgia,serif}
+.nv-int-q{color:var(--mute);font:400 14px Inter,sans-serif}
+.nv-int-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.nv-int-acc .btn{min-height:44px;padding:0 16px}
+.nv-anadir{margin-top:12px;min-height:48px;width:100%}
+.nv-form{display:flex;flex-direction:column;gap:10px}
+.nv-form textarea{width:100%;font:inherit;font-size:17px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.nv-rezo .nv-tema{color:var(--cap-ink)}
+.nv-rezo .nv-cita p{font:italic 400 19px/1.45 Fraunces,Georgia,serif}
+.nv-rezo .nv-linea,.nv-rezo .nv-final{font:400 18px/1.5 Fraunces,Georgia,serif}
+.nv-fam ul{margin:6px 0 0;padding-left:18px}
+.nv-fam li{margin:4px 0;font:400 16px/1.45 Fraunces,Georgia,serif}
+.nv-amen{margin:20px 0 8px}
+.nv-termina{margin:10px 2px 0;font:500 16px/1.4 Inter,sans-serif}
+.nv-rezo .rs-texto summary{color:var(--cap-ink)}
+.nv-rezo .rs-ev p{color:var(--ink)}
+.nv-rezo .rs-ev cite{color:var(--mute)}
+.nv-rezo .ov-tema{background:var(--card);border:1px solid var(--line)}
+.nv-rezo .ov-tema .k{color:var(--cap-ink)}
+.nv-rezo .ov-tema p,.nv-rezo .rs-texto p{color:var(--ink)}
+
+/* ---------- «A solas con Él» (js/a-solas.js) ---------- */
+.cap-solas{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 16px;border:1px solid transparent;border-radius:18px;background:#2a2420;color:#f1e2c9;font:inherit;text-align:left;cursor:pointer}
+.cap-solas b{display:block;font:500 21px/1.2 Fraunces,Georgia,serif}
+.cap-solas-i{flex:none;font-size:28px;line-height:1}
+.cap-solas-s{display:block;margin-top:4px;font:400 15px/1.4 Inter,sans-serif;color:#e3d2b5}
+.cap-solas.claro{background:var(--card);color:var(--ink);border-color:var(--line)}
+.cap-solas.claro .cap-solas-s{color:var(--mute)}
+.cap-solas-o{margin:16px 0 10px;font:500 15px/1.4 Inter,sans-serif;color:var(--mute)}
+.cap-solas-fam{margin-top:26px}
+#ajustesT{touch-action:manipulation}
+.ov.solas :is(.ov-dots,.ov-vela,.ov-paso,.ov-fin,.ov-nav){display:none}
+.as-exp{font:400 17px/1.5 Inter,sans-serif;color:#d8c3a5;margin:12px 0 0}
+.as-opciones{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.as-opciones button{min-width:0;min-height:54px;padding:8px 6px;border:0;border-radius:18px;background:rgba(241,226,201,.12);color:#f1e2c9;font:500 16px/1.25 Inter,sans-serif;overflow-wrap:anywhere;cursor:pointer}
+.as-opciones button:last-child{grid-column:1/-1}
+.as-silencio{margin-top:14px;min-height:54px;padding:8px 14px;border:1px solid rgba(241,226,201,.4);border-radius:18px;background:none;color:#f1e2c9;font:600 16px/1.3 Inter,sans-serif;cursor:pointer}
+.ov-c.as-hoja>:is(:first-child,:last-child){margin-top:0;margin-bottom:0}
+.ov-c.as-hoja{padding-top:22px;-webkit-mask-image:none;mask-image:none}   /* sin velo: recortaría el borde de la hoja */
+.as-hoja>#asHoja{zoom:1;flex:1 0 150px;margin-top:18px;padding:16px 18px;border:0;border-radius:18px;background:#f7efe0;color:#2a2420;font:400 calc(20px*var(--fsk,1))/1.5 Fraunces,Georgia,serif;resize:none;animation:none}
+.as-pie{display:flex;flex-direction:column;gap:12px;padding:10px 28px 22px}
+.as-pie>*,.as-btns>*{padding:8px 14px;line-height:1.3;text-align:center}
+.as-pie>*{zoom:var(--fsk,1)}
+/* Con el teclado abierto manda la hoja: el título queda solo para el lector de pantalla y el botón, justo encima del teclado */
+.as-teclado .as-hoja .ov-preg{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ov.as-teclado{padding-bottom:max(var(--as-hueco,0px),env(safe-area-inset-bottom))}   /* lo que tapa el teclado; el fondo sigue entero */
+.as-teclado .ov-c.as-hoja{padding-top:4px;padding-bottom:8px}
+.as-teclado .as-hoja .as-exp{margin-top:0;font-size:14px}
+.as-teclado .as-hoja #asHoja{flex-basis:90px;margin-top:8px}
+.as-teclado .as-pie{padding:6px 28px 8px}
+.as-teclado .as-pie .ov-sec{display:none}
+.as-tapada :is(#asHoja,.as-palabras){visibility:hidden}
+/* Las palabras suben y se desvanecen; con «Reducir movimiento» se desvanecen sin moverse */
+@keyframes as-sube{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-34vh)}}
+@keyframes as-va{from{opacity:1}to{opacity:0}}
+.ov-c.as-entrega>.as-palabras{flex:none;max-height:42vh;overflow:hidden;margin:auto 0 48px;font:400 20px/1.5 Fraunces,Georgia,serif;color:#f1e2c9;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;animation:as-sube 4s ease-in forwards}
+.as-calma .ov-suave{margin-top:16px}
+.as-calma .cap-lampara{flex:none}
+.as-frase{font:400 18px/1.5 Inter,sans-serif;color:#f1e2c9;margin:20px 0 0;text-wrap:balance}
+.as-frase+.as-frase{margin-top:14px;color:#d8c3a5}
+@media (prefers-reduced-motion:reduce){.ov-c.as-entrega>.as-palabras{animation:as-va 4s linear forwards!important}.ov.solas .cap-lampara :is(.llama,.aura,.brillo){animation:none!important}}
+
+/* Novena por una intención: «¿A quién rezamos?» */
+.cap-opciones .nv-quien-op{align-items:center}
+.cap-opciones .nv-quien-op .nv-quien-i{display:block;flex:none;font-size:22px;line-height:1;width:28px;text-align:center}
+.nv-quien-g{margin:14px 4px 2px;font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+
+/* La novena: fechas, propósito y otro día */
+.nv-fechas{margin:8px 2px 0;font:600 16px/1.4 Inter,sans-serif}
+.nv-proposito{margin:4px 2px 0;font:400 16px/1.5 Fraunces,Georgia,serif;color:var(--mute)}
+.nv-otros-t{margin:14px 0 0}
+.nv-otros{display:flex;flex-wrap:wrap;gap:8px}
+.nv-otros button{min-height:44px;min-width:72px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+
+.nv-ver{margin:14px 2px 0;font-size:16px}
+.nv-ver summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.nv-ver-l{margin:6px 0 0;padding-left:1.4em;line-height:1.5}
+.nv-ver-l li{margin:4px 0}
+
+/* Detalles de «Rezar a solas» (A38, 27 dic) */
+.rs-zona{flex:none;padding:10px 18px 4px;border-top:1px solid rgba(241,226,201,.14)}
+.rs-zona .rs-cuentas{margin:4px 0 10px}
+.rs-zona .rs-tap{min-height:84px;padding:8px 12px}
+.rs-fin-paz{margin:14px auto 0;max-width:300px;font:400 19px/1.5 Fraunces,Georgia,serif;color:#efdfc4}
+#evNombreE:not(:empty){margin:-4px 0 0;padding:10px 12px;border-radius:12px;font-size:16px;line-height:1.35;color:var(--lit-t);background:var(--soft)}
+.orar-solas{flex:1 1 100%;width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:12px;border:0;border-radius:18px;background:rgba(241,226,201,.08);color:#f1e2c9;text-align:left;font:inherit;cursor:pointer}
+.orar-solas:active{background:rgba(241,226,201,.16)}
+.orar-solas-i{font-size:24px;line-height:1;flex:none;width:32px;text-align:center}
+.orar-solas>.orar-solas-t{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.orar-solas-t b{font:500 16px/1.2 Fraunces,Georgia,serif}
+.orar-solas-t small{font:500 13px/1.3 Inter,sans-serif;color:#c4ae8f}
+.orar-solas-f{font:400 24px Inter,sans-serif;color:#c4ae8f}
+.orar-solas.ros-hoy{margin-top:10px}   /* lo que espera en La capilla: mismo aspecto que «A solas con Él» */
+
+/* Detalles de «Cada día» (A39, 27 dic) */
+.mini{flex-wrap:wrap;gap:6px}
+.mini .pnow{flex:1 1 100%;order:-1;padding:4px 4px 0;font-size:15px;text-align:center}
+.mini .pnow:empty{display:none}
+.mini .pbtn{flex:1 1 0;min-width:0;min-height:48px;padding:4px 2px;gap:4px;border-radius:14px;font-size:15px;line-height:1.15}
+.mini .pbtn svg{width:16px;height:16px;flex:none}
+.mini .pbtn[aria-disabled=true]{color:var(--mute);border-style:dashed;cursor:default}
+.santo-inv{margin:22px 0 4px!important;padding:16px;border-radius:16px;background:var(--soft);text-align:center;font:italic 500 21px/1.4 Fraunces,Georgia,serif}
+.cal-colores{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 2px 0;padding:0;list-style:none;font:500 15px/1.3 Inter,sans-serif}
+.cal-colores.hidden{display:none}
+.cal-colores li{display:inline-flex;align-items:center;gap:7px}
+.cal-colores i{width:16px;height:16px;border-radius:50%;flex:none}
+@media (max-width:430px){.cal-grid{gap:3px 2px;margin:0 -10px}}
+.letra-grande .cal-cab{flex-wrap:wrap}
+.letra-grande .cal-cab h2{flex:1 1 100%}
+.letra-grande .cal-acc{flex-direction:row;flex:1 1 100%;margin:0;justify-content:space-between;align-items:center}
+
+/* «Rezar por Ana»: el botón de la tarjeta y su oración */
+.read .ev-rezar{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;height:auto;margin:0 0 10px;padding:10px 14px;background:#fff;color:#2a2320;border-color:#d9c9bd;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.rezar-por h2{overflow-wrap:anywhere}
+.rp-txt{margin:6px 0 0;font:500 22px/1.5 Fraunces,Georgia,serif;color:var(--ink);overflow-wrap:anywhere}
+.rp-pal{margin:16px 0 0;font:italic 400 18px/1.45 Fraunces,Georgia,serif;color:var(--ink)}
+.rp-pal small{display:block;margin-top:4px;font:500 15px/1.3 Inter,sans-serif;color:var(--mute)}
+.rp-amen{width:100%;min-height:52px;margin-top:20px}
+/* Vela: «Deshacer», al lado */
+.cap-tarjeta-btns .cap-deshacer{min-width:44px}
+/* «Rezar juntos por esto» */
+.cap-juntos-por{display:grid;gap:10px}
+.cap-juntos-por .btn{width:100%;min-height:52px;height:auto}
+.cap-juntos-por .link{min-height:44px;border:0;background:none;color:var(--ink);text-decoration:underline}
+.cap-juntos-cita{margin:0 0 14px;padding:12px 14px;border-left:3px solid var(--rub);background:var(--card);border-radius:0 12px 12px 0;font:400 17px/1.45 Fraunces,Georgia,serif;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;overflow-wrap:anywhere;max-height:30vh;overflow:auto}
+/* «Terminar aquí»: con forma de botón y solo responde donde se ve; sin vuelta atrás, no se puede tocar sin querer (T129) */
+#ovAlt.rs-acabar{flex:0 1 auto;margin-right:auto;min-height:48px;padding:6px 16px;border:1px solid rgba(241,226,201,.35);border-radius:24px;text-align:center;color:#e6d3b3}
+
+/* ---------- Rosario a una hora (T59; js/capilla-hora.js) ---------- */
+.hora-txt{margin:6px 0 12px;font-size:17px;line-height:1.5}
+.hora-h2{margin:26px 0 4px}
+.hora-aviso{margin:10px 0;color:var(--mute);font-size:16px;line-height:1.45;text-align:center}
+.hora-aviso p{margin:0 0 8px}
+.hora-unido{margin:12px 0 0;font-size:17px;text-align:center}
+.hora-fila-h{color:var(--cap-ink);font:600 15px/1.35 Inter,sans-serif}
+.hora-dias-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(78px*var(--ui,1))),1fr));gap:8px;padding:4px 0 6px}
+.hora-dias .hora-dias-f .cap-casilla{position:relative;align-items:center;justify-content:center;min-height:52px;padding:8px;border:1px solid var(--line);border-radius:14px;text-align:center;font-weight:500}
+.hora-dias-f .cap-casilla input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.hora-dias-f .cap-casilla:has(:checked){background:var(--cap-ink);border-color:var(--cap-ink);color:var(--card)}
+.hora-dias-f .cap-casilla:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+#horaHora{width:100%;min-height:58px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:500 24px Fraunces,Georgia,serif;text-align:center;text-align-last:center}
+/* En la capa de oración, siempre oscura */
+.hora-con{display:flex;flex-direction:column;gap:2px;margin-bottom:18px;padding:12px 16px;border:1px solid rgba(241,226,201,.2);border-radius:16px;background:rgba(241,226,201,.06);color:#e8d8c4;font:400 17px/1.4 Inter,sans-serif;overflow-wrap:anywhere}
+.hora-con.acompanado{background:#2b2013;border-color:#6b5427}
+.hora-con b{color:#f2c46d;font-weight:600}
+.hora-con.acompanado b::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:#f2c46d;box-shadow:0 0 10px #f2c46d}
+.hora-int{margin:6px 0 0;font:400 18px/1.45 Fraunces,Georgia,serif;color:#efdfc4}
+.hora-fin-t{margin:12px 0 0;font:400 18px/1.5 Inter,sans-serif;color:#efdfc4}
+.cap-confirma.apilados .copia-btns{grid-template-columns:1fr}
+/* La novena: «Ver la petición» y «Quitar esta novena», uno debajo del otro (T75) */
+.nv-pie{display:flex;flex-direction:column;gap:14px;margin:20px 0 8px}
+.nv-pie .btn{min-height:48px;width:100%}
+.nv-pie .cap-peligro{background:transparent;border-color:transparent;color:var(--rub);box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- puntos del color de la misa (T117) ----------
+   Día y noche, con contraste 3:1 o más sobre la casilla. El blanco se distingue por el borde, no solo por el color. */
+[data-lit]{--pt:light-dark(#3a7a36,#7cc077);background:var(--pt);box-sizing:border-box}
+[data-lit=morado]{--pt:light-dark(#6a3fa3,#b08bea)}
+[data-lit=rojo]{--pt:light-dark(#d01f1f,#ff5a50)}
+[data-lit=rosa]{--pt:light-dark(#d6568f,#f7a8cb)}
+[data-lit=azul]{--pt:light-dark(#2c6cb4,#6fb0f0)}
+[data-lit=blanco]{--pt:#fff;border:2px solid light-dark(#a87a00,#d9b45a)}
+.cal-colores-t{margin:12px 2px 0;font:600 15px/1.3 Inter,sans-serif}
+.cal-colores-t.hidden{display:none}
+.cal-colores-t+.cal-colores{margin-top:8px}
+
+/* ---------- «¿Qué quieres compartir?» al terminar de orar (T116): siempre oscura, como la oración ---------- */
+dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79c;--line:rgba(241,226,201,.14);--soft:#2a211a;background:#1b1511;color:#f1e2c9}
+.oscura .btn{width:100%;min-height:52px}
+/* «¿Cuándo es mi santo?» */
+.santos-caja{margin-top:16px}
+.santos-caja .btn{width:100%}
+.santos-caja>.btn+.btn,.santos-caja>.opt+.btn,.santos-nombres+.btn{margin-top:8px}
+.santos-r{display:grid;gap:10px;padding:18px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.santos-r h3{margin:0;font:500 23px/1.2 Fraunces,Georgia,serif;overflow-wrap:anywhere}
+.santos-r p{margin:0;font:400 16px/1.45 Inter,sans-serif}
+.santos-r .note{margin-top:6px;font-size:14px}
+.santos-r a.btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.santos-r .santos-d{font:600 19px Inter,sans-serif;color:var(--lit-t)}
+.santos-t{margin:0 0 12px;font:400 16px/1.45 Inter,sans-serif}
+.santos-nombres{display:grid;gap:8px}
+#santos .opt .ev-fila-ir{margin-left:auto}
+#santosQ::-webkit-search-cancel-button{display:none}   /* la hoja ya tiene su «×» para cerrar: dos juntas confunden */
+#santos .opt .santos-q{color:var(--ink)}
+.santos-espera{pointer-events:none}
+#calendario a.opt{box-sizing:border-box;color:inherit;text-decoration:none}
+#calendario .opt .ev-fila-ir{margin-left:auto}
+#calendario .note{margin:0 0 14px}
+#santosCampo{margin-top:12px}
+
+/* El Evangelio primero y orar sin meditación (A140) */
+.ov-primero .ov-evangelio{margin-top:20px;padding-top:0;border-top:0}
+.ov-ev-menor{font-size:clamp(21px,6vw,25px)}
+.ov-ev-menor~.ov-oir{margin-top:20px}
+.ov-padre{font-size:clamp(21px,5.6vw,25px)!important;line-height:1.45!important}
+.ov-rogamos{font:italic 400 calc(var(--fs) + 2px)/1.5 Fraunces,Georgia,serif;color:#efdfc4;margin:14px 0 0}
+.uso-solo .note{margin-top:10px!important}
+/* «Sin meditación»: un enlace junto a «Meditar», que sigue siendo el botón principal */
+#orarHome{transition:opacity .2s}
+#orarHome.abriendo{opacity:.55;transition-delay:.25s}
+.ov-c .ov-aviso{margin-bottom:14px;font-size:16px;color:#dcc9a9}   /* 16 puntos: con 13 no se leía bien (T142) */
+.ov-palabra .ov-aviso{align-self:stretch;text-align:left}
+.ov-alt.ov-elige{flex:0 1 auto;margin-left:auto;min-height:54px;padding:6px 8px;color:#cdb79a;text-align:center;white-space:nowrap;text-decoration:underline;text-underline-offset:4px}
+.ov-alt.ov-elige+.ov-sig{margin-left:8px;padding:0 30px}
+@media(max-width:340px){.ov-alt.ov-elige{white-space:normal}.ov-alt.ov-elige+.ov-sig{padding:0 22px}}
+/* De noche, lo elegido en Ajustes se distingue a la primera (Sesento y Paz, 31 dic 2026) */
+:root[data-theme=dark] .seg button[aria-pressed=true],:root[data-theme=dark] .seg button[aria-selected=true]{background:#f1e2c9;color:#1b1511}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true],:root:not([data-theme=light]) .seg button[aria-selected=true]{background:#f1e2c9;color:#1b1511}}

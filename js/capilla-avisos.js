@@ -13,7 +13,7 @@ const AVISOS_TXT = {
 };
 const AVISOS_OPCIONES = [
   ['todo', 'Todo lo de la familia', 'Cada petición y acción de gracias que te llega, y lo que es para ti.'],
-  ['mio', 'Solo lo que me piden a mí', 'Lo dirigido a ti o a tus grupos, las velas por lo tuyo y quien te tiene presente.'],
+  ['mio', 'Solo lo que me piden a mí', 'Lo que te dirigen a ti, las velas por lo tuyo y quien te tiene presente.'],
   ['nada', 'Nada; ya entro yo', 'Lo verás todo al abrir La capilla.'],
 ];
 
@@ -121,6 +121,10 @@ function avisosEsperaActivada() {
 }
 function avisosRevisarEspera() { avisosEstado().then(e => { if (e === 'activado') avisosEsperaActivada(); }); }
 
+function avisosRevisarPerfil() {
+  avisosEstado().then(e => { if (e === 'activado' && $('#perfilUnirme').textContent === PERFIL_INVITA.espera.boton) $('#perfilInvitaTxt').textContent = AVISOS_ESPERA; });
+}
+
 // La línea pequeña de «Más» → «Avisos» dice cómo están en este móvil.
 const AVISOS_RESUMEN = { activado: 'Activados en este móvil', apagado: 'Apagados en este móvil', bloqueado: 'Bloqueados en los ajustes del móvil',
   instalar: 'Instala la app para recibirlos', 'no-soporta': 'Este móvil no puede recibirlos' };
@@ -132,8 +136,8 @@ function pintarResumenAvisos() {
 const avisosNoche = () => capEl('p', { clase: 'cap-nota' }, capEl('span', { 'aria-hidden': 'true', texto: '🌙 ' }), 'De 22:00 a 8:00 no suena nada: lo de la noche te llega a las 8:00.');
 
 /* ---------- «Más» → «Avisos» ---------- */
+// Se abre encima de los Ajustes, sin cerrarlos: «atrás» y «‹» vuelven a ellos (Juan, 23 dic).
 async function abrirAvisos() {
-  $('#more').close();
   $('#avisos').showModal();
   await pintarAvisos();
 }
@@ -214,7 +218,7 @@ const AVISOS_VISTAS = {
 };
 
 /* ---------- abrir la app desde un aviso ---------- */
-const AVISO_DESTINO = /^(detalle:\d{1,9}|para-ti|admin|capilla)$/;
+const AVISO_DESTINO = /^(detalle:\d{1,9}|rosario:\d{1,9}|hora:\d{1,9}|novena:[a-z0-9-]{1,40}|para-ti|admin|capilla)$/;
 async function irAlAviso(destino) {
   if (!AVISO_DESTINO.test(destino || '')) return;
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
@@ -222,6 +226,9 @@ async function irAlAviso(destino) {
   await abrirCapilla();
   if (cap.vista !== 'miembro') return;
   if (destino.startsWith('detalle:')) capIr('detalle', { id: Number(destino.slice(8)) });
+  else if (destino.startsWith('rosario:')) capIr('rosario', { id: Number(destino.slice(8)) });
+  else if (destino.startsWith('hora:')) capIr('hora', { id: Number(destino.slice(5)) });
+  else if (destino.startsWith('novena:')) capIr('novena', { clave: destino.slice(7) });
   // «capilla», y también «para-ti» de avisos enviados antes de retirar «Para ti»: la entrada.
   else if (capNav.pantalla !== 'portada') capIr('portada');
 }

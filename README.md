@@ -18,12 +18,17 @@ Es una **PWA** (*Progressive Web App*): una página web que se instala en la pan
 | `data/santoral/` | Santoral: un fichero por mes (`12.json`…) con el santo de cada día, el propio de la diócesis (`getafe.json`) y sus imágenes en `img/` (ver «Santoral»). |
 | `data/pdf/` | El PDF de cada mes, tal como se descarga de archimadrid. **Es lo único que hay que subir cada mes** (ver «Publicar el mes»). |
 | `tests/` | Pruebas automáticas y PDF de prueba (ver «Pruebas automáticas»). |
-| `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en GitHub Pages y en Cloudflare. |
+| `.github/workflows/publicar.yml` | Prueba la app cada vez que se sube un cambio y la publica en Cloudflare (lapalabradehoy.org). |
+| `.github/workflows/vigilio.yml` y `scripts/vigilio.mjs` | **Vigilio**: de noche, por la mañana, a mediodía y por la tarde, y después de cada publicación, abre la app publicada como un móvil y comprueba la versión, las lecturas y el santo de hoy y de mañana, que La capilla responde (`/api/salud`) y cuántos días quedan de cada cosa. Si hay algo grave, abre una nota (issue) asignada a Juan, que le llega por correo con qué pasa, qué nota la familia y qué hacer paso a paso (`carta()`), y la cierra cuando se arregla. No cuenta como visita, no entra en La capilla y no publica. La ronda de noche se pide a GitHub tres veces y la de la mañana, dos: la primera que sale, mira, y las demás terminan sin abrir la app. |
+| `.claude/agents/segurio.md` y `tests/worker/seguridad.test.js` | **Segurio**: los ataques de quien quiere entrar sin permiso, contra una copia con personas inventadas. Se repiten en cada publicación y, si uno funciona, no se publica. Salen de la lista de direcciones del servidor (`RUTAS`): al añadir una, la prueba falla hasta que se apunta de quién es (`DE_QUIEN`). |
+| `.claude/agents/privadio.md` y `tests/worker/privacidad.test.js` | **Privadio**: la tabla de qué guarda el servidor, quién lo ve y cuánto dura. Un dato nuevo hace fallar la prueba hasta que se apunta (`QUE_GUARDA`). Comprueba también que una baja no deja nada. |
+| `.claude/agents/documentio.md` | **Documentio**: compara la app, los documentos y el panel, cada semana y después de cada publicación. |
+| `.claude/settings.json` y `.claude/hooks/solo-mirar.mjs` | **El bloqueo de los agentes**: pueden mirar y probar, pero no cambiar la app ni publicar. Solo escriben en la carpeta temporal. Lo comprueba `tests/bloqueo-agentes.spec.js`. |
 | `wrangler.jsonc` | Configuración de la copia en Cloudflare (`lapalabradehoy.org`). Ver «Dónde se publica». |
 | `package.json`, `playwright.config.js` | Configuración de las pruebas. La app no los usa. |
-| `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF del mes siguiente y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
+| `scripts/vigilar-pdf.py` | Comprueba si archimadrid ha publicado el PDF que falta (primero el del mes en curso, por si llegó tarde; si no, el del mes siguiente) y si ya está en `data/pdf/`. Lo usa la tarea diaria que avisa a jTrifón. |
 | `scripts/nueva-version.py` | Prepara cada versión antes de subirla (ver «Publicar cambios»). |
-| `.nojekyll` | Indica a GitHub Pages que publique los ficheros tal cual. |
+| `.nojekyll` | Indicaba a GitHub Pages que publicara los ficheros tal cual (dirección antigua). |
 
 ## El código, por temas (`js/`)
 
@@ -36,6 +41,7 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `datos.js` | Guarda los meses en el móvil, arranque y carga de un PDF nuevo. |
 | `pantalla.js` | Cabecera, días, pestañas y vista de texto seguido. |
 | `camino.js` | Franja «camino» de la portada en Adviento y Cuaresma: semana, días que faltan para Navidad o Pascua y los domingos del tiempo. Las fechas se calculan solas cada año. |
+| `fiestas.js` | La lista única de grandes fiestas: título y felicitación en la portada, misterios del Rosario y fiesta por delante en el santoral. Las fechas que dependen de la Pascua se calculan solas. |
 | `voz.js` | Lectura en voz alta. |
 | `meses.js` | Lista de meses cargados y sus avisos. |
 | `ilustraciones.js` | Ilustraciones de cada tiempo litúrgico y velo de contraste. |
@@ -44,12 +50,19 @@ Se cargan en este orden y **comparten las mismas variables**: cada fichero puede
 | `recuerdos.js` | Tarjetas de cada evento en la portada (aniversario, cumpleaños, santo, boda, otra celebración), sus iconos y los avisos unos días antes. |
 | `eventos.js` | «Mis eventos»: datos (solo en el móvil) y enlaces para compartirlos. |
 | `santoral.js` | Santo del día (con el propio de la diócesis de Getafe por delante): fila en la portada, tarjeta propia y sección en «Texto seguido». |
+| `biblia.js` | Enlaces al texto oficial de la Biblia: del final de cada lectura y de la pantalla «La Biblia». |
 | `tarjetas-lectura.js` | Tarjetas de lectura deslizables y tamaño de letra. |
 | `hoja-compartir.js` | Hoja de compartir y preparación de las imágenes. |
 | `mas.js` | Hoja «Calendario y más»: calendario, próximo domingo y lecturas cargadas. |
 | `eventos-ui.js` | Pantallas de «Mis eventos»: añadir o editar, la lista, compartir por WhatsApp y recibir. |
+| `santos.js` | Los nombres y santos de «Buscar un santo», y cómo se buscan. |
+| `santos-ui.js` | Pantallas del buscador de santos. |
+| `calendario.js` | Llevar un santo a Google Calendar o al calendario del iPhone. |
 | `intenciones.js` | «Mis intenciones»: la lista, lo de hoy y lo de ayer, el reparto del Rosario y sus 20 peticiones. Solo datos. |
-| `intenciones-ui.js` | La hoja «Mis intenciones», su fila en el bloque «Orar» y la animación de gratitud. |
+| `intenciones-ui.js` | La hoja «Mis intenciones», «Rezar ahora», su fila en el bloque «Orar» y la animación de gratitud. |
+| `intenciones-papa.js` | La intención del Papa de cada mes, que se ofrece al terminar el Rosario. La lista se añade cada año; en diciembre Vigilio avisa si falta. |
+| `capilla-reposo.js` | «¿Seguimos rezando por esto?» a los 14 días y las peticiones en reposo, que solo ve su autor. El plazo lo decide el servidor (`worker/peticiones.js`). |
+| `a-solas.js` | «A solas con Él», en La capilla: cómo llegas, la hoja, el silencio y la Palabra. **Lo escrito no se guarda ni se envía nunca.** Está para todos, también sin cuenta y sin conexión. |
 | `app.js` | Service worker, aviso de instalación y puesta en marcha. |
 
 *Por qué así y no con módulos (`import`/`export`):* el código venía de un único fichero muy entrelazado. Repartirlo sin cambiar la lógica era lo más seguro. Si la app crece, el siguiente paso sería convertir cada fichero en un módulo que declare explícitamente qué usa de los demás.
@@ -81,45 +94,28 @@ Cuando archimadrid publique el PDF de un mes nuevo:
 2. En GitHub, entra en la carpeta `data/pdf/` del repositorio.
 3. Pulsa **Add file → Upload files**, elige el PDF y pulsa **Commit changes**. En el iPhone, si no ves «Add file», usa el menú «aA» de Safari → **Solicitar sitio web de escritorio**.
 
-En uno o dos minutos está publicado. Cada móvil busca el PDF del mes en curso y el del siguiente cada vez que se abre con conexión, y avisa con «Ya están las lecturas de…». Puedes subir el del mes siguiente en cuanto salga, y llegará antes de que empiece. No hace falta `nueva-version.py` para esto.
+En uno o dos minutos está publicado. Cada móvil busca el PDF del mes en curso y el del siguiente cada vez que se abre con conexión, y lo guarda sin mostrar ningún aviso. El administrador ve en «Mi perfil» qué hay publicado (lecturas y meditaciones) de este mes y del siguiente. Puedes subir el del mes siguiente en cuanto salga, y llegará antes de que empiece. No hace falta `nueva-version.py` para esto.
 
 Si archimadrid cambia el nombre de sus ficheros, renómbralo a `Mes_Año.pdf` (por ejemplo `Febrero_2027.pdf`) antes de subirlo.
 
-**A tener en cuenta:** el repositorio y la web son públicos, así que cualquiera que dé con la dirección puede descargar estos PDF. Los textos tienen derechos de la Conferencia Episcopal Española. Se aceptó este riesgo por ser una app de uso familiar (decisión del 2 dic 2026). Si la app se difunde más, conviene revisarlo.
+**A tener en cuenta:** la web es pública (el repositorio, hasta el 30 de diciembre de 2026), así que cualquiera que dé con la dirección puede descargar estos PDF. Los textos tienen derechos de la Conferencia Episcopal Española. Se aceptó este riesgo por ser una app de uso familiar (decisión del 2 dic 2026). Si la app se difunde más, conviene revisarlo.
 
-## Publicarla (GitHub Pages, gratis)
+## Dónde se publica
 
-1. Crea un repositorio en GitHub (por ejemplo `la-palabra`) y sube estos ficheros a la rama `main`.
-2. En el repositorio: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Así se publica a través de las pruebas automáticas.
-3. En uno o dos minutos estará en `https://<tu-usuario>.github.io/la-palabra/`.
+Cada subida a `main` que pasa las pruebas se publica en **`https://lapalabradehoy.org`** (Cloudflare): trabajo `publicar-cloudflare` de `publicar.yml`, con la configuración de `wrangler.jsonc`. La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
 
-La dirección es pública: quien la conozca puede abrir la app y descargar los PDF de `data/pdf/` (ver «Publicar el mes»). No contiene datos personales.
+**La dirección antigua**, `https://juan3318.github.io/La-palabra/` (GitHub Pages), ya no se actualiza desde el 25 de diciembre de 2026. Se cierra el 30 de diciembre de 2026, al pasar el repositorio a privado: con el plan gratuito, GitHub Pages solo funciona en repositorios públicos.
 
-## Dónde se publica: dos sitios
-
-Cada subida a `main` que pasa las pruebas se publica a la vez en dos direcciones, con los mismos ficheros:
-
-| Dirección | Servicio | Cómo se publica |
-|---|---|---|
-| `https://juan3318.github.io/La-palabra/` | GitHub Pages | Trabajos `preparar` y `publicar` de `publicar.yml`. Es la dirección que usa hoy la familia. |
-| `https://lapalabradehoy.org` | Cloudflare Workers (solo ficheros) | Trabajo `publicar-cloudflare` de `publicar.yml`, con la configuración de `wrangler.jsonc`. |
-
-**Por qué dos sitios.** El objetivo es pasar a un dominio propio, más fácil de recordar y que no depende de una cuenta de GitHub. Mientras dura la transición, la dirección de siempre sigue funcionando igual: nadie pierde la app y la nueva se puede probar antes de anunciarla.
-
-**Cómo funciona la copia en Cloudflare.** No hay servidor ni código propio: Cloudflare solo sirve los ficheros de `_site`, que reúne el mismo `cp` que usa GitHub Pages. El trabajo depende solo de las pruebas y va en paralelo a GitHub Pages. Si falla uno, el otro se publica igual. `nueva-version.py` vale para los dos, porque los `?v=N` van en los propios ficheros.
+- **Lo cierra Juan** (tarea T1 del plan). Quienes la usaban están avisados. Quien no se haya mudado no debe borrar la app antigua: sus intenciones y eventos están solo en su móvil. Con internet le saldrá una página de error (404); en **modo avión** la app antigua se abre con lo que tenía, y desde ahí puede guardar su copia de seguridad (Más → Mi perfil) y recuperarla en la nueva. Esa copia no lleva los días de novena: la app antigua no los incluía. Comprobado en un ordenador, no en un iPhone.
+- **Para volver a publicar en ella** habría que hacer público otra vez el repositorio y recuperar del historial de `publicar.yml` los trabajos `preparar` y `publicar` y los permisos `pages: write` e `id-token: write`.
+- **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas. Se pueden llevar con la copia de seguridad.
 
 **Lo que necesita.** Dos secretos en el repositorio (**Settings → Secrets and variables → Actions**):
 
 - `CLOUDFLARE_API_TOKEN`: un token de Cloudflare creado con la plantilla «Edit Cloudflare Workers», limitado a esta cuenta y a la zona `lapalabradehoy.org`.
 - `CLOUDFLARE_ACCOUNT_ID`: el identificador de la cuenta, que aparece en el panel de Cloudflare.
 
-Sin ellos, el trabajo `publicar-cloudflare` sale en rojo y GitHub Pages se publica igual. Si el dominio tiene ya un registro DNS en la raíz (por ejemplo, uno de aparcamiento), Cloudflare no lo sustituye y el primer despliegue falla: hay que borrar ese registro. `www.lapalabradehoy.org` no está configurado.
-
-**A tener en cuenta para el día del cambio.**
-
-- **Los datos de cada móvil no pasan de una dirección a otra.** Para el navegador son dos apps distintas: los eventos, las intenciones, los ajustes y los meses guardados de `github.io` no aparecen en `lapalabradehoy.org`. Habrá que instalar la app nueva y pasar los datos con la copia de seguridad.
-- **El recuento de uso** (`js/uso.js`) sigue contando solo en `juan3318.github.io`. Se cambiará ese día.
-- **Los enlaces de «Mis eventos»** llevan la dirección desde la que se comparten: los registros que ve el servidor (ver «Mis eventos») serán los de Cloudflare en lugar de los de GitHub.
+Sin ellos, el trabajo `publicar-cloudflare` sale en rojo y no se publica nada. Si el dominio tiene ya un registro DNS en la raíz (por ejemplo, uno de aparcamiento), Cloudflare no lo sustituye y el primer despliegue falla: hay que borrar ese registro. `www.lapalabradehoy.org` no está configurado.
 
 ## El servidor de la comunidad (`worker/`)
 
@@ -129,9 +125,31 @@ La comunidad de oración (diseño en `docs/superpowers/specs/2026-12-12-comunida
 - **Dónde están los datos:** en una base de datos D1 llamada `la-palabra`, creada con jurisdicción UE (los datos no salen de la Unión Europea). Las tablas están en `migrations/`; la publicación las aplica antes de desplegar.
 - **Secretos:** `ADMIN_CORREO` (el correo de Google del administrador) se pone en el panel de Cloudflare (Workers → la-palabra → Ajustes → Variables y secretos), nunca en el repositorio. **Debe ser de tipo «Secreto», no «Texto»**: cada publicación sustituye las variables de texto por las de `wrangler.jsonc` y borraría el correo; sin él, nadie podría aprobar solicitudes. El identificador de Google de `wrangler.jsonc` es público.
 - **Clave del cifrado:** `TEXTO_CLAVE`, también de tipo «Secreto» en Cloudflare. Es una contraseña de 32 caracteres o más (se recomiendan 48) creada con el generador del gestor de contraseñas del administrador y **guardada allí**: es la única copia. Con ella se cifra el texto de peticiones y acciones de gracias antes de guardarlo. Si se pierde, esos textos no se pueden recuperar; si falta, La capilla no guarda nada nuevo (responde «sin-clave»). Nunca se escribe en el repositorio ni en un chat.
-- **Pruebas:** `npm run test:worker` (Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
+- **Pruebas:** `npm run test:worker` (primero comprueba que el servidor se puede empaquetar, como al publicar; después, Vitest, dentro del mismo motor que Cloudflare y con una base de datos local vacía). La publicación no sigue si fallan.
 - **Estreno (15 dic 2026):** La capilla está visible para todos y ocupa el sitio de «Escuchar» en la barra; «Escuchar las lecturas» está en Hoy. Ya no hay interruptor oculto.
+- **Copia de seguridad:** ver el apartado siguiente.
 - **La base de datos se creó una vez** con el flujo manual «Crear base de datos» (`.github/workflows/crear-base-datos.yml`).
+
+## Copia de seguridad de La capilla
+
+Cada madrugada (4:47 en Madrid en invierno, 5:47 en verano) el servidor guarda una copia cifrada de La capilla en otra base de datos, `la-palabra-copias`, también en la Unión Europea. Diseño: `docs/superpowers/specs/2026-12-26-copia-base-datos-design.md`. Código: `worker/copia.js`, `worker/borrados.js` y `recuperar/`.
+
+- **Se copia** todo lo que la familia comparte. **No se copian** los accesos abiertos, los avisos activados ni lo que solo vive unos días. Las dos listas están en `worker/copia.js`; una tabla nueva sin apuntar en una de ellas hace fallar una prueba.
+- **La clave** sale de `TEXTO_CLAVE`: sin ella, las copias no se pueden abrir.
+- **Se comprueba** releyéndola entera. Solo entonces vale. Se guardan 21 días.
+- **Si falla** 36 horas seguidas, el administrador recibe un aviso al día. En su panel hay una línea con la última copia.
+- **Lo borrado a propósito** se anota (tipo, número y fechas, sin nombres ni textos) y no reaparece al recuperar. Los cambios de texto posteriores a la copia sí se pierden.
+- **No cubre** perder la cuenta de Cloudflare, donde están las dos bases, ni perder `TEXTO_CLAVE`.
+- **Límite:** el plan gratuito da 10 ms de proceso por tarea. Con datos inventados, alcanza hasta unas 600 peticiones y 5.000 velas. Si se pasa, la copia falla y llega el aviso: habría que repartirla en más tareas.
+
+**Se pone en marcha sola.** Al publicar, `scripts/preparar-copias.mjs` crea la base `la-palabra-copias` en la Unión Europea si no existe, y la publicación le aplica `migrations-copias/`. Si algo falla ahí, no se publica nada.
+
+**Recuperar.** Antes de nada, probar la vuelta atrás de Cloudflare (Time Travel, 7 días): suele bastar. Si no:
+
+1. Anotar el punto actual de la base real: `npx wrangler d1 time-travel info la-palabra`. Es lo que permite deshacer.
+2. En `recuperar/wrangler.jsonc`, poner el identificador de `la-palabra-copias`. Desplegar con `npx wrangler deploy -c recuperar/wrangler.jsonc` y crear los secretos `TEXTO_CLAVE` (la de siempre) y `RECUPERAR_CLAVE` (nueva, de 32 caracteres o más).
+3. Ver las copias (`GET /`), ensayar (`POST /?copia=ID`) y, si las cifras cuadran, recuperar (`POST /?copia=ID&hacer=si`). Siempre con la cabecera `Authorization: Bearer <RECUPERAR_CLAVE>`.
+4. Borrar el servidor: `npx wrangler delete -c recuperar/wrangler.jsonc`. Cada persona tendrá que volver a entrar y a activar sus avisos.
 
 ## Instalarla en el móvil
 
@@ -172,9 +190,9 @@ El día del evento, la portada muestra su tarjeta con un botón para felicitar o
 
 ## Mis intenciones y el Rosario
 
-- **Mis intenciones** se abre desde el bloque «Orar» de la portada. «Pido por» es la lista de personas y motivos; «Dar gracias» la pasa a «Doy gracias por», que se borra sola al mes. Se guarda solo en el móvil (clave `pl-rezo`, la de siempre) y entra en la copia de seguridad.
+- **Mis intenciones** se abre desde el bloque «Orar» de la portada. Es para rezar a solas: desde ahí no se avisa a nadie. Al tocar una se puede dar gracias, cambiarla o quitarla, y «Rezar ahora» las pasa de una en una. Se elige «Pido por» o «Doy gracias por» y se escribe la intención en una frase; «Dar gracias» la pasa a «Doy gracias por», que se borra sola al mes. Se guarda solo en el móvil (clave `pl-rezo`, la de siempre) y entra en la copia de seguridad.
 - **Lo que llevas hoy** empieza en blanco cada día. Lo de la última oración de la semana aparece arriba con «Sigue» o «Dar gracias».
-- **De noche** (de 22:00 a 4:00) «Cerrar el día» va primero y los 2, 5 y 10 minutos siguen disponibles.
+- **De noche** (de 22:00 a 4:00) «Cerrar el día» va primero y los 2, 5 y 10 minutos siguen disponibles. Pasos: respirar, cómo ha ido el día, pedir perdón (30 segundos de silencio; «Hoy no» lo salta) y buenas noches. Del paso de pedir perdón no se guarda, cuenta ni envía nada, y sus textos están aprobados por el párroco: no cambiarlos sin revisión.
 - **Rosario**: al empezar, «Ofrecido por…» (todas, algunas o «por los que rezamos este Rosario»). Las intenciones se reparten entre los misterios sin repetir; el que queda libre lleva su petición fija (`PETICIONES_ROSARIO` en `js/intenciones.js`, revisadas a mano: no cambiarlas sin revisión).
 
 ## Las fechas de cada uno
@@ -189,7 +207,7 @@ Un santo admite una fiesta que cambia cada año: `movil: "trinidad"` en lugar de
 
 ## Pruebas automáticas
 
-Cada vez que se sube un cambio, GitHub ejecuta las pruebas de `tests/app.spec.js` en un móvil simulado y **solo publica si todas pasan**. Si alguna falla, la app sigue con la versión anterior y GitHub avisa por correo. El detalle está en la pestaña **Actions** del repositorio.
+Cada vez que se sube un cambio, GitHub ejecuta las pruebas de `tests/app.spec.js` en un móvil simulado y **solo publica si todas pasan**. Antes comprueba que el cambio llegó por una pull request; la única excepción es el PDF de cada mes (`scripts/revisar-origen.mjs`). Las meditaciones no se publican hasta que Juan las lee y las aprueba. Si alguna falla, la app sigue con la versión anterior y GitHub avisa por correo. El detalle está en la pestaña **Actions** del repositorio.
 
 Qué se comprueba:
 

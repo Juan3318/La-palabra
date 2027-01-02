@@ -4,8 +4,15 @@
 
 /* ---------- escuchar las lecturas ---------- */
 const audio = { state: 'idle', rate: 1, ids: [], gen: 0 };
-const RATES = [1, 1.15, 0.9];
+const RATES = [0.9, 1, 1.15];   // de más despacio a más deprisa
+// El santo se escucha con su propio botón y no entra en «Escuchar las lecturas» (A39)
+function lineasSanto() {
+  const s = getSanto(state.date); if (!s) return [];
+  return [s.nombre + '.', s.subtitulo && s.subtitulo + '.', ...String(s.bio || '').split(/\n\n+/), s.frase, invocacionSanto(s)]
+    .map(x => String(x || '').replace(/\s+/g, ' ').trim()).filter(Boolean).map(text => ({ text, id: 'secsanto' }));
+}
 function readingLines(only) {
+  if (only === 'santo') return lineasSanto();
   const day = allDays().find(d => d.date === state.date); if (!day) return [];
   const mass = day.masses[state.mass] || day.masses[0];
   const out = []; const push = (text, k) => { text = text.replace(/\s+/g, ' ').trim(); if (!text) return;
@@ -26,6 +33,7 @@ function markNow(id) {
   document.querySelectorAll('#viewRead section.now').forEach(e => e.classList.remove('now'));
   const sec = id && document.getElementById(id);
   if (id && state.view === 'cards' && audio.only == null) goCard(Number(id.slice(3)));
+  if (id === 'secsanto') $('#pNow').textContent = 'Leyendo: el santo del día';
   if (sec) { sec.classList.add('now'); const h = sec.querySelector('h2'); $('#pNow').textContent = h ? 'Leyendo: ' + h.textContent : ''; if (state.view === 'read' && audio.only == null) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 function setPlayUI(st) {
@@ -33,21 +41,23 @@ function setPlayUI(st) {
   if (st === 'idle') audio.only = null;
   refreshSecButtons();
   const on = st !== 'idle' && audio.only == null;
-  $('#pPlay').classList.toggle('on', on);
-  $('#pPlay span').textContent = !on ? 'Escuchar todo' : st === 'paused' ? 'Continuar' : 'Pausa';
-  $('#pPlay svg').innerHTML = on && (st === 'speaking' || st === 'starting') ? '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>' : '<path d="M8 5v14l11-7z" fill="currentColor"/>';
+  // Los mandos de abajo valen para lo que esté sonando, sea todo o una sola lectura
+  const suena = st !== 'idle';
+  $('#pPlay').classList.toggle('on', suena);
+  $('#pPlay span').textContent = !suena ? 'Escuchar todo' : st === 'paused' ? 'Continuar' : 'Pausa';
+  $('#pPlay svg').innerHTML = suena && (st === 'speaking' || st === 'starting') ? '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>' : '<path d="M8 5v14l11-7z" fill="currentColor"/>';
   $('#pStop').classList.toggle('hidden', st === 'idle');
   $('#player').classList.toggle('hidden', st === 'idle');
   $('#pPlay').classList.toggle('hidden', st === 'idle');
   const nl = $('#navListen'); nl.classList.toggle('on', on); nl.setAttribute('aria-pressed', on);
   nl.querySelector('span').textContent = !on ? 'Escuchar' : st === 'paused' ? 'Seguir' : 'Pausa';
-  if (!on) $('#pNow').textContent = '';
+  if (!suena) $('#pNow').textContent = '';
   if (st === 'idle') markNow(null);
 }
 function refreshSecButtons() {
   const playing = audio.state !== 'idle';
   document.querySelectorAll('[data-play]').forEach(b => {
-    const mine = playing && audio.only === Number(b.dataset.play);
+    const mine = playing && String(audio.only) === b.dataset.play;
     b.classList.toggle('on', mine);
     b.querySelector('span').textContent = mine ? 'Parar' : 'Escuchar';
     b.querySelector('svg').innerHTML = mine ? '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>' : '<path d="M8 5v14l11-7z" fill="currentColor"/>';
@@ -66,10 +76,10 @@ function secPlayBtn(k, label) {
 /* «Parar» la voz del móvil apuntando cuándo: justo después, el iPhone descarta lo que se le pida leer */
 function hush() { audio.lastCancel = Date.now(); speechSynthesis.cancel(); }
 function webVoice() { const vs = speechSynthesis.getVoices(); return vs.find(v => /^es[-_]ES/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null; }
-async function startReading(only = null) {
+async function startReading(only = null, desde = 0) {
   const lines = readingLines(only); if (!lines.length) return;
   contar('escuchar');
-  audio.day = state.date + state.mass + state.alt; audio.only = only;
+  audio.day = state.date + state.mass + state.alt; audio.only = only; audio.rehacer = false;
   const gen = ++audio.gen;
   /* Voz del propio móvil. Tres precauciones por el Safari del iPhone:
      - Los párrafos se leen de uno en uno (al acabar uno, se manda el siguiente), en vez de
@@ -82,6 +92,7 @@ async function startReading(only = null) {
   const speakAt = i => {
     if (gen !== audio.gen) return;
     if (i >= lines.length) { setPlayUI('idle'); return; }
+    audio.linea = i;
     const l = lines[i];
     const u = new SpeechSynthesisUtterance(l.text); u.lang = 'es-ES'; if (v) u.voice = v; u.rate = audio.rate;
     u.onstart = () => { if (gen !== audio.gen) return; audio.started = true; if (audio.state !== 'paused') setPlayUI('speaking'); markNow(l.id); };
@@ -99,7 +110,7 @@ async function startReading(only = null) {
   setPlayUI('starting');
   if (ss.speaking || ss.pending) hush();
   const wait = 180 - (Date.now() - (audio.lastCancel || 0));
-  if (wait > 0) setTimeout(() => speakAt(0), wait); else speakAt(0);
+  if (wait > 0) setTimeout(() => speakAt(desde), wait); else speakAt(desde);
   // En el iPhone, la voz del navegador no suena con el interruptor de silencio activado
   if (/iPhone|iPad/.test(navigator.userAgent)) {
     let n = 0; try { n = Number(localStorage.getItem('pl-voz-aviso')) || 0; } catch {}
@@ -117,17 +128,28 @@ async function stopReading() {
   setPlayUI('idle');
 }
 $('#pPlay').addEventListener('click', async () => {
-  if (audio.state !== 'idle' && audio.only != null) { await stopReading(); return startReading(); }
   if (audio.state === 'idle') return startReading();
+  if (audio.state === 'paused' && audio.rehacer) { const o = audio.only, i = audio.linea; await stopReading(); return startReading(o, i); }   // se cambió la velocidad en pausa
   if (audio.state === 'paused') { speechSynthesis.resume(); setPlayUI('speaking'); } else { speechSynthesis.pause(); setPlayUI('paused'); }
 });
 $('#pStop').addEventListener('click', stopReading);
-$('#pRate').addEventListener('click', () => {
-  audio.rate = RATES[(RATES.indexOf(audio.rate) + 1) % RATES.length];
-  $('#pRate').textContent = String(audio.rate).replace('.', ',') + '×';
+// En los extremos el botón se apaga con aria-disabled, no con disabled, para que no se pierda el foco
+function pintarVelocidad() {
+  const i = RATES.indexOf(audio.rate);
+  $('#pLento').setAttribute('aria-disabled', i === 0); $('#pRapido').setAttribute('aria-disabled', i === RATES.length - 1);
+}
+/* Al cambiar la velocidad se sigue por el párrafo que se estaba leyendo, no desde el principio */
+function cambiarVelocidad(paso) {
+  const i = RATES.indexOf(audio.rate) + paso; if (i < 0 || i >= RATES.length) return;
+  audio.rate = RATES[i]; pintarVelocidad();
+  $('#pVel').textContent = ['Velocidad: despacio', 'Velocidad: normal', 'Velocidad: deprisa'][i];
   try { localStorage.setItem('pl-rate', audio.rate); } catch {}
-  if (audio.state !== 'idle') stopReading().then(() => startReading());
-});
-try { const r = Number(localStorage.getItem('pl-rate')); if (RATES.includes(r)) { audio.rate = r; $('#pRate').textContent = String(r).replace('.', ',') + '×'; } } catch {}
+  if (audio.state === 'paused') { audio.rehacer = true; return; }
+  if (audio.state !== 'idle') { const o = audio.only, n = audio.linea || 0; stopReading().then(() => startReading(o, n)); }
+}
+$('#pLento').addEventListener('click', () => cambiarVelocidad(-1));
+$('#pRapido').addEventListener('click', () => cambiarVelocidad(1));
+try { const r = Number(localStorage.getItem('pl-rate')); if (RATES.includes(r)) audio.rate = r; } catch {}
+pintarVelocidad();
 if ('speechSynthesis' in window) speechSynthesis.getVoices(); else $('#navListen').disabled = true;
-$('#navListen').addEventListener('click', () => { if (state.screen !== 'leer' && audio.state === 'idle') openReader(0); $('#pPlay').click(); });
+$('#navListen').addEventListener('click', () => { if (state.screen !== 'leer' && audio.state === 'idle') openReader(0); if (audio.state !== 'idle' && audio.only != null) stopReading().then(() => startReading()); else $('#pPlay').click(); });

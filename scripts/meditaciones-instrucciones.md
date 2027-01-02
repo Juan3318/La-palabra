@@ -1,7 +1,7 @@
 # Cómo escribir las meditaciones de «Orar»
 
 Instrucciones para el agente que prepara cada mes `data/meditaciones/AAAA-MM.json`.
-Las meditaciones **se publican sin revisión humana**, así que estas reglas son la única garantía de calidad.
+Las meditaciones **no se publican hasta que Juan las lee y las aprueba** en el panel (28 dic 2026). La IA prepara; una persona responde de lo que se reza.
 
 ## De dónde salen
 
@@ -37,6 +37,8 @@ y alguien que ya no está (duelo).
 - Español de España, sencillo y cálido, en segunda persona («tú»). Frases cortas.
 - Fiel al Evangelio del día y a la doctrina de la Iglesia católica. Nada de opiniones políticas ni polémicas.
 - Que ayude a rezar, no que sermonee: invita, no riñe. Sin «debes» ni «tienes que».
+- La pregunta de la noche (`noche`) ayuda a descansar en Dios, no a examinarse (Juan, 29 dic 2026, A95). No se contesta
+  con sí o no, ni pregunta si se ha cumplido algo. Nada de «¿Has rezado hoy?»; mejor «¿Qué quieres contarle hoy a Dios antes de dormir?».
 - El primer párrafo debe tener sentido por sí solo (es la meditación de 2 minutos).
 - Usa el tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y las fiestas cuando corresponda.
 - No inventes datos históricos ni citas. Si citas el Evangelio, que sea literal.
@@ -47,6 +49,18 @@ y alguien que ya no está (duelo).
   Acompaña, consuela y, cuando encaje, anima a apoyarse en otros (sacerdote, médico, amigos).
 - **Preocupa**: no minimices la preocupación. Invita a ponerla en manos de Dios y a hacer lo que esté en tu mano.
 - Nada de consejos médicos, legales o económicos.
+
+## Reglas nuevas, por la encíclica «Magnifica humanitas» (Juan, A132, 31 dic 2026)
+
+Los textos de salud y duelo se siguen preparando con IA cada día, pero con estas reglas. Valen para toda la meditación
+y para todos los `temas`, en lo que se escriba desde ahora:
+
+1. **No afirmes qué siente la persona ni dónde está su difunto.** Nada de «sé que te duele» ni «ya goza del descanso eterno».
+   La esperanza se dice como esperanza y como oración: «confiamos a Dios a quien echas de menos».
+2. **No presentes la enfermedad, la vejez o el cansancio como algo que superar.** El límite no es un defecto.
+3. **Lleva al Evangelio y deja una pregunta abierta**, no una conclusión cerrada.
+4. **Una vez por semana, un gesto con alguien de verdad**: comer juntos, visitar, llamar. Va dentro de la meditación, como invitación,
+   nunca como tarea.
 
 ## Antes de publicar
 

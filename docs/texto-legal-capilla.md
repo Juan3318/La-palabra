@@ -1,6 +1,6 @@
 ---
 title: "La capilla: textos de privacidad y consentimiento"
-subtitle: "Borrador v0.2 (14 de diciembre de 2026), pendiente de revisión jurídica"
+subtitle: "v0.2 (14 de diciembre de 2026). Revisión jurídica favorable, comunicada por Juan el 25 de diciembre de 2026"
 lang: es-ES
 ---
 
@@ -76,22 +76,24 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 - Las personas que eliges cada vez: toda la familia, un grupo tuyo o personas concretas.
 - Si eliges «sin mi nombre», los demás no ven que es tuyo. La app sí lo registra, para que puedas gestionarlo y borrarlo.
 - Los nombres de quienes encienden una vela por tu petición solo los ves tú.
+- En un Rosario en común, quienes pueden verlo ven también el nombre de quienes se unen. En un Rosario a una hora ven además quién está rezando en ese momento; al cerrarse solo queda cuántos habéis sido. Si añades una intención a un Rosario o a una novena, la ven todos los que pueden ver ese Rosario o esa novena; en las novenas del calendario, toda la familia. Puedes ponerla sin tu nombre, aunque, si sois pocos, alguien podría imaginar que es tuya.
 
 **Proveedores que intervienen.**
 
 - **Cloudflare** (Cloudflare, Inc.) aloja la app y su base de datos, que está configurada para guardar los datos en la Unión Europea. Actúa como encargado del tratamiento.
 - **Google** te identifica cuando eliges «Continuar con Google», según su propia política de privacidad.
-- **Los servicios de avisos de tu móvil** (Apple, Google o Mozilla, según el móvil y el navegador) transportan los avisos. El contenido del aviso va cifrado y ellos no pueden leerlo.
+- **Los servicios de avisos de tu móvil** (Apple, Google, Mozilla o Microsoft, según el móvil y el navegador) transportan los avisos. El contenido del aviso va cifrado y ellos no pueden leerlo.
 
 **Dónde se guardan.** En servidores de Cloudflare en la Unión Europea. [PENDIENTE: confirmar en la revisión si hay transferencias internacionales; ver pregunta 4.]
 
 **Cuánto tiempo.**
 
 - Mientras seas miembro.
-- Si te das de baja, o el responsable te da de baja, se borra todo lo tuyo al momento: tu cuenta, lo que compartiste, tus velas y oraciones registradas, tus grupos y tus avisos.
+- Si una petición lleva semanas abierta y no dices si seguimos rezando, pasa a reposo: solo la ves tú, hasta que la retires o vuelvas a compartirla.
+- Si te das de baja, o el responsable te da de baja, se borra todo lo tuyo al momento: tu cuenta, lo que compartiste, tus velas y oraciones registradas, tus grupos y tus avisos. Solo queda un aviso para Juan con tu nombre y la fecha de la baja, que se borra cuando lo ve o, como mucho, a los 30 días.
 - Si tu solicitud no se admite, se borra en el momento.
 - Las sesiones caducan a los 180 días.
-- Las copias de seguridad automáticas del proveedor pueden conservar datos borrados hasta [30] días, tras los cuales desaparecen. [PENDIENTE: confirmar el plazo según el plan contratado.]
+- Las copias de seguridad automáticas del proveedor pueden conservar datos borrados hasta [30] días, tras los cuales desaparecen. [PENDIENTE: confirmar el plazo según el plan contratado.] Desde el 27 de diciembre de 2026 hay además una copia propia, cada noche, cifrada y en la Unión Europea: lo borrado puede seguir en ella hasta 28 días.
 
 **Cómo se protegen.**
 
@@ -103,7 +105,9 @@ Pueden revelar tus creencias religiosas, que son datos de categoría especial.
 
 **Tus derechos.** Puedes pedir acceso a tus datos, corregirlos, borrarlos, limitar su uso, oponerte o llevártelos, y retirar tu consentimiento. Escribe a [CORREO DE CONTACTO]; responderemos en el plazo de un mes. La forma más rápida de borrar todo es «Más» → «Darme de baja y borrar lo mío». Si crees que no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).
 
-**Menores.** Para unirse hay que ser mayor de edad (18 años o más). Los menores pueden usar la parte personal de la app, que no envía datos a ningún sitio.
+**«A solas con Él».** «A solas con Él» no necesita cuenta. La app no guarda ni envía lo que escribes: se borra al ponerlo en sus manos o al salir. Solo contamos, de forma anónima, que se ha abierto.
+
+**Menores.** Para unirse hay que ser mayor de edad (18 años o más). Los menores pueden usar la parte personal de la app. Lo que se escribe en ella se queda en el móvil. Solo se cuenta, de forma anónima, qué partes se usan.
 
 **Cambios.** Si esta información cambia de forma importante, la app te lo dirá y, si hace falta, te volverá a pedir el consentimiento.
 
@@ -145,7 +149,7 @@ Cada pregunta lleva el criterio del redactor, que no es un dictamen.
 # 5. Pendiente del responsable antes del estreno
 
 - [ ] Completar los datos entre corchetes: nombre, correo de contacto y fecha.
-- [ ] Revisión jurídica de este borrador e incorporar los cambios.
+- [x] Revisión jurídica de este borrador e incorporar los cambios (Juan, 25 dic 2026: todo correcto, sin cambios).
 - [ ] Revisar en el panel de Cloudflare la aceptación de su acuerdo de tratamiento de datos (DPA) y el plazo de las copias de seguridad de D1.
 - [ ] Hacer un registro de actividades sencillo, si la revisión lo confirma (pregunta 7).
 - [ ] Guardar la clave de cifrado en un lugar seguro fuera de Cloudflare (gestor de contraseñas).
