@@ -1055,6 +1055,10 @@ dialog.sheet .sh-in>*{zoom:var(--fsk,1)}
 .cap-tarjeta-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cap-tarjeta-btns .btn{min-height:44px}
 .cap-tarjeta-btns .link{border:0;background:none;color:var(--cap-ink);text-decoration:underline;padding:0 6px}
+.cap-vela-mia{margin:0 0 10px;font-size:16px;font-weight:600;line-height:1.4;color:var(--cap-ink)}
+.cap-otra{margin:10px 0;padding-top:12px;border-top:1px solid var(--line);font-size:16px;line-height:1.4}
+.cap-si-dices{margin-top:8px}
+.cap-rato .cap-rato-ya{margin-bottom:24px}
 .cap-vela.on{opacity:1;background:var(--soft);color:var(--ink)}
 @keyframes capBrillo{0%{box-shadow:0 0 0 0 rgba(233,170,80,.7)}100%{box-shadow:0 0 0 14px rgba(233,170,80,0)}}
 .cap-vela.brillo{animation:capBrillo .9s ease-out}

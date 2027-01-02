@@ -17,10 +17,10 @@ async function capSeguir(p, cierre, boton) {
 }
 const capBotonRetirar = on => capEl('button', { type: 'button', clase: 'btn cap-peligro', texto: 'Retirarla', on });
 
-// «Lo pediste el 16 de diciembre. 3 personas han encendido una vela por ti.» Sin velas, no se dice cuántas hay.
+// «Lo pediste el 16 de diciembre. 3 personas han encendido una vela por ti, y siguen encendidas.» Sin velas, no se dice cuántas hay.
 function capPreguntaTxt(p, personas) {
   const dia = new Date(p.creada_en).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' });
-  return `Lo pediste el ${dia}.` + (personas ? ` ${capPlural(personas, 'persona ha encendido', 'personas han encendido')} una vela por ti.` : '');
+  return `Lo pediste el ${dia}.` + (personas ? ` ${capPlural(personas, 'persona ha encendido', 'personas han encendido')} una vela por ti, y ${personas === 1 ? 'sigue encendida' : 'siguen encendidas'}.` : '');
 }
 
 // La pregunta. En la entrada lleva el texto de la petición y su propio hueco de avisos; dentro de la petición ya están.
@@ -37,6 +37,7 @@ function capPregunta(p, { entrada = false, conGracias = false } = {}) {
     capEl('h2', { clase: 'cap-h2', id: 'capPreguntaT', texto: '¿Seguimos rezando por esto?' }),
     entrada ? capEl('p', { clase: 'cap-texto', texto: `«${p.texto}»` }) : null,
     capEl('p', { clase: 'cap-opc-sub', texto: capPreguntaTxt(p, p.velas) }),
+    capEl('p', { clase: 'cap-opc-sub cap-si-dices', texto: `Si dices que sí, quienes ven tu petición lo verán en La capilla y podrán encender otra vela.${p.sin_nombre ? ' Seguirá sin tu nombre.' : ''} No hace falta que contestes hoy.` }),
     entrada ? capMsg() : null,
     acciones);
   // Retirada desde la entrada: se dice aquí mismo, sin salir de La capilla.
@@ -60,6 +61,7 @@ function capEnReposo(p) {
   return capEl('section', { clase: 'cap-pregunta', 'aria-labelledby': 'capPreguntaT' },
     capEl('h2', { clase: 'cap-h2', id: 'capPreguntaT', texto: 'En reposo' }),
     capEl('p', { clase: 'cap-opc-sub', texto: `Ahora solo la ves tú${p.velas ? ', con sus velas' : ''}. Si quieres, volvemos a rezar por ella.` }),
+    capEl('p', { clase: 'cap-opc-sub cap-si-dices', texto: `Si la vuelves a compartir, quienes la veían leerán que pides seguir rezando y podrán encender otra vela.${p.sin_nombre ? ' Seguirá sin tu nombre.' : ''}` }),
     acciones);
 }
 

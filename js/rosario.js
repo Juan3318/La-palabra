@@ -449,9 +449,11 @@ function pintarFinFamilia(e) {
     b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
     e.append(b); return;
   }
-  if (r.velas) e.append(elx('p', null, `Tu vela ya está encendida en ${rsPlural(r.velas, 'petición', 'peticiones')} de la familia.`));
+  const nada = r.velas && r.nuevas === 0;   // ya estaban todas encendidas: una vela por petición (Juan, 2 ene 2027)
+  if (nada) e.append(elx('p', null, r.velas === 1 ? 'Tu vela sigue encendida.' : 'Tus velas siguen encendidas.'));
+  else if (r.velas) e.append(elx('p', null, `Tu vela ya está encendida en ${rsPlural(r.velas, 'petición', 'peticiones')} de la familia.`));
   if (r.gracias) e.append(elx('p', null, `${r.velas ? 'Y tu' : 'Tu'} «¡Gracias a Dios!», en ${rsPlural(r.gracias, 'acción de gracias', 'acciones de gracias')}.`));
-  if (r.velas) e.append(elx('p', 'ov-mute', 'Quien lo pidió lo verá en su petición, como cualquier vela.'));
+  if (r.velas && !nada) e.append(elx('p', 'ov-mute', 'Quien lo pidió lo verá en su petición, como cualquier vela.'));
   if (!r.velas && !r.gracias) e.append(elx('p', 'ov-mute', 'Lo que elegiste ya no está en La capilla.'));
 }
 

@@ -21,7 +21,7 @@ describe('Un rato por todos', () => {
     const lista = await rato(a);
     const otras = lista.filter(x => !x.mia), mias = lista.filter(x => x.mia);
     expect(otras.length).toBe(10);
-    expect(otras[0]).toEqual({ id: deB[11], texto: 'Por Bea 11', autor: null, mia: false });
+    expect(otras[0]).toEqual({ id: deB[11], texto: 'Por Bea 11', autor: null, mia: false, vela: false });
     expect(otras[1]).toMatchObject({ id: deB[10], autor: 'Bea' });
     expect(lista.at(-1)).toEqual({ id: mia, texto: 'Por mi trabajo', autor: 'Ana', mia: true });
     expect(lista.indexOf(mias[0])).toBe(otras.length);
@@ -102,7 +102,7 @@ describe('Rosario personal ofrecido por la familia', () => {
     const g = await publicar(b, { estado: 'gracias', texto: 'Ya está en casa' });
     const r = await ofrecer(a, { pide: [p1], gracias: [g] });
     expect(r.estado).toBe(200);
-    expect(r.datos).toEqual({ velas: 1, gracias: 1 });
+    expect(r.datos).toEqual({ velas: 1, nuevas: 1, gracias: 1 });
     expect(await velaDe(a, p1)).toBe(1); expect(await velaDe(a, p2)).toBe(0);
     expect(await reaccionDe(a, g)).toBe('gracias');
   });
@@ -125,7 +125,7 @@ describe('Rosario personal ofrecido por la familia', () => {
     await pedir('/api/reacciones', a.cookie, 'PUT', { gracias: g, r: 'acompano' });
     const ajena = await publicar(b, { para: { personas: [c.id] } }), mia = await publicar(a);
     const r = await ofrecer(a, { pide: [ajena, mia], gracias: [g] });
-    expect(r.datos).toEqual({ velas: 0, gracias: 0 });
+    expect(r.datos).toEqual({ velas: 0, nuevas: 0, gracias: 0 });
     expect(await reaccionDe(a, g)).toBe('acompano');
     expect(await velaDe(a, ajena)).toBe(0);
   });
@@ -135,8 +135,8 @@ describe('Rosario personal ofrecido por la familia', () => {
     const p = await publicar(b);
     await pedir(`/api/peticiones/${p}/vela`, a.cookie, 'POST', {});
     const antes = await totalVelas();
-    expect((await ofrecer(a, { pide: [p] })).datos).toEqual({ velas: 1, gracias: 0 });
-    expect((await ofrecer(a, { pide: [p] })).datos).toEqual({ velas: 1, gracias: 0 });
+    expect((await ofrecer(a, { pide: [p] })).datos).toEqual({ velas: 1, nuevas: 0, gracias: 0 });
+    expect((await ofrecer(a, { pide: [p] })).datos).toEqual({ velas: 1, nuevas: 0, gracias: 0 });
     expect(await totalVelas()).toBe(antes);
   });
 
