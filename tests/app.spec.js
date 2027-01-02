@@ -8344,22 +8344,22 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.evaluate(() => { localStorage.removeItem('pl-int-vistos'); capIr('juntos'); }); await page.evaluate(() => capIr('rosario', { id: 7 }));
     await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
     expect(recibido.filter(x => x.clave === 'GET /api/rosarios/7').at(-1).busqueda).toBe('');
-    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))))['ros:7'].v).toBe(HOY.toISOString());
-    await expect(cap(page)).not.toContainText('Recién llegada');
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))))['ros:7'].v).toBe(hace(1));   // el borde del servidor, no el reloj
+    await expect(cap(page)).not.toContainText('Intención nueva');
   });
 
-  test('T154: la intención recién llegada brilla en la corona y en la lista, con «Recién llegada», y la marca sigue al volver pronto', async ({ page }) => {
+  test('T154: la intención recién llegada brilla en la corona y en la lista, con «Intención nueva», y la marca sigue al volver pronto', async ({ page }) => {
     await conVistos(page, { 'ros:7': { v: hace(5) } });
     const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ intenciones: NUEVAS }) } });
     await abrirRosarioViviente(page);
     await expect(cap(page).locator('.ros-lista li.recien')).toHaveCount(1);
     expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(5))}`);
     await expect(cap(page).locator('.ros-lista li.recien')).toContainText('Por mi hermano, que busca trabajo');
-    await expect(cap(page).locator('.ros-lista li.recien small')).toHaveText('Bea · Recién llegada');
+    await expect(cap(page).locator('.ros-lista li.recien small')).toHaveText('Bea · Intención nueva');
     await expect(cap(page).locator('.ros-corona .ros-rosa.recien')).toHaveCount(1);
     await expect(cap(page).locator('.ros-lista li.recien')).toBeInViewport();   // desde el aviso, a la intención nueva
     let g = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
-    expect(g['ros:7']).toEqual({ v: hace(5), a: HOY.toISOString(), c: HOY.toISOString() });
+    expect(g['ros:7']).toEqual({ v: hace(5), a: HOY.toISOString(), c: hace(1) });
     await auditar(page, 'Rosario con una intención recién llegada');
     // Al volver enseguida, la marca se pide igual: no se quita al abrir.
     await page.goBack(); await expect(page.locator('#capT')).not.toHaveText('Rosario de la familia');
@@ -8375,8 +8375,8 @@ test.describe('La capilla · Rosario viviente', () => {
     const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
     await abrirRosarioViviente(page);
     await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
-    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(2))}`);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))['ros:7'])).toEqual({ v: hace(2), c: HOY.toISOString() });
+    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(3))}`);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))['ros:7'])).toEqual({ v: hace(3), c: hace(1) });
   });
 
   test('T154: a quien pidió el Rosario, «Lo nuevo» le dice «en tu Rosario», como el aviso', async ({ page }) => {
@@ -9192,19 +9192,20 @@ test.describe('La capilla · Novenas', () => {
   });
 
   // ---------- T154 (A158 y A159, 2 ene 2027): una intención «Recién llegada» en la novena ----------
-  test('T154: en la novena, la intención recién llegada lleva borde dorado y «Recién llegada»; lo visto solo en el móvil', async ({ page }) => {
+  test('T154: en la novena, la intención recién llegada lleva borde dorado e «Intención nueva»; lo visto solo en el móvil', async ({ page }) => {
     const antes = new Date(HOY_NOV.getTime() - 5 * 36e5).toISOString();
     await page.addInitScript(v => { if (!localStorage.getItem('pl-int-vistos')) localStorage.setItem('pl-int-vistos', JSON.stringify({ 'nov:navidad-2026': { v } })); }, antes);
-    let busqueda = '';
-    await servidor(page, { 'GET /api/novenas': req => { busqueda = new URL(req.url()).search;
+    const busquedas = [];
+    await servidor(page, { 'GET /api/novenas': req => { busquedas.push(new URL(req.url()).search);
       return { estado: 200, datos: [NAV({ unido: true, intenciones: [{ texto: 'Por la paz en casa', autor: 'Luis', mia: false }, { texto: 'Por un trabajo', autor: null, mia: false, nueva: true }] })] }; } });
     await abrirNovena(page);
     await expect(page.locator('#capT')).toHaveText('Novena de Navidad');
-    expect(JSON.parse(new URLSearchParams(busqueda).get('vistos'))).toEqual({ 'navidad-2026': antes });   // solo la fecha; nada de quién ni qué
+    const conVistos = busquedas.map(b => new URLSearchParams(b).get('vistos')).filter(Boolean);   // Hoy también pide la lista, sin nada
+    expect(conVistos.map(v => JSON.parse(v))).toContainEqual({ 'navidad-2026': antes });   // solo la fecha; nada de quién ni qué
     const li = cap(page).locator('.nv-ints li.recien');
     await expect(li).toHaveCount(1);
     await expect(li).toContainText('Por un trabajo');
-    await expect(li).toContainText('Alguien de la familia · Recién llegada');
+    await expect(li).toContainText('Alguien de la familia · Intención nueva');
     const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
     expect(guardado['nov:navidad-2026'].v).toBe(antes);
     expect(typeof guardado['nov:navidad-2026'].a).toBe('string');   // ya se ha visto: deja de contar, pero la marca sigue

@@ -1782,7 +1782,7 @@ dialog.sheet.oscura{color-scheme:dark;--card:#241c16;--ink:#f1e2c9;--mute:#c9b79
 .cap-nuevo-ico{font-size:20px;flex:none}
 .cap-nuevo-txt{flex:1}
 .cap-nuevo-cerrar{align-self:center;min-height:48px;flex:none}
-/* Una intención «Recién llegada» (T154): dorada, no roja, y dicha con palabras. La rosa brilla en la corona y en la lista. */
+/* Una «Intención nueva» (T154): dorada, no roja, y dicha con palabras. La rosa brilla en la corona y en la lista. */
 .ros-rosa.recien svg,.ros-lista li.recien .ros-rosa-mini svg{filter:drop-shadow(0 0 5px #e8b84a) drop-shadow(0 0 2px #e8b84a)}
 .ros-lista li.recien{box-shadow:inset 0 0 0 1px rgba(246,214,144,.55)}
 .ros-lista .recien-t{color:#f6d690;font-weight:600}

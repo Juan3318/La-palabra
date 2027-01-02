@@ -3,12 +3,15 @@
    - v: desde cuándo son «recién llegadas» las intenciones de los demás. Se manda al servidor, que contesta solo sí o no.
    - a: cuándo se vieron por primera vez las que hay; pasada una hora, al volver, pasa a ser la nueva v.
    - c: cuándo se abrió por última vez. Lo anterior ya no cuenta en «Lo nuevo» ni en el número (Versiono).
-   El servidor contesta por horas en punto, así que una intención se ve marcada a partir de la hora en punto siguiente.
+   El servidor contesta por horas en punto: solo marca lo escrito hasta la hora en punto anterior a hace 20 minutos.
+   Por eso v y c guardan ese mismo borde, y no la hora del reloj: lo escrito después se marcará a la vuelta (Versiono).
+   La etiqueta dice «Intención nueva» (Juan, 2 ene 2027: «Recién llegada» podía leerse como si fuera la persona).
    La marca no se quita al abrir: se queda hasta que vuelves, pasada al menos una hora de verla (Sesento: «si entro sin gafas, la pierdo»).
    Sin nada guardado (un Rosario que no se ha abierto en este móvil), nada es «recién llegada». */
 const INT_CLAVE = 'pl-int-vistos', INT_VUELTA = 36e5, INT_SIN_NADA = 3 * 36e5;
 const intLeer = () => { const o = guardado(INT_CLAVE, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
 const intAhora = () => new Date().toISOString();
+const intBorde = (ms = Date.now()) => new Date(Math.floor((ms - 20 * 6e4) / 36e5) * 36e5).toISOString();
 
 // Al abrir un Rosario («ros:7») o una novena («nov:navidad-2026»): desde cuándo pedir lo recién llegado, o null.
 // Sin nada guardado (otro móvil, la primera vez tras esta versión), si se llega desde el aviso se marca lo de las últimas 3 horas,
@@ -16,17 +19,17 @@ const intAhora = () => new Date().toISOString();
 function intAlAbrir(k, desdeAviso = false) {
   const o = intLeer(), r = o[k];
   if (!r || typeof r.v !== 'string') {
-    const v = desdeAviso ? new Date(Date.now() - INT_SIN_NADA).toISOString() : intAhora();
+    const v = desdeAviso ? new Date(Date.now() - INT_SIN_NADA).toISOString() : intBorde();
     o[k] = { v }; guardar(INT_CLAVE, o); return desdeAviso ? v : null;
   }
-  if (r.a && Date.now() - Date.parse(r.a) >= INT_VUELTA) { r.v = r.a; delete r.a; guardar(INT_CLAVE, o); }
+  if (r.a && Date.now() - Date.parse(r.a) >= INT_VUELTA) { r.v = intBorde(Date.parse(r.a)); delete r.a; guardar(INT_CLAVE, o); }
   return r.v;
 }
 // Después de pintarlo: lo que había ya se ha visto. Deja de contar en «Lo nuevo» y en el número.
 const intAbiertos = new Map();   // lo abierto en esta visita: una cuenta que sale antes y llega después no lo vuelve a contar
 function intVistas(k, hay) {
   const o = intLeer(), r = o[k];
-  if (r) { if (hay && !r.a) r.a = intAhora(); r.c = intAhora(); guardar(INT_CLAVE, o); }
+  if (r) { if (hay && !r.a) r.a = intAhora(); r.c = intBorde(); guardar(INT_CLAVE, o); }
   intAbiertos.set(k, Date.now());
   const antes = capJuntos.intenciones.length;
   capJuntos.intenciones = capJuntos.intenciones.filter(x => x.clave !== k);
@@ -51,8 +54,8 @@ function intConservar(k, intenciones, cargadas) {
   const m = intMarcas.get(k);
   if (m) intenciones.forEach(i => { if (!i.mia && m.has(`${i.autor}|${i.texto}`)) i.nueva = true; });
 }
-// La rosa y la línea «Recién llegada»: dorada, no roja; se dice con palabras, no solo con el color.
-const intRecien = () => capEl('span', { clase: 'recien-t', texto: 'Recién llegada' });
+// La rosa y la línea «Intención nueva»: dorada, no roja; se dice con palabras, no solo con el color.
+const intRecien = () => capEl('span', { clase: 'recien-t', texto: 'Intención nueva' });
 // En «Lo nuevo»: dónde ha llegado, nunca qué ni quién.
 const intDonde = x => x.tipo === 'ros' ? (x.tuyo ? 'tu Rosario' : x.autor ? `el Rosario que pidió ${x.autor}` : 'un Rosario en el que estás')
   : x.intencion ? (x.tuyo ? 'tu novena' : x.autor ? `la novena que pidió ${x.autor}` : 'una novena en la que estás')
