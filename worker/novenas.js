@@ -12,6 +12,7 @@ import { avisar, avisarNovena, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
 import { sumar } from './resumen.js';
 import { listarSolas, quitarIntencionSola } from './novenas-solas.js';
+import { vistosDe } from './intenciones-nuevas.js';
 
 const DIA = 864e5, MAX_ABIERTAS = 2, DIAS_RECUERDO = 7, DIAS_ANTES = 30;
 export const atadoIntencion = (novenaId, usuarioId) => `novena:${novenaId}:intencion:${usuarioId}`;
@@ -58,7 +59,8 @@ const SELECCION = `SELECT n.*, p.autor_id, p.anonima, p.estado AS p_estado, p.te
     OR EXISTS (SELECT 1 FROM destinatarios d WHERE d.peticion_id = p.id AND d.usuario_id = ?1))))`;
 
 // La novena tal como la ve esta persona, o null si no debe verla (textos sin revisar, petición ilegible).
-async function vista(env, n, yo, hoy, cache) {
+// visto: desde cuándo es «recién llegada» una intención para este móvil (T154); lo manda el móvil y aquí no se guarda.
+async function vista(env, n, yo, hoy, cache, visto = null) {
   const t = await textosDe(env, n.textos, cache);
   if (!t) return null;
   const nombre = n.tipo === 'calendario'
@@ -69,12 +71,13 @@ async function vista(env, n, yo, hoy, cache) {
     if (suya === null) return null;
     intenciones.push({ texto: suya, autor: n.anonima ? null : n.autor_nombre, mia: n.autor_id === yo });
   }
-  const { results } = await env.DB.prepare(`SELECT m.usuario_id, m.intencion, m.intencion_anonima, u.nombre FROM novena_miembros m
+  const { results } = await env.DB.prepare(`SELECT m.usuario_id, m.intencion, m.intencion_anonima, m.intencion_en, u.nombre FROM novena_miembros m
     JOIN usuarios u ON u.id = m.usuario_id WHERE m.novena_id = ? AND m.intencion IS NOT NULL ORDER BY m.intencion_en, m.usuario_id`).bind(n.id).all();
   for (const m of results) {
     if (n.tipo === 'intencion' && m.usuario_id === n.autor_id) continue;
     const texto = await leerCampo(env, m.intencion, atadoIntencion(n.id, m.usuario_id));
-    if (texto !== null) intenciones.push({ texto, autor: m.intencion_anonima ? null : m.nombre, mia: m.usuario_id === yo });
+    if (texto !== null) intenciones.push({ texto, autor: m.intencion_anonima ? null : m.nombre, mia: m.usuario_id === yo,
+      ...(visto && m.usuario_id !== yo && m.intencion_en > visto ? { nueva: true } : {}) });
   }
   const terminada = hoy > n.hasta, dia = diaDe(n, hoy), mia = n.tipo === 'intencion' && (n.de_otro ? n.ofrece_id : n.autor_id) === yo;   // la propongo yo
   return { clave: n.clave, tipo: n.tipo, textos: n.textos, nombre, desde: n.desde, hasta: n.hasta, dia, terminada,
@@ -84,7 +87,8 @@ async function vista(env, n, yo, hoy, cache) {
     // Para «Ver la petición» y «Quitar esta novena», solo a quien la propuso. «otros»: hay alguien unido, además de él y de quien pidió.
     // Si se pidió sin nombre, se cuenta también a quien pidió: si no, el dato delataría que se ha unido.
     ...(mia ? { peticion: !n.de_otro || await puedeVer(env, n.peticion_id, yo) ? n.peticion_id : null, gracias: n.p_estado === 'gracias', otros: !!n.otros } : {}),
-    autor: n.tipo === 'intencion' && !n.anonima ? n.autor_nombre : null, intenciones };
+    autor: n.tipo === 'intencion' && !n.anonima ? n.autor_nombre : null, intenciones,
+    ...(visto && !terminada && intenciones.some(i => i.nueva) ? { intencion_nueva: true } : {}) };
 }
 
 // GET /api/novenas: en marcha (desde la víspera) y las terminadas hace menos de una semana en las que alguien rezó.
@@ -98,13 +102,13 @@ export async function listar(request, env) {
     : 'AND n.hasta >= ?2 AND n.desde <= ?3 ORDER BY n.desde, n.id';
   const binds = memoria ? [yo, hoy] : [yo, isoMas(hoy, -DIAS_RECUERDO), isoMas(hoy, DIAS_ANTES + 1)];
   const { results } = await env.DB.prepare(`${SELECCION} ${cuando} LIMIT 50`).bind(...binds).all();
-  const lista = [];
+  const lista = [], vistos = vistosDe(request);
   for (const n of results) {
     // Una del calendario que nadie rezó no se recuerda: no hay nada que decir de ella.
     if (n.tipo === 'calendario' && !memoria && hoy > n.hasta && !n.personas) continue;
     // La del calendario antes de su víspera aún no se ve.
     if (n.tipo === 'calendario' && hoy < isoMas(n.desde, -1)) continue;
-    const v = await vista(env, n, yo, hoy, cache);
+    const v = await vista(env, n, yo, hoy, cache, vistos.get(n.clave) || null);
     if (v) lista.push(v);
   }
   // Las que se quitaron y sigo yo solo. Solo a la app que sabe pintarlas: una versión anterior diría «La rezaron 0 personas».

@@ -12,6 +12,7 @@ import { rato, velasPorTodas, ofrecido } from './rato.js';
 import { avisarVisperas, listar as listarNovenas, ponerIntencion as ponerIntencionNovena, proponer as proponerNovena, quitarIntencion as quitarIntencionNovena, unirme as unirmeNovena } from './novenas.js';
 import { limpiarIntencionesSolas, quitar as quitarNovena } from './novenas-solas.js';
 import { quitar as quitarRosario } from './rosarios-quitar.js';
+import { avisarIntenciones } from './intenciones-nuevas.js';
 import { avisarUniones, cambiarMisterio, alargar, cerrarVencidos, convocar, pedirAyuda, plazoPrevisto, listar as listarRosarios, otro, ponerIntencion, quitarIntencion, rezado, unirse, ver as verRosario } from './rosarios.js';
 import * as horas from './horas.js';
 import { limpiarTopes } from './topes.js';
@@ -121,7 +122,7 @@ export function crearApp({ jwks }) {
       if (evento.cron === '17 3 * * *') ctx.waitUntil(cerrarPeriodos(env, new Date()));
       else if (evento.cron === '47-50 3 * * *') ctx.waitUntil(pasoCopia(env));
       else if (evento.cron === '20,50 6-20 * * *') ctx.waitUntil(horas.avisarPronto(env));
-      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), avisarEspera(env).catch(e => console.warn('espera', e && e.message)), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env), limpiarIntencionesSolas(env)]));
+      else ctx.waitUntil(Promise.all([vigilarCopia(env), enviarPendientes(env), avisarEspera(env).catch(e => console.warn('espera', e && e.message)), recifrar(env), limpiarTopes(env), limpiarAvisosAdmin(env), avisarUniones(env), avisarIntenciones(env).catch(e => console.warn('intenciones', e && e.message)), cerrarVencidos(env), horas.cerrarHoras(env), avisarVisperas(env), limpiarIntencionesSolas(env)]));
     },
   };
 }

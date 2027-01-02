@@ -11,6 +11,7 @@ import { plazoDe, sumarHorasDeDia } from './rosario-tiempo.js';
 import { avisar, avisarAyuda, avisarInvitacion, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
 import { sumar } from './resumen.js';
+import { vistoDe, vistosDe } from './intenciones-nuevas.js';
 
 const SERIES = new Set(['gozosos', 'luminosos', 'dolorosos', 'gloriosos']);
 const MAX_ABIERTOS = 2;
@@ -30,7 +31,8 @@ export async function cargar(env, id, yo) {
 }
 
 // El Rosario tal como lo ve esta persona.
-export async function vistaDe(env, r, p, yo) {
+// visto: desde cuándo es «recién llegada» una intención para este móvil (T154); lo manda el móvil y aquí no se guarda.
+export async function vistaDe(env, r, p, yo, visto = null) {
   const mio = convocaDe(r, p) === yo, propia = p.autor_id === yo;   // propia: la petición es mía
   const nombre = (uid, n) => (uid === p.autor_id && p.anonima ? ANONIMO : n);
   const { results: ms } = await env.DB.prepare(`SELECT m.numero, m.usuario_id, m.rezado_en, u.nombre FROM rosario_misterios m
@@ -51,7 +53,8 @@ export async function vistaDe(env, r, p, yo) {
   for (const u of [...us].sort((x, y) => (x.intencion_en || '').localeCompare(y.intencion_en || ''))) {
     if (!u.intencion || u.usuario_id === p.autor_id) continue;
     const texto = await leerCampo(env, u.intencion, atadoIntencion(r.id, u.usuario_id));
-    if (texto !== null) intenciones.push({ texto, autor: u.intencion_anonima ? null : u.nombre, mia: u.usuario_id === yo });
+    if (texto !== null) intenciones.push({ texto, autor: u.intencion_anonima ? null : u.nombre, mia: u.usuario_id === yo,
+      ...(visto && u.usuario_id !== yo && u.intencion_en > visto ? { nueva: true } : {}) });
   }
   const abierto = !r.cerrado_en;
   const v = {
@@ -70,7 +73,7 @@ export async function vistaDe(env, r, p, yo) {
 }
 
 // Si justo ahora lo han quitado, ya no está.
-const responderVista = async (env, id, yo) => { const x = await cargar(env, id, yo); return x ? json(await vistaDe(env, x.r, x.p, yo)) : error('no-existe', 404); };
+const responderVista = async (env, id, yo, visto = null) => { const x = await cargar(env, id, yo); return x ? json(await vistaDe(env, x.r, x.p, yo, visto)) : error('no-existe', 404); };
 
 // POST /api/rosarios { texto, para, anonima, misterios: 5|20, serie, plazo }
 // o { peticion, misterios, serie, plazo }: por una petición que ya existe. Si ya tiene Rosario, 409 { error: 'ya-hay', id }.
@@ -120,7 +123,7 @@ export async function ver(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   if (!await cargar(env, Number(id), usuario.id)) return error('no-existe', 404);
-  return responderVista(env, Number(id), usuario.id);
+  return responderVista(env, Number(id), usuario.id, vistoDe(request));
 }
 
 // GET /api/rosarios: los que puedo ver, abiertos o cerrados hace menos de 7 días.
@@ -149,6 +152,15 @@ export async function listar(request, env) {
       misterios: x.n_misterios, serie: x.serie, rezados: x.rezados,
       mis_rezados: x.mios ? [...new Set(String(x.mios).split(',').map(Number))].sort((a, b) => a - b) : [],
       cierre_en: x.cierre_en, cerrado_en: x.cerrado_en });
+  }
+  // ?vistos={id: fecha}: si hay una intención de otro llegada después (T154). Solo sí o no, nunca la fecha ni de quién.
+  const vistos = vistosDe(request);
+  for (const x of lista) {
+    const v = vistos.get(String(x.id));
+    if (!v || !x.abierto) continue;
+    const hay = await env.DB.prepare(`SELECT 1 FROM rosario_unidos ru JOIN rosarios r ON r.id = ru.rosario_id JOIN peticiones p ON p.id = r.peticion_id
+      WHERE ru.rosario_id = ? AND ru.intencion IS NOT NULL AND ru.usuario_id != ? AND ru.usuario_id != p.autor_id AND ru.intencion_en > ? LIMIT 1`).bind(x.id, yo, v).first();
+    if (hay) x.intencion_nueva = true;
   }
   return json(lista);
 }
