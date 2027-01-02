@@ -378,9 +378,9 @@ function familiaRosario(f) {
       grupo('🙏', 'Pedimos por', pide, 5, 'Ver todas las peticiones', 'pide');
       grupo('🙌', 'Damos gracias por', gr, 3, 'Ver todas las acciones de gracias', 'gracias');
     } else if (R.famModo === 'todas') {
-      f.append(elx('p', 'ov-mute izq peq', `Tu vela llegará a todo lo que pide la familia: ${pide.length} ${pide.length === 1 ? 'petición' : 'peticiones'}.`));
+      f.append(elx('p', 'ov-mute izq peq', `Rezarás por todo lo que pide la familia: ${pide.length} ${pide.length === 1 ? 'petición' : 'peticiones'}.`));
     }
-    f.append(elx('p', 'ov-mute izq peq rs-fam-priv', 'Nadie ve que rezas el Rosario. Al terminar, solo llega tu vela a lo que pides y tu «🙌 ¡Gracias a Dios!» a lo que agradeces.'));
+    f.append(elx('p', 'ov-mute izq peq rs-fam-priv', 'Nadie ve que rezas el Rosario. Al terminar, se enciende tu vela en lo que pides, si no lo estaba ya, y llega tu «🙌 ¡Gracias a Dios!» a lo que agradeces.'));
   };
   // Cinco peticiones y tres acciones de gracias a la vista (más lo ya elegido); el resto en «Ver todas».
   const grupo = (ico, titulo, items, max, verTxt, cual) => {
@@ -449,9 +449,11 @@ function pintarFinFamilia(e) {
     b.addEventListener('click', () => { enviarFamilia(); pintarFinFamilia(e); });
     e.append(b); return;
   }
-  if (r.velas) e.append(elx('p', null, `Tu vela ya está encendida en ${rsPlural(r.velas, 'petición', 'peticiones')} de la familia.`));
-  if (r.gracias) e.append(elx('p', null, `${r.velas ? 'Y tu' : 'Tu'} «¡Gracias a Dios!», en ${rsPlural(r.gracias, 'acción de gracias', 'acciones de gracias')}.`));
-  if (r.velas) e.append(elx('p', 'ov-mute', 'Quien lo pidió lo verá en su petición, como cualquier vela.'));
+  const nada = r.velas && r.nuevas === 0;   // ya estaban todas encendidas: una vela por petición (Juan, 2 ene 2027)
+  if (nada) e.append(elx('p', null, r.velas === 1 ? 'Tu vela sigue encendida.' : 'Tus velas siguen encendidas.'));
+  else if (r.velas) e.append(elx('p', null, `Tu vela ya está encendida en ${rsPlural(r.velas, 'petición', 'peticiones')} de la familia.`));
+  if (r.gracias) e.append(elx('p', null, `${nada ? 'Tu «¡Gracias a Dios!» está en' : `${r.velas ? 'Y tu' : 'Tu'} «¡Gracias a Dios!», en`} ${rsPlural(r.gracias, 'acción de gracias', 'acciones de gracias')}.`));
+  if (r.velas && !nada) e.append(elx('p', 'ov-mute', 'Quien lo pidió lo verá en su petición, como cualquier vela.'));
   if (!r.velas && !r.gracias) e.append(elx('p', 'ov-mute', 'Lo que elegiste ya no está en La capilla.'));
 }
 

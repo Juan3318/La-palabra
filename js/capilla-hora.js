@@ -341,9 +341,9 @@ function horaConvocarPaso3(b) {
 
 /* ---------- en «Rezar juntos», en la memoria y en Hoy ---------- */
 // null: no se ha podido saber. Los pasados de hora, solo si los dejé a medias.
-async function horasLista(memoria = false) {
+async function horasLista(memoria = false, traer = api) {
   try {
-    const r = await api('/api/horas' + (memoria ? '?cerrados=1' : ''));
+    const r = await traer('/api/horas' + (memoria ? '?cerrados=1' : ''));
     return r.estado === 200 && Array.isArray(r.datos) ? r.datos.filter(x => memoria || x.fase !== 'despues' || horaMedias(x.id)) : null;
   } catch { return null; }
 }
@@ -369,7 +369,7 @@ function horaMem(x) {
 function horaLineaHoy(box) {
   const d = diaVisto();
   if (capLeer('pl-capilla-estado') !== 'miembro' || (d && d.date !== todayISO())) return;
-  horasLista().then(todas => {
+  horasLista(false, apiCompartida).then(todas => {
     const l = (todas || []).filter(h => !horaHecha(h.id)), hoy = horaDia(Date.now()), x = l.find(h => h.fase !== 'antes') || l.find(h => h.unido && horaDia(h.empieza_en) === hoy);
     if (!x || !box.isConnected || box.querySelector('.hora-hoy')) return;   // Hoy puede dibujarse dos veces
     const b = filaAncha('🕯️', 'Rosario a una hora', horaEstado(x), async () => {

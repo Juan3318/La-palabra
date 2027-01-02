@@ -18,7 +18,7 @@ import { avisarPublicacion, avisarRespuesta, avisarVela, despues } from './aviso
 
 const MAX_DIA = 20;   // publicaciones por persona y día, para frenar abusos o errores
 
-// Fecha de hoy en Madrid (AAAA-MM-DD): una vela por persona y día.
+// Fecha de hoy en Madrid (AAAA-MM-DD).
 export const hoyMadrid = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
 // Desde cuándo cuenta el plazo de una petición: lo último entre pedirla, renovarla y terminar su Rosario o su novena.
@@ -39,9 +39,20 @@ export const ALCANZA = `(p.autor_id = ? OR ${DIRIGIDA})`;
 // VISIBLE: lo mismo, pero en reposo solo la ve su autor. Es la que se usa en todo lo demás.
 export const VISIBLE = `(p.autor_id = ? OR (${DIRIGIDA} AND NOT ${EN_REPOSO}))`;
 
+// Una vela por persona y petición (Juan, 2 ene 2027). Se puede encender si no hay ninguna mía, o si después de la última
+// quien pidió ha contado cómo va o ha dicho que sigamos rezando. El ? es el id de quien mira.
+const NOVEDAD_EN = `COALESCE((SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != ''), '')`;
+export const PUEDE_ENCENDER = `NOT EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?
+  AND v.creada_en >= MAX(${NOVEDAD_EN}, COALESCE(p.sigue_en, '')))`;
+// Por qué se ofrece otra: 'novedad' | 'sigue' (lo último que hizo quien pidió), o null si aún no hay vela mía o ya está al día.
+export const OTRA_VELA = `(SELECT CASE WHEN MAX(v.creada_en) >= MAX(${NOVEDAD_EN}, COALESCE(p.sigue_en, '')) THEN NULL
+  WHEN ${NOVEDAD_EN} > COALESCE(p.sigue_en, '') THEN 'novedad' ELSE 'sigue' END
+  FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? HAVING COUNT(*) > 0)`;
+
 const SELECCION = `SELECT p.*, u.nombre AS autor_nombre,
   (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS n_velas,
-  (SELECT MAX(v.dia) FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?) AS mi_vela,
+  (SELECT MIN(v.dia) FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ?) AS mi_vela,
+  ${OTRA_VELA} AS otra,
   (SELECT COUNT(*) FROM destinatarios d WHERE d.peticion_id = p.id) AS n_dest,
   (SELECT MAX(n.creada_en) FROM novedades n WHERE n.peticion_id = p.id AND n.texto != '') AS novedad_en,
   (SELECT r.id FROM rosarios r WHERE r.peticion_id = p.id) AS rosario_id,
@@ -69,15 +80,15 @@ async function ficha(env, f, yo) {
     texto,
     respuesta: f.respuesta ? await leerTexto(env, f.respuesta, f.id, 'respuesta') : null,
     autor: mia || !f.anonima ? f.autor_nombre : null,
-    mia, para, velas: f.n_velas, vela_hoy: f.mi_vela === hoyMadrid(), ya_cuento: !!f.mi_vela,   // ya_cuento: otra vela mía no suma, se cuentan personas
+    mia, para, velas: f.n_velas, vela_hoy: !!f.mi_vela && !f.otra, ya_cuento: !!f.mi_vela,   // vela_hoy: no hay nada que encender (el nombre se queda por las versiones anteriores). ya_cuento: otra vela mía no suma, se cuentan personas
     creada_en: f.creada_en, gracias_en: f.gracias_en, novedad_en: f.novedad_en || null, rosario_id: f.rosario_id || null, hora_id: f.hora_id || null, novena: f.novena_clave || null,
-    ...(mia ? { pregunta: !!f.pregunta, reposo: !!f.reposo } : {}),   // solo su autor lo sabe
+    ...(mia ? { pregunta: !!f.pregunta, reposo: !!f.reposo, sin_nombre: !!f.anonima } : { mi_vela: f.mi_vela || null, otra: f.otra || null }),   // lo primero, solo su autor; lo segundo, solo de quién es la vela
   };
 }
 
 // La fila si esta persona puede verla, o null.
 export async function puedeVer(env, peticionId, yo, regla = VISIBLE) {
-  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, peticionId, yo, yo).first();
+  return env.DB.prepare(`${SELECCION} WHERE p.id = ? AND ${regla}`).bind(yo, yo, peticionId, yo, yo).first();
 }
 
 // Rezar juntos por una petición que ya existe (A44): lo puede ofrecer cualquiera que la vea y siga pidiendo oración.
@@ -173,7 +184,7 @@ export async function listar(request, env) {
     : filtro === 'familia' || filtro === 'para-mi' ? [' AND p.autor_id != ?', [yo]]
     : ['', []];
   const sql = `${SELECCION} WHERE ${VISIBLE}${extra}`;
-  const binds = [yo, yo, yo, ...mas];
+  const binds = [yo, yo, yo, yo, ...mas];
   const { results } = await env.DB.prepare(`${sql} ORDER BY COALESCE(p.gracias_en, p.creada_en) DESC, p.id DESC LIMIT 100`).bind(...binds).all();
   const fichas = (await Promise.all(results.map(f => ficha(env, f, yo)))).filter(Boolean);
   const avisos = await avisosDe(env, usuario, fichas.map(f => f.id));
@@ -230,13 +241,15 @@ export async function cambiar(request, env, _jwks, [id]) {
 }
 
 // POST /api/peticiones/:id/seguir: «Sí, seguid rezando» y «Volver a compartirla». Otros 14 días, sin avisar a nadie.
+// Quienes la ven leen que se pide seguir rezando, y quien ya encendió su vela puede encender otra.
 export async function seguir(request, env, _jwks, [id]) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
   const p = await mia(env, id, usuario.id);
   if (!p) return error('no-existe', 404);
   if (p.estado !== 'pide') return error('gracias', 400);
-  await env.DB.prepare('UPDATE peticiones SET renovada_en = ? WHERE id = ?').bind(new Date().toISOString(), p.id).run();
+  const ahora = new Date().toISOString();
+  await env.DB.prepare('UPDATE peticiones SET renovada_en = ?, sigue_en = ? WHERE id = ?').bind(ahora, ahora, p.id).run();
   return json({ id: p.id });
 }
 
@@ -291,7 +304,7 @@ export async function darGracias(request, env, _jwks, [id], ctx) {
   }
   const cifrado = texto ? await cifrar(env, texto, atado(p.id, 'respuesta')) : null;
   // Solo la primera la convierte: si llegan dos a la vez, la otra no pisa el texto ni avisa.
-  const { meta } = await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ? WHERE id = ? AND estado = 'pide'")
+  const { meta } = await env.DB.prepare("UPDATE peticiones SET estado = 'gracias', gracias_en = ?, respuesta = ?, sigue_en = NULL WHERE id = ? AND estado = 'pide'")
     .bind(new Date().toISOString(), cifrado, p.id).run();
   if (!meta.changes) {
     if (!corrige) return error('ya-gracias', 409);
@@ -307,7 +320,7 @@ export async function darGracias(request, env, _jwks, [id], ctx) {
   return json({ id: p.id });
 }
 
-// POST /api/peticiones/:id/vela: una por persona y día; cuenta una vez por persona.
+// POST /api/peticiones/:id/vela: una por persona (PUEDE_ENCENDER dice cuándo cabe otra); cuenta una vez por persona.
 export async function encenderVela(request, env, _jwks, [id], ctx) {
   const { usuario, respuesta } = await soloMiembro(request, env);
   if (respuesta) return respuesta;
@@ -320,12 +333,20 @@ export async function encenderVela(request, env, _jwks, [id], ctx) {
   return json({ velas: n, vela_hoy: true });
 }
 
-// Enciende la vela de hoy de esta persona por la petición «f» (ya comprobado que la ve y que no es suya).
-// La segunda del mismo día no se guarda, no se cuenta ni se avisa. → true si se encendió ahora.
+// Enciende la vela de esta persona en cada petición de «ids» (ya comprobadas: las ve, piden y no son suyas), si cabe.
+// Una sola instrucción: dos envíos a la vez no encienden dos. Si la novedad llega el mismo día que la vela, la fila de hoy
+// se pone al día. → ids encendidas ahora; las demás no se guardan, no se cuentan ni se avisan.
+export async function encender(env, yo, ids) {
+  const { results } = await env.DB.prepare(`INSERT INTO velas (peticion_id, usuario_id, dia, creada_en)
+    SELECT p.id, ?, ?, ? FROM peticiones p WHERE p.id IN (SELECT value FROM json_each(?)) AND ${PUEDE_ENCENDER}
+    ON CONFLICT (peticion_id, usuario_id, dia) DO UPDATE SET creada_en = excluded.creada_en RETURNING peticion_id`)
+    .bind(yo, hoyMadrid(), new Date().toISOString(), JSON.stringify(ids), yo).all();
+  return results.map(f => f.peticion_id);
+}
+
+// La vela de esta persona por la petición «f» (ya comprobado que la ve y que no es suya). → true si se encendió ahora.
 export async function encenderVelaDe(env, f, usuario, ctx) {
-  const { meta } = await env.DB.prepare('INSERT OR IGNORE INTO velas (peticion_id, usuario_id, dia, creada_en) VALUES (?, ?, ?, ?)')
-    .bind(f.id, usuario.id, hoyMadrid(), new Date().toISOString()).run();
-  if (!meta.changes) return false;
+  if (!(await encender(env, usuario.id, [f.id])).length) return false;
   await sumar(env, 'velas');
   await despues(ctx, avisarVela(env, f.id, usuario));
   return true;

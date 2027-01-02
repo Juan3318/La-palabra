@@ -138,7 +138,7 @@ describe('Segurio: cambiar un número a mano', () => {
       ['DELETE', '/api/avisos/suscripcion', n => ({ endpoint: n }), MOVIL_ANA],
     ];
     for (const [metodo, ruta, c, n] of intentos) expect(await pedir(carla, metodo, ruta, c(n)), ruta).toEqual(await pedir(carla, metodo, ruta, c(999999)));
-    expect((await pedir(carla, 'POST', '/api/rosario/ofrecido', { todas: true })).datos).toEqual({ velas: 0, gracias: 0 });
+    expect((await pedir(carla, 'POST', '/api/rosario/ofrecido', { todas: true })).datos).toEqual({ velas: 0, nuevas: 0, gracias: 0 });
     expect(await foto()).toEqual(antes);
   });
 

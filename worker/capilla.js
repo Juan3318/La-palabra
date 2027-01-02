@@ -3,7 +3,7 @@
 import { json, error } from './respuestas.js';
 import { soloMiembro } from './familia.js';
 import { hayClave } from './cifrado.js';
-import { VISIBLE, POR_RESPONDER, hoyMadrid, leerTexto } from './peticiones.js';
+import { VISIBLE, POR_RESPONDER, PUEDE_ENCENDER, OTRA_VELA, hoyMadrid, leerTexto } from './peticiones.js';
 import { avisosDe } from './vistas.js';
 import { intencionesDe } from './rato.js';
 
@@ -22,15 +22,15 @@ export async function entrada(request, env) {
     env.DB.prepare(`SELECT u.nombre, pr.creado_en FROM presentes pr JOIN usuarios u ON u.id = pr.de_id
       WHERE pr.a_id = ? AND pr.creado_en > ? ORDER BY pr.creado_en DESC`).bind(yo, desde),
     env.DB.prepare(`SELECT p.id, p.autor_id, p.estado FROM peticiones p WHERE ${VISIBLE}`).bind(yo, yo),
-    // «Acompaña ahora»: de otro, en «pide», sin mi vela de hoy; la más reciente primero.
+    // «Acompaña ahora»: de otro, en «pide», si puedo encender mi vela; la más reciente primero.
     env.DB.prepare(`SELECT p.id, p.texto, p.anonima, u.nombre AS autor,
-        (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS velas
+        (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS velas, ${OTRA_VELA} AS otra
       FROM peticiones p JOIN usuarios u ON u.id = p.autor_id
       WHERE p.estado = 'pide' AND p.autor_id != ? AND ${VISIBLE}
-        AND NOT EXISTS (SELECT 1 FROM velas v WHERE v.peticion_id = p.id AND v.usuario_id = ? AND v.dia = ?)
-      ORDER BY p.creada_en DESC, p.id DESC LIMIT 5`).bind(yo, yo, yo, yo, hoy),
+        AND ${PUEDE_ENCENDER}
+      ORDER BY p.creada_en DESC, p.id DESC LIMIT 5`).bind(yo, yo, yo, yo, yo),
     // «¿Seguimos rezando por esto?»: las mías con 14 días sin novedades; se pregunta por la más antigua.
-    env.DB.prepare(`SELECT p.id, p.texto, p.creada_en, (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS velas
+    env.DB.prepare(`SELECT p.id, p.texto, p.creada_en, p.anonima, (SELECT COUNT(DISTINCT v.usuario_id) FROM velas v WHERE v.peticion_id = p.id) AS velas
       FROM peticiones p WHERE p.autor_id = ? AND ${POR_RESPONDER} ORDER BY p.creada_en, p.id LIMIT 5`).bind(yo),
   ])).map(r => r.results);
 
@@ -38,12 +38,12 @@ export async function entrada(request, env) {
   let acompanar = null;
   for (const f of candidatas) {
     const texto = await leerTexto(env, f.texto, f.id);
-    if (texto !== null) { acompanar = { id: f.id, texto: corto(texto), autor: f.anonima ? null : f.autor, velas: f.velas }; break; }
+    if (texto !== null) { acompanar = { id: f.id, texto: corto(texto), autor: f.anonima ? null : f.autor, velas: f.velas, ...(f.otra ? { otra: f.otra } : {}) }; break; }
   }
   let pregunta = null;
   for (const f of porResponder) {
     const texto = await leerTexto(env, f.texto, f.id);
-    if (texto !== null) { pregunta = { id: f.id, texto, velas: f.velas, creada_en: f.creada_en }; break; }
+    if (texto !== null) { pregunta = { id: f.id, texto, velas: f.velas, creada_en: f.creada_en, ...(f.anonima ? { sin_nombre: true } : {}) }; break; }
   }
   const avisos = await avisosDe(env, usuario, visibles.map(f => f.id));
   const numeros = { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: nombres.length };
