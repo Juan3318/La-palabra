@@ -98,14 +98,15 @@ function capTile(icono, texto, alPulsar, id) {
 // «Rezar juntos» lleva un número una sola vez: cuando te toca tu misterio, el primer día de una novena o si te invitan a un Rosario (capContarJuntos).
 // Solo si es verdad, y sin red no se dice nada.
 function capNumeroJuntos(b) {
-  return capContarJuntos().then(j => { const { rosarios, novenas, invitaciones } = j;
-    const n = rosarios + novenas + invitaciones;
+  return capContarJuntos().then(j => { const { rosarios, novenas, invitaciones } = j, ints = j.intenciones.length;
+    const n = rosarios + novenas + invitaciones + ints;
     if (!n || !b.isConnected || b.querySelector('.cap-tile-n')) return;
     b.append(capEl('span', { clase: 'cap-tile-n', 'aria-hidden': 'true', texto: n > 9 ? '9+' : String(n) }));
     const partes = [];
     if (rosarios) partes.push(rosarios === 1 ? 'hay un misterio para ti en el Rosario de la familia' : `hay ${rosarios} misterios para ti en el Rosario de la familia`);
     if (novenas) partes.push(novenas === 1 ? 'hoy empieza una novena' : `hoy empiezan ${novenas} novenas`);
     if (invitaciones) partes.push(invitaciones === 1 ? 'te invitan a un Rosario' : `te invitan a ${invitaciones} Rosarios`);
+    if (ints) partes.push(ints === 1 ? 'ha llegado una intención nueva' : 'han llegado intenciones nuevas');
     b.setAttribute('aria-label', `Rezar juntos, ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}`);
   }).then(() => capJuntos);
 }
@@ -131,6 +132,10 @@ function capLineasNuevo(d, j) {
   if (j.rosarios) l.push(['📿', j.rosarios === 1 ? 'La familia reza el Rosario: hay un misterio para ti' : `La familia reza el Rosario: hay ${j.rosarios} misterios para ti`, juntos]);
   if (j.novenas) l.push(['📿', j.novenas === 1 ? 'Hoy empieza una novena' : `Hoy empiezan ${j.novenas} novenas`, juntos]);
   if (j.invitaciones) l.push(['📿', j.invitaciones === 1 ? 'Te invitan a un Rosario' : `Te invitan a ${j.invitaciones} Rosarios`, juntos]);
+  // Una intención recién llegada (T154): dónde, nunca qué ni quién. Si es en uno solo, lleva allí.
+  const ints = j.intenciones || [];
+  if (ints.length === 1) l.push(['🌹', `Una intención nueva en ${intDonde(ints[0])}`, ints[0].ir]);
+  else if (ints.length) l.push(['🌹', 'Intenciones nuevas en Rezar juntos', juntos]);
   return l;
 }
 async function capAbrirNuevo(lineas) {

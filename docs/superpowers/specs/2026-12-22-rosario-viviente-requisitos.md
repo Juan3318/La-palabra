@@ -90,6 +90,7 @@ Criterios de aceptación:
 - Elijo con mi nombre o sin él («Alguien de la familia»).
 - Todos los que rezan la ven.
 - Puedo cambiarla o retirarla mientras el Rosario esté abierto. Cambiarla no avisa a nadie. Retirarla la borra para todos.
+- **Una intención nueva avisa** (Juan, 2 ene 2027, A158 y A159; antes no avisaba a nadie): a quienes se han unido y a quien lo pidió, nunca a quien la escribe. «Ha llegado una intención nueva al Rosario que pidió Ana. Queda en manos de María 🌹»: dice dónde, nunca qué ni quién. Sale en la vuelta de la hora (no en el momento de escribir, para no delatar a nadie), como mucho una vez cada 3 horas, nunca de noche ni con el Rosario cerrado; a las 8:00 se vuelve a mirar y, si se retiró, no suena. Dentro, su rosa brilla en la corona y en la lista con «Recién llegada» hasta que vuelves pasada una hora de verla. Lo ya visto se guarda solo en el móvil. Igual en las novenas, con su nombre («…a la novena de Navidad. La rezamos juntos estos días 🌹»).
 - Al cerrarse el Rosario ya no se puede cambiar.
 - Las mismas reglas que las peticiones: cifrada, como mucho 280 caracteres.
 - **Todas las intenciones tienen el mismo peso**, también la de quien convoca: mismo tamaño, mismo icono, misma letra. Ninguna va en el centro ni como título. La de quien convoca va la primera solo porque llegó la primera.

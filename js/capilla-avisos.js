@@ -226,9 +226,9 @@ async function irAlAviso(destino) {
   await abrirCapilla();
   if (cap.vista !== 'miembro') return;
   if (destino.startsWith('detalle:')) capIr('detalle', { id: Number(destino.slice(8)) });
-  else if (destino.startsWith('rosario:')) capIr('rosario', { id: Number(destino.slice(8)) });
+  else if (destino.startsWith('rosario:')) capIr('rosario', { id: Number(destino.slice(8)), ver: 'nueva' });
   else if (destino.startsWith('hora:')) capIr('hora', { id: Number(destino.slice(5)) });
-  else if (destino.startsWith('novena:')) capIr('novena', { clave: destino.slice(7) });
+  else if (destino.startsWith('novena:')) capIr('novena', { clave: destino.slice(7), ver: 'nueva' });
   // «capilla», y también «para-ti» de avisos enviados antes de retirar «Para ti»: la entrada.
   else if (capNav.pantalla !== 'portada') capIr('portada');
 }

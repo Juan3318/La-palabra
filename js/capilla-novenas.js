@@ -30,7 +30,7 @@ let nvVistas = new Map();   // la última vista de cada novena, para pasar de su
 async function nvCargar(clave) {
   for (const ruta of ['/api/novenas?solas=1', '/api/novenas?terminadas=1&solas=1']) {
     let r = null;
-    try { r = await api(ruta); } catch { return { sinRed: true }; }
+    try { r = await api(intRuta(ruta, 'nov')); } catch { return { sinRed: true }; }
     if (r.estado === 401) return { sesion: true };
     if (r.estado !== 200 || !Array.isArray(r.datos)) return { error: true };
     r.datos.forEach(v => nvVistas.set(v.clave, v));
@@ -50,12 +50,13 @@ function nvFila(v) {
     capEl('span', { clase: 'nv-fila-i', 'aria-hidden': 'true', texto: '🕯️' }),
     capEl('span', { clase: 'ros-fila-c' },
       capEl('span', { clase: 'ros-fila-t', texto: nvTitulo(v) }),
-      capEl('span', { clase: 'ros-fila-s', texto: (v.tipo === 'intencion' ? `${v.nombre} · ` : '') + partes.join(' · ') })),
+      capEl('span', { clase: 'ros-fila-s', texto: (v.tipo === 'intencion' ? `${v.nombre} · ` : '') + partes.join(' · ') }),
+      v.intencion_nueva ? capEl('span', { clase: 'ros-fila-s recien-t', texto: 'Una intención nueva' }) : null),
     capEl('span', { clase: 'ros-fila-fl', 'aria-hidden': 'true', texto: '›' }));
 }
 // Lo que «Rezar juntos» añade: las novenas en marcha, «Novena por una intención» (solo con sus textos revisados) y la memoria.
 function nvEnJuntos(hueco, tiles) {
-  api('/api/novenas?solas=1').then(r => {
+  api(intRuta('/api/novenas?solas=1', 'nov')).then(r => {
     if (!r || r.estado !== 200 || !Array.isArray(r.datos) || !hueco.isConnected) return;
     r.datos.forEach(v => nvVistas.set(v.clave, v));
     const filas = r.datos.filter(v => !v.terminada).map(nvFila);
@@ -96,7 +97,8 @@ function nvIntenciones(v, repintar) {
   const propia = v.tipo === 'intencion' && (v.propia ?? v.mia);
   for (const x of v.intenciones) {
     const quien = x.mia ? (x.autor ? 'Tú' : 'Tú, sin tu nombre') : x.autor || 'Alguien de la familia';
-    const li = capEl('li', {}, capEl('span', { clase: 'nv-int-t', texto: `«${x.texto}»` }), capEl('small', { clase: 'nv-int-q', texto: quien }));
+    const li = capEl('li', x.nueva ? { clase: 'recien' } : {}, capEl('span', { clase: 'nv-int-t', texto: `«${x.texto}»` }),
+      capEl('small', { clase: 'nv-int-q' }, quien, ...(x.nueva ? [' · ', intRecien()] : [])));
     if (x.mia && !v.terminada && !(propia && x === v.intenciones[0])) {
       li.append(capEl('span', { clase: 'nv-int-acc' },
         capEl('button', { type: 'button', clase: 'btn', 'aria-label': 'Cambiar mi intención', texto: 'Cambiar', on: () => formulario(x) }),
@@ -270,6 +272,7 @@ CAP_PANTALLAS.novena = d => {
   const sub = capSubCab('Novena'), cab = sub.querySelector('#capT');
   const hueco = capEl('div', { clase: 'nv-pantalla', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   (async function cargar() {
+    intAlAbrir(`nov:${d.clave}`);
     const x = await nvCargar(d.clave);
     if (!hueco.isConnected) return;
     hueco.removeAttribute('aria-busy');
@@ -278,6 +281,9 @@ CAP_PANTALLAS.novena = d => {
     if (!x.v) { hueco.replaceChildren(capEstado('Esta novena ya no está en La capilla.'), capBoton('Ir a Rezar juntos', () => capSustituir('juntos'), false)); return; }
     capAbierto(`nov:${d.clave}`);
     nvPintar(x.v, cab, hueco);
+    const nueva = (x.v.intenciones || []).some(i => i.nueva);
+    intVistas(`nov:${d.clave}`, nueva);
+    if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.nv-ints li.recien'); if (li) li.scrollIntoView({ block: 'center' }); }
   })();
   return [sub, capMsg(), hueco];
 };

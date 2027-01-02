@@ -43,9 +43,9 @@ const rosSvg = (clase, svg, estilo) => { const e = capEl('span', { clase, 'aria-
 // Corona de rosas: una rosa igual por intención, unidas por una corona verde; en el centro, María.
 function rosCorona(intenciones) {
   const n = intenciones.length, piezas = [];
-  intenciones.forEach((_, k) => {
+  intenciones.forEach((x, k) => {
     const a = -Math.PI / 2 + k * 2 * Math.PI / n, b = a + Math.PI / n;
-    piezas.push(rosSvg('ros-rosa', ROS_ROSA, `left:${(50 + 33 * Math.cos(a)).toFixed(1)}%;top:${(44 + 38 * Math.sin(a)).toFixed(1)}%`));
+    piezas.push(rosSvg(x.nueva ? 'ros-rosa recien' : 'ros-rosa', ROS_ROSA, `left:${(50 + 33 * Math.cos(a)).toFixed(1)}%;top:${(44 + 38 * Math.sin(a)).toFixed(1)}%`));
     if (n > 1) piezas.push(rosSvg('ros-hoja', ROS_HOJA, `left:${(50 + 33 * Math.cos(b)).toFixed(1)}%;top:${(44 + 38 * Math.sin(b)).toFixed(1)}%`));
   });
   const etiqueta = `Corona de ${capPlural(n, 'rosa', 'rosas')}, una por cada intención, alrededor de María`;
@@ -77,7 +77,8 @@ CAP_PANTALLAS.rosario = d => {
   const hueco = capEl('div', { clase: 'ros', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   const cargar = async () => {
     let r = null;
-    try { r = await api(`/api/rosarios/${d.id}`); } catch {}
+    const visto = intAlAbrir(`ros:${d.id}`);
+    try { r = await api(`/api/rosarios/${d.id}` + (visto ? `?visto=${encodeURIComponent(visto)}` : '')); } catch {}
     if (!hueco.isConnected && r) return;
     hueco.removeAttribute('aria-busy');
     if (!r) { hueco.replaceChildren(capEstado('Sin conexión. Lo verás al volver a tener red.'), capBoton('Reintentar', cargar, false)); return; }
@@ -90,6 +91,10 @@ CAP_PANTALLAS.rosario = d => {
     if (r.estado !== 200) { hueco.replaceChildren(capEstado('No se ha podido cargar ahora. Inténtalo de nuevo en un rato.'), capBoton('Reintentar', cargar, false)); return; }
     capAbierto(`ros:${d.id}`);
     rosPintar(r.datos, cab, hueco);
+    const nueva = (r.datos.intenciones || []).some(i => i.nueva);
+    intVistas(`ros:${d.id}`, nueva);
+    // Desde el aviso, a la intención recién llegada, sin sobresaltos.
+    if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.ros-lista li.recien'); if (li) li.scrollIntoView({ block: 'center' }); }
   };
   cargar();
   return [cab, capMsg(), hueco];
@@ -172,8 +177,9 @@ const rosFallo = r => (rosYaNo(r) ? ROS_YA_NO : 'No se ha podido. Inténtalo de 
 // Por qué rezamos: la corona y las intenciones, con quién las trae.
 const rosPorQue = intenciones => capEl('section', { clase: 'ros-escena ros-intenciones', 'aria-labelledby': 'rosIntT' },
   capEl('h2', { clase: 'cap-h2', id: 'rosIntT', texto: 'Por qué rezamos' }), rosCorona(intenciones),
-  capEl('ul', { clase: 'ros-lista' }, ...intenciones.map(i => capEl('li', {},
-    rosSvg('ros-rosa-mini', ROS_ROSA), capEl('span', {}, capEl('span', { texto: i.texto }), capEl('small', { texto: i.mia ? 'Tú' : i.autor || 'Alguien de la familia' }))))));
+  capEl('ul', { clase: 'ros-lista' }, ...intenciones.map(i => capEl('li', i.nueva ? { clase: 'recien' } : {},
+    rosSvg('ros-rosa-mini', ROS_ROSA), capEl('span', {}, capEl('span', { texto: i.texto }),
+      capEl('small', {}, i.mia ? 'Tú' : i.autor || 'Alguien de la familia', ...(i.nueva ? [' · ', intRecien()] : [])))))));
 
 // Pide otro misterio y, si lo hay, lleva a rezarlo; si ya están todos repartidos, lo dice con calma.
 function rosOtroBoton(v) {
@@ -589,7 +595,8 @@ function rosFila(x) {
     capEl('span', { clase: 'ros-fila-c' },
       capEl('span', { clase: 'ros-fila-t', texto: x.texto || 'Rosario de la familia' }),
       rosFilaCuentas(x.rezados, x.misterios, 'ros-cuentas ros-mini'),
-      capEl('span', { clase: 'ros-fila-s', texto: `${avance} · ${quien}${mio}` })),
+      capEl('span', { clase: 'ros-fila-s', texto: `${avance} · ${quien}${mio}` }),
+      x.intencion_nueva ? capEl('span', { clase: 'ros-fila-s recien-t', texto: 'Una intención nueva' }) : null),
     capEl('span', { clase: 'ros-fila-fl', 'aria-hidden': 'true', texto: '›' }));
 }
 
@@ -619,7 +626,7 @@ CAP_PANTALLAS.juntos = () => {
   // Las novenas (capilla-novenas.js) van delante de los Rosarios, y su «Empezar» entre los dos de siempre.
   const novenas = capEl('div', { clase: 'nv-lista-marcha' });
   const enMarcha = capEl('div', { clase: 'ros-lista-marcha' });
-  rosCargarLista('/api/rosarios', enMarcha, async lista => {
+  rosCargarLista(intRuta('/api/rosarios', 'ros'), enMarcha, async lista => {
     const h = await horasLista(), horas = h || [], abiertos = lista.filter(x => x.abierto);   // capilla-hora.js: van primero, tienen hora
     // La invitación solo si no hay nada en marcha: ni Rosarios ni novenas (que pueden llegar antes o después).
     if (!h) return [horaNoSeSabe(), ...abiertos.map(rosFila)];

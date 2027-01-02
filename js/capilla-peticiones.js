@@ -638,7 +638,7 @@ let capBaseN = 0;
 function capNumero(n) { capBaseN = n || 0; capPintarNumero(); }
 function capPintarNumero() {
   const b = $('#navCapilla'); if (!b) return;
-  const n = capBaseN + capJuntos.nuevas.length;
+  const n = capBaseN + capJuntos.nuevas.length + capJuntos.intenciones.length;
   let num = b.querySelector('.nav-num');
   if (!num) { num = capEl('span', { clase: 'nav-num', 'aria-hidden': 'true', hidden: '' }); b.append(num); }
   num.hidden = !n; num.textContent = n > 9 ? '9+' : String(n || '');
@@ -656,7 +656,9 @@ function pintarNumeroCapilla() {
 /* ---------- «Rezar juntos» avisa una sola vez ----------
    Tu misterio del Rosario, cuando te toca, una novena el primer día y la invitación a un Rosario (T147). Cuenta en el icono de La capilla y en «Rezar juntos»
    hasta que entras en «Rezar juntos» (la invitación, también al abrir ese Rosario); después no vuelve. Lo ya visto se guarda solo en este móvil (pl-juntos-vistos). */
-const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], contando: 0, alLlegar: false, vez: 0 };
+// intenciones: los Rosarios y novenas con una intención recién llegada que aún no se ha visto (T154). Esas no se dan por vistas al entrar
+// en «Rezar juntos»: solo al abrir ese Rosario o esa novena (capilla-recien.js).
+const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, intenciones: [], claves: [], contando: 0, alLlegar: false, vez: 0 };
 const capJuntosLeer = () => capClaves('pl-juntos-vistos');
 async function capContarJuntos() {
   capJuntos.contando++;
@@ -668,7 +670,7 @@ async function capContarJuntos() {
 async function capContarJuntosYa() {
   const vez = capJuntos.vez;
   let r, v, h;
-  try { [r, v, h] = await Promise.all([api('/api/rosarios'), api('/api/novenas'), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
+  try { [r, v, h] = await Promise.all([api(intRuta('/api/rosarios', 'ros', 'contar')), api(intRuta('/api/novenas', 'nov', 'contar')), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
   if (vez !== capJuntos.vez) return capJuntos;   // se ha salido mientras llegaba: no se cuenta ni se guarda nada
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null,
     hor = h && h.estado === 200 && Array.isArray(h.datos) ? h.datos : null;
@@ -686,6 +688,9 @@ async function capContarJuntosYa() {
   capJuntos.rosarios = capJuntos.nuevas.filter(k => k.startsWith('ros:')).length;
   capJuntos.novenas = capJuntos.nuevas.filter(k => k.startsWith('nov:')).length;
   capJuntos.invitaciones = capJuntos.nuevas.length - capJuntos.rosarios - capJuntos.novenas;
+  capJuntos.intenciones = [...(ros || []).filter(x => x.intencion_nueva).map(x => ({ clave: `ros:${x.id}`, tipo: 'ros', autor: x.autor, ir: () => capIr('rosario', { id: x.id, ver: 'nueva' }) })),
+    ...(nov || []).filter(x => x.intencion_nueva).map(x => ({ clave: `nov:${x.clave}`, tipo: 'nov', nombre: x.nombre, ir: () => capIr('novena', { clave: x.clave, ver: 'nueva' }) }))];
+  if (ros && nov) intOlvidarSalvo([...ros.filter(x => x.abierto).map(x => `ros:${x.id}`), ...nov.filter(x => !x.terminada).map(x => `nov:${x.clave}`)]);
   capPintarNumero();
   return capJuntos;
 }
@@ -699,8 +704,8 @@ function capJuntosVistos() {
 }
 // Al salir o darse de baja (o si entra otra persona), no queda en el móvil qué Rosarios y novenas se habían visto.
 function capOlvidarJuntos() {
-  capGuardar('pl-juntos-vistos', null); capGuardar('pl-juntos-abiertos', null);
-  Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], alLlegar: false, vez: capJuntos.vez + 1 });
+  capGuardar('pl-juntos-vistos', null); capGuardar('pl-juntos-abiertos', null); capGuardar('pl-int-vistos', null);
+  Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, intenciones: [], claves: [], alLlegar: false, vez: capJuntos.vez + 1 });
 }
 pintarNumeroCapilla();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarNumeroCapilla(); });

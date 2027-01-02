@@ -8326,6 +8326,82 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(cap(page)).toContainText('Gracias por uniros en oración.');
     await expect(cap(page)).not.toContainText(/0 misterios|ningún misterio/);
   });
+
+  // ---------- T154 (A158 y A159, 2 ene 2027): una intención «Recién llegada» en el Rosario ----------
+  const FILA = (extra = {}) => ({ id: 7, peticion_id: 5, abierto: true, misterio_pendiente: false, unido: true, texto: 'Por mi madre, que la operan el jueves', autor: 'Ana',
+    misterios: 5, serie: 'dolorosos', rezados: 1, mis_rezados: [3], cierre_en: CIERRE, cerrado_en: null, ...extra });
+  const NUEVAS = [{ texto: 'Por mi madre, que la operan el jueves', autor: 'Ana', mia: false }, { texto: 'Por mi hermano, que busca trabajo', autor: 'Bea', mia: false, nueva: true }];
+  const hace = h => new Date(HOY.getTime() - h * 36e5).toISOString();
+  const conVistos = (page, o) => page.addInitScript(o => { if (!localStorage.getItem('pl-int-vistos')) localStorage.setItem('pl-int-vistos', JSON.stringify(o)); }, o);
+
+  test('T154: la primera vez que se abre un Rosario nada es «recién llegada» y se apunta desde cuándo, solo en el móvil', async ({ page }) => {
+    const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
+    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe('');
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
+    expect(g['ros:7'].v).toBe(HOY.toISOString());
+    await expect(cap(page)).not.toContainText('Recién llegada');
+  });
+
+  test('T154: la intención recién llegada brilla en la corona y en la lista, con «Recién llegada», y la marca sigue al volver pronto', async ({ page }) => {
+    await conVistos(page, { 'ros:7': { v: hace(5) } });
+    const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ intenciones: NUEVAS }) } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page).locator('.ros-lista li.recien')).toHaveCount(1);
+    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(5))}`);
+    await expect(cap(page).locator('.ros-lista li.recien')).toContainText('Por mi hermano, que busca trabajo');
+    await expect(cap(page).locator('.ros-lista li.recien small')).toHaveText('Bea · Recién llegada');
+    await expect(cap(page).locator('.ros-corona .ros-rosa.recien')).toHaveCount(1);
+    await expect(cap(page).locator('.ros-lista li.recien')).toBeInViewport();   // desde el aviso, a la intención nueva
+    let g = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
+    expect(g['ros:7']).toEqual({ v: hace(5), a: HOY.toISOString() });
+    await auditar(page, 'Rosario con una intención recién llegada');
+    // Al volver enseguida, la marca se pide igual: no se quita al abrir.
+    await page.goBack(); await expect(page.locator('#capT')).not.toHaveText('Rosario de la familia');
+    await page.evaluate(() => capIr('rosario', { id: 7 }));
+    await expect(cap(page).locator('.ros-lista li.recien')).toHaveCount(1);
+    expect(recibido.filter(x => x.clave === 'GET /api/rosarios/7').at(-1).busqueda).toBe(`?visto=${encodeURIComponent(hace(5))}`);
+    g = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
+    expect(g['ros:7'].v).toBe(hace(5));
+  });
+
+  test('T154: al volver pasada una hora de verla, lo ya visto deja de ser «recién llegada»', async ({ page }) => {
+    await conVistos(page, { 'ros:7': { v: hace(5), a: hace(2) } });
+    const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
+    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(2))}`);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))['ros:7'])).toEqual({ v: hace(2) });
+  });
+
+  test('T154: «Lo nuevo» dice dónde ha llegado una intención, nunca qué ni quién, y lleva a ese Rosario; «Rezar juntos» también lo dice', async ({ page }) => {
+    await conVistos(page, { 'ros:7': { v: hace(5) } });
+    const recibido = await servidor(page, {
+      'GET /api/rosarios': req => ({ estado: 200, datos: [FILA(new URL(req.url()).searchParams.get('vistos') ? { intencion_nueva: true } : {})] }),
+      'GET /api/novenas': { estado: 200, datos: [] },
+      'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ intenciones: NUEVAS }) },
+    });
+    await comoMiembro(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.click('#navCapilla'); await expect(cap(page)).toBeVisible();
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('1');
+    await expect(page.locator('#capJuntos')).toHaveAttribute('aria-label', 'Rezar juntos, ha llegado una intención nueva');
+    await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
+    const linea = page.locator('#capNuevo .cap-nuevo-linea');
+    await expect(linea).toHaveCount(1);
+    await expect(linea).toHaveText(/Una intención nueva en el Rosario que pidió Ana/);
+    await expect(page.locator('#capNuevo')).not.toContainText(/hermano|Bea/);
+    const pedida = recibido.find(x => x.clave === 'GET /api/rosarios' && x.busqueda);
+    expect(JSON.parse(new URLSearchParams(pedida.busqueda).get('vistos'))).toEqual({ 7: hace(5) });
+    await linea.click();
+    await expect(cap(page).locator('.ros-lista li.recien')).toHaveCount(1);
+    await expect(page.locator('#navCapilla .nav-num')).toBeHidden();   // ya se ha visto: deja de contar
+    await page.goBack();
+    await expect(page.getByRole('button', { name: 'Hay algo nuevo' })).toHaveCount(0);
+    await page.locator('#capJuntos').click();
+    await expect(cap(page).locator('.ros-fila')).toContainText('Una intención nueva');
+  });
 });
 
 // ---------- La pantalla encendida al rezar (T40) ----------
@@ -9090,6 +9166,26 @@ test.describe('La capilla · Novenas', () => {
     await expect(page.locator('#capT')).toHaveText('Novenas ya rezadas');
     await expect(cap(page).locator('.nv-mem')).toContainText('Entre todos rezasteis la novena de Navidad. La rezaron 7 personas.');
     await expect(cap(page).locator('.nv-mem')).toContainText('Diciembre');
+  });
+
+  // ---------- T154 (A158 y A159, 2 ene 2027): una intención «Recién llegada» en la novena ----------
+  test('T154: en la novena, la intención recién llegada lleva borde dorado y «Recién llegada»; lo visto solo en el móvil', async ({ page }) => {
+    const antes = new Date(HOY_NOV.getTime() - 5 * 36e5).toISOString();
+    await page.addInitScript(v => { if (!localStorage.getItem('pl-int-vistos')) localStorage.setItem('pl-int-vistos', JSON.stringify({ 'nov:navidad-2026': { v } })); }, antes);
+    let busqueda = '';
+    await servidor(page, { 'GET /api/novenas': req => { busqueda = new URL(req.url()).search;
+      return { estado: 200, datos: [NAV({ unido: true, intenciones: [{ texto: 'Por la paz en casa', autor: 'Luis', mia: false }, { texto: 'Por un trabajo', autor: null, mia: false, nueva: true }] })] }; } });
+    await abrirNovena(page);
+    await expect(page.locator('#capT')).toHaveText('Novena de Navidad');
+    expect(JSON.parse(new URLSearchParams(busqueda).get('vistos'))).toEqual({ 'navidad-2026': antes });   // solo la fecha; nada de quién ni qué
+    const li = cap(page).locator('.nv-ints li.recien');
+    await expect(li).toHaveCount(1);
+    await expect(li).toContainText('Por un trabajo');
+    await expect(li).toContainText('Alguien de la familia · Recién llegada');
+    const guardado = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
+    expect(guardado['nov:navidad-2026'].v).toBe(antes);
+    expect(typeof guardado['nov:navidad-2026'].a).toBe('string');   // ya se ha visto: deja de contar, pero la marca sigue
+    await auditar(page, 'novena con una intención recién llegada');
   });
 });
 
