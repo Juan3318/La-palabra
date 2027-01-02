@@ -150,7 +150,7 @@ async function cerrarMasParaCapilla() {
 /* ---------- qué toca mostrar ---------- */
 function segunPersona(p) {
   const antes = capLeer('pl-capilla-nombre');
-  if (antes && antes !== p.nombre) capOlvidarBorradores();   // otra persona en el mismo móvil: no ve lo que alguien dejó a medias
+  if (antes && antes !== p.nombre) { capOlvidarBorradores(); capOlvidarJuntos(); }   // otra persona en el mismo móvil: no ve lo que alguien dejó a medias
   cap.persona = p;
   if (p.estado === 'pendiente') { capGuardar('pl-capilla-estado', 'pendiente'); cap.vista = 'espera'; return; }
   capGuardar('pl-capilla-estado', 'miembro');
@@ -601,7 +601,7 @@ async function darmeDeBaja() {
   let r;
   try { r = await api('/api/yo', { metodo: 'DELETE' }); } catch { alert(CAP_TXT.sinRed); return; }
   if (r.estado < 200 || r.estado >= 300) { alert('No se ha podido completar la baja. Inténtalo de nuevo.'); return; }
-  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null); capGuardar('pl-capilla-nombre', null); capOlvidarBorradores();
+  capGuardar('pl-capilla-estado', null); capGuardar('pl-capilla-bienvenida', null); capGuardar('pl-capilla-nombre', null); capOlvidarBorradores(); capOlvidarJuntos(); capNumero(0);
   cap.persona = null; cap.edad = false; cap.consiento = false; pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
@@ -616,7 +616,7 @@ async function salirTodos() {
   if (r.estado !== 204) { alert('No se ha podido cerrar. Inténtalo de nuevo.'); return; }
   const esperaba = cap.persona ? cap.persona.estado === 'pendiente' : capLeer('pl-capilla-estado') === 'pendiente';
   if (esperaba) capGuardar('pl-capilla-estado', null);   // su solicitud sigue en pie: que no se lea como un rechazo
-  cap.persona = null; capGuardar('pl-capilla-nombre', null); capOlvidarBorradores(); pintarMasCapilla();
+  cap.persona = null; capGuardar('pl-capilla-nombre', null); capOlvidarBorradores(); capOlvidarJuntos(); capNumero(0); pintarMasCapilla();
   await cerrarPantallasMas();
   await abrirCapilla();
   cap.aviso = esperaba ? 'Has cerrado La capilla en todos tus móviles. Tu solicitud sigue en pie: para verla, entra con Google.'

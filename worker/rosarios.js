@@ -133,17 +133,18 @@ export async function listar(request, env) {
   const yo = usuario.id, memoria = new URL(request.url).searchParams.get('cerrados') === '1';
   const cuando = memoria ? 'r.cerrado_en IS NOT NULL' : '(r.cerrado_en IS NULL OR r.cerrado_en > ?)';
   const orden = memoria ? 'r.cerrado_en DESC, r.id DESC' : 'r.inicio_en DESC, r.id DESC';
-  const binds = memoria ? [yo, yo, yo, yo] : [yo, yo, yo, yo, new Date(Date.now() - 7 * 864e5).toISOString()];
+  const binds = memoria ? [yo, yo, yo, yo, yo] : [yo, yo, yo, yo, yo, new Date(Date.now() - 7 * 864e5).toISOString()];
   const { results } = await env.DB.prepare(`SELECT r.id, r.peticion_id, r.n_misterios, r.serie, r.cierre_en, r.cerrado_en,
       p.texto, p.anonima, u.nombre AS autor_nombre,
       EXISTS (SELECT 1 FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NULL) AS pendiente,
       (SELECT COUNT(DISTINCT m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.rezado_en IS NOT NULL) AS rezados,
-      (SELECT GROUP_CONCAT(m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NOT NULL) AS mios
+      (SELECT GROUP_CONCAT(m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NOT NULL) AS mios,
+      EXISTS (SELECT 1 FROM rosario_unidos ru WHERE ru.rosario_id = r.id AND ru.usuario_id = ?) AS unido
     FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id JOIN usuarios u ON u.id = p.autor_id
     WHERE ${ALCANZA} AND ${cuando} ORDER BY ${orden} LIMIT 50`).bind(...binds).all();
   const lista = [];
   for (const x of results) {
-    lista.push({ id: x.id, peticion_id: x.peticion_id, abierto: !x.cerrado_en, misterio_pendiente: !x.cerrado_en && !!x.pendiente,
+    lista.push({ id: x.id, peticion_id: x.peticion_id, abierto: !x.cerrado_en, misterio_pendiente: !x.cerrado_en && !!x.pendiente, unido: !!x.unido,
       texto: await leerTexto(env, x.texto, x.peticion_id), autor: x.anonima ? null : x.autor_nombre,
       misterios: x.n_misterios, serie: x.serie, rezados: x.rezados,
       mis_rezados: x.mios ? [...new Set(String(x.mios).split(',').map(Number))].sort((a, b) => a - b) : [],

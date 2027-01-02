@@ -276,6 +276,7 @@ CAP_PANTALLAS.novena = d => {
     if (x.sesion) { capSesionCaducada(); return; }
     if (x.sinRed || x.error) { hueco.replaceChildren(capEstado(x.sinRed ? 'Sin conexión. Lo verás al volver a tener red.' : 'No se ha podido cargar ahora. Inténtalo de nuevo en un rato.'), capBoton('Reintentar', cargar, false)); return; }
     if (!x.v) { hueco.replaceChildren(capEstado('Esta novena ya no está en La capilla.'), capBoton('Ir a Rezar juntos', () => capSustituir('juntos'), false)); return; }
+    capAbierto(`nov:${d.clave}`);
     nvPintar(x.v, cab, hueco);
   })();
   return [sub, capMsg(), hueco];

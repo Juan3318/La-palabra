@@ -43,6 +43,7 @@ CAP_PANTALLAS.hora = d => {
       hueco.replaceChildren(capEstado(r ? 'No se ha podido cargar ahora. Inténtalo de nuevo en un rato.' : 'Sin conexión. Lo verás al volver a tener red.'), capBoton('Reintentar', cargar, false));
       return;
     }
+    capAbierto(`hora:${d.id}`);
     horaPintar(r.datos, cab, hueco);
   };
   hueco.horaCargar = cargar;
