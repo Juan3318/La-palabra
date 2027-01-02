@@ -8334,13 +8334,17 @@ test.describe('La capilla · Rosario viviente', () => {
   const hace = h => new Date(HOY.getTime() - h * 36e5).toISOString();
   const conVistos = (page, o) => page.addInitScript(o => { if (!localStorage.getItem('pl-int-vistos')) localStorage.setItem('pl-int-vistos', JSON.stringify(o)); }, o);
 
-  test('T154: la primera vez que se abre un Rosario nada es «recién llegada» y se apunta desde cuándo, solo en el móvil', async ({ page }) => {
+  test('T154: sin nada guardado en el móvil, desde el aviso se pide lo de las últimas 3 horas; si no, nada es «recién llegada»', async ({ page }) => {
     const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
     await abrirRosarioViviente(page);
     await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
-    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe('');
-    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
-    expect(g['ros:7'].v).toBe(HOY.toISOString());
+    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(3))}`);
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))))['ros:7'].v).toBe(hace(3));
+    // Sin venir del aviso, la primera vez no se pide nada y se apunta desde ahora.
+    await page.evaluate(() => { localStorage.removeItem('pl-int-vistos'); capIr('juntos'); }); await page.evaluate(() => capIr('rosario', { id: 7 }));
+    await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
+    expect(recibido.filter(x => x.clave === 'GET /api/rosarios/7').at(-1).busqueda).toBe('');
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))))['ros:7'].v).toBe(HOY.toISOString());
     await expect(cap(page)).not.toContainText('Recién llegada');
   });
 
@@ -8355,7 +8359,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(cap(page).locator('.ros-corona .ros-rosa.recien')).toHaveCount(1);
     await expect(cap(page).locator('.ros-lista li.recien')).toBeInViewport();   // desde el aviso, a la intención nueva
     let g = await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos')));
-    expect(g['ros:7']).toEqual({ v: hace(5), a: HOY.toISOString() });
+    expect(g['ros:7']).toEqual({ v: hace(5), a: HOY.toISOString(), c: HOY.toISOString() });
     await auditar(page, 'Rosario con una intención recién llegada');
     // Al volver enseguida, la marca se pide igual: no se quita al abrir.
     await page.goBack(); await expect(page.locator('#capT')).not.toHaveText('Rosario de la familia');
@@ -8372,7 +8376,26 @@ test.describe('La capilla · Rosario viviente', () => {
     await abrirRosarioViviente(page);
     await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
     expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(2))}`);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))['ros:7'])).toEqual({ v: hace(2) });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))['ros:7'])).toEqual({ v: hace(2), c: HOY.toISOString() });
+  });
+
+  test('T154: a quien pidió el Rosario, «Lo nuevo» le dice «en tu Rosario», como el aviso', async ({ page }) => {
+    await conVistos(page, { 'ros:7': { v: hace(5) } });
+    await servidor(page, { 'GET /api/rosarios': { estado: 200, datos: [FILA({ intencion_nueva: true, tuyo: true })] }, 'GET /api/novenas': { estado: 200, datos: [] } });
+    await comoMiembro(page);
+    await abrir(page, { ruta: '/?capilla=1' });
+    await page.click('#navCapilla'); await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
+    await expect(page.locator('#capNuevo .cap-nuevo-linea')).toHaveText(/Una intención nueva en tu Rosario/);
+  });
+
+  test('T154: la marca sigue si la pantalla se repinta con lo que contesta el servidor al unirse o escribir', async ({ page }) => {
+    await conVistos(page, { 'ros:7': { v: hace(5) } });
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ intenciones: NUEVAS }) } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page).locator('.ros-lista li.recien')).toHaveCount(1);
+    // La respuesta de unirse o de guardar la intención llega sin marcas: se conservan las de la carga.
+    const sin = NUEVAS.map(({ nueva, ...i }) => i);
+    expect(await page.evaluate(l => { intConservar('ros:7', l, false); return l.map(i => !!i.nueva); }, sin)).toEqual([false, true]);
   });
 
   test('T154: «Lo nuevo» dice dónde ha llegado una intención, nunca qué ni quién, y lleva a ese Rosario; «Rezar juntos» también lo dice', async ({ page }) => {

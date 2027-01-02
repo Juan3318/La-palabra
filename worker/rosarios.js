@@ -11,7 +11,7 @@ import { plazoDe, sumarHorasDeDia } from './rosario-tiempo.js';
 import { avisar, avisarAyuda, avisarInvitacion, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
 import { sumar } from './resumen.js';
-import { vistoDe, vistosDe } from './intenciones-nuevas.js';
+import { vistoDe, vistosDe, esNueva, hastaVisible } from './intenciones-nuevas.js';
 
 const SERIES = new Set(['gozosos', 'luminosos', 'dolorosos', 'gloriosos']);
 const MAX_ABIERTOS = 2;
@@ -54,7 +54,7 @@ export async function vistaDe(env, r, p, yo, visto = null) {
     if (!u.intencion || u.usuario_id === p.autor_id) continue;
     const texto = await leerCampo(env, u.intencion, atadoIntencion(r.id, u.usuario_id));
     if (texto !== null) intenciones.push({ texto, autor: u.intencion_anonima ? null : u.nombre, mia: u.usuario_id === yo,
-      ...(visto && u.usuario_id !== yo && u.intencion_en > visto ? { nueva: true } : {}) });
+      ...(u.usuario_id !== yo && !r.cerrado_en && esNueva(u.intencion_en, visto) ? { nueva: true } : {}) });
   }
   const abierto = !r.cerrado_en;
   const v = {
@@ -138,14 +138,14 @@ export async function listar(request, env) {
   const orden = memoria ? 'r.cerrado_en DESC, r.id DESC' : 'r.inicio_en DESC, r.id DESC';
   const binds = memoria ? [yo, yo, yo, yo, yo] : [yo, yo, yo, yo, yo, new Date(Date.now() - 7 * 864e5).toISOString()];
   const { results } = await env.DB.prepare(`SELECT r.id, r.peticion_id, r.n_misterios, r.serie, r.cierre_en, r.cerrado_en,
-      p.texto, p.anonima, u.nombre AS autor_nombre,
+      p.texto, p.anonima, p.autor_id, u.nombre AS autor_nombre,
       EXISTS (SELECT 1 FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NULL) AS pendiente,
       (SELECT COUNT(DISTINCT m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.rezado_en IS NOT NULL) AS rezados,
       (SELECT GROUP_CONCAT(m.numero) FROM rosario_misterios m WHERE m.rosario_id = r.id AND m.usuario_id = ? AND m.rezado_en IS NOT NULL) AS mios,
       EXISTS (SELECT 1 FROM rosario_unidos ru WHERE ru.rosario_id = r.id AND ru.usuario_id = ?) AS unido
     FROM rosarios r JOIN peticiones p ON p.id = r.peticion_id JOIN usuarios u ON u.id = p.autor_id
     WHERE ${ALCANZA} AND ${cuando} ORDER BY ${orden} LIMIT 50`).bind(...binds).all();
-  const lista = [];
+  const lista = [], propios = new Set(results.filter(x => x.autor_id === yo).map(x => x.id));
   for (const x of results) {
     lista.push({ id: x.id, peticion_id: x.peticion_id, abierto: !x.cerrado_en, misterio_pendiente: !x.cerrado_en && !!x.pendiente, unido: !!x.unido,
       texto: await leerTexto(env, x.texto, x.peticion_id), autor: x.anonima ? null : x.autor_nombre,
@@ -154,13 +154,15 @@ export async function listar(request, env) {
       cierre_en: x.cierre_en, cerrado_en: x.cerrado_en });
   }
   // ?vistos={id: fecha}: si hay una intención de otro llegada después (T154). Solo sí o no, nunca la fecha ni de quién.
-  const vistos = vistosDe(request);
-  for (const x of lista) {
-    const v = vistos.get(String(x.id));
-    if (!v || !x.abierto) continue;
-    const hay = await env.DB.prepare(`SELECT 1 FROM rosario_unidos ru JOIN rosarios r ON r.id = ru.rosario_id JOIN peticiones p ON p.id = r.peticion_id
-      WHERE ru.rosario_id = ? AND ru.intencion IS NOT NULL AND ru.usuario_id != ? AND ru.usuario_id != p.autor_id AND ru.intencion_en > ? LIMIT 1`).bind(x.id, yo, v).first();
-    if (hay) x.intencion_nueva = true;
+  // Una sola consulta para todos: la lista no pasa del tope de consultas por petición (Segurio).
+  const vistos = vistosDe(request), pares = lista.filter(x => x.abierto && vistos.has(String(x.id))).map(x => [x.id, vistos.get(String(x.id))]);
+  if (pares.length) {
+    const { results: hay } = await env.DB.prepare(`SELECT DISTINCT ru.rosario_id AS id FROM json_each(?1) j JOIN rosario_unidos ru
+        ON ru.rosario_id = json_extract(j.value, '$[0]') AND ru.intencion_en >= json_extract(j.value, '$[1]')
+      WHERE ru.intencion IS NOT NULL AND ru.usuario_id != ?2 AND ru.intencion_en < ?3`).bind(JSON.stringify(pares), yo, hastaVisible()).all();
+    const con = new Set(hay.map(h => h.id));
+    // tuyo: «en tu Rosario», como el aviso. La intención de quien pidió es la petición: no está en rosario_unidos con texto propio.
+    for (const x of lista) if (con.has(x.id)) Object.assign(x, { intencion_nueva: true }, propios.has(x.id) ? { tuyo: true } : {});
   }
   return json(lista);
 }

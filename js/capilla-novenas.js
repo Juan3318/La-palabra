@@ -219,7 +219,8 @@ function nvPintarSola(v, cab, hueco) {
   hueco.replaceChildren(...nodos);
 }
 
-function nvPintar(v, cab, hueco) {
+function nvPintar(v, cab, hueco, cargada = false) {
+  intConservar(`nov:${v.clave}`, v.intenciones || [], cargada);
   nvVistas.set(v.clave, v);
   if (nvSola(v)) { nvPintarSola(v, cab, hueco); return; }
   cab.textContent = nvTitulo(v);
@@ -272,7 +273,7 @@ CAP_PANTALLAS.novena = d => {
   const sub = capSubCab('Novena'), cab = sub.querySelector('#capT');
   const hueco = capEl('div', { clase: 'nv-pantalla', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   (async function cargar() {
-    intAlAbrir(`nov:${d.clave}`);
+    intAlAbrir(`nov:${d.clave}`, d.ver === 'nueva');
     const x = await nvCargar(d.clave);
     if (!hueco.isConnected) return;
     hueco.removeAttribute('aria-busy');
@@ -280,7 +281,7 @@ CAP_PANTALLAS.novena = d => {
     if (x.sinRed || x.error) { hueco.replaceChildren(capEstado(x.sinRed ? 'Sin conexión. Lo verás al volver a tener red.' : 'No se ha podido cargar ahora. Inténtalo de nuevo en un rato.'), capBoton('Reintentar', cargar, false)); return; }
     if (!x.v) { hueco.replaceChildren(capEstado('Esta novena ya no está en La capilla.'), capBoton('Ir a Rezar juntos', () => capSustituir('juntos'), false)); return; }
     capAbierto(`nov:${d.clave}`);
-    nvPintar(x.v, cab, hueco);
+    nvPintar(x.v, cab, hueco, true);
     const nueva = (x.v.intenciones || []).some(i => i.nueva);
     intVistas(`nov:${d.clave}`, nueva);
     if (nueva && d.ver === 'nueva') { const li = hueco.querySelector('.nv-ints li.recien'); if (li) li.scrollIntoView({ block: 'center' }); }

@@ -26,7 +26,7 @@ async function rosario(a, extra = {}) {
   return r.datos.id;
 }
 const unirse = (m, id) => pedir(m, `/api/rosarios/${id}/unirse`, 'POST');
-const intencion = async (m, id, texto, anonima = false, min = 30) => {
+const intencion = async (m, id, texto, anonima = false, min = 90) => {
   await pedir(m, `/api/rosarios/${id}/intencion`, 'PUT', { texto, anonima });
   await env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ? AND usuario_id = ?').bind(hace(min), id, m.id).run();
 };
@@ -68,7 +68,7 @@ describe('el aviso de una intención nueva en un Rosario', () => {
     const a = await miembro('in-a3', 'Ana'), b = await miembro('in-b3');
     const id = await rosario(a);
     await unirse(b, id); await intencion(b, id, 'Por mi hijo', false, 5);
-    await vuelta(); expect(enviados).toEqual([]);
+    await vuelta(); expect([...de(a), ...de(b)]).toEqual([]);
     await env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ?').bind(hace(25), id).run();
     await vuelta(); expect(de(a)).toHaveLength(1);
   });
@@ -80,7 +80,7 @@ describe('el aviso de una intención nueva en un Rosario', () => {
     await vuelta(noche); expect(enviados).toEqual([]);
     expect((await env.DB.prepare('SELECT COUNT(*) n FROM avisos_pendientes WHERE usuario_id = ?').bind(a.id).first()).n).toBe(0);
     await pedir(b, `/api/rosarios/${id}/intencion`, 'DELETE');
-    await vuelta(); expect(enviados).toEqual([]);
+    await vuelta(); expect([...de(a), ...de(b)]).toEqual([]);
   });
 
   it('si lo pidió sin su nombre, no se nombra; con el Rosario cerrado, no se avisa', async () => {
@@ -92,7 +92,66 @@ describe('el aviso de una intención nueva en un Rosario', () => {
     expect(JSON.stringify(enviados)).not.toContain('Ana');
     const otro = await rosario(await miembro('in-a6', 'Eva')); await unirse(b, otro); await unirse(c, otro); await intencion(b, otro, 'Por la paz');
     await env.DB.prepare('UPDATE rosarios SET cerrado_en = ? WHERE id = ?').bind(hace(1), otro).run();
-    enviados = []; await vuelta(); expect(enviados).toEqual([]);
+    enviados = []; await vuelta(); expect(enviados.filter(x => x.destino === `rosario:${otro}`)).toEqual([]);
+  });
+
+  it('lo escrito en los 20 minutos antes de un aviso no se pierde: va en el siguiente', async () => {
+    const a = await miembro('in-a8', 'Ana'), b = await miembro('in-b8'), c = await miembro('in-c8'), d = await miembro('in-d8');
+    const id = await rosario(a);
+    for (const m of [b, c, d]) await unirse(m, id);
+    await intencion(b, id, 'Por la paz', false, 30); await intencion(c, id, 'Por los enfermos', false, 10);
+    await vuelta(); expect(de(d)).toEqual(['Ha llegado una intención nueva al Rosario que pidió Ana. Queda en manos de María 🌹']);
+    // Cuatro horas después: la de Carlos ya tiene más de 20 minutos y aún no se había contado.
+    await env.DB.prepare('UPDATE rosarios SET intencion_avisada_en = ? WHERE id = ?').bind(hace(260), id).run();
+    await env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ? AND usuario_id = ?').bind(hace(280), id, b.id).run();
+    await env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ? AND usuario_id = ?').bind(hace(250), id, c.id).run();
+    await vuelta(); expect(de(d)).toHaveLength(2);
+  });
+
+  it('la respuesta solo puede cambiar a la hora en punto, también en el borde de los 20 minutos', async () => {
+    const a = await miembro('in-a10', 'Ana'), b = await miembro('in-b10'), c = await miembro('in-c10');
+    const id = await rosario(a);
+    await unirse(b, id); await unirse(c, id); await intencion(b, id, 'Por mi hijo', true);
+    const si = async () => (await pedir(c, `/api/rosarios/${id}?visto=${hace(300)}`)).datos.intenciones.some(i => i.nueva);
+    const borde = Math.floor((Date.now() - 20 * 6e4) / 36e5) * 36e5;   // la última hora en punto que ya cuenta
+    const poner = ms => env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ? AND usuario_id = ?').bind(new Date(ms).toISOString(), id, b.id).run();
+    await poner(borde - 1); expect(await si()).toBe(true);
+    await poner(borde + 1); expect(await si()).toBe(false);   // por cerca que esté de hace 20 minutos
+    await poner(Date.now() - 21 * 6e4); expect(await si()).toBe(borde > Date.now() - 21 * 6e4);
+  });
+
+  it('dos vueltas a la vez no avisan dos veces', async () => {
+    const a = await miembro('in-a11', 'Ana'), b = await miembro('in-b11'), c = await miembro('in-c11');
+    const id = await rosario(a);
+    await unirse(b, id); await unirse(c, id); await intencion(b, id, 'Por la paz');
+    await Promise.all([vuelta(), vuelta()]);
+    expect(de(c)).toHaveLength(1);
+  });
+
+  it('a las 8:00 sí suena si la intención sigue puesta; cambiar el texto no vuelve a avisar', async () => {
+    const a = await miembro('in-a12', 'Ana'), b = await miembro('in-b12'), c = await miembro('in-c12');
+    const id = await rosario(a);
+    await unirse(b, id); await unirse(c, id); await intencion(b, id, 'Por mi hijo');
+    await vuelta(noche); expect(enviados).toEqual([]);
+    await vuelta({ ...dia, AVISOS_HORA: '8' }); expect(de(c)).toHaveLength(1);
+    await env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ? AND usuario_id = ?').bind(hace(500), id, b.id).run();
+    await env.DB.prepare('UPDATE rosarios SET intencion_avisada_en = ? WHERE id = ?').bind(hace(400), id).run();
+    await pedir(b, `/api/rosarios/${id}/intencion`, 'PUT', { texto: 'Por mi hijo y su familia', anonima: false });
+    await vuelta(); expect(de(c)).toHaveLength(1);
+  });
+
+  it('el servidor no contesta al milisegundo: ni lo de los últimos 20 minutos ni antes de la hora en punto siguiente', async () => {
+    const a = await miembro('in-a9', 'Ana'), b = await miembro('in-b9'), c = await miembro('in-c9');
+    const id = await rosario(a);
+    await unirse(b, id); await unirse(c, id); await intencion(b, id, 'Por mi hijo', true, 5);
+    const nueva = async q => (await pedir(c, `/api/rosarios/${id}${q}`)).datos.intenciones.some(i => i.nueva);
+    expect(await nueva(`?visto=${hace(180)}`)).toBe(false);   // aún no han pasado 20 minutos
+    const en = new Date(Date.now() - 90 * 6e4);
+    await env.DB.prepare('UPDATE rosario_unidos SET intencion_en = ? WHERE rosario_id = ? AND usuario_id = ?').bind(en.toISOString(), id, b.id).run();
+    const enPunto = new Date(Math.floor(en.getTime() / 36e5) * 36e5);
+    expect(await nueva(`?visto=${new Date(enPunto.getTime() - 1).toISOString()}`)).toBe(true);
+    expect(await nueva(`?visto=${new Date(enPunto.getTime() + 1).toISOString()}`)).toBe(false);   // dentro de la misma hora: no se distingue
+    expect(await nueva(`?visto=${new Date(en.getTime() - 1).toISOString()}`)).toBe(false);
   });
 
   it('«recién llegada»: solo con la fecha que manda el móvil, nunca la propia, y la lista dice solo sí o no', async () => {
@@ -101,19 +160,34 @@ describe('el aviso de una intención nueva en un Rosario', () => {
     await unirse(b, id); await unirse(c, id); await intencion(b, id, 'Por mi hijo');
     const ints = async (m, q = '') => (await pedir(m, `/api/rosarios/${id}${q}`)).datos.intenciones;
     expect((await ints(c)).some(i => 'nueva' in i)).toBe(false);   // sin fecha, nada es «recién llegada»
-    expect((await ints(c, `?visto=${hace(60)}`)).find(i => i.texto === 'Por mi hijo').nueva).toBe(true);
+    expect((await ints(c, `?visto=${hace(180)}`)).find(i => i.texto === 'Por mi hijo').nueva).toBe(true);
     expect((await ints(c, `?visto=${hace(1)}`)).some(i => i.nueva)).toBe(false);
-    expect((await ints(b, `?visto=${hace(60)}`)).some(i => i.nueva)).toBe(false);   // la mía, nunca
+    expect((await ints(b, `?visto=${hace(180)}`)).some(i => i.nueva)).toBe(false);   // la mía, nunca
     expect((await ints(c, '?visto=ayer')).some(i => i.nueva)).toBe(false);
     const lista = async (m, v) => (await pedir(m, `/api/rosarios?vistos=${encodeURIComponent(JSON.stringify(v))}`)).datos.find(x => x.id === id);
-    expect((await lista(c, { [id]: hace(60) })).intencion_nueva).toBe(true);
+    expect((await lista(c, { [id]: hace(180) })).intencion_nueva).toBe(true);
     expect(await lista(c, { [id]: hace(1) })).not.toHaveProperty('intencion_nueva');
     expect(await lista(c, {})).not.toHaveProperty('intencion_nueva');
+    expect(await lista(c, { [id]: hace(180) })).not.toHaveProperty('tuyo');
+    expect((await lista(a, { [id]: hace(180) })).tuyo).toBe(true);
     expect(JSON.stringify(await pedir(c, `/api/rosarios/${id}?visto=${hace(60)}`))).not.toMatch(/intencion_en/);
   });
 });
 
 describe('el aviso de una intención nueva en una novena', () => {
+  it('terminada o recién escrita, no avisa', async () => {
+    const a = await miembro('in-nt1', 'Ana'), b = await miembro('in-nt2'), c = await miembro('in-nt3');
+    const clave = (await pedir(a, '/api/novenas', 'POST', { texto: 'Por mi padre', para: { todos: true }, anonima: false, empieza: '2026-12-19' })).datos.clave;
+    await env.DB.prepare('UPDATE novenas SET creada_en = ? WHERE clave = ?').bind(hace(300), clave).run();
+    await pedir(b, `/api/novenas/${clave}/unirme`, 'POST'); await pedir(c, `/api/novenas/${clave}/unirme`, 'POST');
+    await pedir(b, `/api/novenas/${clave}/intencion`, 'PUT', { texto: 'Por la paz', anonima: false });
+    await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(5), b.id).run();
+    await vuelta(); expect([...de(a), ...de(c)]).toEqual([]);   // aún no han pasado 20 minutos
+    await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
+    await env.DB.prepare("UPDATE novenas SET hasta = '2026-12-17' WHERE clave = ?").bind(clave).run();
+    await vuelta(); expect([...de(a), ...de(c)]).toEqual([]);   // terminada
+  });
+
   it('llega a los demás con el nombre de la novena, nunca con la intención por la que se reza', async () => {
     const a = await miembro('in-na1', 'Ana'), b = await miembro('in-nb1', 'Bea'), c = await miembro('in-nc1');
     const r = await pedir(a, '/api/novenas', 'POST', { texto: 'Por mi padre, que lo operan', para: { todos: true }, anonima: false, empieza: '2026-12-19' });
@@ -121,16 +195,18 @@ describe('el aviso de una intención nueva en una novena', () => {
     await env.DB.prepare('UPDATE novenas SET creada_en = ? WHERE clave = ?').bind(hace(300), clave).run();
     await pedir(b, `/api/novenas/${clave}/unirme`, 'POST'); await pedir(c, `/api/novenas/${clave}/unirme`, 'POST');
     await pedir(b, `/api/novenas/${clave}/intencion`, 'PUT', { texto: 'Por la paz en casa', anonima: true });
-    await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(30), b.id).run();
+    await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
     await vuelta();
-    expect(de(c)).toEqual(['Ha llegado una intención nueva a la novena por una intención. La rezamos juntos estos días 🌹']);
+    expect(de(c)).toEqual(['Ha llegado una intención nueva a la novena que pidió Ana. La rezamos juntos estos días 🌹']);
     expect(de(b)).toEqual([]);
-    expect(de(a)).toHaveLength(1);
+    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. La rezamos juntos estos días 🌹']);
     expect(JSON.stringify(enviados)).not.toMatch(/padre|paz en casa|Bea/);
     const nov = async v => (await pedir(c, `/api/novenas?vistos=${encodeURIComponent(JSON.stringify(v))}`)).datos.find(n => n.clave === clave);
-    const x = await nov({ [clave]: hace(60) });
+    const x = await nov({ [clave]: hace(180) });
     expect(x.intencion_nueva).toBe(true);
     expect(x.intenciones.find(i => i.texto === 'Por la paz en casa').nueva).toBe(true);
     expect(await nov({})).not.toHaveProperty('intencion_nueva');
+    expect(x).not.toHaveProperty('tuyo');
+    expect((await (await pedir(a, `/api/novenas?vistos=${encodeURIComponent(JSON.stringify({ [clave]: hace(180) }))}`)).datos.find(n => n.clave === clave)).tuyo).toBe(true);
   });
 });

@@ -12,7 +12,7 @@ import { avisar, avisarNovena, despues } from './avisos.js';
 import { pasaTope } from './topes.js';
 import { sumar } from './resumen.js';
 import { listarSolas, quitarIntencionSola } from './novenas-solas.js';
-import { vistosDe } from './intenciones-nuevas.js';
+import { vistosDe, esNueva } from './intenciones-nuevas.js';
 
 const DIA = 864e5, MAX_ABIERTAS = 2, DIAS_RECUERDO = 7, DIAS_ANTES = 30;
 export const atadoIntencion = (novenaId, usuarioId) => `novena:${novenaId}:intencion:${usuarioId}`;
@@ -77,7 +77,7 @@ async function vista(env, n, yo, hoy, cache, visto = null) {
     if (n.tipo === 'intencion' && m.usuario_id === n.autor_id) continue;
     const texto = await leerCampo(env, m.intencion, atadoIntencion(n.id, m.usuario_id));
     if (texto !== null) intenciones.push({ texto, autor: m.intencion_anonima ? null : m.nombre, mia: m.usuario_id === yo,
-      ...(visto && m.usuario_id !== yo && m.intencion_en > visto ? { nueva: true } : {}) });
+      ...(m.usuario_id !== yo && hoy <= n.hasta && esNueva(m.intencion_en, visto) ? { nueva: true } : {}) });
   }
   const terminada = hoy > n.hasta, dia = diaDe(n, hoy), mia = n.tipo === 'intencion' && (n.de_otro ? n.ofrece_id : n.autor_id) === yo;   // la propongo yo
   return { clave: n.clave, tipo: n.tipo, textos: n.textos, nombre, desde: n.desde, hasta: n.hasta, dia, terminada,
@@ -88,7 +88,7 @@ async function vista(env, n, yo, hoy, cache, visto = null) {
     // Si se pidió sin nombre, se cuenta también a quien pidió: si no, el dato delataría que se ha unido.
     ...(mia ? { peticion: !n.de_otro || await puedeVer(env, n.peticion_id, yo) ? n.peticion_id : null, gracias: n.p_estado === 'gracias', otros: !!n.otros } : {}),
     autor: n.tipo === 'intencion' && !n.anonima ? n.autor_nombre : null, intenciones,
-    ...(visto && !terminada && intenciones.some(i => i.nueva) ? { intencion_nueva: true } : {}) };
+    ...(visto && !terminada && intenciones.some(i => i.nueva) ? { intencion_nueva: true, ...(n.tipo === 'intencion' && n.autor_id === yo ? { tuyo: true } : {}) } : {}) };
 }
 
 // GET /api/novenas: en marcha (desde la víspera) y las terminadas hace menos de una semana en las que alguien rezó.

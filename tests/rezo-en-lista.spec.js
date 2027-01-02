@@ -96,7 +96,7 @@ test('al darse de baja no queda en el móvil qué se había visto, ni el número
   await abrir(page); await lista(page); await tarjeta(page, 1).locator('.cap-rezo').click(); await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible();
   await expect(num(page)).toHaveText('1');
   await page.evaluate(() => { window.capConfirmar = async () => true; darmeDeBaja(); });
-  await expect.poll(() => page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos')])).toEqual([null, null]);
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos'), localStorage.getItem('pl-int-vistos')])).toEqual([null, null, null]);
   await expect(num(page)).toBeHidden();
 });
 test('«Rezan un Rosario por lo tuyo» solo si ha rezado alguien más que yo', async ({ page }) => {
@@ -137,7 +137,7 @@ test('darse de baja con la cuenta aún en camino no deja número ni marcas', asy
   lento = true; await page.click('#capJuntos');
   await page.evaluate(() => { capContarJuntos(); capJuntosVistos(); window.capConfirmar = async () => true; darmeDeBaja(); });
   await page.waitForTimeout(2500); await expect(num(page)).toBeHidden();
-  expect(await page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos')])).toEqual([null, null]);
+  expect(await page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos'), localStorage.getItem('pl-int-vistos')])).toEqual([null, null, null]);
 });
 for (const [nombre, tema, ancho, letra] of [['de día', 'light', 390, 19], ['de noche', 'dark', 390, 19], ['estrecho y letra máxima', 'light', 360, 26]])
   test(`accesible y sin desbordar: ${nombre}`, async ({ page }) => {

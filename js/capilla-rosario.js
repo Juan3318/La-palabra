@@ -77,7 +77,7 @@ CAP_PANTALLAS.rosario = d => {
   const hueco = capEl('div', { clase: 'ros', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   const cargar = async () => {
     let r = null;
-    const visto = intAlAbrir(`ros:${d.id}`);
+    const visto = intAlAbrir(`ros:${d.id}`, d.ver === 'nueva');
     try { r = await api(`/api/rosarios/${d.id}` + (visto ? `?visto=${encodeURIComponent(visto)}` : '')); } catch {}
     if (!hueco.isConnected && r) return;
     hueco.removeAttribute('aria-busy');
@@ -90,7 +90,7 @@ CAP_PANTALLAS.rosario = d => {
     }
     if (r.estado !== 200) { hueco.replaceChildren(capEstado('No se ha podido cargar ahora. Inténtalo de nuevo en un rato.'), capBoton('Reintentar', cargar, false)); return; }
     capAbierto(`ros:${d.id}`);
-    rosPintar(r.datos, cab, hueco);
+    rosPintar(r.datos, cab, hueco, { cargada: true });
     const nueva = (r.datos.intenciones || []).some(i => i.nueva);
     intVistas(`ros:${d.id}`, nueva);
     // Desde el aviso, a la intención recién llegada, sin sobresaltos.
@@ -103,6 +103,7 @@ CAP_PANTALLAS.rosario = d => {
 // Pinta la Vista: la invitación si aún no me he unido y está abierto; si no, el Rosario de la familia.
 function rosPintar(v, cab, hueco, op = {}) {
   const h1 = cab.querySelector('h1');
+  intConservar(`ros:${v.id}`, v.intenciones || [], op.cargada);
   if (!v.unido && v.abierto) {
     h1.textContent = v.intenciones[0] ? v.intenciones[0].texto : 'Te invitan a rezar un Rosario';
     const meUno = capBoton('Me uno', async () => {

@@ -668,7 +668,7 @@ async function capContarJuntos() {
   return capJuntos;
 }
 async function capContarJuntosYa() {
-  const vez = capJuntos.vez;
+  const vez = capJuntos.vez, empezo = Date.now();
   let r, v, h;
   try { [r, v, h] = await Promise.all([api(intRuta('/api/rosarios', 'ros', 'contar')), api(intRuta('/api/novenas', 'nov', 'contar')), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
   if (vez !== capJuntos.vez) return capJuntos;   // se ha salido mientras llegaba: no se cuenta ni se guarda nada
@@ -688,8 +688,10 @@ async function capContarJuntosYa() {
   capJuntos.rosarios = capJuntos.nuevas.filter(k => k.startsWith('ros:')).length;
   capJuntos.novenas = capJuntos.nuevas.filter(k => k.startsWith('nov:')).length;
   capJuntos.invitaciones = capJuntos.nuevas.length - capJuntos.rosarios - capJuntos.novenas;
-  capJuntos.intenciones = [...(ros || []).filter(x => x.intencion_nueva).map(x => ({ clave: `ros:${x.id}`, tipo: 'ros', autor: x.autor, ir: () => capIr('rosario', { id: x.id, ver: 'nueva' }) })),
-    ...(nov || []).filter(x => x.intencion_nueva).map(x => ({ clave: `nov:${x.clave}`, tipo: 'nov', nombre: x.nombre, ir: () => capIr('novena', { clave: x.clave, ver: 'nueva' }) }))];
+  const abiertoYa = k => (intAbiertos.get(k) || 0) >= empezo;
+  capJuntos.intenciones = [...(ros || []).filter(x => x.intencion_nueva).map(x => ({ clave: `ros:${x.id}`, tipo: 'ros', autor: x.autor, tuyo: !!x.tuyo, ir: () => capIr('rosario', { id: x.id, ver: 'nueva' }) })),
+    ...(nov || []).filter(x => x.intencion_nueva).map(x => ({ clave: `nov:${x.clave}`, tipo: 'nov', nombre: x.nombre, intencion: x.tipo === 'intencion', autor: x.autor, tuyo: !!x.tuyo, ir: () => capIr('novena', { clave: x.clave, ver: 'nueva' }) }))]
+    .filter(x => !abiertoYa(x.clave));
   if (ros && nov) intOlvidarSalvo([...ros.filter(x => x.abierto).map(x => `ros:${x.id}`), ...nov.filter(x => !x.terminada).map(x => `nov:${x.clave}`)]);
   capPintarNumero();
   return capJuntos;
