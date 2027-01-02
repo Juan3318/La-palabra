@@ -126,6 +126,15 @@ test('«Un rato por todos»: si falta una, ofrece solo esa', async ({ page }) =>
 test('«Un rato por todos»: si quien pidió pide seguir, la vela es «otra» y dice por qué', async ({ page }) => {
   await fin(page, [INT(1, true), { ...INT(2, false), otra: 'sigue' }]);
   await expect(page.locator('.cap-rato')).toContainText('Ana pide que sigamos rezando.'); await expect(page.locator('#capVelaTodas')).toHaveText('Encender otra vela');
+  await expect(page.locator('.cap-rato')).toContainText('Tus velas siguen encendidas.'); await expect(page.locator('.cap-rato')).toContainText('Si enciendes otra vela, verá tu nombre');
+  await page.clock.runFor(500); await page.locator('#capVelaTodas').click();
+  await expect(page.locator('.cap-cierre')).toContainText('Junto a las que ya tenías, por todas las intenciones que has rezado.');
+});
+test('«Un rato por todos» con una sola intención, sin nombre: la vela sigue y no dice de quién es', async ({ page }) => {
+  await fin(page, [{ ...INT(1, false), autor: null, otra: 'novedad' }]); const r = page.locator('.cap-rato');
+  for (const x of ['Tu vela sigue encendida.', 'Hay noticias de esta petición.', 'Si enciendes otra vela, quien lo pidió verá tu nombre']) await expect(r).toContainText(x);
+  await page.clock.runFor(500); await page.locator('#capVelaTodas').click();
+  await expect(page.locator('.cap-cierre')).toContainText('Junto a la que ya tenías, por la intención que has rezado.');
 });
 
 test('el Rosario ofrecido, con todas encendidas, no dice que ya no están', async ({ page }) => {
