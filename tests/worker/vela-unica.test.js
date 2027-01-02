@@ -56,6 +56,7 @@ describe('una vela por persona y petición', () => {
     const { a, b, id } = await caso('sigue'); await deAntes(id, b);
     await pedir(a, `/api/peticiones/${id}`, 'PATCH', { texto: 'Por algo, corregido' });
     expect((await ver(b, id)).otra).toBeNull();
+    await vela(b, id); expect(await filas(id, b)).toBe(1);   // tampoco se guarda otra (Segurio)
     await pedir(a, `/api/peticiones/${id}/seguir`, 'POST');
     expect((await ver(b, id)).otra).toBe('sigue');
     await espera(); await pedir(a, `/api/peticiones/${id}/novedades`, 'POST', { texto: 'Cuento' });
