@@ -88,6 +88,7 @@ CAP_PANTALLAS.rosario = d => {
       return;
     }
     if (r.estado !== 200) { hueco.replaceChildren(capEstado('No se ha podido cargar ahora. Inténtalo de nuevo en un rato.'), capBoton('Reintentar', cargar, false)); return; }
+    capAbierto(`ros:${d.id}`);
     rosPintar(r.datos, cab, hueco);
   };
   cargar();

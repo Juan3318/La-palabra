@@ -10,6 +10,9 @@
 const capNav = { pantalla: 'portada', datos: {}, n: 0 };
 function capIr(pantalla, datos = {}) {
   capVelaEnviar();
+  // Dónde estaba la pantalla que se deja: al volver a la lista, se sigue por la misma petición.
+  try { if (history.state && history.state.capilla) history.replaceState({ ...history.state, y: Math.round(scrollY) }, ''); } catch {}
+  capNav.y = 0;
   capNav.pantalla = pantalla; capNav.datos = datos; capNav.n++;
   try { history.pushState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
   capNav.foco = true;
@@ -41,8 +44,9 @@ function capVolverA(s) {
   // Tocar «La capilla» lleva a la entrada, aunque se hubiera entrado por otra pantalla («Mis grupos», desde los Ajustes)
   if (capNav.aEntrada) { capNav.aEntrada = false; s = { capilla: 1, n: s.n || 0 }; try { history.replaceState(s, ''); } catch {} }
   capNav.pantalla = s.pantalla || 'portada'; capNav.datos = s.datos || {}; capNav.n = s.n || 0; capNav.foco = true;
+  capNav.y = capNav.pantalla === 'peticiones' ? s.y || 0 : 0;   // la lista baja hasta ahí cuando está pintada
   // Primero arriba y luego se pinta: así no se cambia la página bajo un desplazamiento a medias. Y otra vez, por si el móvil la mueve.
-  if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta) scrollTo(0, 0); }); }
+  if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta && !capNav.y) scrollTo(0, 0); }); }
 }
 const capAtras = () => history.back();
 // Tras quitar un Rosario o una novena: a su petición. Si se venía de ella, se vuelve atrás: si no, «atrás» la enseñaría dos veces.
@@ -228,8 +232,52 @@ const capFranja = p => capEl('button', { type: 'button', clase: 'cap-franja', on
   capEl('span', { clase: 'cap-franja-t', texto: capQueHaPasado(p) }),
   capEl('span', { clase: 'cap-franja-f', 'aria-hidden': 'true', texto: '›' }));
 
+/* ---------- «se reza por esto»: el Rosario o la novena en marcha, en la tarjeta (T148) ----------
+   Dorada, no roja: el rojo dice «ha pasado algo desde tu última visita». No dice quién reza ni quién lo propone.
+   «Nuevo» hasta que se abre una vez; lo abierto se guarda solo en este móvil (pl-juntos-abiertos). */
+const capClaves = k => { const l = guardado(k, []); return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; };
+const capAbiertos = () => capClaves('pl-juntos-abiertos');
+// Se ha abierto este Rosario o esta novena: deja de ser nuevo en la lista y su invitación deja de contar.
+function capAbierto(clave) {
+  if (!capAbiertos().includes(clave)) guardar('pl-juntos-abiertos', [...capAbiertos(), clave]);
+  if (!capJuntos.nuevas.includes(`inv-${clave}`)) return;
+  guardar('pl-juntos-vistos', [...new Set([...capJuntosLeer(), `inv-${clave}`])]);
+  capJuntos.nuevas = capJuntos.nuevas.filter(k => k !== `inv-${clave}`); capJuntos.invitaciones--;
+  capPintarNumero();
+}
+// Lo que está en marcha, de las tres listas que ya filtran lo que cada persona puede ver. Lo que no llega no se dice.
+async function capEnMarcha() {
+  const traer = ruta => api(ruta).then(r => (r.estado === 200 && Array.isArray(r.datos) ? r.datos : null), () => null);
+  const [ros, hor, nov] = await Promise.all(['/api/rosarios', '/api/horas', '/api/novenas'].map(traer));
+  const marcha = { ros: (ros || []).filter(x => x.abierto), hor: (hor || []).filter(x => x.fase !== 'despues'), nov: (nov || []).filter(x => x.tipo === 'intencion' && !x.terminada) };
+  if (ros && hor && nov) {   // lo que ya terminó se olvida, solo si se sabe todo
+    const quedan = [...marcha.ros.map(x => `ros:${x.id}`), ...marcha.hor.map(x => `hora:${x.id}`), ...nov.map(x => `nov:${x.clave}`)];
+    const antes = capAbiertos(), ahora = antes.filter(k => quedan.includes(k));
+    if (ahora.length !== antes.length) guardar('pl-juntos-abiertos', ahora);
+  }
+  return marcha;
+}
+function capFranjasRezo(p, marcha, callado) {
+  if (!marcha) return [];
+  const de = p.mia ? 'tu petición' : 'esta petición', abiertos = capAbiertos(), lista = [];
+  const ros = marcha.ros.find(x => x.peticion_id === p.id), hora = marcha.hor.find(x => x.peticion_id === p.id), nov = p.novena && marcha.nov.find(x => x.clave === p.novena);
+  if (ros) lista.push({ clave: `ros:${ros.id}`, ico: '📿', texto: p.mia && ros.rezados > (ros.mis_rezados || []).length ? 'Rezan un Rosario por lo tuyo' : `Rosario por ${de}`, como: ros.rezados ? `${ros.rezados} de ${ros.misterios} misterios` : 'Acaba de empezar', unido: ros.unido, ir: () => capIr('rosario', { id: ros.id }) });
+  if (hora) lista.push({ clave: `hora:${hora.id}`, ico: '🕯️', texto: `Rosario por ${de}`, como: horaEstado(hora), unido: hora.unido, ir: () => capIr('hora', { id: hora.id }) });
+  if (nov) lista.push({ clave: `nov:${nov.clave}`, ico: '🙏', texto: `Novena por ${de}`, como: nov.dia ? `Día ${nov.dia} de 9` : `Empieza el ${nvFechaLarga(nov.desde)}`, unido: nov.unido, ir: () => capIr('novena', { clave: nov.clave }) });
+  return lista.map(x => {
+    const nuevo = !callado && !x.unido && !abiertos.includes(x.clave);
+    if (nuevo) callado = true;   // un solo reclamo por tarjeta: con otro aviso, sin «Nuevo»
+    return capEl('button', { type: 'button', clase: 'cap-rezo' + (nuevo ? ' nuevo' : ''), on: x.ir },
+      capEl('span', { clase: 'cap-rezo-i', 'aria-hidden': 'true', texto: x.ico }),
+      capEl('span', { clase: 'cap-rezo-t' }, nuevo ? capEl('span', { clase: 'cap-rezo-n', texto: 'Nuevo' }) : null, nuevo ? ' ' : null,
+        capEl('span', { clase: 'cap-rezo-q', texto: x.texto }), ' ', capEl('span', { clase: 'cap-rezo-s', texto: x.como }), ' ',
+        capEl('span', { clase: 'cap-rezo-u', texto: x.unido ? 'Ver' : 'Ver y unirme' })),
+      capEl('span', { clase: 'cap-rezo-f', 'aria-hidden': 'true', texto: '›' }));
+  });
+}
+
 /* ---------- tarjeta de una petición ---------- */
-function capTarjeta(p, { detalle = false, extra = null } = {}) {
+function capTarjeta(p, { detalle = false, extra = null, marcha = null } = {}) {
   // En tu petición, «5 velas de 3 personas»: cada persona puede encender una al día.
   const personas = p.quienes && p.quienes.length && p.quienes.length !== p.velas ? ` de ${capPlural(p.quienes.length, 'persona', 'personas')}` : '';
   // El emoji es adorno: el lector de pantalla dice solo «5 velas».
@@ -258,6 +306,7 @@ function capTarjeta(p, { detalle = false, extra = null } = {}) {
     p.respuesta ? capEl('p', { clase: 'cap-respuesta' + (graciasNuevas ? ' cap-es-nuevo' : '') }, graciasNuevas ? capEtiquetaNuevo() : null, p.respuesta) : null,
     p.estado === 'pide' ? velas : null,
     franja,
+    ...capFranjasRezo(p, marcha, !!(nueva || franja)),
     acciones.children.length ? acciones : null);
 }
 // Reinicia una animación CSS aunque ya se hubiera hecho antes.
@@ -323,7 +372,7 @@ CAP_PANTALLAS.peticiones = d => {
   const pest = d.pest || 'pide';
   const hueco = capEl('div', { clase: 'cap-lista', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   const guardar = cambio => { Object.assign(capNav.datos, cambio); try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {} };
-  const cambiar = cambio => { capVelaEnviar(); guardar(cambio); pintarCapilla(); };
+  const cambiar = cambio => { capNav.y = 0; capVelaEnviar(); guardar(cambio); pintarCapilla(); };
   // Un botón de pestaña o filtro con su número (para la vista y para el lector de pantalla).
   const toggle = (texto, activo, on) => {
     const num = capEl('span', { clase: 'num-nov', 'aria-hidden': 'true', hidden: '' });
@@ -349,8 +398,12 @@ CAP_PANTALLAS.peticiones = d => {
       (pest === 'pide' ? tGracias : tPide).poner(pest === 'pide' ? t.gracias : t.peticiones);
       bs.forEach((b, i) => { const v = CAP_FILTROS[i][0]; if (v !== filtro) b.poner(de[v]); });
     }
+    // Lo que se reza llega a la vez que la lista; si tarda, la lista no espera más de tres segundos (nada aparece después bajo el dedo).
+    const enMarcha = Promise.race([capEnMarcha(), new Promise(ok => setTimeout(ok, 3000, null))]);
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
     if (!lista || !hueco.isConnected) return;
+    const marcha = pest === 'pide' ? await enMarcha : null;
+    if (!hueco.isConnected) return;
     let estas = lista.filter(p => p.estado === pest);
     // Las que tienen avisos, primero; el orden se queda mientras no se salga de la lista, para que nada salte bajo el dedo.
     const orden = d.orden && d.orden.clave === pest + filtro ? d.orden.ids : null;
@@ -360,11 +413,12 @@ CAP_PANTALLAS.peticiones = d => {
     // Mirar la lista no marca nada como visto: solo abrir cada tarjeta.
     const [vacio, accion] = CAP_VACIO[pest][filtro];
     const reposan = estas.filter(p => p.reposo), activas = estas.filter(p => !p.reposo);
-    hueco.replaceChildren(...(estas.length ? [...activas.map(p => capTarjeta(p)), ...(reposan.length ? [capListaReposo(reposan)] : [])]
+    hueco.replaceChildren(...(estas.length ? [...activas.map(p => capTarjeta(p, { marcha })), ...(reposan.length ? [capListaReposo(reposan)] : [])]
       : [capEl('div', { clase: 'cap-vacio-box' },
           capEl('p', { clase: 'cap-vacio', texto: vacio }),
           accion === 'pide' ? capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true)
             : accion === 'gracias' ? capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false) : null)]));
+    if (capNav.y) { scrollTo({ top: capNav.y, behavior: 'instant' }); requestAnimationFrame(() => { capNav.y = 0; }); }
   };
   cargar();
   return [
@@ -600,32 +654,53 @@ function pintarNumeroCapilla() {
 }
 
 /* ---------- «Rezar juntos» avisa una sola vez ----------
-   Tu misterio del Rosario, cuando te toca, y una novena el primer día. Cuenta en el icono de La capilla y en «Rezar juntos»
-   hasta que entras en «Rezar juntos»; después no vuelve. Lo ya visto se guarda solo en este móvil (pl-juntos-vistos). */
-const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, claves: [] };
-const capJuntosLeer = () => { const l = guardado('pl-juntos-vistos', []); return Array.isArray(l) ? l.filter(k => typeof k === 'string') : []; };
+   Tu misterio del Rosario, cuando te toca, una novena el primer día y la invitación a un Rosario (T147). Cuenta en el icono de La capilla y en «Rezar juntos»
+   hasta que entras en «Rezar juntos» (la invitación, también al abrir ese Rosario); después no vuelve. Lo ya visto se guarda solo en este móvil (pl-juntos-vistos). */
+const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], contando: 0, alLlegar: false, vez: 0 };
+const capJuntosLeer = () => capClaves('pl-juntos-vistos');
 async function capContarJuntos() {
-  let r, v;
-  try { [r, v] = await Promise.all([api('/api/rosarios'), api('/api/novenas')]); } catch { return capJuntos; }
-  const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null;
+  capJuntos.contando++;
+  try { await capContarJuntosYa(); } finally { capJuntos.contando--; }
+  // Se entró en «Rezar juntos» antes de que llegara la cuenta: también está visto.
+  if (capJuntos.alLlegar && !capJuntos.contando) { capJuntos.alLlegar = false; capJuntosVistos(); }
+  return capJuntos;
+}
+async function capContarJuntosYa() {
+  const vez = capJuntos.vez;
+  let r, v, h;
+  try { [r, v, h] = await Promise.all([api('/api/rosarios'), api('/api/novenas'), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
+  if (vez !== capJuntos.vez) return capJuntos;   // se ha salido mientras llegaba: no se cuenta ni se guarda nada
+  const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null,
+    hor = h && h.estado === 200 && Array.isArray(h.datos) ? h.datos : null;
   if (!ros && !nov) return capJuntos;
   const claves = [...(ros || []).filter(x => x.misterio_pendiente).map(x => `ros:${x.id}`),
-    ...(nov || []).filter(x => x.dia === 1 && !x.terminada && x.tipo !== 'a-solas').map(x => `nov:${x.clave}`)];
+    ...(nov || []).filter(x => x.dia === 1 && !x.terminada && x.tipo !== 'a-solas').map(x => `nov:${x.clave}`),
+    // Te invitan y aún no te has unido. «unido» falta si el servidor es anterior: entonces no se cuenta.
+    ...(ros || []).filter(x => x.abierto && x.unido === false).map(x => `inv-ros:${x.id}`),
+    ...(hor || []).filter(x => x.fase !== 'despues' && x.unido === false).map(x => `inv-hora:${x.id}`)];
   let vistos = capJuntosLeer();
-  if (ros && nov) { vistos = vistos.filter(k => claves.includes(k)); guardar('pl-juntos-vistos', vistos); }   // lo que ya pasó se olvida
+  if (ros && nov && hor) { vistos = vistos.filter(k => claves.includes(k)); guardar('pl-juntos-vistos', vistos); }   // lo que ya pasó se olvida
+  const abiertos = capAbiertos();   // lo que ya se abrió no vuelve a avisar, tampoco si se dijo «No voy a poder»
   capJuntos.claves = claves;
-  capJuntos.nuevas = claves.filter(k => !vistos.includes(k));
+  capJuntos.nuevas = claves.filter(k => !vistos.includes(k) && !(k.startsWith('inv-') && abiertos.includes(k.slice(4))));
   capJuntos.rosarios = capJuntos.nuevas.filter(k => k.startsWith('ros:')).length;
-  capJuntos.novenas = capJuntos.nuevas.length - capJuntos.rosarios;
+  capJuntos.novenas = capJuntos.nuevas.filter(k => k.startsWith('nov:')).length;
+  capJuntos.invitaciones = capJuntos.nuevas.length - capJuntos.rosarios - capJuntos.novenas;
   capPintarNumero();
   return capJuntos;
 }
 // Al entrar en «Rezar juntos», lo que avisaba ya se ha visto: deja de contar.
 function capJuntosVistos() {
+  if (capJuntos.contando) capJuntos.alLlegar = true;
   if (!capJuntos.claves.length) return;
   guardar('pl-juntos-vistos', [...new Set([...capJuntosLeer(), ...capJuntos.claves])]);
-  capJuntos.nuevas = []; capJuntos.rosarios = capJuntos.novenas = 0;
+  capJuntos.nuevas = []; capJuntos.rosarios = capJuntos.novenas = capJuntos.invitaciones = 0;
   capPintarNumero();
+}
+// Al salir o darse de baja (o si entra otra persona), no queda en el móvil qué Rosarios y novenas se habían visto.
+function capOlvidarJuntos() {
+  capGuardar('pl-juntos-vistos', null); capGuardar('pl-juntos-abiertos', null);
+  Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], alLlegar: false, vez: capJuntos.vez + 1 });
 }
 pintarNumeroCapilla();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarNumeroCapilla(); });

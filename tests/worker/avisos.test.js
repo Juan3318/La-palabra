@@ -414,7 +414,8 @@ it('el recordatorio de quien espera dice cuántos son, sin nombres, y lleva a «
   const j = await miembro('g-av-esp-j'), e = await conMovil(j), otro = await conMovil(await miembro('g-av-esp-o'));
   await env.DB.prepare('UPDATE usuarios SET es_admin = 0').run(); await env.DB.prepare("DELETE FROM usuarios WHERE estado = 'pendiente'").run();
   await env.DB.prepare('UPDATE usuarios SET es_admin = 1 WHERE id = ?').bind(j.id).run();
-  const pide = async sub => { await entrar({ sub, given_name: 'Inventada' }); await env.DB.prepare('UPDATE usuarios SET creado_en = ? WHERE google_sub = ?').bind(new Date(Date.now() - 13 * 36e5).toISOString(), sub).run(); };
+  // Se pide entrar de noche, a una hora fija: así «… pide entrar» espera en la cola y aquí solo llega el recordatorio, a cualquier hora del día.
+  const pide = async sub => { await llamar('/api/entrar', { metodo: 'POST', entorno: { ...env, AVISOS_HORA: '23' }, cuerpo: { credential: await tokenDePrueba({ sub, given_name: 'Inventada' }), consentimiento: 'borrador-1' } }); await env.DB.prepare('UPDATE usuarios SET creado_en = ? WHERE google_sub = ?').bind(new Date(Date.now() - 13 * 36e5).toISOString(), sub).run(); };
   const diez = { ...env, AVISOS_HORA: '10' }, mios = () => llegados.filter(l => l.a === e).map(l => [l.cuerpo, l.destino]);
   await pide('g-av-esp-1'); await avisarEspera(diez); expect(mios()).toEqual([['Hay una persona esperando para entrar en La capilla.', 'admin']]);
   expect(llegados.find(l => l.a === e).ttl).toBe('14400');   // 4 horas: que no llegue cuando ya no espera nadie
