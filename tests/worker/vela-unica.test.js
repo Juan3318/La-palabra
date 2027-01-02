@@ -89,5 +89,7 @@ describe('una vela por persona y petición', () => {
     const { a, b, id } = await caso('rato'), id2 = await publicar(a); await vela(b, id);
     const l = (await pedir(b, '/api/rato')).datos.intenciones, de = x => l.find(i => i.id === x);
     expect(de(id).vela).toBe(true); expect(de(id2).vela).toBe(false);
+    await espera(); await pedir(a, `/api/peticiones/${id}/seguir`, 'POST');
+    expect((await pedir(b, '/api/rato')).datos.intenciones.find(i => i.id === id)).toMatchObject({ vela: false, otra: 'sigue' });
   });
 });

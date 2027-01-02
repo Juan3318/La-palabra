@@ -37,7 +37,7 @@ function capPregunta(p, { entrada = false, conGracias = false } = {}) {
     capEl('h2', { clase: 'cap-h2', id: 'capPreguntaT', texto: '¿Seguimos rezando por esto?' }),
     entrada ? capEl('p', { clase: 'cap-texto', texto: `«${p.texto}»` }) : null,
     capEl('p', { clase: 'cap-opc-sub', texto: capPreguntaTxt(p, p.velas) }),
-    capEl('p', { clase: 'cap-opc-sub cap-si-dices', texto: `Si dices que sí, quienes ven tu petición lo verán en La capilla y podrán encender otra vela.${p.sin_nombre ? ' Seguirá sin tu nombre.' : ''} No hace falta que contestes hoy.` }),
+    capEl('p', { clase: 'cap-opc-sub cap-si-dices', texto: `Si dices que sí, ${p.velas ? 'quien ya encendió una vela por ti leerá en La capilla que pides seguir rezando y podrá encender otra.' : 'tu petición sigue en La capilla, para que recen por ella.'}${p.sin_nombre ? ' Seguirá sin tu nombre.' : ''} No hace falta que contestes hoy.` }),
     entrada ? capMsg() : null,
     acciones);
   // Retirada desde la entrada: se dice aquí mismo, sin salir de La capilla.
@@ -61,7 +61,7 @@ function capEnReposo(p) {
   return capEl('section', { clase: 'cap-pregunta', 'aria-labelledby': 'capPreguntaT' },
     capEl('h2', { clase: 'cap-h2', id: 'capPreguntaT', texto: 'En reposo' }),
     capEl('p', { clase: 'cap-opc-sub', texto: `Ahora solo la ves tú${p.velas ? ', con sus velas' : ''}. Si quieres, volvemos a rezar por ella.` }),
-    capEl('p', { clase: 'cap-opc-sub cap-si-dices', texto: `Si la vuelves a compartir, quienes la veían leerán que pides seguir rezando y podrán encender otra vela.${p.sin_nombre ? ' Seguirá sin tu nombre.' : ''}` }),
+    capEl('p', { clase: 'cap-opc-sub cap-si-dices', texto: `Si la vuelves a compartir, la verán otra vez quienes la veían.${p.velas ? ' Quien ya encendió una vela leerá que pides seguir rezando y podrá encender otra.' : ''}${p.sin_nombre ? ' Seguirá sin tu nombre.' : ''}` }),
     acciones);
 }
 

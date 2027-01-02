@@ -476,7 +476,11 @@ CAP_PANTALLAS.detalle = d => {
     if (d.gracias) { delete d.gracias; try { history.replaceState({ ...history.state, datos: d }, ''); } catch {} }
     // Con una vela nueva, quién la ha encendido sube justo bajo la petición: es a lo que se viene.
     const velaNueva = (p.quienes || []).some(q => capEsNuevo(p, q.cuando));
-    hueco.replaceChildren(...[capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] }), velaNueva ? mia.velas : null, ...capJuntosPor(p), pregunta, mia.acciones, capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
+    const tarjeta = capTarjeta(p, { detalle: true, extra: [reac, llevar, wa] });
+    // Si quien pidió ha contado cómo va, primero se lee, justo bajo la petición, y después se ofrece la otra vela (Sesento, 2 ene 2027).
+    const antesLeer = !p.mia && p.estado === 'pide' && p.otra === 'novedad' ? capNovedades(p) : null;
+    const luego = antesLeer ? capEl('div', { clase: 'cap-otra-luego' }, tarjeta.querySelector('.cap-otra'), (tarjeta.querySelector('.cap-vela') || {}).parentNode) : null;
+    hueco.replaceChildren(...[tarjeta, antesLeer, luego, velaNueva ? mia.velas : null, ...capJuntosPor(p), pregunta, mia.acciones, antesLeer ? null : capNovedades(p), velaNueva ? null : mia.velas, mia.retirar].filter(Boolean));
   };
   cargar();
   return [cab, capMsg(), hueco];

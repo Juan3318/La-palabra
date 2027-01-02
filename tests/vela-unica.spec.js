@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { AxeBuilder } = require('@axe-core/playwright');
 const PET = x => ({ id: 1, estado: 'pide', texto: 'Por mi madre, que está con el tratamiento.', respuesta: null, autor: 'Ana', mia: false, para: { todos: true }, velas: 4, vela_hoy: false, ya_cuento: true,
   mi_vela: '2026-12-28', otra: null, creada_en: '2026-12-19T08:00:00Z', gracias_en: null, novedades: [], vista_en: null, rosario_id: null, hora_id: null, novena: null, nuevas: 0, nueva: false, ...x });
-const YA = PET({ vela_hoy: true }), SIGUE = PET({ otra: 'sigue' }), NOVEDAD = PET({ otra: 'novedad', novedad_en: '2027-01-01T08:00:00Z' });
+const YA = PET({ vela_hoy: true }), SIGUE = PET({ otra: 'sigue' }), NOVEDAD = PET({ otra: 'novedad', novedad_en: '2027-01-01T08:00:00Z', novedades: [{ id: 3, texto: 'Ya ha terminado el tratamiento.', creada_en: '2027-01-01T08:00:00Z' }] });
 const CAP = { velas_hoy: 0, presentes: { nombres: [], mas: 0 }, acompanar: null, rato: 3, numeros: { peticiones: { familia: 0, mias: 0 }, gracias: { familia: 0, mias: 0 }, presentes: 0 } };
 const INT = (id, vela) => ({ id, texto: `Intención ${id}`, autor: 'Ana', mia: false, vela });
 
@@ -42,7 +42,27 @@ test('si cuenta cómo va: primero leerlo, después otra vela, sin repetir «Hay 
   await expect(t(page)).toContainText('Ana ha contado cómo va'); await expect(t(page)).not.toContainText('Hay novedades');
   const a = await boton(page, 'Leer lo que cuenta').boundingBox(), b = await boton(page, 'Encender otra vela').boundingBox();
   expect(b.y).toBeGreaterThan(a.y); for (const c of [a, b]) expect(c.height).toBeGreaterThanOrEqual(44);
-  await boton(page, 'Leer lo que cuenta').click(); await expect(boton(page, 'Encender otra vela')).toBeVisible();
+  await boton(page, 'Leer lo que cuenta').click();
+  const cuenta = page.getByText('Ya ha terminado el tratamiento.'); await expect(cuenta).toBeVisible();
+  expect((await boton(page, 'Encender otra vela').boundingBox()).y).toBeGreaterThan((await cuenta.boundingBox()).y);   // primero se lee
+});
+test('a 360 px y con la letra al máximo, «Leer lo que cuenta» enseña lo que cuenta sin tener que bajar', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 }); await abrir(page, NOVEDAD, {}, { letra: '26' }); await lista(page);
+  await boton(page, 'Leer lo que cuenta').click();
+  const c = await page.getByText('Ya ha terminado el tratamiento.').boundingBox(), barra = await page.locator('#bar').boundingBox();
+  expect(c.y).toBeLessThan(barra.y - 20);
+});
+test('la pregunta dice la verdad: con velas, quién lo leerá; sin ninguna, no habla de «otra»', async ({ page }) => {
+  await abrir(page, YA);
+  const txt = (f, x) => page.evaluate(([g, d]) => window.eval(g)(d).textContent, [f, { id: 1, texto: 'x', creada_en: '2026-12-19T08:00:00Z', quienes: [], ...x }]);
+  expect(await txt('capPregunta', { velas: 2 })).toContain('quien ya encendió una vela por ti leerá en La capilla que pides seguir rezando y podrá encender otra. No hace falta que contestes hoy.');
+  for (const f of ['capPregunta', 'capEnReposo']) { const t0 = await txt(f, { velas: 0, sin_nombre: true }); expect(t0).not.toMatch(/otra\.|encendió/); expect(t0).toContain('Seguirá sin tu nombre.'); }
+});
+
+test('con la novedad sin leer, la franja lo dice una sola vez y las dos opciones siguen', async ({ page }) => {
+  await abrir(page, { ...NOVEDAD, nuevas: 1, ultima: { tipo: 'novedad', n: 1 } }); await lista(page);
+  await expect(t(page).locator('.cap-franja')).toContainText('Ana cuenta cómo va'); await expect(t(page).locator('.cap-otra')).toHaveCount(0);
+  await expect(boton(page, 'Leer lo que cuenta')).toBeVisible(); await expect(boton(page, 'Encender otra vela')).toBeVisible();
 });
 
 test('si pide seguir: otra vela; el número no sube y «Deshacer» conserva la primera', async ({ page }) => {
@@ -77,8 +97,10 @@ test('un servidor anterior, que no manda la fecha, deja el botón de siempre', a
 });
 
 test('«Acompaña ahora» dice que es otra y por qué', async ({ page }) => {
-  await abrir(page, SIGUE, { '/api/capilla': { ...CAP, acompanar: { id: 1, texto: 'Por mi madre', autor: 'Ana', velas: 4, otra: 'sigue' } } });
-  await expect(page.locator('.cap-acompana')).toContainText('Ana pide que sigamos rezando'); await expect(boton(page, 'Encender otra vela')).toBeVisible();
+  await abrir(page, SIGUE, { '/api/capilla': { ...CAP, acompanar: { id: 1, texto: 'Por mi madre', autor: 'Ana', velas: 4, otra: 'sigue' } }, '/api/peticiones/1/vela': { velas: 1, vela_hoy: true } });
+  await expect(page.locator('.cap-acompana')).toContainText('Ana pide que sigamos rezando');
+  await boton(page, 'Encender otra vela').click();
+  await expect(page.locator('.cap-cierre')).toContainText('Has encendido otra por lo que pide Ana.');   // nunca «Es la primera»
 });
 
 const fin = async (page, intenciones) => {
@@ -95,10 +117,15 @@ test('«Un rato por todos»: con todas encendidas no ofrece vela', async ({ page
 });
 test('«Un rato por todos»: si falta una, ofrece solo esa', async ({ page }) => {
   const red = await fin(page, [INT(1, true), INT(2, false)]);
-  await expect(page.locator('.cap-rato')).toContainText('Tu otra vela sigue encendida.');
+  await expect(page.locator('.cap-rato')).toContainText('Tu vela ya está encendida por una de estas intenciones.');
   await page.clock.runFor(500); await page.locator('#capVelaTodas').click();
   await expect(page.locator('#capT')).toHaveText('Tu vela está encendida');
   expect(red).toContain('POST /api/rato/velas {"ids":[2]}');
+});
+
+test('«Un rato por todos»: si quien pidió pide seguir, la vela es «otra» y dice por qué', async ({ page }) => {
+  await fin(page, [INT(1, true), { ...INT(2, false), otra: 'sigue' }]);
+  await expect(page.locator('.cap-rato')).toContainText('Ana pide que sigamos rezando.'); await expect(page.locator('#capVelaTodas')).toHaveText('Encender otra vela');
 });
 
 test('el Rosario ofrecido, con todas encendidas, no dice que ya no están', async ({ page }) => {
