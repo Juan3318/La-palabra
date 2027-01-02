@@ -1,4 +1,4 @@
-/* ---------- una intención «Recién llegada» en un Rosario o una novena (T154; Juan, 2 ene 2027, A158 y A159) ----------
+/* ---------- una «Intención nueva» en un Rosario o una novena (T154; Juan, 2 ene 2027, A158 y A159) ----------
    Lo ya visto se guarda solo en este móvil (pl-int-vistos): { "ros:7": { v, a } }.
    - v: desde cuándo son «recién llegadas» las intenciones de los demás. Se manda al servidor, que contesta solo sí o no.
    - a: cuándo se vieron por primera vez las que hay; pasada una hora, al volver, pasa a ser la nueva v.
@@ -7,8 +7,11 @@
    Por eso v y c guardan ese mismo borde, y no la hora del reloj: lo escrito después se marcará a la vuelta (Versiono).
    La etiqueta dice «Intención nueva» (Juan, 2 ene 2027: «Recién llegada» podía leerse como si fuera la persona).
    La marca no se quita al abrir: se queda hasta que vuelves, pasada al menos una hora de verla (Sesento: «si entro sin gafas, la pierdo»).
-   Sin nada guardado (un Rosario que no se ha abierto en este móvil), nada es «recién llegada». */
-const INT_CLAVE = 'pl-int-vistos', INT_VUELTA = 36e5, INT_SIN_NADA = 3 * 36e5;
+   Sin nada guardado (un Rosario que no se ha abierto en este móvil), nada sale marcado, salvo si se llega desde el aviso.
+   Lo escrito en la última hora antes de abrir puede salir marcado una vez más al volver: es el precio de no perder ninguna
+   sin dar la hora exacta (Versiono). */
+// INT_SIN_NADA: lo que puede contar un aviso, noche incluida (de 22:00 a 8:00), más las 3 horas entre avisos (Versiono).
+const INT_CLAVE = 'pl-int-vistos', INT_VUELTA = 36e5, INT_SIN_NADA = 24 * 36e5;
 const intLeer = () => { const o = guardado(INT_CLAVE, {}); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };
 const intAhora = () => new Date().toISOString();
 // Al llegar desde un aviso: se baja solo lo justo para que la intención quede a la vista, y el título no se pierde
@@ -22,8 +25,8 @@ function capVerNueva(li) {
 const intBorde = (ms = Date.now()) => new Date(Math.floor((ms - 20 * 6e4) / 36e5) * 36e5).toISOString();
 
 // Al abrir un Rosario («ros:7») o una novena («nov:navidad-2026»): desde cuándo pedir lo recién llegado, o null.
-// Sin nada guardado (otro móvil, la primera vez tras esta versión), si se llega desde el aviso se marca lo de las últimas 3 horas,
-// que es lo que el aviso acaba de contar; si no, nada.
+// Sin nada guardado (otro móvil, la primera vez tras esta versión), si se llega desde el aviso se marca lo del último día,
+// que cubre todo lo que el aviso puede contar; si no, nada.
 function intAlAbrir(k, desdeAviso = false) {
   const o = intLeer(), r = o[k];
   if (!r || typeof r.v !== 'string') {

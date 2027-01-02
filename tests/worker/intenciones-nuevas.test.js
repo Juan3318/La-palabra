@@ -166,6 +166,20 @@ describe('el aviso de una intención nueva en un Rosario', () => {
     expect(de(e)).toEqual(['Ha llegado una intención nueva al Rosario que pidió Ana. Queda en manos de María 🌹']);
   });
 
+  it('una vuelta para al pasar de 24 personas avisadas; lo demás, en la siguiente', async () => {
+    await env.DB.prepare('UPDATE rosarios SET intencion_avisada_en = ?').bind(new Date().toISOString()).run();
+    const b = await miembro('in-pb'), gente = [];
+    for (let k = 0; k < 14; k++) gente.push(await miembro(`in-pg${k}`));
+    const ids = [];
+    for (let k = 0; k < 3; k++) {   // tres Rosarios de 15 personas cada uno: 14 unidos y quien lo pidió
+      const a = await miembro(`in-pa${k}`, `Ana${k}`), id = await rosario(a); ids.push(id);
+      for (const m of gente) await unirse(m, id);
+      await unirse(b, id); await intencion(b, id, 'Por la paz');
+    }
+    await vuelta(); expect(de(gente[0])).toHaveLength(2);   // 15 + 15 pasa de 24: el tercero espera
+    await vuelta(); expect(de(gente[0])).toHaveLength(3);
+  });
+
   it('dos vueltas a la vez no avisan dos veces', async () => {
     const a = await miembro('in-a11', 'Ana'), b = await miembro('in-b11'), c = await miembro('in-c11');
     const id = await rosario(a);
@@ -232,6 +246,22 @@ describe('el aviso de una intención nueva en una novena', () => {
     await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
     await env.DB.prepare("UPDATE novenas SET hasta = '2026-12-17' WHERE clave = ?").bind(clave).run();
     await vuelta(); expect([...de(a), ...de(c)]).toEqual([]);   // terminada
+  });
+
+  it('si la propuso otra persona por la petición de Ana, a Ana también le llega, «a tu novena»', async () => {
+    const a = await miembro('in-no1', 'Ana'), e = await miembro('in-no2', 'Eva'), b = await miembro('in-no3');
+    const p = await pedir(a, '/api/peticiones', 'POST', { estado: 'pide', texto: 'Por mi padre', anonima: false, para: { todos: true } });
+    const r = await pedir(e, '/api/novenas', 'POST', { peticion: p.datos.id, textos: 'san-jose', empieza: '2026-12-19' });
+    expect(r.estado).toBe(201);
+    const clave = r.datos.clave;
+    await env.DB.prepare('UPDATE novenas SET creada_en = ? WHERE clave = ?').bind(hace(300), clave).run();
+    await pedir(b, `/api/novenas/${clave}/unirme`, 'POST');
+    await pedir(b, `/api/novenas/${clave}/intencion`, 'PUT', { texto: 'Por la paz', anonima: false });
+    await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
+    await vuelta();
+    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. La rezamos juntos estos días.']);
+    expect(de(e)).toHaveLength(1);
+    expect(de(b)).toEqual([]);
   });
 
   it('llega a los demás con el nombre de la novena, nunca con la intención por la que se reza', async () => {

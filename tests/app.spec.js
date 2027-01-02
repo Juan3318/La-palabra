@@ -8334,12 +8334,12 @@ test.describe('La capilla · Rosario viviente', () => {
   const hace = h => new Date(HOY.getTime() - h * 36e5).toISOString();
   const conVistos = (page, o) => page.addInitScript(o => { if (!localStorage.getItem('pl-int-vistos')) localStorage.setItem('pl-int-vistos', JSON.stringify(o)); }, o);
 
-  test('T154: sin nada guardado en el móvil, desde el aviso se pide lo de las últimas 3 horas; si no, nada es «recién llegada»', async ({ page }) => {
+  test('T154: sin nada guardado en el móvil, desde el aviso se pide lo del último día; si no, nada es «recién llegada»', async ({ page }) => {
     const recibido = await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA() } });
     await abrirRosarioViviente(page);
     await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
-    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(3))}`);
-    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))))['ros:7'].v).toBe(hace(3));
+    expect(recibido.find(x => x.clave === 'GET /api/rosarios/7').busqueda).toBe(`?visto=${encodeURIComponent(hace(24))}`);
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('pl-int-vistos'))))['ros:7'].v).toBe(hace(24));
     // Sin venir del aviso, la primera vez no se pide nada y se apunta desde ahora.
     await page.evaluate(() => { localStorage.removeItem('pl-int-vistos'); capIr('juntos'); }); await page.evaluate(() => capIr('rosario', { id: 7 }));
     await expect(cap(page).locator('.ros-lista li')).toHaveCount(1);
