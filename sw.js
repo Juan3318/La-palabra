@@ -3,8 +3,9 @@
    intercepta sus peticiones. Sirve para que la app abra sin conexión.
 
    Estrategias:
-   - La página y las lecturas: primero la red, para coger siempre lo último; si no hay
-     conexión, o si internet no contesta en 4 segundos, la copia guardada.
+   - La página, las lecturas y los demás textos (meditaciones, santos, novenas): primero la red,
+     para coger siempre lo último; si no hay conexión, o si internet no contesta en 4 segundos,
+     la copia guardada.
    - Los estilos y el código (css/, js/) de la misma versión que este fichero: primero la copia
      guardada. Con mala cobertura, esperarlos dejaba la pantalla en blanco (2 ene 2027). Los de una
      versión nueva llevan otro ?v= y se piden a la red.
