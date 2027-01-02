@@ -3,9 +3,11 @@
    intercepta sus peticiones. Sirve para que la app abra sin conexión.
 
    Estrategias:
-   - El código de la app (la página, css/, js/, manifiesto): primero la red, para coger
-     siempre la última versión; si no hay conexión, la copia guardada. Al abrir la app, si
-     internet no contesta en 4 segundos, se abre con la copia guardada y no se queda esperando.
+   - La página y las lecturas: primero la red, para coger siempre lo último; si no hay
+     conexión, o si internet no contesta en 4 segundos, la copia guardada.
+   - Los estilos y el código (css/, js/) de la misma versión que este fichero: primero la copia
+     guardada. Con mala cobertura, esperarlos dejaba la pantalla en blanco (2 ene 2027). Los de una
+     versión nueva llevan otro ?v= y se piden a la red.
    - La página se guarda con la dirección «./», no «index.html»: en lapalabradehoy.org (Cloudflare)
      «index.html» redirige a «/», y el móvil se niega a abrir una página guardada que es una
      redirección («el servidor no responde» en el icono del iPhone, 20 dic 2026).
@@ -58,8 +60,10 @@ self.addEventListener('fetch', event => {
     event.respondWith(networkFirst(req, './', ESPERA_PAGINA));
   } else if (url.origin === location.origin && /^(vendor|icons)\//.test(path)) {
     event.respondWith(cacheFirst(req));
+  } else if (url.origin === location.origin && url.search === `?v=${VERSION.slice(1)}`) {
+    event.respondWith(cacheFirst(req));   // los estilos y el código de esta misma versión: ya están guardados y no cambian
   } else if (url.origin === location.origin) {
-    event.respondWith(networkFirst(req));
+    event.respondWith(networkFirst(req, req, ESPERA_PAGINA));
   }
   // El resto (Google al entrar en La capilla, el recuento de uso) va directo a la red.
 });
