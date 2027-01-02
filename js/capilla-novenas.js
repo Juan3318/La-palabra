@@ -46,7 +46,7 @@ function nvFila(v) {
   if (nvSola(v)) partes.push('a solas');
   else if (v.personas) partes.push(v.personas === 1 ? 'la reza 1' : `la rezan ${v.personas}`);
   if (v.unido && !nvSola(v)) partes.push('tú, unido');
-  return capEl('button', { type: 'button', clase: 'ros-fila nv-fila', on: () => capIr('novena', { clave: v.clave }) },
+  return capEl('button', { type: 'button', clase: 'ros-fila nv-fila', on: () => capIr('novena', v.intencion_nueva ? { clave: v.clave, ver: 'nueva' } : { clave: v.clave }) },   // lleva a la intención nueva (Sesento)
     capEl('span', { clase: 'nv-fila-i', 'aria-hidden': 'true', texto: '🕯️' }),
     capEl('span', { clase: 'ros-fila-c' },
       capEl('span', { clase: 'ros-fila-t', texto: nvTitulo(v) }),

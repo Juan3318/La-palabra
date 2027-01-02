@@ -592,7 +592,7 @@ function rosFila(x) {
   const quien = x.autor ? `lo pide ${x.autor}` : 'lo pide alguien de la familia';
   const mio = x.misterio_pendiente ? ' · tu misterio, pendiente' : x.mis_rezados.length ? ' · tu misterio, rezado' : '';
   const avance = x.rezados ? `${x.rezados} de ${x.misterios} rezados` : 'Acaba de empezar';
-  return capEl('button', { type: 'button', clase: 'ros-fila', on: () => capIr('rosario', { id: x.id }) },
+  return capEl('button', { type: 'button', clase: 'ros-fila', on: () => capIr('rosario', x.intencion_nueva ? { id: x.id, ver: 'nueva' } : { id: x.id }) },   // si dice «Una intención nueva», lleva a ella (Sesento)
     capEl('span', { clase: 'ros-fila-c' },
       capEl('span', { clase: 'ros-fila-t', texto: x.texto || 'Rosario de la familia' }),
       rosFilaCuentas(x.rezados, x.misterios, 'ros-cuentas ros-mini'),

@@ -8424,6 +8424,8 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.getByRole('button', { name: 'Hay algo nuevo' })).toHaveCount(0);
     await page.locator('#capJuntos').click();
     await expect(cap(page).locator('.ros-fila')).toContainText('Una intención nueva');
+    await cap(page).locator('.ros-fila').click();   // la fila también lleva a la intención nueva (Sesento)
+    await expect(cap(page).locator('.ros-lista li.recien')).toBeInViewport();
   });
 });
 
