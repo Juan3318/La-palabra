@@ -3,9 +3,12 @@
    intercepta sus peticiones. Sirve para que la app abra sin conexión.
 
    Estrategias:
-   - El código de la app (la página, css/, js/, manifiesto): primero la red, para coger
-     siempre la última versión; si no hay conexión, la copia guardada. Al abrir la app, si
-     internet no contesta en 4 segundos, se abre con la copia guardada y no se queda esperando.
+   - La página, las lecturas y los demás textos (meditaciones, santos, novenas): primero la red,
+     para coger siempre lo último; si no hay conexión, o si internet no contesta en 4 segundos,
+     la copia guardada.
+   - Los estilos y el código (css/, js/) de la misma versión que este fichero: primero la copia
+     guardada. Con mala cobertura, esperarlos dejaba la pantalla en blanco (2 ene 2027). Los de una
+     versión nueva llevan otro ?v= y se piden a la red.
    - La página se guarda con la dirección «./», no «index.html»: en lapalabradehoy.org (Cloudflare)
      «index.html» redirige a «/», y el móvil se niega a abrir una página guardada que es una
      redirección («el servidor no responde» en el icono del iPhone, 20 dic 2026).
@@ -14,8 +17,9 @@
    Antes de subir cualquier cambio, ejecuta  python3 scripts/nueva-version.py
    (sube VERSION y marca los ficheros de index.html con ?v=, para que el móvil
    nunca mezcle una versión nueva de la página con estilos o código antiguos). */
-const VERSION = 'v171';
+const VERSION = 'v172';
 const CACHE = `palabra-${VERSION}`;
+const NUMERO = VERSION.slice(1);
 
 const PRECACHE = [
   './',
@@ -54,12 +58,18 @@ self.addEventListener('fetch', event => {
   const path = url.pathname.slice(scope.pathname.length);
   // Lo de la comunidad (api/) nunca se guarda sin conexión, y las páginas sueltas (privacidad) no deben tocar la copia de la app
   if (/^(api|prueba-google|privacidad)\//.test(path)) return;
+  if (path === 'sw.js') return;   // «Mi perfil» lo lee para saber qué versión hay publicada: nunca de la copia
+  // Estilos y código de otra versión (acaba de salir una nueva): directos a la red, sin dar por buena la copia de la vieja.
+  const v = url.origin === location.origin && url.searchParams.get('v');
+  if (v && v !== NUMERO) return;
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req, './', ESPERA_PAGINA));
   } else if (url.origin === location.origin && /^(vendor|icons)\//.test(path)) {
     event.respondWith(cacheFirst(req));
+  } else if (v) {
+    event.respondWith(cacheFirst(req));   // los estilos y el código de esta misma versión: ya están guardados y no cambian
   } else if (url.origin === location.origin) {
-    event.respondWith(networkFirst(req));
+    event.respondWith(networkFirst(req, req, ESPERA_PAGINA));
   }
   // El resto (Google al entrar en La capilla, el recuento de uso) va directo a la red.
 });
@@ -71,7 +81,7 @@ async function networkFirst(req, key = req, espera = 0) {
   // 'no-cache': pregunta siempre al servidor si hay versión nueva, sin fiarse de la copia
   // que el navegador guarda unos minutos (si no ha cambiado, la respuesta es mínima).
   const red = fetch(req, { cache: 'no-cache' }).then(res => {
-    if (res.ok && !res.redirected) cache.put(key, res.clone());
+    if (res.ok && !res.redirected) guardarCopia(cache, key, res.clone());
     return res;
   });
   const copia = () => cache.match(key, { ignoreSearch: true }).then(limpia);
@@ -82,6 +92,15 @@ async function networkFirst(req, key = req, espera = 0) {
     return Promise.race([red, conCopia]).catch(async () => (await copia()) || Response.error());
   }
   try { return await red; } catch { return (await copia()) || Response.error(); }
+}
+
+// La página solo se guarda si es de esta misma versión: la de una nueva la guarda su propio sw.js, con todo su código.
+// Si no, una actualización a medias dejaría la página nueva con el código viejo.
+async function guardarCopia(cache, key, res) {
+  try {
+    if (key === './' && !(await res.clone().text()).includes(`js/app.js?v=${NUMERO}"`)) return;
+    await cache.put(key, res);
+  } catch {}   // se cortó a medias o no queda sitio: sigue valiendo la copia que había
 }
 
 // Una copia guardada que vino de una redirección no se puede abrir como página: se rehace limpia.
