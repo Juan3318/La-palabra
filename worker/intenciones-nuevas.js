@@ -107,6 +107,6 @@ async function novenas(env, enviar, ahora, hasta, antes, cuenta) {
     const donde = id => x.tipo !== 'intencion' ? `a la ${nombre[0].toLowerCase()}${nombre.slice(1)}`
       : id === x.autor_id ? 'a tu novena' : x.anonima ? 'a una novena en la que estás' : `a la novena que pidió ${x.autor_nombre}`;
     await enviar(env, a.map(([id, n]) => ({ a: id, nivel: 'mio', destino: `novena:${x.clave}`,
-      cuerpo: cuerpoDe(n, donde(id), ['La rezamos juntos estos días', 'Las rezamos juntos estos días'], false) })));
+      cuerpo: cuerpoDe(n, donde(id), ['Rezamos juntos por ella', 'Rezamos juntos por ellas'], false) })));   // «La rezamos» se leía como la novena (Experiencio; Juan, 2 ene 2027)
   }
 }

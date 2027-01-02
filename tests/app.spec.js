@@ -7480,7 +7480,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ rezados: [1, 4], intenciones: ints }) } });
     await abrirRosarioViviente(page);
     await expect(page.locator('#capT')).toHaveText('Rosario de la familia');
-    await expect(cap(page)).toContainText('Lo inició Ana');
+    await expect(cap(page)).toContainText('Lo pidió Ana');
     await expect(cap(page).locator('.ros-rosa')).toHaveCount(3);
     await expect(cap(page)).toContainText('Todas en manos de María');
     // Juan, 23 dic: todos ven el avance en positivo; las cuentas se dibujan todas y se encienden las primeras, sin delatar cuáles.
@@ -7542,7 +7542,7 @@ test.describe('La capilla · Rosario viviente', () => {
     }
     for (const v of [UNIDA(), OFRECIDO({ abierto: false })]) {
       await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), v);
-      await expect(cap(page)).toContainText('Lo inició'); await expect(quitar).toHaveCount(0); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(v.abierto ? 0 : 1);
+      await expect(cap(page)).toContainText('Lo pidió'); await expect(quitar).toHaveCount(0); await expect(page.getByRole('button', { name: 'Ver la petición' })).toHaveCount(v.abierto ? 0 : 1);
     }
     await page.evaluate(x => rosPintar(x, document.querySelector('.cap-subcab') || document.querySelector('#capT').parentElement, document.querySelector('.ros')), OFRECIDO());
     resp = { estado: 404 }; await tocar();
@@ -7641,7 +7641,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await abrirRosarioViviente(page);
     await expect(cap(page)).toContainText('Lo pide alguien de la familia');
     await page.getByRole('button', { name: 'Me uno' }).click();
-    await expect(cap(page)).toContainText('Lo inició alguien de la familia');
+    await expect(cap(page)).toContainText('Lo pidió alguien de la familia');
     await expect(cap(page)).not.toContainText('Ana');
   });
 
@@ -7739,7 +7739,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.getByRole('button', { name: /Novena de la familia/ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Rezar juntos por esto' })).toHaveCount(0);
     await page.getByRole('button', { name: /Rosario de la familia/ }).click();
-    await expect(cap(page)).toContainText('Lo inició Bea'); await expect(page.locator('.ros-convoca')).toHaveCount(0);
+    await expect(cap(page)).toContainText('Bea lo ofrece por lo que pediste'); await expect(page.locator('.ros-convoca')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /mi intención/ })).toHaveCount(0);
   });
 
@@ -8024,7 +8024,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(fila).toHaveCount(1);
     await expect(fila).toContainText('Por mi madre, que la operan el jueves');
     await expect(fila).toContainText('3 de 5 rezados');
-    await expect(fila).toContainText('lo pide Ana');
+    await expect(fila).toContainText('lo pidió Ana');
     await expect(fila).toContainText('tu misterio, pendiente');
     await expect(fila.locator('.ros-cuenta')).toHaveCount(5);
     await expect(fila.locator('.ros-cuenta.apagada')).toHaveCount(2);

@@ -272,7 +272,7 @@ describe('el aviso de una intención nueva en una novena', () => {
     await pedir(b, `/api/novenas/${clave}/intencion`, 'PUT', { texto: 'Por la paz', anonima: false });
     await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
     await vuelta();
-    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. La rezamos juntos estos días.']);
+    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. Rezamos juntos por ella.']);
     expect(de(e)).toHaveLength(1);
     expect(de(b)).toEqual([]);
   });
@@ -285,8 +285,8 @@ describe('el aviso de una intención nueva en una novena', () => {
     await pedir(b, `/api/novenas/${clave}/intencion`, 'PUT', { texto: 'Por la paz', anonima: false });
     await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
     await vuelta();
-    expect(de(c)).toEqual(['Ha llegado una intención nueva a una novena en la que estás. La rezamos juntos estos días.']);
-    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. La rezamos juntos estos días.']);
+    expect(de(c)).toEqual(['Ha llegado una intención nueva a una novena en la que estás. Rezamos juntos por ella.']);
+    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. Rezamos juntos por ella.']);
   });
 
   it('llega a los demás con el nombre de la novena, nunca con la intención por la que se reza', async () => {
@@ -298,9 +298,9 @@ describe('el aviso de una intención nueva en una novena', () => {
     await pedir(b, `/api/novenas/${clave}/intencion`, 'PUT', { texto: 'Por la paz en casa', anonima: true });
     await env.DB.prepare('UPDATE novena_miembros SET intencion_en = ? WHERE usuario_id = ?').bind(hace(90), b.id).run();
     await vuelta();
-    expect(de(c)).toEqual(['Ha llegado una intención nueva a la novena que pidió Ana. La rezamos juntos estos días.']);
+    expect(de(c)).toEqual(['Ha llegado una intención nueva a la novena que pidió Ana. Rezamos juntos por ella.']);
     expect(de(b)).toEqual([]);
-    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. La rezamos juntos estos días.']);
+    expect(de(a)).toEqual(['Ha llegado una intención nueva a tu novena. Rezamos juntos por ella.']);
     expect(JSON.stringify(enviados)).not.toMatch(/padre|paz en casa|Bea/);
     const nov = async v => (await pedir(c, `/api/novenas?vistos=${encodeURIComponent(JSON.stringify(v))}`)).datos.find(n => n.clave === clave);
     const x = await nov({ [clave]: hace(180) });

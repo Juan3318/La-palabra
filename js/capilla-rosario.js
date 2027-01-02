@@ -126,7 +126,8 @@ function rosPintar(v, cab, hueco, op = {}) {
   h1.textContent = 'Rosario de la familia';
   const serie = v.serie ? ` · misterios ${v.serie}` : ' · los 20 misterios';
   const nodos = [
-    capEl('p', { clase: 'ros-lo-inicio', texto: `Lo inició ${rosOfrece(v)}${serie}` }),
+    // Como el aviso, «que pidió Ana»: el mismo verbo en el aviso, la fila y aquí (Sesento; Juan, 2 ene 2027).
+    capEl('p', { clase: 'ros-lo-inicio', texto: (!v.de_otro ? `Lo pidió ${rosQuien(v)}` : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pediste` : `Lo pidió ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}`) + serie }),
     capEl('section', { clase: 'ros-escena' }, rosCuentas(v.rezados, v.completo, v.abierto, v.misterios), rosRezanContigo(v, v.abierto ? undefined : 'Se unieron')),
   ];
   if (!v.abierto) nodos.push(capEl('p', { clase: 'ros-fin', texto: v.completo ? 'Entre todos habéis rezado el Rosario completo por vuestras intenciones.'
@@ -590,7 +591,7 @@ function rosConvoca(v, cab, hueco) {
 /* ---------- Rezar juntos: los Rosarios en marcha, empezar uno y la memoria (Juan, 23 dic) ---------- */
 // Una línea de la lista: la intención, el avance y lo mío. Toda la línea abre el Rosario.
 function rosFila(x) {
-  const quien = x.autor ? `lo pide ${x.autor}` : 'lo pide alguien de la familia';
+  const quien = x.autor ? `lo pidió ${x.autor}` : 'lo pidió alguien de la familia';
   const mio = x.misterio_pendiente ? ' · tu misterio, pendiente' : x.mis_rezados.length ? ' · tu misterio, rezado' : '';
   const avance = x.rezados ? `${x.rezados} de ${x.misterios} rezados` : 'Acaba de empezar';
   return capEl('button', { type: 'button', clase: 'ros-fila', on: () => capIr('rosario', x.intencion_nueva ? { id: x.id, ver: 'nueva' } : { id: x.id }) },   // si dice «Una intención nueva», lleva a ella (Sesento)
