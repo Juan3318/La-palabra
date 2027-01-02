@@ -31,7 +31,7 @@ const num = page => page.locator('#navCapilla .nav-num');
 test('cada petición dice lo que se reza por ella, y la que no tiene nada no dice nada', async ({ page }) => {
   await abrir(page); await lista(page);
   await expect(tarjeta(page, 1).locator('.cap-rezo')).toHaveText(/Nuevo Rosario por esta petición 2 de 5 misterios Ver y unirme/);
-  await expect(tarjeta(page, 2).locator('.cap-rezo')).toHaveText(/Nuevo Rosario a una hora Esta noche, a las 21:00 Ver y unirme/);
+  await expect(tarjeta(page, 2).locator('.cap-rezo')).toHaveText(/Nuevo Rosario por esta petición Esta noche, a las 21:00 Ver y unirme/);
   await expect(tarjeta(page, 3).locator('.cap-rezo')).toHaveText(/Nuevo Novena por esta petición Día 3 de 9 Ver y unirme/);
   await expect(tarjeta(page, 5).locator('.cap-rezo')).toHaveCount(0);
   await expect(page.locator('.cap-tarjeta').filter({ hasText: 'Luis' })).toHaveCount(0);   // no dice quién reza
@@ -92,10 +92,37 @@ test('también deja de sumar al abrir ese Rosario, y no suma si ya me he unido',
   await expect(num(page)).toHaveText('1'); await lista(page);
   await tarjeta(page, 1).locator('.cap-rezo').click(); await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible(); await expect(num(page)).toBeHidden();
 });
-test('al darse de baja no queda en el móvil qué se había visto', async ({ page }) => {
+test('al darse de baja no queda en el móvil qué se había visto, ni el número', async ({ page }) => {
   await abrir(page); await lista(page); await tarjeta(page, 1).locator('.cap-rezo').click(); await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible();
-  await page.evaluate(() => capOlvidarJuntos());
-  expect(await page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos')])).toEqual([null, null]);
+  await expect(num(page)).toHaveText('1');
+  await page.evaluate(() => { window.capConfirmar = async () => true; darmeDeBaja(); });
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos')])).toEqual([null, null]);
+  await expect(num(page)).toBeHidden();
+});
+test('«Rezan un Rosario por lo tuyo» solo si ha rezado alguien más que yo', async ({ page }) => {
+  await abrir(page, { '/api/peticiones': [PET(1, { mia: true, rosario_id: 7 })], '/api/rosarios': [ROS({ unido: true, rezados: 1, mis_rezados: [1] })] }); await lista(page);
+  await expect(page.locator('.cap-rezo')).toHaveText(/Rosario por tu petición 1 de 5 misterios Ver/);
+});
+test('una invitación ya abierta no vuelve a sumar, tampoco tras unirse y decir «No voy a poder»', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('pl-juntos-abiertos', '["hora:4"]'));
+  await abrir(page, { '/api/rosarios': [] }); await page.waitForTimeout(600); await expect(num(page)).toBeHidden();
+});
+test('al abrir desde el aviso con la red lenta, el número no se queda', async ({ page }) => {
+  let lento = true; const lista7 = () => (lento ? new Promise(ok => setTimeout(ok, 1500, [ROS()])) : [ROS()]);
+  await abrir(page, { '/api/rosarios': lista7, '/api/horas': [] });
+  await page.evaluate(() => capIr('rosario', { id: 7 })); await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible();
+  await page.waitForTimeout(2000); await expect(num(page)).toBeHidden();
+});
+test('entrar en «Rezar juntos» antes de que llegue la cuenta también la da por vista', async ({ page }) => {
+  await abrir(page, { '/api/rosarios': () => new Promise(ok => setTimeout(ok, 1200, [ROS()])), '/api/horas': [] });
+  await page.click('#capJuntos'); await page.waitForTimeout(2600); await expect(num(page)).toBeHidden();
+});
+test('«Atrás» vuelve a la misma petición de la lista', async ({ page }) => {
+  await abrir(page, { '/api/peticiones': [...[11, 12, 13, 14, 15, 16].map(n => PET(n)), PET(1, { rosario_id: 7 })] }); await lista(page);
+  const b = page.locator('.cap-rezo'); await b.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); const y = await page.evaluate(() => scrollY); expect(y).toBeGreaterThan(300);
+  await b.click(); await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible(); expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack(); await expect(b).toBeVisible(); await page.waitForTimeout(300); expect(Math.abs(await page.evaluate(() => scrollY) - y)).toBeLessThan(40);   // «Nuevo» ya no está: la tarjeta mide unos 26 px menos
+  await expect(b).toBeInViewport();
 });
 for (const [nombre, tema, ancho, letra] of [['de día', 'light', 390, 19], ['de noche', 'dark', 390, 19], ['estrecho y letra máxima', 'light', 360, 26]])
   test(`accesible y sin desbordar: ${nombre}`, async ({ page }) => {

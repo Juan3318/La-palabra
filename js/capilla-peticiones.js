@@ -10,6 +10,9 @@
 const capNav = { pantalla: 'portada', datos: {}, n: 0 };
 function capIr(pantalla, datos = {}) {
   capVelaEnviar();
+  // Dónde estaba la pantalla que se deja: al volver a la lista, se sigue por la misma petición.
+  try { if (history.state && history.state.capilla) history.replaceState({ ...history.state, y: Math.round(scrollY) }, ''); } catch {}
+  capNav.y = 0;
   capNav.pantalla = pantalla; capNav.datos = datos; capNav.n++;
   try { history.pushState({ capilla: 1, pantalla, datos, n: capNav.n }, ''); } catch {}
   capNav.foco = true;
@@ -41,8 +44,9 @@ function capVolverA(s) {
   // Tocar «La capilla» lleva a la entrada, aunque se hubiera entrado por otra pantalla («Mis grupos», desde los Ajustes)
   if (capNav.aEntrada) { capNav.aEntrada = false; s = { capilla: 1, n: s.n || 0 }; try { history.replaceState(s, ''); } catch {} }
   capNav.pantalla = s.pantalla || 'portada'; capNav.datos = s.datos || {}; capNav.n = s.n || 0; capNav.foco = true;
+  capNav.y = capNav.pantalla === 'peticiones' ? s.y || 0 : 0;   // la lista baja hasta ahí cuando está pintada
   // Primero arriba y luego se pinta: así no se cambia la página bajo un desplazamiento a medias. Y otra vez, por si el móvil la mueve.
-  if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta) scrollTo(0, 0); }); }
+  if (cap.vista === 'miembro') { scrollTo(0, 0); pintarCapilla(); requestAnimationFrame(() => { if (cap.abierta && !capNav.y) scrollTo(0, 0); }); }
 }
 const capAtras = () => history.back();
 // Tras quitar un Rosario o una novena: a su petición. Si se venía de ella, se vuelve atrás: si no, «atrás» la enseñaría dos veces.
@@ -257,8 +261,8 @@ function capFranjasRezo(p, marcha, callado) {
   if (!marcha) return [];
   const de = p.mia ? 'tu petición' : 'esta petición', abiertos = capAbiertos(), lista = [];
   const ros = marcha.ros.find(x => x.peticion_id === p.id), hora = marcha.hor.find(x => x.peticion_id === p.id), nov = p.novena && marcha.nov.find(x => x.clave === p.novena);
-  if (ros) lista.push({ clave: `ros:${ros.id}`, ico: '📿', texto: p.mia && ros.rezados ? 'Rezan un Rosario por lo tuyo' : `Rosario por ${de}`, como: ros.rezados ? `${ros.rezados} de ${ros.misterios} misterios` : 'Acaba de empezar', unido: ros.unido, ir: () => capIr('rosario', { id: ros.id }) });
-  if (hora) lista.push({ clave: `hora:${hora.id}`, ico: '🕯️', texto: 'Rosario a una hora', como: horaEstado(hora), unido: hora.unido, ir: () => capIr('hora', { id: hora.id }) });
+  if (ros) lista.push({ clave: `ros:${ros.id}`, ico: '📿', texto: p.mia && ros.rezados > (ros.mis_rezados || []).length ? 'Rezan un Rosario por lo tuyo' : `Rosario por ${de}`, como: ros.rezados ? `${ros.rezados} de ${ros.misterios} misterios` : 'Acaba de empezar', unido: ros.unido, ir: () => capIr('rosario', { id: ros.id }) });
+  if (hora) lista.push({ clave: `hora:${hora.id}`, ico: '🕯️', texto: `Rosario por ${de}`, como: horaEstado(hora), unido: hora.unido, ir: () => capIr('hora', { id: hora.id }) });
   if (nov) lista.push({ clave: `nov:${nov.clave}`, ico: '🙏', texto: `Novena por ${de}`, como: nov.dia ? `Día ${nov.dia} de 9` : `Empieza el ${nvFechaLarga(nov.desde)}`, unido: nov.unido, ir: () => capIr('novena', { clave: nov.clave }) });
   return lista.map(x => {
     const nuevo = !callado && !x.unido && !abiertos.includes(x.clave);
@@ -414,6 +418,7 @@ CAP_PANTALLAS.peticiones = d => {
           capEl('p', { clase: 'cap-vacio', texto: vacio }),
           accion === 'pide' ? capBoton('Pedir oración', () => capIr('pedir', { estado: 'pide' }), true)
             : accion === 'gracias' ? capBoton('Dar gracias', () => capIr('pedir', { estado: 'gracias' }), false) : null)]));
+    if (capNav.y) { scrollTo({ top: capNav.y, behavior: 'instant' }); requestAnimationFrame(() => { capNav.y = 0; }); }
   };
   cargar();
   return [
@@ -651,9 +656,16 @@ function pintarNumeroCapilla() {
 /* ---------- «Rezar juntos» avisa una sola vez ----------
    Tu misterio del Rosario, cuando te toca, una novena el primer día y la invitación a un Rosario (T147). Cuenta en el icono de La capilla y en «Rezar juntos»
    hasta que entras en «Rezar juntos» (la invitación, también al abrir ese Rosario); después no vuelve. Lo ya visto se guarda solo en este móvil (pl-juntos-vistos). */
-const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [] };
+const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], contando: 0, alLlegar: false };
 const capJuntosLeer = () => capClaves('pl-juntos-vistos');
 async function capContarJuntos() {
+  capJuntos.contando++;
+  try { await capContarJuntosYa(); } finally { capJuntos.contando--; }
+  // Se entró en «Rezar juntos» antes de que llegara la cuenta: también está visto.
+  if (capJuntos.alLlegar && !capJuntos.contando) { capJuntos.alLlegar = false; capJuntosVistos(); }
+  return capJuntos;
+}
+async function capContarJuntosYa() {
   let r, v, h;
   try { [r, v, h] = await Promise.all([api('/api/rosarios'), api('/api/novenas'), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null,
@@ -666,8 +678,9 @@ async function capContarJuntos() {
     ...(hor || []).filter(x => x.fase !== 'despues' && x.unido === false).map(x => `inv-hora:${x.id}`)];
   let vistos = capJuntosLeer();
   if (ros && nov && hor) { vistos = vistos.filter(k => claves.includes(k)); guardar('pl-juntos-vistos', vistos); }   // lo que ya pasó se olvida
+  const abiertos = capAbiertos();   // lo que ya se abrió no vuelve a avisar, tampoco si se dijo «No voy a poder»
   capJuntos.claves = claves;
-  capJuntos.nuevas = claves.filter(k => !vistos.includes(k));
+  capJuntos.nuevas = claves.filter(k => !vistos.includes(k) && !(k.startsWith('inv-') && abiertos.includes(k.slice(4))));
   capJuntos.rosarios = capJuntos.nuevas.filter(k => k.startsWith('ros:')).length;
   capJuntos.novenas = capJuntos.nuevas.filter(k => k.startsWith('nov:')).length;
   capJuntos.invitaciones = capJuntos.nuevas.length - capJuntos.rosarios - capJuntos.novenas;
@@ -676,6 +689,7 @@ async function capContarJuntos() {
 }
 // Al entrar en «Rezar juntos», lo que avisaba ya se ha visto: deja de contar.
 function capJuntosVistos() {
+  if (capJuntos.contando) capJuntos.alLlegar = true;
   if (!capJuntos.claves.length) return;
   guardar('pl-juntos-vistos', [...new Set([...capJuntosLeer(), ...capJuntos.claves])]);
   capJuntos.nuevas = []; capJuntos.rosarios = capJuntos.novenas = capJuntos.invitaciones = 0;

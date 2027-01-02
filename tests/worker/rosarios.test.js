@@ -68,6 +68,8 @@ describe('convocar y ver un Rosario', () => {
     expect((await pedir('/api/rosarios', a)).datos.find(x => x.id === id)).toMatchObject({ misterio_pendiente: true, unido: true });   // quien lo propone ya está unido
     expect((await pedir(`/api/rosarios/${id}/unirse`, b, 'POST')).estado).toBe(200);
     expect((await pedir('/api/rosarios', b)).datos.find(x => x.id === id).unido).toBe(true);
+    const c = await miembro('ro-c5', 'Cloe');   // que se una otra persona no cambia lo suyo
+    expect((await pedir('/api/rosarios', c)).datos.find(x => x.id === id).unido).toBe(false);
   });
 
   it('la invitación avisa sin el texto de la petición', async () => {
