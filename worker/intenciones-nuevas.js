@@ -10,7 +10,7 @@ import { novenasDelAño } from './novenas-fechas.js';
 import { textosDe, hoyDe } from './novenas.js';
 
 // MAX_VUELTA: la tarea de la hora comparte su tope de consultas con las demás (Segurio): lo que no cabe, a la vuelta siguiente.
-// MAX_PERSONAS: además, se para al pasar de tantas personas avisadas en la vuelta (Segurio).
+// MAX_PERSONAS: además, la vuelta no pasa de tantas personas avisadas, salvo un Rosario o novena solo más grande (Segurio).
 const ESPERA_AVISO = 3 * 36e5, ESPERA_ESCRITA = 20 * 6e4, TRAMO = 36e5, MAX_VUELTA = 8, MAX_PERSONAS = 24;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
@@ -58,17 +58,18 @@ async function rosarios(env, enviar, ahora, hasta, antes, cuenta) {
         AND ru.intencion_en >= COALESCE(r.intencion_avisada_en, r.inicio_en) AND ru.intencion_en < ?2)
     ORDER BY r.intencion_avisada_en LIMIT ${MAX_VUELTA}`).bind(antes, hasta).all();
   for (const r of results) {
-    if (cuenta.n >= MAX_PERSONAS) return;   // lo demás, a la vuelta siguiente
     const desde = r.intencion_avisada_en || r.inicio_en;
-    // Solo avisa quien consigue mover la fecha que leyó: dos tareas a la vez no avisan dos veces.
-    const { meta } = await env.DB.prepare('UPDATE rosarios SET intencion_avisada_en = ? WHERE id = ? AND intencion_avisada_en IS ?').bind(ahora, r.id, r.intencion_avisada_en).run();
-    if (!meta.changes) continue;
     const { results: us } = await env.DB.prepare(`SELECT usuario_id, intencion IS NOT NULL AND usuario_id != ?2 AND intencion_en >= ?3 AND intencion_en < ?4 AS nueva
       FROM rosario_unidos WHERE rosario_id = ?1`).bind(r.id, r.autor_id, desde, hasta).all();
     const autores = us.filter(u => u.nueva).map(u => u.usuario_id);
     // A cada uno, las de los demás: la suya no se la cuenta nadie.
     // A los unidos, a quien lo convoca y a quien lo pidió, también si lo convocó otra persona por su petición (Juan, 2 ene 2027).
     const a = [...new Set([...us.map(u => u.usuario_id), r.convoca_id, r.autor_id])].filter(Boolean).map(id => [id, autores.filter(x => x !== id).length]).filter(([, n]) => n);
+    // El tope se mira antes de mover la fecha: lo que no cabe se queda entero para la vuelta siguiente (Segurio).
+    if (cuenta.n && cuenta.n + a.length > MAX_PERSONAS) return;
+    // Solo avisa quien consigue mover la fecha que leyó: dos tareas a la vez no avisan dos veces.
+    const { meta } = await env.DB.prepare('UPDATE rosarios SET intencion_avisada_en = ? WHERE id = ? AND intencion_avisada_en IS ?').bind(ahora, r.id, r.intencion_avisada_en).run();
+    if (!meta.changes) continue;
     cuenta.n += a.length;
     // Se nombra por quien lo pidió, como en la lista; si lo pidió sin su nombre, no se nombra. Nunca por su texto.
     await enviar(env, a.map(([id, n]) => ({ a: id, nivel: 'mio', destino: `rosario:${r.id}`,
@@ -86,10 +87,7 @@ async function novenas(env, enviar, ahora, hasta, antes, cuenta) {
         AND m.intencion_en >= COALESCE(n.intencion_avisada_en, n.creada_en) AND m.intencion_en < ?2)
     ORDER BY n.intencion_avisada_en LIMIT ${MAX_VUELTA}`).bind(antes, hasta, hoy).all();
   for (const x of results) {
-    if (cuenta.n >= MAX_PERSONAS) return;
     const desde = x.intencion_avisada_en || x.creada_en;
-    const { meta } = await env.DB.prepare('UPDATE novenas SET intencion_avisada_en = ? WHERE id = ? AND intencion_avisada_en IS ?').bind(ahora, x.id, x.intencion_avisada_en).run();
-    if (!meta.changes) continue;
     const t = await textosDe(env, x.textos, cache);
     if (!t) continue;
     const nombre = x.tipo === 'calendario' ? (novenasDelAño(Number(x.desde.slice(0, 4))).find(c => c.id === x.textos) || t).nombre : t.nombre;
@@ -99,6 +97,9 @@ async function novenas(env, enviar, ahora, hasta, antes, cuenta) {
     // A los unidos y, en la de una intención, también a quien la pidió y a quien la propuso (Juan, 2 ene 2027).
     const a = [...new Set([...ms.map(m => m.usuario_id), x.tipo === 'intencion' ? x.autor_id : null, x.de_otro ? x.ofrece_id : null])].filter(Boolean)
       .map(id => [id, autores.filter(y => y !== id).length]).filter(([, n]) => n);
+    if (cuenta.n && cuenta.n + a.length > MAX_PERSONAS) return;
+    const { meta } = await env.DB.prepare('UPDATE novenas SET intencion_avisada_en = ? WHERE id = ? AND intencion_avisada_en IS ?').bind(ahora, x.id, x.intencion_avisada_en).run();
+    if (!meta.changes) continue;
     cuenta.n += a.length;
     // La del calendario, por su nombre («a la novena de Navidad»); la pedida por una intención, como el Rosario (Textio):
     // por quien la pidió, nunca por la intención por la que se reza.
