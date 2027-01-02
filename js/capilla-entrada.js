@@ -27,7 +27,7 @@ const CAP_BIENVENIDAS = [
   'Rezas con los tuyos, aunque cada uno esté en su casa.',
   'Aquí cabe todo lo que traes, y también quien lo trae.',
   'Nadie está de más en esta capilla.',
-  '★Hoy ya hay velas encendidas. Puedes sumar la tuya.',
+  '★Hoy ya hay velas encendidas en la capilla.',
   'Pasa y descansa. Él está aquí.',
   'Un momento de silencio basta. Él hace el resto.',
   'Vengas como vengas, Él te espera.',
