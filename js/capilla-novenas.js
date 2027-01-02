@@ -134,8 +134,10 @@ function nvIntenciones(v, repintar) {
       let r = null;
       try { r = await api(`/api/novenas/${v.clave}/intencion`, { metodo: 'PUT', cuerpo: { texto, anonima } }); } catch {}
       guardar.disabled = false;
-      // Se dice que avisaremos, nunca cuándo: así no delata la hora (Tormento; Juan, 2 ene 2027). A solas, no avisa a nadie.
-      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); if (!nvSola(r.datos || v)) capDecir('Tu intención ya está en la novena. Avisaremos a quienes la rezan.'); return; }
+      // Se dice que avisaremos, nunca cuándo: así no delata la hora (Tormento; Juan, 2 ene 2027). Solo si es nueva y hay a quién
+      // avisar: a solas, al cambiarla o siendo la única persona en una del calendario, no se avisa a nadie (Versiono).
+      const n = r && r.estado === 200 && r.datos ? r.datos : v, hayQuien = !nvSola(n) && (n.tipo === 'intencion' || n.personas > 1);
+      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); if (!x && hayQuien) capDecir('Tu intención ya está en la novena. Avisaremos a quienes la rezan.'); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       capDecir(r && r.estado === 404 ? NV_YA_NO : CAP_FALLO_GUARDAR, true);   // lo escrito sigue a la vista
     });

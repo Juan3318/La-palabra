@@ -359,7 +359,7 @@ function rosRezadoCierre(v, hueco) {
 /* ---------- mi intención ----------
    Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
    El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
-function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona. Avisaremos a quienes rezan este Rosario.', clave } = {}) {
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', avisaremos = ' Avisaremos a quienes rezan este Rosario.', clave } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
   // Lo escrito se guarda en el móvil (capMedias) con la clave de este Rosario, para que no se pierda al dar «atrás».
@@ -409,7 +409,8 @@ function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`
       let r = null;
       try { r = await api(`${base}/intencion`, { metodo: 'PUT', cuerpo: { texto: area.value.trim(), anonima } }); } catch {}
       guardar.disabled = false;
-      if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada); return; }
+      // «Avisaremos» solo con una intención nueva: al cambiarla no se avisa, y no se promete lo que no pasa (Versiono).
+      if (r && r.estado === 200) { olvidar(); pintar(r.datos); capDecir(guardada + (mia ? '' : avisaremos)); return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       if (rosYaNo(r) || (r && r.estado === 409)) { capDecir('Este Rosario ya ha terminado y no admite más intenciones. Puedes copiar lo escrito y pedir oración con ello.', true); return; }
       capDecir(CAP_FALLO_GUARDAR, true);

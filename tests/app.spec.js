@@ -7918,11 +7918,13 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Guardar mi intención' }).click();
     await expect(cap(page).locator('.ros-rosa')).toHaveCount(2);
     expect(JSON.parse(recibido.find(x => x.clave === 'PUT /api/rosarios/7/intencion').cuerpo)).toEqual({ texto: 'Por mi entrevista', anonima: true });
+    await expect(page.locator('#capMsg')).toHaveText('Tu intención ya es una rosa más en la corona. Avisaremos a quienes rezan este Rosario.');   // T154
     await page.getByRole('button', { name: 'Cambiar mi intención' }).click();
     await expect(page.getByLabel('Tu intención')).toHaveValue('Por mi entrevista');
     await page.getByLabel('Tu intención').fill('Por mi entrevista del lunes');
     await page.getByRole('button', { name: 'Guardar mi intención' }).click();
     await expect(cap(page)).toContainText('Por mi entrevista del lunes');
+    await expect(page.locator('#capMsg')).toHaveText('Tu intención ya es una rosa más en la corona.');   // al cambiarla no se avisa: no se promete (Versiono)
     await page.getByRole('button', { name: 'Retirar mi intención' }).click();
     await expect(page.locator('#capConfirmaTxt')).toContainText('Se borrará para todos');
     await page.locator('#capConfirmaSi').click();
@@ -8674,6 +8676,7 @@ test.describe('La capilla · Novenas', () => {
     await expect(lista.nth(2)).toContainText('Tú, sin tu nombre');
     await expect(page.getByRole('button', { name: 'Añadir mi intención' })).toHaveCount(0);
     expect(JSON.parse(recibido.find(x => x.clave === 'PUT /api/novenas/navidad-2026/intencion').cuerpo)).toEqual({ texto: 'Por mis hijos', anonima: true });
+    await expect(page.locator('#capMsg')).toHaveText(mia.personas > 1 ? 'Tu intención ya está en la novena. Avisaremos a quienes la rezan.' : '');   // T154
     await page.getByRole('button', { name: 'Quitar mi intención' }).click();
     await expect(lista).toHaveCount(2);
     await expect(page.getByRole('button', { name: 'Añadir mi intención' })).toBeVisible();

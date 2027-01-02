@@ -89,7 +89,8 @@ async function novenas(env, enviar, ahora, hasta, antes, cuenta) {
   for (const x of results) {
     const desde = x.intencion_avisada_en || x.creada_en;
     const t = await textosDe(env, x.textos, cache);
-    if (!t) continue;
+    // Sin sus textos no se puede nombrar: se da por avisada para que no ocupe la vuelta cada hora (Versiono).
+    if (!t) { await env.DB.prepare('UPDATE novenas SET intencion_avisada_en = ? WHERE id = ? AND intencion_avisada_en IS ?').bind(ahora, x.id, x.intencion_avisada_en).run(); continue; }
     const nombre = x.tipo === 'calendario' ? (novenasDelAño(Number(x.desde.slice(0, 4))).find(c => c.id === x.textos) || t).nombre : t.nombre;
     const { results: ms } = await env.DB.prepare(`SELECT usuario_id, intencion IS NOT NULL AND (?2 IS NULL OR usuario_id != ?2) AND intencion_en >= ?3 AND intencion_en < ?4 AS nueva
       FROM novena_miembros WHERE novena_id = ?1`).bind(x.id, x.autor_id ?? null, desde, hasta).all();

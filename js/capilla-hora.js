@@ -73,7 +73,7 @@ function horaPintar(v, cab, hueco) {
         capEl('p', { clase: 'hora-txt', texto: `No pasa nada. Puedes entrar cuando quieras hasta las ${horaHasta(v.empieza_en)}, o añadir tu intención y la llevarán ellos.` }));
     }
     nodos.push(rosMiIntencion({ ...v, abierto: true, unido: true }, cab, hueco, false,
-      { base: `/api/horas/${v.id}`, pintar: x => horaPintar(x, cab, hueco), guardada: 'Tu intención ya va en este Rosario.', clave: `hora:${v.id}` }));
+      { base: `/api/horas/${v.id}`, pintar: x => horaPintar(x, cab, hueco), guardada: 'Tu intención ya va en este Rosario.', avisaremos: '', clave: `hora:${v.id}` }));
     if (v.intenciones.length > 1) nodos.push(rosPorQue(v.intenciones));
   }
   hueco.replaceChildren(...nodos.filter(Boolean));

@@ -17,8 +17,9 @@ const intAhora = () => new Date().toISOString();
 // Al llegar desde un aviso: se baja solo lo justo para que la intención quede a la vista, y el título no se pierde
 // si caben los dos. Si no caben, gana la intención (Sesento; Juan, 2 ene 2027).
 function capVerNueva(li) {
-  const barra = document.querySelector('.tabbar'), tapa = barra && barra.offsetParent ? barra.getBoundingClientRect().height : 0;
-  const alto = innerHeight - tapa - 16, caja = li.getBoundingClientRect();
+  // Lo que tapa abajo: toda la barra fija (con el reproductor y el hueco del iPhone), no solo los botones (Versiono).
+  const barra = document.getElementById('bar'), arriba = barra && barra.offsetParent ? barra.getBoundingClientRect().top : innerHeight;
+  const alto = Math.min(innerHeight, arriba) - 16, caja = li.getBoundingClientRect();
   if (caja.top >= 0 && caja.bottom <= alto) return;   // ya se ve
   scrollBy(0, Math.min(caja.bottom - alto, caja.top - 16));   // lo justo; si no cabe entera, su principio arriba
 }
