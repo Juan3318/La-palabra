@@ -7918,7 +7918,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await page.getByRole('button', { name: 'Guardar mi intención' }).click();
     await expect(cap(page).locator('.ros-rosa')).toHaveCount(2);
     expect(JSON.parse(recibido.find(x => x.clave === 'PUT /api/rosarios/7/intencion').cuerpo)).toEqual({ texto: 'Por mi entrevista', anonima: true });
-    await expect(page.locator('#capMsg')).toHaveText('Tu intención ya es una rosa más en la corona. Avisaremos a quienes rezan este Rosario, sin decir qué has pedido.');   // T154
+    await expect(page.locator('#capMsg')).toHaveText('Tu intención ya es una rosa más en la corona. Avisaremos a quienes rezan este Rosario; el aviso no dice qué has pedido.');   // T154
     await page.getByRole('button', { name: 'Cambiar mi intención' }).click();
     await expect(page.getByLabel('Tu intención')).toHaveValue('Por mi entrevista');
     await page.getByLabel('Tu intención').fill('Por mi entrevista del lunes');
@@ -8322,6 +8322,13 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(cap(page)).not.toContainText('No se ha podido');
   });
 
+  test('si lo ofreces tú por lo que pidió otra persona, dice «lo ofreces tú», no tu nombre (Versiono)', async ({ page }) => {
+    await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ de_otro: true, propia: false, mio: true, autor: 'Ana', ofrece: 'Bea' }) } });
+    await abrirRosarioViviente(page);
+    await expect(cap(page).locator('.ros-lo-inicio')).toContainText('Lo pidió Ana · lo ofreces tú');
+    await expect(cap(page).locator('.ros-lo-inicio')).not.toContainText('Bea');
+  });
+
   test('T154: si el Rosario lo pediste tú, dice «Lo pediste tú», no tu nombre (Textio)', async ({ page }) => {
     await servidor(page, { 'GET /api/rosarios/7': { estado: 200, datos: UNIDA({ mio: true, autor: 'Carmen' }) } });
     await abrirRosarioViviente(page);
@@ -8697,7 +8704,7 @@ test.describe('La capilla · Novenas', () => {
     await expect(lista.nth(2)).toContainText('Tú, sin tu nombre');
     await expect(page.getByRole('button', { name: 'Añadir mi intención' })).toHaveCount(0);
     expect(JSON.parse(recibido.find(x => x.clave === 'PUT /api/novenas/navidad-2026/intencion').cuerpo)).toEqual({ texto: 'Por mis hijos', anonima: true });
-    await expect(page.locator('#capMsg')).toHaveText('Tu intención ya está en la novena. Avisaremos a quienes la rezan, sin decir qué has pedido.');   // T154: somos dos
+    await expect(page.locator('#capMsg')).toHaveText('Tu intención ya está en la novena. Avisaremos a quienes la rezan; el aviso no dice qué has pedido.');   // T154: somos dos
     await expect(page.locator('#capMsg')).toBeInViewport();   // se ve al guardar (Experiencio)
     await page.getByRole('button', { name: 'Quitar mi intención' }).click();
     await expect(lista).toHaveCount(2);

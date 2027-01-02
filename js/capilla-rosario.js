@@ -24,7 +24,7 @@ const rosOfrece = v => (v.de_otro ? v.ofrece || 'alguien de la familia' : rosQui
 const rosPropia = v => v.propia ?? v.mio;   // la petición por la que se reza es mía
 // Quién lo pidió, con el mismo verbo que el aviso: «Lo pidió Ana», o «Lo pediste tú» si es tuyo (Juan, 2 ene 2027, a propuesta de Textio).
 const rosPidio = v => !v.de_otro ? (rosPropia(v) ? 'Lo pediste tú' : `Lo pidió ${rosQuien(v)}`)
-  : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pediste` : `Lo pidió ${rosQuien(v)} · lo ofrece ${rosOfrece(v)}`;
+  : rosPropia(v) ? `${mayus(rosOfrece(v))} lo ofrece por lo que pediste` : `Lo pidió ${rosQuien(v)} · ${v.mio ? 'lo ofreces tú' : `lo ofrece ${rosOfrece(v)}`}`;   // «lo ofreces tú» (Juan, 2 ene 2027, a propuesta de Versiono)
 
 // «Termina hoy a las 21:00», «Termina mañana a las 12:00», «Termina el lunes 14 a las 12:00».
 function rosCierreTxt(iso) {
@@ -363,7 +363,7 @@ function rosRezadoCierre(v, hueco) {
 /* ---------- mi intención ----------
    Quien escribió la petición cambia la suya con «Cambiar el texto»; aquí, los demás unidos.
    El Rosario a una hora (capilla-hora.js) la usa con su propia dirección. */
-function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', avisaremos = ' Avisaremos a quienes rezan este Rosario, sin decir qué has pedido.', clave } = {}) {
+function rosMiIntencion(v, cab, hueco, ofrecer, { base = `/api/rosarios/${v.id}`, pintar = x => rosPintar(x, cab, hueco), guardada = 'Tu intención ya es una rosa más en la corona.', avisaremos = ' Avisaremos a quienes rezan este Rosario; el aviso no dice qué has pedido.', clave } = {}) {
   if (!v.abierto || !v.unido || rosPropia(v)) return null;
   const mia = v.intenciones.find(i => i.mia);
   // Lo escrito se guarda en el móvil (capMedias) con la clave de este Rosario, para que no se pierda al dar «atrás».

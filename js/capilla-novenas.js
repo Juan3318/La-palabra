@@ -137,7 +137,7 @@ function nvIntenciones(v, repintar) {
       // Se dice que avisaremos, nunca cuándo: así no delata la hora (Tormento; Juan, 2 ene 2027). Solo si es nueva y hay a quién
       // avisar: a solas, al cambiarla o siendo la única persona en una del calendario, no se avisa a nadie (Versiono).
       const n = r && r.estado === 200 && r.datos ? r.datos : v, hayQuien = !nvSola(n) && (n.tipo === 'intencion' || n.personas > 1);
-      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); if (!x && hayQuien) { capDecir('Tu intención ya está en la novena. Avisaremos a quienes la rezan, sin decir qué has pedido.'); capALaVista($('#capMsg')); } return; }
+      if (r && r.estado === 200) { medias.olvidar(); repintar(r.datos); if (!x && hayQuien) { capDecir('Tu intención ya está en la novena. Avisaremos a quienes la rezan; el aviso no dice qué has pedido.'); capALaVista($('#capMsg')); } return; }
       if (r && r.estado === 401) { capSesionCaducada(); return; }
       capDecir(r && r.estado === 404 ? NV_YA_NO : CAP_FALLO_GUARDAR, true);   // lo escrito sigue a la vista
     });
