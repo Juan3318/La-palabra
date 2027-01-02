@@ -372,7 +372,7 @@ CAP_PANTALLAS.peticiones = d => {
   const pest = d.pest || 'pide';
   const hueco = capEl('div', { clase: 'cap-lista', 'aria-busy': 'true' }, capEl('p', { clase: 'cap-estado', texto: 'Un momento…' }));
   const guardar = cambio => { Object.assign(capNav.datos, cambio); try { history.replaceState({ ...history.state, datos: capNav.datos }, ''); } catch {} };
-  const cambiar = cambio => { capVelaEnviar(); guardar(cambio); pintarCapilla(); };
+  const cambiar = cambio => { capNav.y = 0; capVelaEnviar(); guardar(cambio); pintarCapilla(); };
   // Un botón de pestaña o filtro con su número (para la vista y para el lector de pantalla).
   const toggle = (texto, activo, on) => {
     const num = capEl('span', { clase: 'num-nov', 'aria-hidden': 'true', hidden: '' });
@@ -656,7 +656,7 @@ function pintarNumeroCapilla() {
 /* ---------- «Rezar juntos» avisa una sola vez ----------
    Tu misterio del Rosario, cuando te toca, una novena el primer día y la invitación a un Rosario (T147). Cuenta en el icono de La capilla y en «Rezar juntos»
    hasta que entras en «Rezar juntos» (la invitación, también al abrir ese Rosario); después no vuelve. Lo ya visto se guarda solo en este móvil (pl-juntos-vistos). */
-const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], contando: 0, alLlegar: false };
+const capJuntos = { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], contando: 0, alLlegar: false, vez: 0 };
 const capJuntosLeer = () => capClaves('pl-juntos-vistos');
 async function capContarJuntos() {
   capJuntos.contando++;
@@ -666,8 +666,10 @@ async function capContarJuntos() {
   return capJuntos;
 }
 async function capContarJuntosYa() {
+  const vez = capJuntos.vez;
   let r, v, h;
   try { [r, v, h] = await Promise.all([api('/api/rosarios'), api('/api/novenas'), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
+  if (vez !== capJuntos.vez) return capJuntos;   // se ha salido mientras llegaba: no se cuenta ni se guarda nada
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null,
     hor = h && h.estado === 200 && Array.isArray(h.datos) ? h.datos : null;
   if (!ros && !nov) return capJuntos;
@@ -698,7 +700,7 @@ function capJuntosVistos() {
 // Al salir o darse de baja (o si entra otra persona), no queda en el móvil qué Rosarios y novenas se habían visto.
 function capOlvidarJuntos() {
   capGuardar('pl-juntos-vistos', null); capGuardar('pl-juntos-abiertos', null);
-  Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [] });
+  Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], alLlegar: false, vez: capJuntos.vez + 1 });
 }
 pintarNumeroCapilla();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarNumeroCapilla(); });

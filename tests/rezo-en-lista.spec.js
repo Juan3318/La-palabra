@@ -124,6 +124,21 @@ test('«Atrás» vuelve a la misma petición de la lista', async ({ page }) => {
   await page.goBack(); await expect(b).toBeVisible(); await page.waitForTimeout(300); expect(Math.abs(await page.evaluate(() => scrollY) - y)).toBeLessThan(40);   // «Nuevo» ya no está: la tarjeta mide unos 26 px menos
   await expect(b).toBeInViewport();
 });
+test('si tras «Atrás» se toca «Mías», se abre desde arriba', async ({ page }) => {
+  let lento = false; const l = [...[11, 12, 13, 14, 15, 16].map(n => PET(n)), PET(1, { rosario_id: 7 })];
+  await abrir(page, { '/api/peticiones': () => (lento ? new Promise(ok => setTimeout(ok, 700, l)) : l) }); await lista(page);
+  await page.locator('.cap-rezo').click(); await expect(page.getByRole('button', { name: 'Me uno' })).toBeVisible();
+  lento = true; await page.goBack(); await page.getByRole('button', { name: /^Mías/ }).click();
+  await expect(tarjeta(page, 11)).toBeVisible(); await page.waitForTimeout(900); expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+test('darse de baja con la cuenta aún en camino no deja número ni marcas', async ({ page }) => {
+  let lento = false;
+  await abrir(page, { '/api/rosarios': () => (lento ? new Promise(ok => setTimeout(ok, 1200, [ROS()])) : [ROS()]) }); await expect(num(page)).toHaveText('2');
+  lento = true; await page.click('#capJuntos');
+  await page.evaluate(() => { capContarJuntos(); capJuntosVistos(); window.capConfirmar = async () => true; darmeDeBaja(); });
+  await page.waitForTimeout(2500); await expect(num(page)).toBeHidden();
+  expect(await page.evaluate(() => [localStorage.getItem('pl-juntos-abiertos'), localStorage.getItem('pl-juntos-vistos')])).toEqual([null, null]);
+});
 for (const [nombre, tema, ancho, letra] of [['de día', 'light', 390, 19], ['de noche', 'dark', 390, 19], ['estrecho y letra máxima', 'light', 360, 26]])
   test(`accesible y sin desbordar: ${nombre}`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 844 });
