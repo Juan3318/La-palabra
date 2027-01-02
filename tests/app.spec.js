@@ -5132,10 +5132,10 @@ test.describe('La capilla · peticiones', () => {
     const hoja = page.locator('#capNuevo');
     await expect(hoja).toBeVisible();
     await expect(page.locator('#capNuevoT')).toBeFocused();
-    await expect(hoja.locator('.cap-nuevo-linea')).toHaveText(['❤️Luis te tiene presente›', '🙏Tus peticiones: 1 novedad›',
-      '🙏Peticiones de la familia: 2 novedades›', '🙌Gracias de la familia: 1 novedad›']);   // suman lo mismo que la barra: 5
+    await expect(hoja.locator('.cap-nuevo-linea')).toHaveText(['❤️Luis te tiene presente›', '🙏La familia reza por lo que pediste›',
+      '🙏La familia pide oración›', '🙌La familia da gracias›']);   // dicen qué ha pasado, sin cifras; suman lo mismo que la barra: 5
     await expect(page.locator('#navCapilla .nav-num')).toHaveText('5');
-    await hoja.getByRole('button', { name: 'Peticiones de la familia: 2 novedades' }).click();
+    await hoja.getByRole('button', { name: 'La familia pide oración' }).click();
     await expect(hoja).toBeHidden();
     await expect(page.locator('#capT')).toHaveText('Peticiones');
     await expect(page.getByRole('button', { name: 'De la familia' })).toHaveAttribute('aria-pressed', 'true');
@@ -5170,14 +5170,55 @@ test.describe('La capilla · peticiones', () => {
     expect((await page.locator('.cap-traes').boundingBox()).y).toBe(antes);
   });
 
-  test('T153: desde un aviso que abre La capilla (el resumen de la mañana), «Lo nuevo» sale ya abierto', async ({ page }) => {
+  test('T153: desde un aviso que abre La capilla (el resumen de la mañana), primero la lámpara: «Lo nuevo» no se abre solo', async ({ page }) => {
     await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(0, 0, 2, 0) }) } });
     await page.addInitScript(() => { localStorage.setItem('pl-capilla-estado', 'miembro'); localStorage.setItem('pl-capilla-bienvenida', '1'); });
     await abrir(page, { ruta: '/?capilla=1&aviso=capilla', esperar: false });
-    await expect(page.locator('#capNuevo')).toBeVisible();
-    await expect(page.locator('#capNuevo .cap-nuevo-linea')).toHaveText(['🙌Gracias de la familia: 2 novedades›']);
-    await page.locator('#capNuevo').getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page.getByRole('button', { name: 'Hay algo nuevo' })).toBeVisible();
+    await page.waitForTimeout(400);
+    await expect(page.locator('#capNuevo')).toBeHidden();
+    await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
+    await expect(page.locator('#capNuevo .cap-nuevo-linea')).toHaveText(['🙌La familia da gracias›']);
+  });
+
+  test('T153: «Tus peticiones» y «Tus gracias» abren lo tuyo; «Rezar juntos» suma con la barra', async ({ page }) => {
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ numeros: NUMEROS(0, 1, 0, 1) }) },
+      'GET /api/rosarios': { estado: 200, datos: [{ id: 7, abierto: true, misterio_pendiente: true, unido: true, mis_rezados: [], rezados: 0, misterios: 5 }] } });
+    await entrarEnCapilla(page);
+    await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
+    const hoja = page.locator('#capNuevo');
+    await expect(hoja.locator('.cap-nuevo-linea')).toHaveText(['🙏La familia reza por lo que pediste›', '🙌La familia se alegra contigo›',
+      '📿La familia reza el Rosario: hay un misterio para ti›']);
+    await expect(page.locator('#navCapilla .nav-num')).toHaveText('3');
+    await hoja.getByRole('button', { name: 'La familia se alegra contigo' }).click();
+    await expect(page.locator('#capT')).toHaveText('Gracias');
+    await expect(page.getByRole('button', { name: 'Mías', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.goBack();
+    await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
+    await hoja.getByRole('button', { name: 'La familia reza por lo que pediste' }).click();
+    await expect(page.getByRole('button', { name: 'Mías', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('T153: visto «te tiene presente» al bajar, deja de estar en «Lo nuevo» y, si no queda nada, el botón se va sin que nada salte', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await servidor(page, { 'GET /api/capilla': { estado: 200, datos: CAPILLA({ presentes: { nombres: ['Luis'], mas: 0 }, numeros: NUMEROS(0, 0, 0, 0, 1) }) } });
+    await entrarEnCapilla(page);
+    await expect(page.getByRole('button', { name: 'Hay algo nuevo' })).toBeVisible();
+    const antes = (await page.locator('.cap-traes').boundingBox()).y;
+    await page.locator('.cap-abrazo').evaluate(e => e.scrollIntoView({ block: 'center' }));
+    await expect(page.locator('#capNuevoBtn')).toHaveCount(0);
+    await page.evaluate(() => scrollTo(0, 0));
+    expect((await page.locator('.cap-traes').boundingBox()).y).toBe(antes);
+  });
+
+  test('T153: si el servidor falla tarde, el hueco se queda y nada salta', async ({ page }) => {
+    await servidor(page);
+    await page.route('**/api/capilla', async r => { await new Promise(x => setTimeout(x, 900)); r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }); });
+    await entrarEnCapilla(page);
     await expect(page.getByRole('heading', { name: 'Deja aquí lo que traes' })).toBeVisible();
+    const antes = (await page.locator('.cap-traes').boundingBox()).y;
+    await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible();
+    expect((await page.locator('.cap-traes').boundingBox()).y).toBe(antes);
   });
 
   for (const esquema of ['light', 'dark']) {
@@ -5191,6 +5232,9 @@ test.describe('La capilla · peticiones', () => {
       await page.getByRole('button', { name: 'Hay algo nuevo' }).click();
       await expect(page.locator('#capNuevo')).toBeVisible();
       await expect(page.locator('#capNuevo').getByRole('button', { name: 'Cerrar' })).toBeInViewport();
+      // Con la letra al máximo ninguna línea se encoge ni se sale de su tarjeta (Sesento, 2 ene)
+      const cortes = await page.locator('#capNuevo .cap-nuevo-linea').evaluateAll(ls => ls.filter(l => l.scrollHeight > l.clientHeight + 1 || l.querySelector('.cap-nuevo-txt').getBoundingClientRect().top < l.getBoundingClientRect().top).length);
+      expect(cortes).toBe(0);
       await auditar(page, 'hoja «Lo nuevo»');
     });
   }
@@ -7959,7 +8003,7 @@ test.describe('La capilla · Rosario viviente', () => {
     await expect(page.getByRole('button', { name: 'Pedir oración' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dar gracias' })).toBeVisible();
     await expect(page.locator('#capJuntos .cap-tile-n')).toHaveText('1');
-    await expect(page.locator('#capJuntos')).toHaveAttribute('aria-label', 'Rezar juntos, tienes un misterio por rezar');
+    await expect(page.locator('#capJuntos')).toHaveAttribute('aria-label', 'Rezar juntos, hay un misterio para ti en el Rosario de la familia');
     await expect(page.getByRole('button', { name: 'Rezar un Rosario juntos' })).toHaveCount(0);
     const altos = await tiles.evaluateAll(b => b.map(x => Math.round(x.getBoundingClientRect().height)));
     expect(new Set(altos).size, 'los tres botones miden igual').toBe(1);
@@ -9018,7 +9062,7 @@ test.describe('La capilla · Novenas', () => {
     await expect(page.locator('#navCapilla .nav-num')).toHaveText('2');   // el día 3 de Navidad no cuenta: solo el primer día
     await page.click('#navCapilla');
     await expect(page.locator('#capJuntos .cap-tile-n')).toHaveText('2');
-    await expect(page.locator('#capJuntos')).toHaveAttribute('aria-label', 'Rezar juntos, tienes un misterio por rezar y hoy empieza una novena');
+    await expect(page.locator('#capJuntos')).toHaveAttribute('aria-label', 'Rezar juntos, hay un misterio para ti en el Rosario de la familia y hoy empieza una novena');
     await page.locator('#capJuntos').click();
     await expect(page.locator('#navCapilla .nav-num')).toBeHidden();
     await page.reload();

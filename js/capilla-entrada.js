@@ -103,7 +103,7 @@ function capNumeroJuntos(b) {
     if (!n || !b.isConnected || b.querySelector('.cap-tile-n')) return;
     b.append(capEl('span', { clase: 'cap-tile-n', 'aria-hidden': 'true', texto: n > 9 ? '9+' : String(n) }));
     const partes = [];
-    if (rosarios) partes.push(rosarios === 1 ? 'tienes un misterio por rezar' : `tienes ${rosarios} misterios por rezar`);
+    if (rosarios) partes.push(rosarios === 1 ? 'hay un misterio para ti en el Rosario de la familia' : `hay ${rosarios} misterios para ti en el Rosario de la familia`);
     if (novenas) partes.push(novenas === 1 ? 'hoy empieza una novena' : `hoy empiezan ${novenas} novenas`);
     if (invitaciones) partes.push(invitaciones === 1 ? 'te invitan a un Rosario' : `te invitan a ${invitaciones} Rosarios`);
     b.setAttribute('aria-label', `Rezar juntos, ${partes.join(', ').replace(/, ([^,]*)$/, ' y $1')}`);
@@ -114,20 +114,21 @@ function capNumeroJuntos(b) {
    Bajo la frase del día, solo si hay algo nuevo, un botón que abre la hoja «Lo nuevo»; cada línea lleva a su sitio.
    Cambia lo del 25 de diciembre: este botón es lo único que va por encima de «Deja aquí lo que traes».
    Las líneas suman lo mismo que el número de la barra (peticiones, gracias, «te tiene presente» y «Rezar juntos»).
-   Si se llega desde un aviso que abre La capilla (el resumen de la mañana), la hoja sale ya abierta. */
+   Dice qué ha pasado, sin cifras ni «novedades» (Juan, 2 ene, revisión de Sesento y Tormento). No se abre sola, ni desde un aviso:
+   primero la lámpara, y la hoja solo si se pide (Juan, 2 ene; cambia lo dicho en A157). */
 function capLineasNuevo(d, j) {
-  const n = d.numeros, l = [], nov = x => capNovedadesTxt(x);
+  const n = d.numeros, l = [];
   if (d.presentes && d.presentes.nombres.length) {
     const quien = capNombres(d.presentes), varios = d.presentes.nombres.length + (d.presentes.mas || 0) > 1;
     const titulo = `${quien} ${varios ? 'te tienen' : 'te tiene'} presente`;
     l.push(['❤️', titulo, () => { capAvisosVistos('/api/capilla/vista', d.presentes_hasta ? { hasta: d.presentes_hasta } : {}); capIr('presente', { titulo, varios }); }]);
   }
-  if (n.peticiones.mias) l.push(['🙏', `Tus peticiones: ${nov(n.peticiones.mias)}`, () => capIr('peticiones', { pest: 'pide', filtro: 'mias' })]);
-  if (n.peticiones.familia) l.push(['🙏', `Peticiones de la familia: ${nov(n.peticiones.familia)}`, () => capIr('peticiones', { pest: 'pide', filtro: 'familia' })]);
-  if (n.gracias.mias) l.push(['🙌', `Tus gracias: ${nov(n.gracias.mias)}`, () => capIr('peticiones', { pest: 'gracias', filtro: 'mias' })]);
-  if (n.gracias.familia) l.push(['🙌', `Gracias de la familia: ${nov(n.gracias.familia)}`, () => capIr('peticiones', { pest: 'gracias', filtro: 'familia' })]);
+  if (n.peticiones.mias) l.push(['🙏', 'La familia reza por lo que pediste', () => capIr('peticiones', { pest: 'pide', filtro: 'mias' })]);
+  if (n.peticiones.familia) l.push(['🙏', 'La familia pide oración', () => capIr('peticiones', { pest: 'pide', filtro: 'familia' })]);
+  if (n.gracias.mias) l.push(['🙌', 'La familia se alegra contigo', () => capIr('peticiones', { pest: 'gracias', filtro: 'mias' })]);
+  if (n.gracias.familia) l.push(['🙌', 'La familia da gracias', () => capIr('peticiones', { pest: 'gracias', filtro: 'familia' })]);
   const juntos = () => capIr('juntos');
-  if (j.rosarios) l.push(['📿', j.rosarios === 1 ? 'Tienes un misterio por rezar' : `Tienes ${j.rosarios} misterios por rezar`, juntos]);
+  if (j.rosarios) l.push(['📿', j.rosarios === 1 ? 'La familia reza el Rosario: hay un misterio para ti' : `La familia reza el Rosario: hay ${j.rosarios} misterios para ti`, juntos]);
   if (j.novenas) l.push(['📿', j.novenas === 1 ? 'Hoy empieza una novena' : `Hoy empiezan ${j.novenas} novenas`, juntos]);
   if (j.invitaciones) l.push(['📿', j.invitaciones === 1 ? 'Te invitan a un Rosario' : `Te invitan a ${j.invitaciones} Rosarios`, juntos]);
   return l;
@@ -162,7 +163,6 @@ CAP_PANTALLAS.portada = () => {
   const juntosCuenta = capNumeroJuntos(juntos);
   // El hueco de «Hay algo nuevo» está reservado desde el principio, para que nada se mueva al llegar los datos.
   const nuevo = capEl('div', { clase: 'cap-nuevo-hueco' });
-  const abrirNuevo = capNav.abrirNuevo; capNav.abrirNuevo = false;
   const pPide = puerta('pide', '🙏', 'Peticiones', 'Lo que pide la familia y lo tuyo');
   const pGracias = puerta('gracias', '🙌', 'Gracias', 'Lo que agradece la familia');
   // «Te tengo presente» (Juan, 27 dic; A45): decirle a alguien que está en tu oración, sin contar el motivo. No lleva número.
@@ -210,7 +210,7 @@ CAP_PANTALLAS.portada = () => {
   // Sin red o con error del servidor: la entrada sigue sirviendo, con un aviso tranquilo (y «Reintentar» si hay red).
   const sinDatos = conRed => {
     if (!frase.isConnected) return;
-    nuevo.classList.add('vacio');
+    if (performance.now() - pintadaEn < CAP_SIN_SALTO_MS) nuevo.classList.add('vacio');   // si ya se ve, el hueco se queda: nada salta
     medio.replaceChildren(capEl('div', { clase: 'cap-sin-datos' }, capEstado(conRed ? CAP_TXT.sinServidor : 'Sin conexión. Lo verás al volver a tener red.'),
       conRed ? capBoton('Reintentar', () => pintarCapilla(), false) : null));
   };
@@ -227,7 +227,6 @@ CAP_PANTALLAS.portada = () => {
       if (!lineas.length) { if (performance.now() - pintadaEn < CAP_SIN_SALTO_MS) nuevo.classList.add('vacio'); return; }   // si ya se ve la pantalla, el hueco se queda: nada salta
       nuevo.replaceChildren(capEl('button', { type: 'button', clase: 'cap-nuevo-btn', id: 'capNuevoBtn', 'aria-haspopup': 'dialog', on: () => capAbrirNuevo(capLineasNuevo(d, capJuntos)) },
         capEl('span', { clase: 'cap-nuevo-punto', 'aria-hidden': 'true' }), 'Hay algo nuevo', capEl('span', { 'aria-hidden': 'true', texto: ' ›' })));
-      if (abrirNuevo) capAbrirNuevo(lineas);
     });
     if (pronto && d.velas_hoy > 0) frase.textContent = capFraseDelDia(true);   // solo si no se ha leído ya otra
     if (d.velas_hoy > 0) medio.append(capEl('p', { clase: 'cap-velas-hoy' }, capEl('span', { 'aria-hidden': 'true', texto: '🕯️ ' }),
@@ -238,7 +237,11 @@ CAP_PANTALLAS.portada = () => {
       const abrazo = capEl('button', { type: 'button', clase: 'cap-abrazo', on: () => { visto(); capIr('presente', { titulo, varios }); } },
         capEl('span', { clase: 'cap-abrazo-ico', 'aria-hidden': 'true', texto: '❤️' }),
         capEl('span', {}, capEl('b', { texto: titulo }), ' en su oración.'));
-      const visto = capAlVerse(abrazo, () => capAvisosVistos('/api/capilla/vista', d.presentes_hasta ? { hasta: d.presentes_hasta } : {}));
+      // Visto aquí, deja de estar en «Lo nuevo»; si ya no queda nada, el botón se va (el hueco se queda: nada salta).
+      const visto = capAlVerse(abrazo, () => {
+        capAvisosVistos('/api/capilla/vista', d.presentes_hasta ? { hasta: d.presentes_hasta } : {});
+        d.presentes = null; if (!capLineasNuevo(d, capJuntos).length) nuevo.replaceChildren();
+      });
       medio.append(abrazo);
     }
     if (d.pregunta) medio.append(capPregunta(d.pregunta, { entrada: true }));   // capilla-reposo.js
