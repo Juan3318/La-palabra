@@ -247,7 +247,7 @@ function capAbierto(clave) {
 }
 // Lo que está en marcha, de las tres listas que ya filtran lo que cada persona puede ver. Lo que no llega no se dice.
 async function capEnMarcha() {
-  const traer = ruta => api(ruta).then(r => (r.estado === 200 && Array.isArray(r.datos) ? r.datos : null), () => null);
+  const traer = ruta => apiCompartida(ruta).then(r => (r.estado === 200 && Array.isArray(r.datos) ? r.datos : null), () => null);
   const [ros, hor, nov] = await Promise.all(['/api/rosarios', '/api/horas', '/api/novenas'].map(traer));
   const marcha = { ros: (ros || []).filter(x => x.abierto), hor: (hor || []).filter(x => x.fase !== 'despues'), nov: (nov || []).filter(x => x.tipo === 'intencion' && !x.terminada) };
   if (ros && hor && nov) {   // lo que ya terminó se olvida, solo si se sabe todo
@@ -417,8 +417,8 @@ CAP_PANTALLAS.peticiones = d => {
       (pest === 'pide' ? tGracias : tPide).poner(pest === 'pide' ? t.gracias : t.peticiones);
       bs.forEach((b, i) => { const v = CAP_FILTROS[i][0]; if (v !== filtro) b.poner(de[v]); });
     }
-    // Lo que se reza llega a la vez que la lista; si tarda, la lista no espera más de tres segundos (nada aparece después bajo el dedo).
-    const enMarcha = Promise.race([capEnMarcha(), new Promise(ok => setTimeout(ok, 3000, null))]);
+    // Lo que se reza llega a la vez que la lista; si tarda, la lista no espera más de un segundo (nada aparece después bajo el dedo).
+    const enMarcha = Promise.race([capEnMarcha(), new Promise(ok => setTimeout(ok, 1000, null))]);
     const lista = await capTraer(`/api/peticiones?filtro=${filtro}`, hueco, cargar);
     if (!lista || !hueco.isConnected) return;
     const marcha = pest === 'pide' ? await enMarcha : null;
@@ -691,7 +691,7 @@ async function capContarJuntos() {
 async function capContarJuntosYa() {
   const vez = capJuntos.vez;
   let r, v, h;
-  try { [r, v, h] = await Promise.all([api('/api/rosarios'), api('/api/novenas'), api('/api/horas').catch(() => null)]); } catch { return capJuntos; }
+  try { [r, v, h] = await Promise.all([apiCompartida('/api/rosarios'), apiCompartida('/api/novenas'), apiCompartida('/api/horas').catch(() => null)]); } catch { return capJuntos; }
   if (vez !== capJuntos.vez) return capJuntos;   // se ha salido mientras llegaba: no se cuenta ni se guarda nada
   const ros = r && r.estado === 200 && Array.isArray(r.datos) ? r.datos : null, nov = v && v.estado === 200 && Array.isArray(v.datos) ? v.datos : null,
     hor = h && h.estado === 200 && Array.isArray(h.datos) ? h.datos : null;
@@ -726,4 +726,4 @@ function capOlvidarJuntos() {
   Object.assign(capJuntos, { nuevas: [], rosarios: 0, novenas: 0, invitaciones: 0, claves: [], alLlegar: false, vez: capJuntos.vez + 1 });
 }
 pintarNumeroCapilla();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pintarNumeroCapilla(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { apiOlvidar(); pintarNumeroCapilla(); } });

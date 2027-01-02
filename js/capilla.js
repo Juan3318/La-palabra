@@ -28,6 +28,7 @@ const capGuardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : lo
 const ESPERA_LEER = 15_000;
 async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
   const leer = metodo === 'GET';
+  const cambia = !leer && !API_NO_CAMBIA.test(ruta); if (cambia) apiOlvidar();
   // La vela, antes de leer. Si no termina de enviarse, no se la espera más de cinco segundos
   if (leer && typeof capVela !== 'undefined' && capVela.enCurso) try { await Promise.race([capVela.enCurso, new Promise(ok => setTimeout(ok, 5000))]); } catch {}
   // Reloj propio y no AbortSignal.timeout: los iPhone con iOS anterior a 16 no lo tienen
@@ -40,8 +41,22 @@ async function api(ruta, { metodo = 'GET', cuerpo, alSalir = false } = {}) {
     try { const texto = await r.text(); datos = texto ? JSON.parse(texto) : null; }   // vacía vale: la copia sin activar contesta así
     catch (e) { if (leer && r.status === 200) throw e; }                              // ha llegado cortada
   } catch { throw new Error('sin-conexion'); }
-  finally { clearTimeout(reloj); }
+  finally { clearTimeout(reloj); if (cambia) apiOlvidar(); }   // y otra vez al terminar: lo que se pidió entretanto ya es viejo
   return { estado: r.status, datos };
+}
+// Los Rosarios, las horas y las novenas en marcha los piden a la vez Hoy (que se dibuja varias veces al abrir), el número de
+// La capilla y la lista de peticiones. Se preguntan una vez y se comparte la respuesta durante un minuto (T156).
+// Se olvida al hacer algo que pueda cambiarla y al volver a la app. Lo que falla no se guarda. Solo en memoria.
+const API_COMPARTE = 60_000, API_NO_CAMBIA = /\/(vista|vela|velas)$|^\/api\/(presente|reacciones|avisos\/)/;
+const apiComun = new Map();
+const apiOlvidar = () => apiComun.clear();
+function apiCompartida(ruta) {
+  const hay = apiComun.get(ruta);
+  if (hay && performance.now() - hay.t < API_COMPARTE) return hay.p;
+  const p = api(ruta), ficha = { p, t: performance.now() }, quitar = () => { if (apiComun.get(ruta) === ficha) apiComun.delete(ruta); };
+  apiComun.set(ruta, ficha);
+  p.then(r => { if (r.estado !== 200) quitar(); }, quitar);
+  return p;
 }
 
 /* ---------- estado de la pantalla ---------- */

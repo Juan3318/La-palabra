@@ -59,9 +59,9 @@ test('si una de las tres listas falla, se ve lo demás y no se olvida nada', asy
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pl-juntos-abiertos')))).toEqual(['nov:int-3']);
 });
 test('si lo que se reza tarda, la lista sale igual', async ({ page }) => {
-  let lento = false;
-  await abrir(page, { '/api/novenas': () => (lento ? new Promise(ok => setTimeout(ok, 9000, [NOV()])) : [NOV()]) });
-  lento = true; await page.locator('.cap-puerta').first().click();
+  // Tarda desde que se abre la app: lo que ya ha llegado se comparte y no se vuelve a esperar (T156)
+  await abrir(page, { '/api/novenas': () => new Promise(ok => setTimeout(ok, 9000, [NOV()])) });
+  await page.locator('.cap-puerta').first().click();
   await expect(tarjeta(page, 5)).toBeVisible({ timeout: 6000 }); await expect(page.locator('.cap-rezo')).toHaveCount(0);
 });
 test('mi petición, lo que acaba de empezar y lo que ya sigo', async ({ page }) => {
